@@ -62,9 +62,9 @@ The camera is used only on the joining page, to scan a student's card. The pictu
 ## Voice and read aloud
 
 - **Voice input** uses your browser's speech recognition. While the microphone is on (held, or switched on by a setting), Chrome and Edge send the sound to Google or Microsoft to turn it into words. Safari uses Apple's. We don't receive or keep the sound.
-- **Read aloud** uses your browser's voices. Chrome and Edge often default to an online voice, which sends the words being read (which can include a student's work) to Google or Microsoft. You can choose a voice that stays on the device in Settings.
+- **Read aloud** uses your browser's voices. By default it uses only a voice on the device, so the words are not sent anywhere. If you choose an online voice in Settings (Chrome and Edge have them), it sends the words being read (which can include a student's work) to Google or Microsoft.
 
-Those companies handle that sound and text under their own terms. A school that does not allow this should tell students not to use voice input and to pick an on-device voice.
+Those companies handle that sound and text under their own terms. A school that does not allow this should tell students not to use voice input and not to choose an online voice.
 
 ## Who can see a student's records
 

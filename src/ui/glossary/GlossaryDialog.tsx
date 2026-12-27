@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useReadAloud } from "../../audio/useReadAloud";
 import { GLOSSARY, glossaryEntry } from "../../math/glossary";
 import { Button, Dialog } from "../base";
+import { VoiceNotice } from "../ReadingStrip";
 import { EquationView } from "../math/EquationView";
 import { GlossaryPicture } from "./GlossaryPicture";
 import { useGlossary } from "./glossaryState";
@@ -166,6 +167,7 @@ export function GlossaryDialog() {
                   </Button>
                 </div>
               ) : null}
+              <VoiceNotice />
             </>
           ) : (
             <p className="m-0 text-muted">No word matches “{query.trim()}”. Try another spelling.</p>

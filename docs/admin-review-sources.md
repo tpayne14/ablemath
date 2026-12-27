@@ -85,7 +85,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - Cloudflare hosts site, server and data: `server/wrangler.jsonc:13`, `functions/api/[[path]].ts:2`
 - Google: basic sign-in only: `server/src/auth/oidc.ts:41`, `server/src/auth/accounts.ts:23`
 - Voice input sends speech to the browser maker; only after the button or shortcut: `src/voice/recognition.ts:9`, `src/voice/voice.ts:701`, `src/class/screens/questions/AnswerBody.tsx:124`
-- Read aloud picks the most natural voice by default, which can be online: `src/audio/speech.ts:28`, `src/audio/speech.ts:60`, `src/audio/speech.ts:103`, `src/ui/SettingsDialog.tsx:644`
+- Read aloud picks only a voice on this device by default; an online one is used only when chosen: `src/audio/speech.ts:43`, `src/audio/speech.ts:85`, `src/audio/speech.ts:118`, `src/ui/SettingsDialog.tsx:657`
 - GitHub: source and tests; no student data: `.github/workflows/ci.yml:1`, `SECURITY.md:17`
 - No email, no payments in the app (no such code or dependency): `src/class/screens/School.tsx:132`, `package.json:27`
 

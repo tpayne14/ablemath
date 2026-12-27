@@ -79,7 +79,7 @@ Data is stored with Cloudflare. MathCanvas's code asks Cloudflare to keep the li
 
 - Cloudflare: hosts the site and the server and stores the data. It receives everything described above.
 - Google: teacher and staff sign-in only. MathCanvas asks only for Google's basic sign-in details, and keeps the person's account number, email address and name. Students do not sign in with Google.
-- The maker of the web browser, for two features a person can use, on a student's work board too. Voice input uses the browser's speech recognition. Chrome and Edge send what is said to Google or Microsoft, and Safari may send it to Apple. It listens only when someone uses the microphone button or its keyboard shortcut. Reading aloud uses the browser's voices. MathCanvas by default picks the most natural voice, which in Chrome and Edge can be an online one that sends the words being read to Google or Microsoft. A voice "on this device" can be chosen in Settings, on each device.
+- The maker of the web browser, for two features a person can use, on a student's work board too. Voice input uses the browser's speech recognition. Chrome and Edge send what is said to Google or Microsoft, and Safari may send it to Apple. It listens only when someone uses the microphone button or its keyboard shortcut. Reading aloud uses the browser's voices. By default MathCanvas uses only a voice on the device, so the words being read are not sent anywhere. In Chrome and Edge a person can choose an online voice in Settings, which sends the words being read to Google or Microsoft.
 - GitHub holds the public source code and runs the automated tests. It is not sent student data.
 
 MathCanvas sends no email and takes no payments inside the app.

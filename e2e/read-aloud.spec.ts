@@ -125,20 +125,42 @@ test.describe("read aloud with an online voice", () => {
   const google = { name: "Google US English", voiceURI: "Google US English", lang: "en-US", localService: false };
   const local = { name: "Microsoft David", voiceURI: "david", lang: "en-US", localService: true, default: true };
 
-  test("the most natural voice is the default, and Settings says it's online", async ({ page }) => {
-    await fakeSpeech(page, { voices: [local, google], reportsWords: false });
+  test("the default voice is on this device, and an online one is used only when chosen", async ({ page }) => {
+    await fakeSpeech(page, { voices: [local, google] });
     await openApp(page);
     await openSettings(page, "Reading aloud");
     const voice = page.getByRole("combobox", { name: "Voice" });
-    await expect(voice.locator("option").first()).toHaveText("Most natural: Google US English");
-    await expect(voice).toHaveAccessibleDescription(/Google US English is an online voice.*sent to Google/);
-    await voice.selectOption("david");
+    await expect(voice.locator("option").first()).toHaveText("Most natural on this device: Microsoft David");
+    await expect(voice.locator("option", { hasText: "Google US English" })).toHaveText(
+      "Google US English (en-US), online: sends the words to Google",
+    );
     await expect(voice).toHaveAccessibleDescription(/nothing is sent anywhere/);
+    await voice.selectOption("Google US English");
+    await expect(voice).toHaveAccessibleDescription(/Google US English is an online voice.*sent to Google/);
+  });
+
+  test("with no voice on this device, it says so and offers the voice picker", async ({ page }) => {
+    await fakeSpeech(page, { voices: [google] });
+    await openApp(page);
+    await addWithKeyboard(page, { kind: "Text", text: "one two three" });
+    await page.getByRole("button", { name: "Read selected" }).click();
+    const notice = page.getByTestId("voice-notice");
+    await expect(notice.getByRole("alert")).toContainText("no voice on this device");
+    expect(await page.evaluate(() => (window as unknown as { __spoken?: string[] }).__spoken)).toBeUndefined();
+    await notice.getByRole("button", { name: "Choose a voice" }).click();
+    await page.getByRole("combobox", { name: "Voice" }).selectOption("Google US English");
+    await page.getByRole("button", { name: "Close settings" }).click();
+    await page.getByRole("button", { name: "Read selected" }).click();
+    await expect(page.getByTestId("reading-strip")).toBeVisible();
+    await expect(notice).toHaveCount(0);
   });
 
   test("words are highlighted even though the voice doesn't say where it is", async ({ page }) => {
     await fakeSpeech(page, { voices: [local, google], reportsWords: false });
     await openApp(page);
+    await openSettings(page, "Reading aloud");
+    await page.getByRole("combobox", { name: "Voice" }).selectOption("Google US English");
+    await page.getByRole("button", { name: "Close settings" }).click();
     await addWithKeyboard(page, { kind: "Text", text: "one two three four five six seven eight nine ten" });
     await page.evaluate(() => ((window as unknown as { __speechWordMs: number }).__speechWordMs = 400));
     await page.getByRole("button", { name: "Read selected" }).click();

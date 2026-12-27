@@ -32,7 +32,7 @@ test.describe("Settings", () => {
       "href",
       "/class/about-for-schools",
     );
-    await expect(dialog.getByText("sends the words being read to the maker of your browser")).toBeVisible();
+    await expect(dialog.getByText("Reading aloud uses a voice on this device unless you choose another")).toBeVisible();
     await expect(dialog.getByText("to the maker of your browser while the mic is on")).toBeVisible();
     // Closing returns focus, and opening again lands on the section used last.
     await dialog.getByRole("button", { name: "Close settings" }).click();

@@ -115,8 +115,11 @@ export function SettingsDialog({
   open,
   onClose,
   onShortcuts,
+  openAt,
 }: {
   open: boolean;
+  /** A section to open at, in place of the one last used. */
+  openAt?: SectionId;
   onClose(): void;
   /** "See all shortcuts" in Keys and shortcuts: the app closes Settings and opens the shortcuts dialog. */
   onShortcuts?(): void;
@@ -130,6 +133,10 @@ export function SettingsDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (!open) setSectionOpen(false);
+    else if (openAt) {
+      setSection(openAt);
+      setSectionOpen(true);
+    }
   }
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const current = SECTIONS.find((s) => s.id === section)!;
@@ -532,9 +539,9 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             </a>
           </p>
           <p className="m-0">
-            Reading aloud with an online voice sends the words being read to the maker of your browser (Google or
-            Microsoft). The voice picked by default can be an online one. A voice marked "on this device" does not send
-            them.
+            Reading aloud uses a voice on this device unless you choose another, so the words being read are not sent
+            anywhere. An online voice, if you choose one in Reading aloud, sends them to Google or Microsoft, the maker
+            of your browser.
           </p>
           <p className="m-0">
             Voice input sends what you say to the maker of your browser while the mic is on: Google or Microsoft in
@@ -619,12 +626,18 @@ function ReadingSettings() {
               onChange={(e) => settings.update({ voiceURI: e.target.value })}
               className="min-h-(--mc-size-target) w-full rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-2.5 text-(length:--mc-text-base) text-fg"
             >
-              <option value="">{automatic ? `Most natural: ${automatic.name}` : "Most natural voice available"}</option>
+              <option value="">
+                {automatic
+                  ? `Most natural on this device: ${automatic.name}`
+                  : voices.length
+                    ? "No voice on this device"
+                    : "Most natural voice on this device"}
+              </option>
               {online.length ? (
-                <optgroup label="Online voices">
+                <optgroup label="Online voices: the words are sent away">
                   {online.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI}>
-                      {voiceName(v)}, online
+                      {voiceName(v)}, online: sends the words to {voiceProvider(v)}
                     </option>
                   ))}
                 </optgroup>
@@ -642,7 +655,9 @@ function ReadingSettings() {
             <p id={voiceNoteId} className="text-sm text-muted">
               {current && isOnlineVoice(current)
                 ? `${current.name} is an online voice: the words being read are sent to ${voiceProvider(current)} to turn them into speech. Without the internet, a voice on this device reads instead.`
-                : "This voice works on this device: nothing is sent anywhere."}
+                : current
+                  ? "This voice works on this device: nothing is sent anywhere."
+                  : "This browser has no voice on this device, so reading aloud won't read unless you choose an online voice."}
             </p>
           </div>
           <Switch

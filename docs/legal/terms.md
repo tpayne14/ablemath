@@ -25,7 +25,7 @@ MathCanvas's code is open source under the **GNU Affero General Public License, 
 ## Teachers and schools agree to
 
 - use classes only for teaching;
-- have the school's approval, and give families any notice or get any consent the law requires (including for voice input and read aloud, which send sound or text to the browser's maker);
+- have the school's approval, and give families any notice or get any consent the law requires (including for voice input and online read-aloud voices, which send sound or text to the browser's maker);
 - use short display names, and keep diagnoses, ID numbers, contact details and other sensitive details out of boards, comments and goals;
 - keep cards, codes and sign-ins safe, and cancel a lost card;
 - remove people who should no longer have access;

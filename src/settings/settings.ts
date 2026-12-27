@@ -50,7 +50,10 @@ export interface SettingsValues {
   motion: MotionSetting;
   /** Read-aloud speed: 0.5 (slow) to 2 (fast). */
   speechRate: number;
-  /** A voice's voiceURI, or "" for the most natural voice available. */
+  /**
+   * A voice's voiceURI, or "" for the most natural voice on this device. Only the voice picker writes one, so a
+   * saved online voice is one the person chose, and it is kept.
+   */
   voiceURI: string;
   /** Highlight each word in the reading strip as it is spoken. */
   highlightWords: boolean;

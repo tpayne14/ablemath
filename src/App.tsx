@@ -110,6 +110,7 @@ import { openWorksheetPicker, registerWorksheetHandler } from "./ui/worksheetPic
 import { FocusBanner } from "./ui/FocusBanner";
 import { ReadingStrip } from "./ui/ReadingStrip";
 import { SettingsDialog } from "./ui/SettingsDialog";
+import { registerVoicePicker } from "./ui/voicePicker";
 import { GlossaryDialog } from "./ui/glossary/GlossaryDialog";
 import { openCardPicker, openGlossary, type CardPickerTarget } from "./ui/glossary/glossaryState";
 import { GlossaryCardPicker } from "./ui/glossary/GlossaryCardPicker";
@@ -489,6 +490,16 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   /** Counts requests to focus the command field (the `/` key, Ctrl or ⌘ + K, and the commands that open it). */
   const [commandRequest, setCommandRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The section Settings was asked to open at (the voice picker), until it closes.
+  const [settingsAt, setSettingsAt] = useState<"reading">();
+  useEffect(
+    () =>
+      registerVoicePicker(() => {
+        setSettingsAt("reading");
+        setSettingsOpen(true);
+      }),
+    [],
+  );
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [shortcutsView, setShortcutsView] = useState<"keys" | "voice">("keys");
   // On a phone a drawer covers the board, so they start closed there each visit.
@@ -2655,7 +2666,11 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         />
         <SettingsDialog
           open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
+          openAt={settingsAt}
+          onClose={() => {
+            setSettingsOpen(false);
+            setSettingsAt(undefined);
+          }}
           onShortcuts={() => {
             setSettingsOpen(false);
             setShortcutsView("keys");
