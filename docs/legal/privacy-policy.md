@@ -94,7 +94,7 @@ We don't disclose records to anyone else, except: to the school; on a lawful ord
 
 ## How long we keep it
 
-See the [retention policy](retention-policy.md). In short: a class and its student records are deleted on August 31 after its school year, or sooner if a teacher deletes them. Deleted data can stay recoverable in our host's backups for up to 30 days. A teacher's own boards and account stay until the teacher deletes them.
+See the [retention policy](retention-policy.md). In short: a class and its student records are deleted on August 31 after its school year, or sooner if a teacher deletes them. Deleted data can stay recoverable in our host's backups for up to 30 days. A teacher's account that goes unused for 2 years is deleted with its own boards and assignments (not while it teaches a class). A person removed from a school has 30 days to download their own boards there before they are deleted. A school's or teacher's space is deleted one year after its license ends and its last class is deleted. Otherwise a teacher's own boards and account stay until the teacher deletes them.
 
 ## Your rights
 

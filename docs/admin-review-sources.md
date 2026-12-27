@@ -46,6 +46,8 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - Warnings from 1 August and 24 August, in the app only: `server/src/yearEnd.ts:45`, `src/class/logic/keeping.ts:14`, `src/class/screens/keeping/Warning.tsx:17`
 - No email is sent: `src/class/screens/School.tsx:132`
 - Teacher boards, accounts, school records and licenses have no time limit (the daily run clears only expired or unused sessions, sign-ins, join requests, class codes, spent invitations and ended classes): `server/src/cleanup.ts:4`, `server/src/index.ts:14`
+- Unused accounts (2 years, what they wait for, the sign-in that keeps one), removed members' boards (30 days, readable meanwhile) and ended spaces (1 year): `server/src/retention.ts`, `server/src/index.ts`, `server/src/access/rules.ts` (`board.see`), `server/test/retention.test.ts`, `server/README.md` ("Staff data")
+- A school admin can add a teacher after the license has ended: `server/src/routes/schoolClasses.ts` (`worksUnlicensed`), `server/test/schoolClasses.test.ts`
 - Invitations deleted by the daily run once accepted, withdrawn or expired: `server/src/cleanup.ts:16`
 - Sessions: 30 days, 8 hours shared, students until their classes end: `server/src/sessions.ts:13`, `server/src/sessions.ts:14`, `server/src/studentAccess.ts:14`
 - Staff sessions (not students') also end after 14 days unused; the last use is noted at most once an hour: `server/src/sessions.ts:16`, `server/src/sessions.ts:97`, `server/src/sessions.ts:102`, `server/src/cleanup.ts:7`

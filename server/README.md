@@ -15,6 +15,7 @@ The API Worker `mathcanvas-api` for classes ([`docs/phase3-plan.md`](../docs/pha
 | `src/work.ts`, `src/historyLog.ts`                     | A student's work: loading it, what each side may see, and the history of its board          |
 | `src/deletion.ts`, `src/accessLog.ts`                  | Deleting a student or class, and the record of exports, deletions and (from B5) opened work |
 | `src/licenses.ts`, `src/yearEnd.ts`, `src/account.ts`  | What needs a license, the yearly deletion, and deleting an account                          |
+| `src/retention.ts`                                     | Deleting staff data on a schedule (see Keeping and deleting)                                |
 | `src/access/`                                          | Who may do what: `rules.ts` decides, `load.ts` loads its facts from D1                      |
 | `migrations/`                                          | The database. Statements end with `;` at a line's end, with none inside one                 |
 | `test/`                                                | Tests. `test/provider.ts` is the made-up provider: it answers from outside the Worker       |
@@ -61,7 +62,7 @@ What it doesn't do: it doesn't limit the query to that school or class, so ask o
 
 ## Endpoints
 
-A teacher's or admin's session lasts 30 days, and ends sooner if nothing has used it for 14 (`STAFF_IDLE`; the last use is noted at most once an hour; an app left open and online keeps using it). A student's own device stays signed in until the class ends, a shared device 8 hours.
+A teacher's or admin's session lasts 30 days, and ends sooner if nothing has used it for 14 (`STAFF_IDLE`; the last use is noted at most once an hour; an app left open and online keeps using it). The account keeps its own note of when it was last used (`users.last_used_at`: every sign-in, and a session in use, to within a day). A student's own device stays signed in until the class ends, a shared device 8 hours.
 
 Changing requests send JSON and the site's `Origin`. A request that names a person (`?as=<id>`) is answered `signed_out` if the session is anyone else's: the app's queue of unsent changes always says whose they are. Errors are `{"error":{"code":…}}` with the codes in `shared/api.ts`; anything someone may not do is `404 not_found`. Edits send the `version` they were made from, and get `409 conflict` if it moved on. Lists are capped (200 students in a class, 30 staff, 20 case managers a student). A body may be 64 KB unless its route says more, and a larger one is read only for someone signed in.
 
@@ -161,25 +162,33 @@ No license yet and one that has ended are the same: no new classes, and the clas
 | `POST classes/:id/live/pause`, `…/tools`, `…/question`, `…/clear-stuck`, `…/show`, `…/stuck`, `…/answer`                              |
 | `POST students/:id/goals`, `PATCH …/:goalId`, `POST …/end`, `…/points`, `PATCH …/points/:pointId`, `POST …/links`                     |
 
-**Still works:** everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, and a teacher's own boards and assignments (they aren't a class's). A device holding a student's work that is refused keeps it, as after any failure.
+**Still works:** a school admin putting a teacher on a class (`POST classes/:id/school-staff`, so the school can download its records), everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, and a teacher's own boards and assignments (they aren't a class's). A device holding a student's work that is refused keeps it, as after any failure.
 
 ## A school admin and a class's staff
 
 So that a class whose teacher has left isn't stranded, a school's admin (not the admin of a space of one's own) can:
 
-| Under `/api`                                   |                                                                                                                             |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET organizations/:id/classes`                | Each class: `{id, name, ended, staff: [{userId, name, email, role}]}`. No students, work or counts (`classes.organization`) |
-| `POST classes/:id/school-staff {userId, role}` | Make a current member of the school its `teacher` or `co-teacher`, ended or not; needs a live license (`staff.assign`)      |
-| `DELETE classes/:id/school-staff/:userId`      | Take anyone off its staff (`staff.assign`). `409 last_teacher` if no teacher or co-teacher would be left                    |
+| Under `/api`                                   |                                                                                                                                  |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET organizations/:id/classes`                | Each class: `{id, name, ended, staff: [{userId, name, email, role}]}`. No students, work or counts (`classes.organization`)      |
+| `POST classes/:id/school-staff {userId, role}` | Make a current member of the school its `teacher` or `co-teacher`, ended or not, with or without a live license (`staff.assign`) |
+| `DELETE classes/:id/school-staff/:userId`      | Take anyone off its staff (`staff.assign`). `409 last_teacher` if no teacher or co-teacher would be left                         |
 
-This opens nothing else of the class: an admin still can't read its students, work, marks or goals. An admin **may** put themself on a class; they then have what any teacher has, and the access log line says they added themself. Every change writes a `staff_assign` or `staff_remove` line in the same batch, naming the person and (while it exists) the class, which the school's admin reads in the school's log and the class's teachers in the class's. When a class is deleted these lines stay in the school's log without the class. To replace a teacher who has left: add the new one, then remove the old one; the class's work counts toward the new teacher's space (a co-teacher's where there is no teacher).
+This opens nothing else of the class: an admin still can't read its students, work, marks or goals. An admin **may** put themself on a class; they then have what any teacher has, and the access log line says they added themself. Every change writes a `staff_assign` or `staff_remove` line in the same batch, naming the person and (while it exists) the class, which the school's admin reads in the school's log and the class's teachers in the class's. When a class is deleted these lines stay in the school's log without the class. To replace a teacher who has left: add the new one, then remove the old one; the class's work counts toward the new teacher's space (a co-teacher's where there is no teacher). It works after the license has ended, so that a stranded class can be given someone to download its records; the class stays read-only otherwise (the new teacher can read, download and delete).
 
 ## Keeping and deleting
 
 A class belongs to the school year it was made in (from 1 July, by the date in UTC) and is deleted on **31 August** after that year (`classes.delete_on`, [`src/yearEnd.ts`](src/yearEnd.ts)). The Worker's daily run deletes each class whose day has come, as deleting it by hand does: everything in it, and the goals and records of students then in no class. Each class goes in one batch, so a run that stops or fails part way leaves the rest whole for the next day; 500 a run at most. The rooms and pictures are cleared from `board_cleanups`, retried until done. There is no archive.
 
 `GET auth/me` lists, from 1 August, `deletions: [{classId, name, deleteOn}]`: the classes one teaches or co-teaches that go on the coming 31 August. The screens make the warnings from it ([`src/class/logic/keeping.ts`](../src/class/logic/keeping.ts)).
+
+### Staff data
+
+The same daily run deletes what nothing else removes ([`src/retention.ts`](src/retention.ts)). Each account, removed member and space goes in one transaction that checks again that it may, 500 of each a run at most; one that fails is tried the next day.
+
+- **An account unused for 2 years** (732 days: 2 years and the day by which the note of use may be behind) is deleted as deleting one's own does (below), with the same guards, and its `account_delete` lines say MathCanvas did it. It waits while they are the teacher or co-teacher of a class not yet deleted, or the only admin of a school (or of a space of their own with a class or another member). A sign-in in the last 30 days before that day keeps the account, and `me` says so for as long as that sign-in lasts: `unused: {deleteOn}`.
+- **A member removed from a school** (not from a teacher's own space) keeps their own boards and assignments there for 30 days. For those days they can still read them (`board.see`), never change them, and `me` lists them: `leaving: [{organizationId, name, deleteOn, boards: [{id, name}]}]`, which the app shows with downloads. Then they are deleted; the account stays. Coming back within 30 days keeps them.
+- **A space** (school or teacher's own) is deleted once it has had a license, none has run for a year or is still to come (one ended early counts from then), it has no class, and no class of it was deleted in the last year. Its memberships, boards, assignments, students, licenses and access log go with it; its people's accounts stay. A space that never had a license is kept.
 
 A class that was ended can be **reopened** by its teacher or co-teacher (`POST classes/:id/reopen {version}`), with a live license, until the day it is deleted. A last day that has passed is cleared.
 
@@ -200,6 +209,8 @@ A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}`
 
 - `409 last_teacher`: they are the only teacher or co-teacher of a class that isn't due for deletion.
 - `409 last_admin`: they are the only admin of a school, or of a space of their own that still has such a class (a co-teacher's) or another member (remove them first).
+
+(The daily run uses the same deletion for an account unused for 2 years: Keeping and deleting.)
 
 Otherwise, in one batch: their boards and assignments (rooms and pictures after), share links, sessions, memberships, case links and invitations. A space of their own goes with them, with its licenses and access log, only if it holds nothing of anyone else's: where someone else's board or assignment is left (a member since removed), the space stays without them. Nothing of another person's is ever deleted. Classes, given assignments, students' work, marks and goals stay. Their access log lines keep the action, with the actor as a deleted account. Elsewhere a random id of theirs remains on what they gave or made, naming no one.
 

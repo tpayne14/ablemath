@@ -55,10 +55,10 @@ The pilot is 13 and over. Before younger students: verifiable parental consent, 
 
 **Where the code falls short of the law or the drafts** (decide which must be built)
 
-15. A school administrator can't see, export or delete students' records as an administrator. They can put a teacher of the school (or themself) on a class, which is logged and gives that person the class teacher's rights to see, download and delete (FERPA direct control). A class whose license has ended can't be given one until the school is licensed again.
+15. A school administrator can't see, export or delete students' records as an administrator. They can put a teacher of the school (or themself) on a class, which is logged and gives that person the class teacher's rights to see, download and delete (FERPA direct control). This works after the license has ended too.
 16. A teacher can download one student's record from one class at a time; there is no one download across all their classes, and no school administrator's. A student can't move their class work to their own boards or account.
 17. No tool or script for deleting a school's data or an account for someone else; it would be done by hand in the database, board storage and picture store.
-18. Unused accounts, removed members' own boards and accounts, and old schools' spaces are never deleted automatically; each needs a rule decided first. (Invitation addresses now go within a day of being accepted, withdrawn or expired.)
+18. Staff data is now deleted on a schedule (unused accounts, removed members' own boards, ended spaces: the retention policy). Still kept without a limit: a space that never had a license, a school's only administrator's account while the school has no license that ends, and a removed member's boards in a teacher's own space. (Invitation addresses go within a day of being accepted, withdrawn or expired.)
 19. No privacy policy, terms or contact is linked in the app; there is no security.txt.
 20. Our own (operator) access to records is logged only when made with `server/scripts/operator-read.mjs` (D1 records only, not board contents or pictures); whoever holds the hosting account can read around it.
 21. Deleting a student or class also deletes their access log lines, so the record of who saw them goes too. Is that right, or must an audit trail stay for some years?
