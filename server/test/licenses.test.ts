@@ -261,6 +261,7 @@ function refused(s: KeepingSchool): Record<string, Call> {
     "POST /api/classes/:classId/live/question": ["tess", `${c}/live/question`, { question: null }],
     "POST /api/classes/:classId/live/clear-stuck": ["tess", `${c}/live/clear-stuck`, { studentId: s.sam.id }],
     "POST /api/classes/:classId/live/show": ["tess", `${c}/live/show`, { shown: null }],
+    "POST /api/classes/:classId/live/show-help": ["tess", `${c}/live/show-help`, { since: 1, help: true }],
     "POST /api/classes/:classId/live/stuck": ["kid", `${c}/live/stuck`, { stuck: true }],
     "POST /api/classes/:classId/live/answer": ["kid", `${c}/live/answer`, { asked: 1, answer: { text: "1" } }],
     "POST /api/students/:studentId/goals": ["tess", `${st}/goals`, { body: s.goalBody }],

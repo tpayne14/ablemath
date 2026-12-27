@@ -481,13 +481,19 @@ function calls(world: World): Call[] {
     add("POST /api/classes/:classId/live/pause", at, { needs: run, body: { paused: true, words: "" } });
     add("POST /api/classes/:classId/live/tools", at, { needs: run, body: { calculator: false, hints: false } });
     add("POST /api/classes/:classId/live/show", at, { needs: run, body: { shown: null } });
+    // Nothing is shown here, so someone allowed is told there is nothing to change.
+    add("POST /api/classes/:classId/live/show-help", at, {
+      needs: run,
+      needsPage: true,
+      body: { since: 1, help: true },
+    });
     add("POST /api/classes/:classId/live/question", at, { needs: run, body: { question: null } });
     add("POST /api/classes/:classId/live/clear-stuck", at, { needs: run, body: { studentId: id("student0") } });
     const own = { needs: [], needsOf: joining(classId), students: "only" as const, needsPage: true };
     add("POST /api/classes/:classId/live/stuck", at, { ...own, body: { stuck: true } });
     add("POST /api/classes/:classId/live/answer", at, { ...own, body: { asked: 1, answer: { text: "x" } } });
     // Nothing is shown here, so someone allowed finds nothing too.
-    for (const what of ["updates", "answers"]) {
+    for (const what of ["updates", "answers", "help"]) {
       add(`GET /api/classes/:classId/shown/${what}`, at, {
         needs: [],
         needsOf: joining(classId),

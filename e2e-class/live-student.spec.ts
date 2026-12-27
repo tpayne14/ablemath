@@ -1,7 +1,7 @@
 // A student in a live lesson (handoff step L2b): paused, tools off, what the teacher shows, a quick question, "I'm
 // stuck", all by keyboard. The teacher's side is done through the room's endpoints, as their Live tab does.
 import type { Browser, Page } from "@playwright/test";
-import { fakeSpeech, openAddMenu } from "../e2e/helpers";
+import { chooseAdd, fakeSpeech, openAddMenu } from "../e2e/helpers";
 import {
   api,
   button,
@@ -59,7 +59,8 @@ async function openWork(student: Page) {
 const roomState = (page: Page, classId: string) =>
   page.evaluate(async (classId) => {
     const me = (await (await fetch("/api/auth/me")).json()) as { user: { id: string } };
-    return new Promise<{ students: { id: string; stuck: boolean; answer: unknown }[] }>((done) => {
+    type State = { shown: { since: number } | null; students: { id: string; stuck: boolean; answer: unknown }[] };
+    return new Promise<State>((done) => {
       const socket = new WebSocket(`ws://${location.host}/api/classes/${classId}/live?as=${me.user.id}`);
       socket.onmessage = (event) => {
         socket.close();
@@ -72,6 +73,19 @@ const theirs = async (page: Page, classId: string, studentId: string) =>
 
 const spoken = (page: Page) =>
   page.evaluate(() => ((window as unknown as { __spoken?: string[] }).__spoken ?? []).join(" "));
+
+/** The teacher writes a note on the work's help layer, from the board's help screen. */
+async function writeHelp(page: Page, classId: string, workId: string) {
+  await page.goto(`/class/${classId}/live/${workId}`);
+  await expect(button(page, "Add object")).toBeEnabled({ timeout: 30_000 });
+  await chooseAdd(page, "Sticky note");
+  await expect(page.locator("#canvas-region [contenteditable=true], #canvas-region textarea").first()).toBeFocused();
+  await page.keyboard.type("Start with 2");
+  await page.keyboard.press("Escape");
+  await button(page, "Menu").click();
+  await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 20_000 });
+  await page.keyboard.press("Escape");
+}
 
 /** Draws a rectangle with its tool's key, which does nothing on a paused board. */
 async function draw(page: Page, across = 60) {
@@ -242,6 +256,28 @@ test("what the teacher shows is seen read-only, without a name, and one can step
   await expect(card(student).getByRole("img", { name: "9", exact: true })).toBeVisible({ timeout: 10_000 });
 
   await checkScreen(student, testInfo, "live-shown");
+
+  // The teacher's help on it: not there until the teacher shows it, and never with a name.
+  await writeHelp(page, cls.id, workId);
+  const note = student.locator('.mc-objects > [data-object-type="note"]');
+  await expect(note).toHaveCount(0);
+  const since = async () => (await roomState(page, cls.id)).shown!.since;
+  await say("show-help", { since: await since(), help: true });
+  await expect(note).toContainText("Start with 2", { timeout: 10_000 });
+  await expect(note).toHaveAttribute("data-inert", /.*/);
+  await expect(screen).toContainText("Your teacher's help is shown.");
+  expect(await student.locator("body").ariaSnapshot()).not.toContain("Marigold");
+  await checkScreen(student, testInfo, "live-shown-help");
+  await say("show-help", { since: await since(), help: false });
+  await expect(note).toHaveCount(0, { timeout: 5000 });
+  await expect(screen).not.toContainText("Your teacher's help is shown.");
+  await say("show-help", { since: await since(), help: true });
+  await expect(note).toHaveCount(1, { timeout: 10_000 });
+  // Shown again: hidden again.
+  await say("show", { shown: { kind: "work", workId } });
+  await expect(screen).toBeVisible();
+  await expect.poll(() => objects(student), { timeout: 10_000 }).toBe(3);
+  await expect(note).toHaveCount(0);
 
   await press(student, screen.getByRole("button", { name: "Back to my work" }));
   await expect(lesson(student)).toBeVisible();

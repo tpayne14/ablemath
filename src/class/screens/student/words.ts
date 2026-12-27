@@ -79,6 +79,8 @@ export const SHOWN_WORDS = {
   board: "Your teacher is showing this.",
   work: "Your teacher is showing someone's work.",
 } as const;
+export const SHOWN_HELP = "Your teacher's help is shown.";
+export const SHOWN_HELP_GONE = "Your teacher's help is hidden.";
 export const SHOW_STOPPED = "Your teacher stopped showing it.";
 export const SHOWN_LOADING = "Getting what your teacher is showing…";
 export const SHOWN_TROUBLE = "It couldn't be fetched just now. It is tried again.";

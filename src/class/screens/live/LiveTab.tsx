@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { Eye, EyeOff } from "lucide-react";
 import type { MeBody } from "../../../../shared/auth";
 import type { ClassBody } from "../../../../shared/classes";
 import type { StaffState } from "../../../../shared/live";
@@ -27,9 +28,20 @@ import { useReadOnly } from "../keeping/useReadOnly";
 import { PauseDialog, ShowBoardDialog, ToolsDialog } from "./Controls";
 import { AskDialog, Answers } from "./Question";
 import { Tile } from "./Tile";
-import { CONNECTED, CONNECTING, PAUSE_CLOCKS, PAUSED_NOTE } from "./words";
+import {
+  CONNECTED,
+  CONNECTING,
+  HELP_HIDDEN_FROM_CLASS,
+  HELP_SHOWN_TO_CLASS,
+  HIDE_HELP,
+  PAUSE_CLOCKS,
+  PAUSED_NOTE,
+  SHOW_HELP,
+} from "./words";
 
 const HINT = { kind: "mode", mode: "live" } as const;
+/** While a student's work is showing: the line says what Show help does. */
+const WORK_HINT = { kind: "mode", mode: "liveWork" } as const;
 const BANNER = "flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius) bg-warn-bg p-3";
 
 /** The work last looked at in each class, so coming back from a board shows the same wall. */
@@ -181,7 +193,7 @@ function Wall({ live, userId, c }: { live: ReturnType<typeof openLive>; userId: 
   return (
     <div className="flex flex-col gap-3">
       <div className="min-w-0 [&>p]:mx-0 [&>p]:w-full">
-        <ShellKeyHint context={HINT} />
+        <ShellKeyHint context={room?.shown?.kind === "work" ? WORK_HINT : HINT} />
       </div>
       <p role="status" className="m-0 text-muted">
         {connected && room ? CONNECTED : CONNECTING}
@@ -201,6 +213,25 @@ function Wall({ live, userId, c }: { live: ReturnType<typeof openLive>; userId: 
                 ? `Your board "${shownName}" is showing on every screen.`
                 : "A teacher's board is showing on every screen."}
           </p>
+          {room.shown.kind === "work" ? (
+            <p className="m-0">{room.shown.help ? HELP_SHOWN_TO_CLASS : HELP_HIDDEN_FROM_CLASS}</p>
+          ) : null}
+          {room.shown.kind === "work" ? (
+            <Button
+              aria-disabled={action.busy}
+              icon={room.shown.help ? <EyeOff size={20} /> : <Eye size={20} />}
+              onClick={() => {
+                const { since, help } = room.shown!;
+                run(
+                  () => api.liveShowHelp(userId, c.id, since, !help),
+                  () => {},
+                );
+              }}
+              {...readOnly}
+            >
+              {room.shown.help ? HIDE_HELP : SHOW_HELP}
+            </Button>
+          ) : null}
           <Button aria-disabled={action.busy} onClick={() => show(null)} {...readOnly}>
             Stop showing
           </Button>

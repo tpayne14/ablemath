@@ -42,20 +42,23 @@ interface Common {
   question: Asked | null;
 }
 
+/** `help`: the teacher's help on shown work is on the class's screens too. It starts off each time work is shown. */
 export type StaffState = Common & {
   role: "staff";
-  shown: (Shown & { since: number }) | null;
+  shown: (Shown & { since: number; help: boolean }) | null;
   students: LiveStudent[];
 };
 
 /**
  * `shown` says since when something has been shown and `shownKind` whether it is a teacher's board or a student's work,
- * never which or whose. `stuck` is the student's own.
+ * never which or whose. `shownHelp` says whether the teacher's help on shown work is to be read. `stuck` is the
+ * student's own.
  */
 export type StudentState = Common & {
   role: "student";
   shown: number | null;
   shownKind: Shown["kind"] | null;
+  shownHelp: boolean;
   stuck: boolean;
 };
 
@@ -140,6 +143,12 @@ export function parseAsk(value: unknown): { question: Question | null } {
   return { question: o.question === null ? null : quickQuestion(o.question) };
 }
 
+/** `since` says which showing is meant, so a press made as another work was put up can't reveal that one's help. */
+export function parseShowHelp(value: unknown): { since: number; help: boolean } {
+  const o = exactly(value, "since", "help");
+  return { since: count(o.since), help: flag(o.help) };
+}
+
 export function parseStuck(value: unknown): { stuck: boolean } {
   return { stuck: flag(exactly(value, "stuck").stuck) };
 }
@@ -198,7 +207,7 @@ function state(value: unknown): StaffState | StudentState {
   const role = record(value).role;
   const common = ["type", "role", "paused", "words", "tools", "question", "shown"];
   if (role !== "staff" && role !== "student") return bad("role.");
-  const o = exactly(value, ...common, ...(role === "staff" ? ["students"] : ["stuck", "shownKind"]));
+  const o = exactly(value, ...common, ...(role === "staff" ? ["students"] : ["stuck", "shownKind", "shownHelp"]));
   const shared = {
     type: "state" as const,
     paused: flag(o.paused),
@@ -209,12 +218,19 @@ function state(value: unknown): StaffState | StudentState {
   if (role === "student") {
     const kind = o.shownKind;
     if (kind !== null && kind !== "board" && kind !== "work") return bad("shownKind.");
-    return { ...shared, role, shown: o.shown === null ? null : count(o.shown), shownKind: kind, stuck: flag(o.stuck) };
+    return {
+      ...shared,
+      role,
+      shown: o.shown === null ? null : count(o.shown),
+      shownKind: kind,
+      shownHelp: flag(o.shownHelp),
+      stuck: flag(o.stuck),
+    };
   }
   let shown: StaffState["shown"] = null;
   if (o.shown !== null) {
-    const { since, ...thing } = record(o.shown);
-    shown = { ...shownThing(thing), since: count(since) };
+    const { since, help, ...thing } = record(o.shown);
+    shown = { ...shownThing(thing), since: count(since), help: flag(help) };
   }
   if (!Array.isArray(o.students)) return bad("students.");
   return { ...shared, role, shown, students: o.students.map(liveStudent) };

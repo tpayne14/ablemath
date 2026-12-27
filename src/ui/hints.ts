@@ -44,6 +44,7 @@ export const MODES = [
   "paused",
   "shown",
   "live",
+  "liveWork",
   "help",
   "goals",
   "goal",
@@ -196,6 +197,7 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   marks: [words("Draw or add a note to mark"), words("their work underneath can't be changed")],
   // The class's live screens: the wall of boards, and one opened to help.
   live: [key("Tab", "from board to board"), key("Enter", "opens one"), words("Stuck students come first")],
+  liveWork: [key("Tab", "to Show help"), key("Enter", "shows or hides your help on the class's screens")],
   help: [words("Draw or type to help"), words("they see it as you write")],
   // A class's goals, one goal and the report builder.
   goals: [key("Tab", "from goal to goal"), key("Enter", "opens one")],
@@ -300,6 +302,7 @@ const TOUCH_OVERRIDES: Partial<Record<string, Hint>> = {
   "mode:graphing": [words("Drag a piece from the dock below onto the graph"), words("tap Done when finished")],
   "mode:replay": [words("Tap Play, or step through")],
   "mode:live": [words("Tap a board to open it"), words("Stuck students come first")],
+  "mode:liveWork": [words("Tap Show help to let the class see your help on this work")],
   "mode:goals": [words("Tap Open to see a goal")],
   "mode:goal": [words("Data points are added at the bottom")],
   "mode:report": [words("Tap a box to include it"), words("The preview is at the bottom")],

@@ -14,6 +14,7 @@ const state = (over: Partial<StudentState> = {}): StudentState => ({
   question: null,
   shown: null,
   shownKind: null,
+  shownHelp: false,
   stuck: false,
   ...over,
 });

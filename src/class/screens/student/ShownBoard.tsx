@@ -2,10 +2,12 @@
  * What the teacher shows the class: their board, or a student's work without a name, to look at and hear and not to
  * change. It is read from the class (never the student's own storage) and kept up by the room's pokes.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
+import { announce } from "../../../a11y/announcer";
 import { LiveRegions } from "../../../a11y/LiveRegions";
+import type { WorkspaceDocument } from "../../../doc/types";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { createWorkspace } from "../../../doc/workspace";
 import { setQuestionSlot } from "../../../doc/questionSlot";
@@ -21,7 +23,7 @@ import { WRAP } from "../ui";
 import { QuestionButton } from "./QuickQuestion";
 import { StuckButtons } from "./StuckButton";
 import { sayStuck, useRooms, useSaidOfLesson } from "./useRooms";
-import { BACK_TO_MINE, SHOWN_LOADING, SHOWN_TROUBLE, SHOWN_WORDS } from "./words";
+import { BACK_TO_MINE, SHOWN_HELP, SHOWN_HELP_GONE, SHOWN_LOADING, SHOWN_TROUBLE, SHOWN_WORDS } from "./words";
 
 const AGAIN = 5000;
 
@@ -38,7 +40,43 @@ function putAnswers(set: ReturnType<typeof createQuestionSet>, news: Pick<Studen
   });
 }
 
-function Showing({ studentId, classId, kind }: { studentId: string; classId: string; kind: "board" | "work" }) {
+/**
+ * The teacher's help on the shown work, while the teacher has it showing: the whole layer, read anew each time (it
+ * comes without what was erased), and gone from this screen the moment it is hidden.
+ */
+function useShownHelp(studentId: string, classId: string, on: boolean, shownSeq: number | null) {
+  const [help, setHelp] = useState<WorkspaceDocument | null>(null);
+  if (!on && help) setHelp(null);
+  useEffect(() => {
+    if (!on) return;
+    let left = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const read = async () => {
+      const reader = createReader({
+        pull: async () => ({ kind: "updates", updates: await api.shownHelp(studentId, classId) }),
+      });
+      const ok = await reader.pull();
+      if (left) return;
+      if (ok) setHelp(reader.doc());
+      else again = setTimeout(() => void read(), AGAIN);
+    };
+    void read();
+    return () => {
+      left = true;
+      clearTimeout(again);
+    };
+  }, [on, shownSeq, studentId, classId]);
+  return on ? help : null;
+}
+
+interface ShowingProps {
+  studentId: string;
+  classId: string;
+  kind: "board" | "work";
+  helpOn: boolean;
+}
+
+function Showing({ studentId, classId, kind, helpOn }: ShowingProps) {
   const { classes } = useRooms();
   const shownSeq = classes[classId]?.shownSeq ?? null;
   const { words: paused } = useSaidOfLesson();
@@ -84,6 +122,13 @@ function Showing({ studentId, classId, kind }: { studentId: string; classId: str
       clearTimeout(again);
     };
   }, [reader, workspace, shownSeq, set, studentId, classId, kind]);
+  const help = useShownHelp(studentId, classId, helpOn, shownSeq);
+  const helped = Boolean(help);
+  const wasHelped = useRef(false);
+  useEffect(() => {
+    if (helped !== wasHelped.current) announce(helped ? SHOWN_HELP : SHOWN_HELP_GONE);
+    wasHelped.current = helped;
+  }, [helped]);
   // A teacher's board has no questions of anyone's: its boxes stay unfilled.
   useEffect(() => {
     setQuestionSlot(kind === "work" ? createQuestionSlot(set, { theirs: true }) : null);
@@ -95,10 +140,12 @@ function Showing({ studentId, classId, kind }: { studentId: string; classId: str
   const keeper: BoardKeeper = {
     viewOnly: true,
     shown: true,
+    helpLayer: help,
     stuck: (on) => sayStuck(classId, on),
     note: (
       <div className={`flex min-w-0 flex-col gap-1 ${WRAP}`}>
         <span className="font-bold">{names}</span>
+        {helped ? <span>{SHOWN_HELP}</span> : null}
         {paused ? <span>{paused}</span> : null}
         {trouble ? <span>{trouble}</span> : null}
       </div>
@@ -111,6 +158,7 @@ function Showing({ studentId, classId, kind }: { studentId: string; classId: str
         className="flex min-w-0 flex-wrap items-center justify-center gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-2 shadow-(--mc-shadow)"
       >
         <span className={`min-w-0 font-bold ${WRAP}`}>{names}</span>
+        {helped ? <span className={`min-w-0 ${WRAP}`}>{SHOWN_HELP}</span> : null}
         {paused ? <span className={`min-w-0 ${WRAP}`}>{paused}</span> : null}
         {trouble ? <span className={`min-w-0 ${WRAP}`}>{trouble}</span> : null}
         <Button
@@ -140,6 +188,7 @@ export function ShownBoard({ studentId }: { studentId: string }) {
       studentId={studentId}
       classId={showing.classId}
       kind={showing.kind}
+      helpOn={showing.help}
     />
   );
 }

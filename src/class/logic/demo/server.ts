@@ -4,7 +4,15 @@
  * memory; anything else that would change something fails as "demo" ("In the demo, this isn't saved."). Nothing here
  * ever leaves the page.
  */
-import { parseAsk, parsePause, parseShow, parseStuck, parseTools, type StaffState } from "../../../../shared/live";
+import {
+  parseAsk,
+  parsePause,
+  parseShow,
+  parseShowHelp,
+  parseStuck,
+  parseTools,
+  type StaffState,
+} from "../../../../shared/live";
 import { parsePointWrite, parsePointBody, type GoalPoint } from "../../../../shared/goals";
 import { parseMarks } from "../../../../shared/work";
 import { ApiFailure } from "../api";
@@ -78,7 +86,10 @@ export function createDemoServer(demo: Demo = makeDemo()) {
     else if (what === "tools") tools = parseTools(body);
     else if (what === "show") {
       const next = parseShow(body).shown;
-      shown = next ? { ...next, since: Date.now() } : null;
+      shown = next ? { ...next, since: Date.now(), help: false } : null;
+    } else if (what === "show-help") {
+      const { since, help } = parseShowHelp(body);
+      if (shown?.since === since) shown = { ...shown, help };
     } else if (what === "question") {
       const asked = parseAsk(body).question;
       question = asked ? { asked: Date.now(), question: asked } : null;

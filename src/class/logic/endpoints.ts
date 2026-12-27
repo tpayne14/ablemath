@@ -302,6 +302,9 @@ export const api = {
     call("POST", `classes/${id(classId)}/live/tools?as=${id(as)}`, parseStatus, tools),
   liveShow: (as: string, classId: string, shown: Shown | null) =>
     call("POST", `classes/${id(classId)}/live/show?as=${id(as)}`, parseStatus, { shown }),
+  /** Shows or hides the teacher's help on the work shown since then. */
+  liveShowHelp: (as: string, classId: string, since: number, help: boolean) =>
+    call("POST", `classes/${id(classId)}/live/show-help?as=${id(as)}`, parseStatus, { since, help }),
   liveQuestion: (as: string, classId: string, question: Question | null) =>
     call("POST", `classes/${id(classId)}/live/question?as=${id(as)}`, parseStatus, { question }),
   liveClearStuck: (as: string, classId: string, studentId: string) =>
@@ -314,6 +317,9 @@ export const api = {
   /** What is shown to the class, for anyone in it. */
   shownUpdates: async (as: string, classId: string, after: number) =>
     decodeUpdates(await fetchBytes(`classes/${id(classId)}/shown/updates?after=${after}&as=${id(as)}`)),
+  /** The teacher's help on the work that is shown, while the teacher has it showing. */
+  shownHelp: async (as: string, classId: string) =>
+    decodeUpdates(await fetchBytes(`classes/${id(classId)}/shown/help?as=${id(as)}`)),
   /** The questions and answers of the student's work that is shown. */
   shownAnswers: (as: string, classId: string) =>
     call("GET", `classes/${id(classId)}/shown/answers?as=${id(as)}`, parseShownAnswers),
