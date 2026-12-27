@@ -17,6 +17,7 @@ import { newToken } from "../ids";
 import { licenseStates } from "../licenses";
 import { disconnectEverywhere, endSession, endSessionByHash } from "../liveRooms";
 import { CLEARED_SESSION_COOKIE, createSession, hashToken, revokeAllSessions, sessionToken } from "../sessions";
+import { leavingSpaces } from "../retention";
 import { comingDeletions } from "../yearEnd";
 
 export const SIGN_IN_COOKIE = "__Host-mathcanvas-signin";
@@ -185,6 +186,9 @@ export const authRoutes: readonly Route[] = [
         .all<{ id: string; name: string; kind: "school" | "individual"; is_admin: number }>();
       const ids = results.map((o) => o.id);
       const licenses = await licenseStates(env.DB, ids, context.now);
+      const unused = await env.DB.prepare("SELECT unused_delete_on FROM sessions WHERE token_hash = ?1")
+        .bind(await hashToken(sessionToken(context.request)!))
+        .first<string>("unused_delete_on");
       return json({
         user: { ...user, owner: ownerEmails(env).includes(user.email.toLowerCase()) },
         organizations: results.map(({ is_admin, ...o }) => ({
@@ -193,6 +197,8 @@ export const authRoutes: readonly Route[] = [
           license: licenses.get(o.id)!,
         })),
         deletions: await comingDeletions(env.DB, userId, context.now),
+        leaving: await leavingSpaces(env.DB, userId, context.now),
+        ...(unused && { unused: { deleteOn: unused } }),
       } satisfies MeBody);
     },
   },

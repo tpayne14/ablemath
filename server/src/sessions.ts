@@ -5,6 +5,7 @@
 import type { Actor } from "./access/rules";
 import { todayFor } from "./access/dates";
 import { newToken } from "./ids";
+import { unusedWarning } from "./retention";
 import { hasOpenClass } from "./studentAccess";
 
 export const SESSION_COOKIE = "__Host-mathcanvas-session";
@@ -16,6 +17,8 @@ export const SHARED_DEVICE_LIFETIME = 8 * HOUR;
 export const STAFF_IDLE = 14 * 24 * HOUR;
 /** How stale the note of a session's last use may get: it spares a write on most requests. */
 const USE_NOTED_EVERY = HOUR;
+/** The same for the account's (users.last_used_at), which the deleting of unused accounts goes by. */
+const ACCOUNT_USE_NOTED_EVERY = 24 * HOUR;
 
 export interface Session {
   actor: Actor;
@@ -52,21 +55,29 @@ export async function createSession(
   const token = newToken();
   const expiresAt = sessionExpiry(input, now);
   const { actor, sharedDevice } = input;
-  await db
-    .prepare(
-      `INSERT INTO sessions (token_hash, kind, user_id, student_id, shared_device, created_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-    )
-    .bind(
-      await hashToken(token),
-      actor.kind === "user" ? "staff" : "student",
-      actor.kind === "user" ? actor.userId : null,
-      actor.kind === "student" ? actor.studentId : null,
-      sharedDevice ? 1 : 0,
-      now,
-      expiresAt,
-    )
-    .run();
+  // Asked before the sign-in is noted as a use, which is what keeps the account.
+  const deleteOn = actor.kind === "user" ? await unusedWarning(db, actor.userId, now) : null;
+  const statements = [
+    db
+      .prepare(
+        `INSERT INTO sessions
+           (token_hash, kind, user_id, student_id, shared_device, created_at, expires_at, unused_delete_on)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+      )
+      .bind(
+        await hashToken(token),
+        actor.kind === "user" ? "staff" : "student",
+        actor.kind === "user" ? actor.userId : null,
+        actor.kind === "student" ? actor.studentId : null,
+        sharedDevice ? 1 : 0,
+        now,
+        expiresAt,
+        deleteOn,
+      ),
+  ];
+  if (actor.kind === "user")
+    statements.push(db.prepare("UPDATE users SET last_used_at = ?2 WHERE id = ?1").bind(actor.userId, now));
+  await db.batch(statements);
   return { token, cookie: sessionCookie(token, sharedDevice ? null : expiresAt - now), expiresAt };
 }
 
@@ -80,7 +91,8 @@ export async function findSession(db: D1Database, token: string, now = Date.now(
   const row = await db
     .prepare(
       `SELECT user_id, student_id, shared_device, expires_at, COALESCE(used_at, created_at) AS used_at,
-         (student_id IS NULL OR ${hasOpenClass("sessions.student_id", "?2")}) AS usable
+         (student_id IS NULL OR ${hasOpenClass("sessions.student_id", "?2")}) AS usable,
+         (SELECT COALESCE(last_used_at, created_at) FROM users WHERE id = sessions.user_id) AS account_used_at
        FROM sessions WHERE token_hash = ?1`,
     )
     .bind(hash, todayFor(now))
@@ -91,6 +103,7 @@ export async function findSession(db: D1Database, token: string, now = Date.now(
       expires_at: number;
       used_at: number;
       usable: number;
+      account_used_at: number | null;
     }>();
   if (!row) return null;
   // Students' sessions aren't ended for being left: theirs last as their class does, or 8 hours on a shared device.
@@ -101,6 +114,9 @@ export async function findSession(db: D1Database, token: string, now = Date.now(
   if (!row.usable) return null;
   if (row.user_id && now - row.used_at >= USE_NOTED_EVERY) {
     await db.prepare("UPDATE sessions SET used_at = ?2 WHERE token_hash = ?1").bind(hash, now).run();
+  }
+  if (row.user_id && now - row.account_used_at! >= ACCOUNT_USE_NOTED_EVERY) {
+    await db.prepare("UPDATE users SET last_used_at = ?2 WHERE id = ?1").bind(row.user_id, now).run();
   }
   const actor: Actor | null = row.user_id
     ? { kind: "user", userId: row.user_id }

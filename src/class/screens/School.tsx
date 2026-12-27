@@ -103,6 +103,12 @@ export function School({ me, organizationId }: { me: MeBody; organizationId: str
             {removing.name} loses every class and student of {school.name}. Their classes there need another teacher
             first. Their account stays.
           </p>
+          {school.kind === "school" ? (
+            <p>
+              Boards and assignments they made for themself in {school.name} are deleted 30 days from now. Until then
+              they can sign in and download the boards. Adding them back within 30 days keeps them.
+            </p>
+          ) : null}
         </Confirm>
       ) : null}
     </Screen>

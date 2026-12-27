@@ -45,7 +45,7 @@ beforeEach(async () => {
   boardId = newId();
   await db.batch([
     db.prepare("INSERT INTO organizations VALUES (?1, 'school', 'A school', 0)").bind(organization),
-    db.prepare("INSERT INTO users VALUES (?1, 'google', ?1, 'a@example.test', 'Tess', 0)").bind(user),
+    db.prepare("INSERT INTO users VALUES (?1, 'google', ?1, 'a@example.test', 'Tess', 0, 0)").bind(user),
     db.prepare("INSERT INTO organization_members VALUES (?1, ?2, 0, 0, NULL)").bind(organization, user),
     db
       .prepare(

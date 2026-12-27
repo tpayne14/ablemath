@@ -218,7 +218,6 @@ function refused(s: KeepingSchool): Record<string, Call> {
       { extraTime: 2, hints: true, calculator: true, fewerQuestions: false, version: 0 },
     ],
     "POST /api/classes/:classId/staff": ["tess", `${c}/staff`, { email: s.ada.email, role: "aide" }],
-    "POST /api/classes/:classId/school-staff": ["ada", `${c}/school-staff`, { userId: s.andy.id, role: "co-teacher" }],
     "POST /api/students/:studentId/case-managers": ["tess", `${st}/case-managers`, { email: s.cole.email }],
     "POST /api/classes/:classId/students/:studentId/card": ["tess", `${c}/students/${s.sam.id}/card`, { kind: "own" }],
     "POST /api/classes/:classId/cards": ["tess", `${c}/cards`, { kind: "own" }],
@@ -303,7 +302,8 @@ const OPEN = [
   "POST /api/student/notice",
   // A download's line in the access log.
   "POST /api/students/:studentId/goal-exports",
-  // The organization's own affairs.
+  // The organization's own affairs. A teacher put on a class by its school's admin can then download its records.
+  "POST /api/classes/:classId/school-staff",
   "POST /api/invitations",
   "POST /api/invitations/:invitationId/withdraw",
   "POST /api/organizations/:organizationId/approval",

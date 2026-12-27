@@ -125,7 +125,13 @@ export interface Facts {
   /** The student asked about. */
   student: { studentId: string; organizationId: string; caseLinked: boolean } | null;
   /** The board asked about. */
-  board: { boardId: string; organizationId: string; ownerId: string } | null;
+  board: {
+    boardId: string;
+    organizationId: string;
+    ownerId: string;
+    /** Its owner was removed from the school less than 30 days ago: they may still read it, to keep a copy. */
+    leaving?: boolean;
+  } | null;
   /** The class asked about; for a request about a student only, every class they are in now. */
   classes: readonly ClassFacts[];
 }
@@ -179,7 +185,7 @@ export function decide(actor: Actor | null, request: AccessRequest, facts: Facts
       actor.kind === "user" &&
         board?.organizationId === org &&
         board.ownerId === actor.userId &&
-        facts.membership?.organizationId === org,
+        (facts.membership?.organizationId === org || (request.action === "board.see" && board.leaving === true)),
     );
   }
   if (request.action === "board.create") {

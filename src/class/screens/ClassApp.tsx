@@ -45,6 +45,7 @@ import { HelpBoard } from "./live/HelpBoard";
 import { ReplayBoard } from "./marking/Replay";
 import { Invitations, School } from "./School";
 import { DeleteAccount } from "./keeping/DeleteAccount";
+import { KeepingNotices } from "./keeping/Notices";
 import { Licenses } from "./keeping/Licenses";
 import { Go, LINK, Problem, Screen, WRAP } from "./ui";
 
@@ -169,6 +170,7 @@ function Pages() {
         />
       ) : null}
       <main className={`mx-auto w-full max-w-3xl p-4 ${WRAP}`} key={path} data-scan-region="page" aria-label="Page">
+        {session.status === "signed-in" && !joining && !open && !demo ? <KeepingNotices me={session.me} /> : null}
         {joining ? (
           <StudentPages workId={route.name === "student-work" ? route.workId : undefined} />
         ) : route.name === "license" ? (

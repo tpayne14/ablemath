@@ -30,7 +30,7 @@ export function SchoolClasses({
   me: string;
   /** The school's members, to choose from. */
   people: readonly Person[];
-  /** Without a live license nothing can be added; staff can still be removed. */
+  /** Without a live license the classes are read-only, but staff can still be added and removed. */
   licensed: boolean;
   onChanged(): void;
 }) {
@@ -56,8 +56,9 @@ export function SchoolClasses({
         another teacher first, then remove the one who left.
       </p>
       {licensed ? null : (
-        <p id="no-license-classes" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
-          There is no live license, so nobody can be added to a class.
+        <p className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+          There is no live license, so classes are read-only. You can still add a teacher to one, so the school can
+          download its records.
         </p>
       )}
       <p role="status" className="m-0 font-bold">
@@ -93,12 +94,7 @@ export function SchoolClasses({
                 </li>
               ))}
             </ul>
-            <Button
-              aria-label={`Add a teacher to ${c.name}`}
-              aria-haspopup="dialog"
-              onClick={() => licensed && setAdding(c)}
-              {...(!licensed && { "aria-disabled": true, "aria-describedby": "no-license-classes" })}
-            >
+            <Button aria-label={`Add a teacher to ${c.name}`} aria-haspopup="dialog" onClick={() => setAdding(c)}>
               Add a teacher
             </Button>
           </li>

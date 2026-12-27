@@ -1,6 +1,6 @@
 /** Sign-in and invitations, as they cross the network. */
 import { ApiFormatError, record, textField } from "./api";
-import type { ComingDeletion, LicenseState } from "./license";
+import type { ComingDeletion, LeavingSpace, LicenseState } from "./license";
 
 /** Where a sign-in may come back to: pages of this site, and nothing else. */
 export const RETURN_PATHS = ["/", "/class", "/class/copy"] as const;
@@ -29,6 +29,13 @@ export interface MeBody {
   }[];
   /** One's own classes (teacher or co-teacher) to be deleted this 31 August, told from 1 August. */
   deletions?: ComingDeletion[];
+  /** Schools one was removed from in the last 30 days where one still has boards of one's own. */
+  leaving?: LeavingSpace[];
+  /**
+   * This sign-in came just before the account would have been deleted for not being used, which it kept: the day it
+   * would have been.
+   */
+  unused?: { deleteOn: string };
 }
 
 export interface InvitationBody {

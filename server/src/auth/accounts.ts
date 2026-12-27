@@ -50,8 +50,8 @@ export async function accountFor(
     statements.push(
       db
         .prepare(
-          `INSERT INTO users (id, provider, subject, email, name, created_at)
-           SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS
+          `INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at)
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6 WHERE EXISTS
              (SELECT 1 FROM invitations WHERE email = ?7 AND accepted_at IS NULL AND withdrawn_at IS NULL
               AND expires_at > ?6)`,
         )

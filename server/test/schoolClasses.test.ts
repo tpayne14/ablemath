@@ -172,15 +172,22 @@ describe("a school admin and the school's classes", () => {
     expect(await lines()).toEqual([{ actor_id: boss.id, action: "staff_assign", target_id: "deleted" }]);
   });
 
-  it("takes an ended class, and needs a live license to add but not to remove", async () => {
+  it("takes an ended class, and a class whose license has ended, which stays read-only", async () => {
     const made = await aClass();
     await tess.browser.post(`/api/classes/${made.id}/end`, { version: made.version });
     expect((await assign(boss.browser, made.id, cole.id)).status).toBe(201);
     expect((await list(boss.browser))[0]!.ended).toBe(true);
+    // A class still running, when the license has ended.
+    const other = await makeClass(tess.browser, org, "Geometry");
     await school.db.prepare("UPDATE licenses SET ended_at = 1").run();
-    expect(code(await assign(boss.browser, made.id, amy.id))).toEqual([409, "license_ended"]);
-    expect((await list(boss.browser)).length).toBe(1);
-    expect((await unassign(boss.browser, made.id, amy.id)).status).toBe(200);
+    expect((await assign(boss.browser, other.id, amy.id)).status).toBe(201);
+    // The new teacher can download the records, and change nothing.
+    expect((await amy.browser.get(`/api/classes/${other.id}/export`)).status).toBe(200);
+    expect(code(await amy.browser.post(`/api/classes/${other.id}/students`, { students: [{ name: "New" }] }))).toEqual([
+      409,
+      "license_ended",
+    ]);
+    expect((await unassign(boss.browser, other.id, amy.id)).status).toBe(200);
   });
 
   it("only takes a current member of the school, as teacher or co-teacher", async () => {

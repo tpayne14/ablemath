@@ -419,10 +419,12 @@ export function statements(world: World): [string, ...unknown[]][] {
       o,
     ]),
     ...world.users.map((u): [string, ...unknown[]] => [
-      `INSERT INTO users (id, provider, subject, email, name, created_at)
-       VALUES (?1, 'google', ?1, ?2, 'A teacher', 0)`,
+      // Used just now, so a request changes nothing by noting it.
+      `INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at)
+       VALUES (?1, 'google', ?1, ?2, 'A teacher', 0, ?3)`,
       u,
       emailOf(u),
+      Date.now(),
     ]),
     ...world.members.map((m): [string, ...unknown[]] => [
       "INSERT INTO organization_members VALUES (?1, ?2, ?3, 0, ?4)",

@@ -55,9 +55,11 @@ export const schoolClassRoutes: readonly Route[] = [
     },
   },
   {
-    // A change, so it needs a live license (requireAccess).
+    // Works without a live license (the owner's decision), so the school can give a stranded class a teacher who can
+    // download its records. The class stays read-only otherwise.
     method: "POST",
     path: "/api/classes/:classId/school-staff",
+    worksUnlicensed: true,
     async handler(context) {
       const userId = await requireUser(context);
       const wanted = parseStaffAssignment(context.body);

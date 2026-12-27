@@ -3,6 +3,7 @@ import { createApp } from "./app";
 import { retryCleanups } from "./boards";
 import { deleteExpired } from "./cleanup";
 import type { Env } from "./env";
+import { deleteEndedSpaces, deleteLeftBoards, deleteUnusedAccounts } from "./retention";
 import { routes } from "./routes";
 import { deleteEndedClasses } from "./yearEnd";
 
@@ -15,6 +16,10 @@ export default {
     const now = Date.now();
     await deleteExpired(env.DB, now);
     await deleteEndedClasses(env.DB, now);
+    // Staff data (retention.ts). After the classes, so what waited for one goes the same day.
+    await deleteLeftBoards(env.DB, now);
+    await deleteEndedSpaces(env.DB, now);
+    await deleteUnusedAccounts(env.DB, now);
     await retryCleanups(env);
   },
 } satisfies ExportedHandler<Env>;

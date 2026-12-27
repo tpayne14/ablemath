@@ -54,7 +54,9 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
   license_on: () => "switched a license on",
   license_change: () => "changed a license",
   license_end: () => "ended a license",
-  account_delete: () => "deleted their account",
+  account_delete: (_name, { actor }) =>
+    // MathCanvas itself: the daily run, for an account nobody used.
+    actor.kind === "system" ? "deleted an account that hadn't been used for 2 years" : "deleted their account",
   operator_access: (name, { target, reason }) =>
     `looked at stored records of ${name ?? NOUNS[target.kind]}${reason ? `, ${REASONS[reason]}` : ""}`,
   staff_assign: (name, { self, className }) =>
@@ -87,6 +89,18 @@ export function readOnlyWords(until: string | null, deleteOn: string): string {
 export const WARNING = {
   first: "Classes are deleted soon",
   last: "Last week: classes are deleted within days",
+} as const;
+
+export const UNUSED = {
+  heading: "Signing in kept your account",
+  words: (deleteOn: string) =>
+    `It hadn't been used for almost 2 years, so MathCanvas would have deleted it on ${day(deleteOn)}. An account is deleted after 2 years without being used. You don't need to do anything else.`,
+} as const;
+
+export const LEAVING = {
+  heading: (school: string) => `You were removed from ${school}`,
+  words: (school: string, deleteOn: string) =>
+    `Your own boards and assignments there are deleted on ${day(deleteOn)}. Download the boards you want to keep before then. If ${school} adds you back before then, you keep them all.`,
 } as const;
 
 export const daysLeft = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day from now" : `${n} days from now`);

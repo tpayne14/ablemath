@@ -34,14 +34,17 @@ export function deletionWarning(me: MeBody, now = new Date()): DeletionWarning |
   };
 }
 
-const hiddenKey = (userId: string, now: Date) =>
-  `mathcanvas-warning-hidden:${userId}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+/** Each notice is put away on its own: the year-end warning, the unused account's, the boards left in a school. */
+export type Notice = "warning" | "unused" | "leaving";
+
+const hiddenKey = (userId: string, now: Date, notice: Notice) =>
+  `mathcanvas-${notice}-hidden:${userId}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
 /** Put away for the rest of today, in this tab: never for good, and the next day it is back. */
-export function hideWarning(userId: string, now = new Date()): void {
-  sessionStorage.setItem(hiddenKey(userId, now), "1");
+export function hideWarning(userId: string, now = new Date(), notice: Notice = "warning"): void {
+  sessionStorage.setItem(hiddenKey(userId, now, notice), "1");
 }
 
-export function warningHidden(userId: string, now = new Date()): boolean {
-  return sessionStorage.getItem(hiddenKey(userId, now)) !== null;
+export function warningHidden(userId: string, now = new Date(), notice: Notice = "warning"): boolean {
+  return sessionStorage.getItem(hiddenKey(userId, now, notice)) !== null;
 }

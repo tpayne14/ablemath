@@ -95,6 +95,21 @@ export function parseMe(value: unknown): MeBody {
         return { classId: text(item.classId), name: text(item.name), deleteOn: text(item.deleteOn) };
       }),
     }),
+    ...(body.leaving !== undefined && {
+      leaving: list(body.leaving, (entry) => {
+        const item = record(entry);
+        return {
+          organizationId: text(item.organizationId),
+          name: text(item.name),
+          deleteOn: text(item.deleteOn),
+          boards: list(item.boards, (board) => {
+            const one = record(board);
+            return { id: text(one.id), name: text(one.name) };
+          }),
+        };
+      }),
+    }),
+    ...(body.unused !== undefined && { unused: { deleteOn: text(record(body.unused).deleteOn) } }),
   };
 }
 

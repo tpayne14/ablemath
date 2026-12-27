@@ -9,7 +9,7 @@ import { TEACHER_KEY as KEY } from "../../../persistence/teacherDevice";
 export function rememberMe(me: MeBody): void {
   try {
     // Which classes are about to be deleted is asked anew each time; their names aren't kept here.
-    localStorage.setItem(KEY, JSON.stringify({ ...me, deletions: undefined }));
+    localStorage.setItem(KEY, JSON.stringify({ ...me, deletions: undefined, leaving: undefined, unused: undefined }));
   } catch {
     // Blocked or full: boards then need the internet to open.
   }

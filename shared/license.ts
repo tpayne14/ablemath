@@ -37,6 +37,14 @@ export interface ComingDeletion {
   deleteOn: string;
 }
 
+/** A school one was removed from, and one's own boards there, until the day they are deleted. */
+export interface LeavingSpace {
+  organizationId: string;
+  name: string;
+  deleteOn: string;
+  boards: { id: string; name: string }[];
+}
+
 export interface NewLicense {
   startsOn: string;
   endsOn: string;

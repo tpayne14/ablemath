@@ -36,7 +36,10 @@ export async function startSchool(bindings?: Record<string, string>, entry = "se
   async function teacher(organizationId: string, name: string, { admin = false } = {}) {
     const id = newId();
     const email = emailOf(name);
-    await db.prepare("INSERT INTO users VALUES (?1, 'google', ?1, ?2, ?3, 0)").bind(id, email, name).run();
+    await db
+      .prepare("INSERT INTO users VALUES (?1, 'google', ?1, ?2, ?3, 0, ?4)")
+      .bind(id, email, name, Date.now())
+      .run();
     await join(organizationId, id, admin);
     return { id, email, browser: await sessionFor(mf, db, { userId: id }) };
   }

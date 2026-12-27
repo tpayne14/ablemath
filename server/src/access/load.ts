@@ -1,5 +1,6 @@
 /** Loads from D1 the facts `decide` needs for one request. Every query takes its values as parameters. */
 import { APPROVAL_VERSION } from "../../../shared/classes";
+import { LEAVING_LASTS } from "../retention";
 import { todayFor } from "./dates";
 import type { AccessRequest, Actor, ClassFacts, ClassStatus, Facts, StaffRole } from "./rules";
 
@@ -54,12 +55,22 @@ export async function loadFacts(
   let board: Facts["board"] = null;
   if ("boardId" in request) {
     const row = await db
-      .prepare("SELECT organization_id, owner_id FROM boards WHERE id = ?1")
-      .bind(request.boardId)
-      .first<{ organization_id: string; owner_id: string }>();
+      .prepare(
+        `SELECT organization_id, owner_id, EXISTS (SELECT 1 FROM organization_members m
+           JOIN organizations o ON o.id = m.organization_id WHERE m.organization_id = b.organization_id
+           AND m.user_id = b.owner_id AND o.kind = 'school' AND m.removed_at > ?2) AS leaving
+         FROM boards b WHERE id = ?1`,
+      )
+      .bind(request.boardId, now - LEAVING_LASTS)
+      .first<{ organization_id: string; owner_id: string; leaving: number }>();
     if (!row) return null;
     organizationId = row.organization_id;
-    board = { boardId: request.boardId, organizationId: row.organization_id, ownerId: row.owner_id };
+    board = {
+      boardId: request.boardId,
+      organizationId: row.organization_id,
+      ownerId: row.owner_id,
+      leaving: row.leaving === 1,
+    };
   } else if ("classId" in request) {
     const row = await db
       .prepare(

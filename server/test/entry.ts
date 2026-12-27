@@ -7,6 +7,7 @@ import { authorize, type AccessRequest, type Actor } from "../src/access";
 import { createApp, json } from "../src/app";
 import { ClassRoom as Room } from "../src/classRoom";
 import type { Env } from "../src/env";
+import { leavingSpaces, unusedWarning } from "../src/retention";
 import { routes } from "../src/routes";
 import { comingDeletions } from "../src/yearEnd";
 
@@ -37,12 +38,16 @@ export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === "/api/test/authorize") return askRules(request, env);
     const response = await app(request, request.headers.has("x-bench-test-site") ? { ...env, TEST_SITE: "on" } : env);
-    // The test clock of the year's end: what `me` would list on that day. Only the list; sign-ins keep real time.
+    // The test clock of the year's end and of keeping: what `me` would say on that day (what a sign-in then would be
+    // told about an unused account too). Only what `me` says; sign-ins and uses keep real time.
     const day = request.headers.get("x-bench-now");
     if (!day || !response.ok || new URL(request.url).pathname !== "/api/auth/me") return response;
     const me = (await response.json()) as { user: { id: string } };
     const deletions = await comingDeletions(env.DB, me.user.id, Number(day));
-    return new Response(JSON.stringify({ ...me, deletions }), response);
+    const leaving = await leavingSpaces(env.DB, me.user.id, Number(day));
+    const deleteOn = await unusedWarning(env.DB, me.user.id, Number(day));
+    const unused = deleteOn ? { deleteOn } : undefined;
+    return new Response(JSON.stringify({ ...me, deletions, leaving, unused }), response);
   },
 } satisfies ExportedHandler<Env>;
 

@@ -140,8 +140,12 @@ describe("boards", () => {
 
     await tess.browser.post(`/api/classes/${made.id}/staff`, { email: cole.email, role: "co-teacher" });
     await cole.browser.send("DELETE", `/api/organizations/${org}/members/${tess.id}`);
-    for (const reply of await Promise.all(tries(tess.browser))) expect(code(reply)).toEqual(NOT_FOUND);
+    // For 30 days they may still read their own, to keep a copy (retention.ts), and nothing more.
+    const statuses = async () => (await Promise.all(tries(tess.browser))).map((reply) => reply.status);
+    expect(await statuses()).toEqual([404, 404, 200, 404, 200, 404]);
     expect((await tess.browser.get("/api/boards")).json).toMatchObject({ boards: [] });
+    await school.db.prepare("UPDATE organization_members SET removed_at = 1 WHERE user_id = ?1").bind(tess.id).run();
+    for (const reply of await Promise.all(tries(tess.browser))) expect(code(reply)).toEqual(NOT_FOUND);
   });
 
   it("keeps updates in order, and one sent again adds nothing", async () => {

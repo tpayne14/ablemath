@@ -67,7 +67,7 @@ async function seed(db: D1Database, set: number): Promise<BenchSet> {
     people[role].userId = id;
     statements.push(
       db
-        .prepare("INSERT INTO users VALUES (?1, 'google', ?2, ?3, ?4, ?5)")
+        .prepare("INSERT INTO users VALUES (?1, 'google', ?2, ?3, ?4, ?5, ?5)")
         .bind(id, person.sub, person.email, person.name, now),
     );
     return id;
