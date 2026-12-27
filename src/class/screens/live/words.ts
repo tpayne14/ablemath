@@ -13,6 +13,12 @@ export const SUPPORTS_NOTE = "These are math tools. Access supports, like read a
 export const CONNECTING = "Connecting to the class…";
 export const CONNECTED = "Connected.";
 
+/** Under shown work: whether the class sees the help written on it. The button's words say what a press does. */
+export const HELP_HIDDEN_FROM_CLASS = "Your help on it is hidden from the class.";
+export const HELP_SHOWN_TO_CLASS = "The class can see your help on it.";
+export const SHOW_HELP = "Show help";
+export const HIDE_HELP = "Hide help";
+
 export const HELPING = (name: string) =>
   `You are writing on ${name}'s board, on a layer of your own. ${name} sees it at once.`;
 export const SHUT = {

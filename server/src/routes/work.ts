@@ -148,7 +148,11 @@ async function teachersLayerForStudent(
   layer: "marks" | "help",
   from: number,
 ): Promise<Read> {
-  const room = layerRoom(context, row, layer);
+  return wholeLayer(layerRoom(context, row, layer), from);
+}
+
+/** A layer as it is now, without anything erased, in one update; nothing if it hasn't changed since `from`. */
+export async function wholeLayer(room: ReturnType<typeof roomFor>, from: number): Promise<Read> {
   let latest = 0;
   const content = await withoutErased(async (after) => {
     const page = await room.readKept(after, PAGE_BYTES);

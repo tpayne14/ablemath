@@ -71,6 +71,7 @@ const STUDENT: StudentState = {
   question: null,
   shown: null,
   shownKind: null,
+  shownHelp: false,
   stuck: false,
 };
 const STAFF: StaffState = {
@@ -301,7 +302,7 @@ describe("what arrives", () => {
     expect(() => parseShow({ shown: { kind: "work", workId: "work-000000001", studentId: "s" } })).toThrow();
     expect(() => parseServerMessage(JSON.stringify({ ...STUDENT, students: [] }))).toThrow();
     expect(parseServerMessage(JSON.stringify(STUDENT))).toEqual(STUDENT);
-    const shown = { kind: "work", workId: "work-000000001", since: 4 };
+    const shown = { kind: "work", workId: "work-000000001", since: 4, help: false };
     expect(parseServerMessage(JSON.stringify({ ...STAFF, shown }))).toMatchObject({ shown });
   });
 });

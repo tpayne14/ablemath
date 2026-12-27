@@ -2,7 +2,8 @@
  * One Durable Object for each class: its live screens (docs/pm/phase3-handoff.md, step L1b). Reached only through the
  * Worker, after the access rules have said yes. Sockets hibernate (`acceptWebSocket`).
  *
- * In storage, only what the teacher set: the pause and its words, the tools, what is shown, the quick question.
+ * In storage, only what the teacher set: the pause and its words, the tools, what is shown (and whether the teacher's
+ * help on it is), the quick question.
  * Never in storage: who is here, away or stuck (on their socket, so it goes when the socket goes) and the answers to the
  * quick question (in memory). Ids only, never names; nothing here is logged.
  */
@@ -39,7 +40,7 @@ interface Saved {
   paused: boolean;
   words: string;
   tools: Tools;
-  shown: (Shown & { since: number }) | null;
+  shown: (Shown & { since: number; help: boolean }) | null;
   question: Asked | null;
 }
 
@@ -149,9 +150,18 @@ export class ClassRoom extends DurableObject<Env> {
     const saved = await this.change((saved) => ({
       ...saved,
       // Later than any before, so a device can tell that what is shown has changed.
-      shown: shown && { ...shown, since: Math.max(Date.now(), (saved.shown?.since ?? 0) + 1) },
+      // The teacher's help on it is hidden every time, the same work shown again too.
+      shown: shown && { ...shown, since: Math.max(Date.now(), (saved.shown?.since ?? 0) + 1), help: false },
     }));
     return saved.shown?.since ?? null;
+  }
+
+  /** Shows or hides the help on the work shown since then. False: something else is shown now, so nothing changes. */
+  async showHelp(since: number, help: boolean): Promise<boolean> {
+    const { shown } = await this.saved();
+    if (shown?.kind !== "work" || shown.since !== since) return false;
+    await this.change((saved) => ({ ...saved, shown: saved.shown && { ...saved.shown, help } }));
+    return true;
   }
 
   async ask(question: Question | null): Promise<void> {
@@ -206,9 +216,15 @@ export class ClassRoom extends DurableObject<Env> {
     if (shown?.kind === "work" && shown.workId === workId) this.tellAll({ type: "shown", seq: Date.now() });
   }
 
-  /** A teacher or aide wrote on a student's work, on the help layer: the wall is told. */
-  helped(workId: string): void {
+  /**
+   * A teacher or aide wrote on a student's work, on the help layer: the wall is told; and if the class is being shown
+   * that help, everyone that what is shown is new.
+   */
+  async helped(workId: string): Promise<void> {
     this.tellStaff({ type: "helped", workId });
+    const { shown } = await this.saved();
+    if (shown?.kind === "work" && shown.workId === workId && shown.help)
+      this.tellAll({ type: "shown", seq: Date.now() });
   }
 
   async shownBoardChanged(boardId: string, seq: number): Promise<void> {
@@ -310,6 +326,7 @@ export class ClassRoom extends DurableObject<Env> {
       question: saved.question,
       shown: saved.shown?.since ?? null,
       shownKind: saved.shown?.kind ?? null,
+      shownHelp: saved.shown?.help ?? false,
       stuck: this.students(id).some((s) => s.data.stuck),
     };
   }

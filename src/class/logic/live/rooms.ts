@@ -59,7 +59,8 @@ export const stuckOf = (now: ClassNow) => now.wanted ?? now.room?.stuck ?? false
 /** The show a student is in, if any: the first of their rooms that has one. */
 export function showingIn({ classes }: Rooms) {
   for (const [classId, { room, shownSeq }] of Object.entries(classes)) {
-    if (room && room.shown !== null) return { classId, since: room.shown, kind: room.shownKind, shownSeq };
+    if (room && room.shown !== null)
+      return { classId, since: room.shown, kind: room.shownKind, help: room.shownHelp, shownSeq };
   }
   return null;
 }

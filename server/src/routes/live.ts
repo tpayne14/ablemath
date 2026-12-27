@@ -11,6 +11,7 @@ import {
   parsePause,
   parseQuickAnswer,
   parseShow,
+  parseShowHelp,
   parseStuck,
   parseTools,
 } from "../../../shared/live";
@@ -20,7 +21,7 @@ import { requireAccess, requireStudent, requireUser } from "../http";
 import { classRoomFor, roomFor, WHO_HEADER, type Who } from "../rooms";
 import { findWork, latestAnswers, loadWorks } from "../work";
 import { withoutErased } from "./assignments";
-import { logOpened } from "./work";
+import { logOpened, wholeLayer } from "./work";
 
 const PAGE_BYTES = 4 * 1024 * 1024;
 
@@ -77,7 +78,7 @@ async function shownContent(context: RouteContext, from: number) {
       .first();
     if (!still) throw new ApiError("not_found");
     const board = roomFor(env, shown.boardId);
-    return { work: null, read: (after: number): Promise<Read> => board.read(after, PAGE_BYTES), from };
+    return { work: null, help: false, read: (after: number): Promise<Read> => board.read(after, PAGE_BYTES), from };
   }
   const work = await findWork(env.DB, shown.workId);
   const enrolled =
@@ -89,7 +90,7 @@ async function shownContent(context: RouteContext, from: number) {
       .first());
   if (!work || !enrolled) throw new ApiError("not_found");
   const board = roomFor(env, work.id);
-  return { work, read: (after: number): Promise<Read> => board.readKept(after, PAGE_BYTES), from };
+  return { work, help: shown.help, read: (after: number): Promise<Read> => board.readKept(after, PAGE_BYTES), from };
 }
 
 export const liveRoutes: readonly Route[] = [
@@ -148,6 +149,15 @@ export const liveRoutes: readonly Route[] = [
         : env.DB.prepare("DELETE FROM live_shown WHERE class_id = ?1").bind(params.classId)
     ).run();
   }),
+  // The teacher's help on the work shown: off until this turns it on, and off again with the next show.
+  staffChange("show-help", parseShowHelp, async (context, { since, help }) => {
+    const shown = await room(context).shownNow();
+    if (shown?.kind !== "work" || shown.since !== since) throw new ApiError("conflict");
+    const work = await findWork(context.env.DB, shown.workId);
+    if (work?.class_id !== context.params.classId) throw new ApiError("not_found");
+    await requireAccess(context, { action: "work.see", classId: work!.class_id, studentId: work!.student_id });
+    if (!(await room(context).showHelp(since, help))) throw new ApiError("conflict");
+  }),
   {
     method: "POST",
     path: "/api/classes/:classId/live/stuck",
@@ -196,6 +206,24 @@ export const liveRoutes: readonly Route[] = [
       }
       if (shown.work) await logOpened(context, actor, shown.work);
       return new Response(encodeUpdates({ latest, more: false, updates }), {
+        headers: { ...API_HEADERS, "Content-Type": "application/octet-stream" },
+      });
+    },
+  },
+  {
+    // The teacher's help on the shown work, only while the teacher has it showing (404 otherwise, as for nothing
+    // shown). The whole layer each time, as its student gets it: nothing erased, and nothing saying whose it is.
+    method: "GET",
+    path: "/api/classes/:classId/shown/help",
+    async handler(context) {
+      const { actor } = await context.requireSession();
+      if (actor.kind === "user") await staff(context);
+      else await student(context);
+      const { work, help } = await shownContent(context, 0);
+      if (!work || !help) throw new ApiError("not_found");
+      const read = await wholeLayer(roomFor(context.env, `${work.id}-h`), 0);
+      await logOpened(context, actor, work);
+      return new Response(encodeUpdates(read), {
         headers: { ...API_HEADERS, "Content-Type": "application/octet-stream" },
       });
     },

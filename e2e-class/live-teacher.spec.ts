@@ -155,6 +155,28 @@ test("pause, tools, show my board, show without a name and a quick question", as
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Show to the class without a name" }));
   await expect(page.getByText("A student's board is showing on every screen, without a name.")).toBeVisible();
   await expect.poll(async () => (await state(s.room)).shown).not.toBeNull();
+  // The help on it starts hidden; the button shows and hides it, by keyboard.
+  const hidden = page.getByText("Your help on it is hidden from the class.");
+  await expect(hidden).toBeVisible();
+  await expect.poll(async () => (await state(s.room)).shownHelp).toBe(false);
+  await expect(page.locator("body")).toContainText("Show help");
+  await press(page, button(page, "Show help"));
+  await expect(page.getByText("The class can see your help on it.")).toBeVisible();
+  await expect.poll(async () => (await state(s.room)).shownHelp).toBe(true);
+  await checkScreen(page, testInfo, "live-shown-help");
+  await press(page, button(page, "Hide help"));
+  await expect(hidden).toBeVisible();
+  await expect.poll(async () => (await state(s.room)).shownHelp).toBe(false);
+  // Left showing, then stopped and shown again: hidden again.
+  await press(page, button(page, "Show help"));
+  await expect.poll(async () => (await state(s.room)).shownHelp).toBe(true);
+  await press(page, button(page, "Stop showing"));
+  await expect.poll(async () => (await state(s.room)).shown).toBeNull();
+  await press(page, button(page, "Options for Ana R."));
+  await press(page, page.getByRole("dialog").getByRole("button", { name: "Show to the class without a name" }));
+  await expect(hidden).toBeVisible();
+  await expect(button(page, "Show help")).toBeVisible();
+  await expect.poll(async () => (await state(s.room)).shownHelp).toBe(false);
   await press(page, button(page, "Stop showing"));
   await expect.poll(async () => (await state(s.room)).shown).toBeNull();
 

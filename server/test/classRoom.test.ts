@@ -274,6 +274,7 @@ describe("changes", () => {
       question: null,
       shown: null,
       shownKind: null,
+      shownHelp: false,
       stuck: false,
     });
     expect((await live(tess, cls.id, "pause", { paused: true, words: "Eyes up, please." })).status).toBe(200);
@@ -801,6 +802,125 @@ describe("a right that ends closes the pages that had it", () => {
     expect((await its.kept()).open).toBe(2);
     await its.closeExpired(Date.now() + 11 * 60_000);
     expect((await its.kept()).open).toBe(1);
+  });
+});
+
+describe("the teacher's help on shown work", () => {
+  const read = (who: Person, classId: string) => who.browser.get(`/api/classes/${classId}/shown/help`);
+  const text = (raw: Uint8Array) => {
+    const doc = new Y.Doc();
+    for (const u of decodeUpdates(raw).updates) Y.applyUpdate(doc, u.data);
+    return doc.getMap("m").toJSON();
+  };
+
+  /** A teacher writes on the help layer, erasing something too. */
+  async function helpOn(workId: string, id: string, doc: Y.Doc, write: () => void) {
+    const before = Y.encodeStateVector(doc);
+    write();
+    const at = Date.now();
+    const reply = await tess.browser.send(
+      "POST",
+      `/api/work/${workId}/updates?layer=help&id=${id}&deviceAt=${at}&sentAt=${at}`,
+      Y.encodeStateAsUpdate(doc, before),
+    );
+    expect(reply.status, reply.text).toBe(200);
+  }
+
+  async function shownWork() {
+    const cls = await classroom();
+    const [one, two] = cls.students as [Person, Person];
+    const works = await giveWork(cls.id);
+    for (const who of [one, two])
+      expect((await who.browser.post(`/api/work/${works.get(who.id)}/open`)).status).toBe(200);
+    const workId = works.get(one.id)!;
+    const doc = new Y.Doc();
+    const map = doc.getMap<string>("m");
+    await helpOn(workId, "help-shown-001", doc, () => {
+      map.set("name", "ERASED-NAME");
+      map.set("kept", "start-with-2");
+    });
+    await helpOn(workId, "help-shown-002", doc, () => map.delete("name"));
+    const show = async () => {
+      expect((await live(tess, cls.id, "show", { shown: { kind: "work", workId } })).status).toBe(200);
+    };
+    return { cls, one, two, works, workId, doc, map, show };
+  }
+
+  it("is hidden when shown, given out only while turned on, and hidden again by the next show", async () => {
+    const { cls, one, two, works, workId, show } = await shownWork();
+    const staff = await open(tess, cls.id);
+    const since = () => staff.state<StaffState>().shown!.since;
+    const help = () => staff.state<StaffState>().shown!.help;
+    for (const who of [tess, two]) expect((await read(who, cls.id)).status).toBe(404);
+    await show();
+    await staff.until(() => staff.state<StaffState>().shown);
+    expect(help()).toBe(false);
+    for (const who of [tess, ann, one, two]) expect((await read(who, cls.id)).status).toBe(404);
+
+    expect((await live(tess, cls.id, "show-help", { since: since(), help: true })).status).toBe(200);
+    await staff.until(() => help());
+    for (const who of [tess, ann, one, two]) {
+      const reply = await read(who, cls.id);
+      expect(reply.status, reply.text).toBe(200);
+      expect(text(reply.raw)).toEqual({ kept: "start-with-2" });
+      const everything = reply.text + JSON.stringify([...reply.headers]);
+      for (const secret of ["ERASED-NAME", one.id, workId, "Pupil"]) expect(everything, secret).not.toContain(secret);
+    }
+    for (const who of [cam, ada, otto]) expect((await read(who, cls.id)).status).toBe(404);
+    // The classmate still can't reach the layer itself.
+    expect((await two.browser.get(`/api/work/${workId}/updates?layer=help`)).status).toBe(404);
+
+    expect((await live(tess, cls.id, "show-help", { since: since(), help: false })).status).toBe(200);
+    expect((await read(two, cls.id)).status).toBe(404);
+
+    // Turned on, then shown again (the same work, and another): off each time.
+    expect((await live(tess, cls.id, "show-help", { since: since(), help: true })).status).toBe(200);
+    const before = since();
+    await show();
+    await staff.until(() => since() !== before);
+    expect(help()).toBe(false);
+    expect((await read(two, cls.id)).status).toBe(404);
+    // A press made for the last show does nothing to this one.
+    expect((await live(tess, cls.id, "show-help", { since: before, help: true })).status).toBe(409);
+    expect((await read(two, cls.id)).status).toBe(404);
+    expect((await live(tess, cls.id, "show-help", { since: since(), help: true })).status).toBe(200);
+    expect((await live(tess, cls.id, "show", { shown: { kind: "work", workId: works.get(two.id) } })).status).toBe(200);
+    expect((await read(two, cls.id)).status).toBe(404);
+  });
+
+  it("is not a student's to turn on, and a teacher's board has none", async () => {
+    const { cls, one, two, show } = await shownWork();
+    await show();
+    const sam = await open(two, cls.id);
+    const since = sam.state().shown!;
+    expect(sam.state().shownHelp).toBe(false);
+    for (const who of [one, two, cam, ada, otto])
+      expect((await live(who, cls.id, "show-help", { since, help: true })).status).toBeGreaterThanOrEqual(403);
+    expect((await read(two, cls.id)).status).toBe(404);
+    expect((await live(ann, cls.id, "show-help", { since, help: true })).status).toBe(200);
+    await sam.until(() => sam.state().shownHelp);
+
+    const board = await tess.browser.post("/api/boards", { organizationId: org, name: "Tess's" });
+    const boardId = (board.json as { id: string }).id;
+    expect((await live(tess, cls.id, "show", { shown: { kind: "board", boardId } })).status).toBe(200);
+    await sam.until(() => sam.state().shownKind === "board");
+    expect(sam.state().shownHelp).toBe(false);
+    expect((await live(tess, cls.id, "show-help", { since: sam.state().shown!, help: true })).status).toBe(409);
+    expect((await read(two, cls.id)).status).toBe(404);
+  });
+
+  it("tells every screen of new help only while it is showing", async () => {
+    const { cls, two, workId, doc, map, show } = await shownWork();
+    await show();
+    const sam = await open(two, cls.id);
+    const told = () => sam.messages.filter((m) => m.type === "shown").length;
+    await helpOn(workId, "help-shown-003", doc, () => map.set("more", "a"));
+    await sam.settled();
+    expect(told()).toBe(0);
+    expect((await live(tess, cls.id, "show-help", { since: sam.state().shown!, help: true })).status).toBe(200);
+    await helpOn(workId, "help-shown-004", doc, () => map.set("more", "b"));
+    await sam.until(() => told() === 1);
+    expect(text((await read(two, cls.id)).raw)).toEqual({ kept: "start-with-2", more: "b" });
   });
 });
 
