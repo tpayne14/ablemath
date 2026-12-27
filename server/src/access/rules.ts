@@ -40,6 +40,10 @@ export type AccessRequest =
   | { action: "class.delete"; classId: string }
   /** Download the class list. */
   | { action: "class.export"; classId: string }
+  /** A school's admin: list its classes by name, with their staff. Never students or work. */
+  | { action: "classes.organization"; organizationId: string }
+  /** A school's admin: give a class of the school a teacher or co-teacher, and take its staff away, ended or not. */
+  | { action: "staff.assign"; classId: string }
   /** See and take away the class's staff, ended or not. */
   | { action: "people.manage"; classId: string }
   /** Delete a student and everything about them. */
@@ -199,9 +203,11 @@ export function decide(actor: Actor | null, request: AccessRequest, facts: Facts
   if (
     request.action === "teachers.manage" ||
     request.action === "license.manage" ||
-    request.action === "log.organization"
+    request.action === "log.organization" ||
+    request.action === "classes.organization"
   ) {
-    // Only the organization's admin. Nothing here reaches a class or a student.
+    // Only the organization's admin. Nothing here reaches a student or their work.
+    if (request.action === "classes.organization" && facts.organizationKind !== "school") return DENY;
     return when(
       actor.kind === "user" &&
         request.organizationId === org &&
@@ -240,6 +246,9 @@ export function decide(actor: Actor | null, request: AccessRequest, facts: Facts
       if (role(cls) === "aide") return ALLOW_RECORDED;
       return when(oneself);
     }
+    case "staff.assign":
+      // Only the staff list of a school's class: it opens nothing else of the class to the admin.
+      return when(staff && !!cls && facts.organizationKind === "school" && facts.membership?.admin === true);
     case "live.run":
       return when(!!cls && open(cls, today) && works(role(cls)));
     case "live.join":

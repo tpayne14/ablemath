@@ -7,7 +7,7 @@ import { ApiFormatError, record } from "./api";
 import type { LicenseBody, LicensedOrganization, LicenseState, OrganizationLicensesBody } from "./license";
 import type { BoardBody, BoardList } from "./boards";
 import type { InvitationBody, InvitationsBody, MeBody, ProvidersBody } from "./auth";
-import type { ClassBody, StaffBody, StudentBody } from "./classes";
+import type { ClassBody, SchoolClassBody, StaffBody, StudentBody } from "./classes";
 import type { Part, Verdict } from "./checking";
 import type { Entry, Mark, NotCounted, QuestionResult, TeacherMark } from "./marking";
 import {
@@ -145,6 +145,8 @@ export function parseAccessLog(value: unknown): AccessLogBody {
         target: { kind: among(target.kind, LOG_TARGETS), name: maybe(target.name, text) },
         classId: maybe(item.classId, text),
         ...(item.reason !== undefined && { reason: among(item.reason, LOG_REASONS) }),
+        ...(item.className !== undefined && { className: text(item.className) }),
+        ...(item.self !== undefined && flag(item.self) && { self: true as const }),
       };
     }),
     next: maybe(body.next, text),
@@ -198,6 +200,20 @@ export function parseStaffList(value: unknown): { staff: StaffBody[] } {
     })),
   };
 }
+
+export function parseSchoolClasses(value: unknown): { classes: SchoolClassBody[] } {
+  return {
+    classes: list(record(value).classes, (entry) => {
+      const item = record(entry);
+      return { id: text(item.id), name: text(item.name), ended: flag(item.ended), ...parseStaffList(item) };
+    }),
+  };
+}
+
+export const parseStaffAssigned = (value: unknown) => ({
+  userId: text(record(value).userId),
+  role: among(record(value).role, ["teacher", "co-teacher"] as const),
+});
 
 export const parseStaffAdded = (value: unknown) => ({
   userId: text(record(value).userId),

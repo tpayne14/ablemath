@@ -78,6 +78,7 @@ Changing requests send JSON and the site's `Origin`. A request that names a pers
 | `classes/:id/students`, `…/students/matches`, `…/students/:studentId`, `students/:id`                             | Students                                                                                     |
 | `classes/:id/staff`, `…/staff/:userId`, `students/:id/case-managers`, `…/:userId`                                 | People                                                                                       |
 | `organizations/:id/members`, `…/members/:userId`                                                                  | Who belongs to an organization, and removing someone (its admin)                             |
+| `organizations/:id/classes`, `classes/:id/school-staff`, `…/:userId`                                              | A school admin's list of classes and their staff, and changing who that is (see below)       |
 | `join/card`, `join/code`, `join/class`, `join/waiting`, `join/cancel`                                             | A student joining (no session needed)                                                        |
 | `student/me`, `student/notice`                                                                                    | A student's own, and confirming what teachers can see                                        |
 | `classes/:id/cards`, `…/students/:studentId/card`, `…/code`                                                       | Making and cancelling cards and personal codes                                               |
@@ -162,6 +163,18 @@ No license yet and one that has ended are the same: no new classes, and the clas
 
 **Still works:** everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, and a teacher's own boards and assignments (they aren't a class's). A device holding a student's work that is refused keeps it, as after any failure.
 
+## A school admin and a class's staff
+
+So that a class whose teacher has left isn't stranded, a school's admin (not the admin of a space of one's own) can:
+
+| Under `/api`                                   |                                                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET organizations/:id/classes`                | Each class: `{id, name, ended, staff: [{userId, name, email, role}]}`. No students, work or counts (`classes.organization`) |
+| `POST classes/:id/school-staff {userId, role}` | Make a current member of the school its `teacher` or `co-teacher`, ended or not; needs a live license (`staff.assign`)      |
+| `DELETE classes/:id/school-staff/:userId`      | Take anyone off its staff (`staff.assign`). `409 last_teacher` if no teacher or co-teacher would be left                    |
+
+This opens nothing else of the class: an admin still can't read its students, work, marks or goals. An admin **may** put themself on a class; they then have what any teacher has, and the access log line says they added themself. Every change writes a `staff_assign` or `staff_remove` line in the same batch, naming the person and (while it exists) the class, which the school's admin reads in the school's log and the class's teachers in the class's. When a class is deleted these lines stay in the school's log without the class. To replace a teacher who has left: add the new one, then remove the old one; the class's work counts toward the new teacher's space (a co-teacher's where there is no teacher).
+
 ## Keeping and deleting
 
 A class belongs to the school year it was made in (from 1 July, by the date in UTC) and is deleted on **31 August** after that year (`classes.delete_on`, [`src/yearEnd.ts`](src/yearEnd.ts)). The Worker's daily run deletes each class whose day has come, as deleting it by hand does: everything in it, and the goals and records of students then in no class. Each class goes in one batch, so a run that stops or fails part way leaves the rest whole for the next day; 500 a run at most. The rooms and pictures are cleared from `board_cleanups`, retried until done. There is no archive.
@@ -174,12 +187,12 @@ A class that was ended can be **reopened** by its teacher or co-teacher (`POST c
 
 Who opened a student's work or goals, exported or deleted, when a license was switched on, changed or ended (`license_on`, `license_change`, `license_end`: the app's owner, who has no name there unless they belong to the organization), and when an account was deleted (`account_delete`, one line in each organization it belonged to, naming no one). Ids only in the table; the license and account lines are in the organization's log, not a class's. Newest first, `?limit=` 1 to 100 (50), and `?before=` the last page's `next`.
 
-| Under `/api`                       |                                                                                                      |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET classes/:id/access-log`       | The class's teacher and co-teacher: the class's lines and its students' goals', with their names     |
-| `GET organizations/:id/access-log` | The admin: all of the organization's, with no class or student named (an admin doesn't see students) |
+| Under `/api`                       |                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET classes/:id/access-log`       | The class's teacher and co-teacher: the class's lines and its students' goals', with their names |
+| `GET organizations/:id/access-log` | The admin: all of the organization's, with no student named; a class only on `staff_…` lines     |
 
-A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}`, in codes for the screens to word ([`shared/accessLog.ts`](../shared/accessLog.ts)). An actor is `staff` (named only if they belong or belonged to the organization), `deleted` (a deleted account) or `system` (the yearly deletion). A target that no longer exists has no name.
+A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}` (plus `className` and, when someone added or removed themself, `self`, on `staff_…` lines), in codes for the screens to word ([`shared/accessLog.ts`](../shared/accessLog.ts)). An actor is `staff` (named only if they belong or belonged to the organization), `deleted` (a deleted account) or `system` (the yearly deletion). A target that no longer exists has no name.
 
 ## Deleting an account
 

@@ -16,6 +16,7 @@ import { licenseRoutes } from "./routes/licenses";
 import { liveRoutes } from "./routes/live";
 import { memberRoutes } from "./routes/members";
 import { peopleRoutes } from "./routes/people";
+import { schoolClassRoutes } from "./routes/schoolClasses";
 import { profileRoutes } from "./routes/profiles";
 import { readyRoutes } from "./routes/ready";
 import { shareRoutes } from "./routes/shares";
@@ -29,6 +30,7 @@ export const routes: readonly Route[] = [
   ...classRoutes,
   ...studentRoutes,
   ...peopleRoutes,
+  ...schoolClassRoutes,
   ...memberRoutes,
   ...joinRoutes,
   ...cardRoutes,

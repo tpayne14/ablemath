@@ -38,6 +38,8 @@ import {
   parseOrganizationLicenses,
   parseStaffAdded,
   parseStaffList,
+  parseSchoolClasses,
+  parseStaffAssigned,
   parseStatus,
   parseStudent,
   parseStudentMe,
@@ -141,6 +143,13 @@ export const api = {
     call("POST", `classes/${id(classId)}/staff`, parseStaffAdded, { email, role }),
   removeStaff: (classId: string, userId: string) =>
     call("DELETE", `classes/${id(classId)}/staff/${id(userId)}`, parseStatus),
+  // A school's admin: the school's classes by name with their staff, and changing who that is.
+  schoolClasses: (organizationId: string) =>
+    call("GET", `organizations/${id(organizationId)}/classes`, parseSchoolClasses),
+  assignStaff: (classId: string, userId: string, role: "teacher" | "co-teacher") =>
+    call("POST", `classes/${id(classId)}/school-staff`, parseStaffAssigned, { userId, role }),
+  unassignStaff: (classId: string, userId: string) =>
+    call("DELETE", `classes/${id(classId)}/school-staff/${id(userId)}`, parseStatus),
   caseManagers: (studentId: string) => call("GET", `students/${id(studentId)}/case-managers`, parseCaseManagers),
   addCaseManager: (studentId: string, email: string) =>
     call("POST", `students/${id(studentId)}/case-managers`, parseUserId, { email }),

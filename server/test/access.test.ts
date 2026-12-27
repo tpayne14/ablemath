@@ -30,6 +30,7 @@ const EVERY_GRANT = [
   "user class.export",
   "user class.reopen",
   "user class.see",
+  "user classes.organization",
   "user goals.add",
   "user goals.change",
   "user goals.see",
@@ -45,6 +46,7 @@ const EVERY_GRANT = [
   "user profile.change",
   "user profile.see",
   "user roster.see",
+  "user staff.assign",
   "user student.delete",
   "user student.enroll",
   "user student.signout",
@@ -122,6 +124,14 @@ describe("access rules", () => {
               (b) => b.id === request.boardId && actor.kind === "user" && b.owner === actor.userId,
             );
             if (!mine) fail("reached a board that isn't theirs");
+            return;
+          }
+          // The school's admin changes who teaches a class, and nothing else of it.
+          if (request.action === "staff.assign") {
+            const admin = world.members.some(
+              (m) => actor.kind === "user" && m.user === actor.userId && m.org === touched[0] && m.admin && !m.removed,
+            );
+            if (!admin) fail("assigned staff without being the admin");
             return;
           }
           if (actor.kind === "user" && !("organizationId" in request)) {

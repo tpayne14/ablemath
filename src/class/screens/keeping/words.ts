@@ -16,6 +16,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   license_end: "License ended",
   account_delete: "An account deleted",
   operator_access: "MathCanvas looked at stored records",
+  staff_assign: "A school admin added staff to a class",
+  staff_remove: "A school admin removed staff from a class",
 };
 
 const NOUNS: Record<LogLineBody["target"]["kind"], string> = {
@@ -26,6 +28,7 @@ const NOUNS: Record<LogLineBody["target"]["kind"], string> = {
   license: "the license",
   account: "an account",
   organization: "the school",
+  staff: "someone",
 };
 
 const REASONS: Record<NonNullable<LogLineBody["reason"]>, string> = {
@@ -54,6 +57,10 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
   account_delete: () => "deleted their account",
   operator_access: (name, { target, reason }) =>
     `looked at stored records of ${name ?? NOUNS[target.kind]}${reason ? `, ${REASONS[reason]}` : ""}`,
+  staff_assign: (name, { self, className }) =>
+    `added ${self ? "themself" : (name ?? NOUNS.staff)} to the teachers of ${className ?? NOUNS.class}`,
+  staff_remove: (name, { self, className }) =>
+    `removed ${self ? "themself" : (name ?? NOUNS.staff)} from the staff of ${className ?? NOUNS.class}`,
 };
 
 export const logWords = (line: LogLineBody) => `${who(line)} ${WHAT[line.action](line.target.name, line)}.`;

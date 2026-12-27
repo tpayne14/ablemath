@@ -35,6 +35,8 @@ export async function deleteClass(
   await db.batch([
     // Its live room is cleared after (boards.ts). First in line, so it doesn't wait behind the class's boards.
     db.prepare("INSERT OR IGNORE INTO board_cleanups (board_id, deleted_at) VALUES ('class:' || ?1, 0)").bind(classId),
+    // What the school's admin did to its staff stays in the school's log, no longer saying which class.
+    db.prepare("UPDATE access_log SET class_id = NULL WHERE class_id = ?1 AND target_kind = 'staff'").bind(classId),
     db
       .prepare(`DELETE FROM access_log WHERE class_id = ?1 OR target_id = ?1 OR target_id IN (${ONLY_HERE})`)
       .bind(classId),

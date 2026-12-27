@@ -564,6 +564,28 @@ function calls(world: World): Call[] {
       );
     }
   }
+  for (const organizationId of [...world.orgs, id("noorg")]) {
+    add(
+      "GET /api/organizations/:organizationId/classes",
+      { organizationId },
+      { needs: [{ action: "classes.organization", organizationId }] },
+    );
+  }
+  for (const classId of classIds) {
+    const needs: AccessRequest[] = [{ action: "staff.assign", classId }];
+    for (const user of world.users) {
+      add(
+        "POST /api/classes/:classId/school-staff",
+        { classId },
+        { needs, body: { userId: user, role: "co-teacher" }, absent: !member(classOrg(classId), user) },
+      );
+      add(
+        "DELETE /api/classes/:classId/school-staff/:userId",
+        { classId, userId: user },
+        { needs, body: {}, absent: !staffed(classId, user) },
+      );
+    }
+  }
   for (const organizationId of [...world.orgs, null]) {
     const needs: AccessRequest[] = [{ action: "invitations.manage", organizationId }];
     add("POST /api/invitations", {}, { needs, body: { email: "new@example.test", organizationId } });

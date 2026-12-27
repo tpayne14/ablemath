@@ -41,6 +41,22 @@ export interface StaffBody {
   role: "teacher" | "co-teacher" | "aide";
 }
 
+/** A class as its school's admin sees it: who teaches and helps, never a student. */
+export interface SchoolClassBody {
+  id: string;
+  name: string;
+  /** Ended, or past its last day. */
+  ended: boolean;
+  staff: StaffBody[];
+}
+
+export function parseStaffAssignment(value: unknown): { userId: string; role: "teacher" | "co-teacher" } {
+  const body = record(value);
+  if (body.role !== "teacher" && body.role !== "co-teacher")
+    throw new ApiFormatError("role should be teacher or co-teacher.");
+  return { userId: id(body.userId, "userId"), role: body.role };
+}
+
 function id(value: unknown, what: string): string {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(value))
     throw new ApiFormatError(`${what} is not an id.`);

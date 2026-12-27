@@ -12,8 +12,19 @@ export const LOG_ACTIONS = [
   "license_end",
   "account_delete",
   "operator_access",
+  "staff_assign",
+  "staff_remove",
 ] as const;
-export const LOG_TARGETS = ["class", "student", "board", "goal", "license", "account", "organization"] as const;
+export const LOG_TARGETS = [
+  "class",
+  "student",
+  "board",
+  "goal",
+  "license",
+  "account",
+  "organization",
+  "staff",
+] as const;
 /** Why MathCanvas looked at stored records by hand (server/scripts/operator-read.mjs). */
 export const LOG_REASONS = ["problem", "request", "security", "legal"] as const;
 /** "deleted": a deleted account. "system": MathCanvas itself (the yearly deletion). */
@@ -31,6 +42,10 @@ export interface LogLineBody {
   classId: string | null;
   /** On `operator_access` lines only. */
   reason?: (typeof LOG_REASONS)[number];
+  /** On `staff_…` lines only (the target is a person): the class, while it exists. */
+  className?: string;
+  /** On `staff_…` lines only: whoever did it did it to themself. */
+  self?: true;
 }
 
 export interface AccessLogBody {

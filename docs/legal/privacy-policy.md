@@ -72,7 +72,7 @@ Those companies handle that sound and text under their own terms. A school that 
 - The class's teachers and co-teachers: everything about the class and its students.
 - Aides: class work and goals (they can add data, not change goals).
 - A case manager: only linked students' work, supports and goals.
-- A school administrator: the list of staff, invitations, the license and an access log that names no students. **Not students' records.**
+- A school administrator: the list of staff, invitations, the license, the school's classes with their teachers and aides, and an access log that names no students. They can add a teacher to a class or remove staff from it, themself included; this is logged, and someone who is on a class's staff sees what its teachers see. **Otherwise, not students' records.**
 - Other students: nothing, except work a teacher chooses to show to the class without a name. A name or face written inside that work would still be seen.
 - Us: see below.
 

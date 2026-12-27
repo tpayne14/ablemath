@@ -72,6 +72,12 @@ export async function loadFacts(
     if (!row) return null;
     organizationId = row.organization_id;
     classes = [classFacts(row)];
+    if (request.action === "staff.assign") {
+      organizationKind = await db
+        .prepare("SELECT kind FROM organizations WHERE id = ?1")
+        .bind(organizationId)
+        .first<"school" | "individual">("kind");
+    }
   } else if ("organizationId" in request && request.organizationId !== null) {
     const row = await db
       .prepare(

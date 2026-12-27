@@ -4,7 +4,7 @@ import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
 import { disconnect } from "../liveRooms";
 
-const STAFF_MAX = 30;
+export const STAFF_MAX = 30;
 const CASE_MANAGERS_MAX = 20;
 
 /** A current member of the organization with this address. */
@@ -22,13 +22,15 @@ async function member(db: D1Database, organizationId: string, email: string): Pr
   return results[0]!.id;
 }
 
-const organizationOf = async (db: D1Database, table: "classes" | "students", id: string) =>
+export const organizationOf = async (db: D1Database, table: "classes" | "students", id: string) =>
   (await db.prepare(`SELECT organization_id FROM ${table} WHERE id = ?1`).bind(id).first<string>("organization_id"))!;
 
-/** True while someone other than ?2 still leads class ?1. */
-const ANOTHER_LEADS = `EXISTS (SELECT 1 FROM class_staff o JOIN organization_members m
-    ON m.organization_id = o.organization_id AND m.user_id = o.user_id AND m.removed_at IS NULL
-  WHERE o.class_id = ?1 AND o.user_id <> ?2 AND o.removed_at IS NULL AND o.role IN ('teacher', 'co-teacher'))`;
+/** True while someone other than `user` still leads class `classId` (both parameters, ?1 and ?2 by default). */
+export const anotherLeads = (classId = "?1", user = "?2") => `EXISTS (SELECT 1 FROM class_staff o
+  JOIN organization_members m ON m.organization_id = o.organization_id AND m.user_id = o.user_id
+    AND m.removed_at IS NULL
+  WHERE o.class_id = ${classId} AND o.user_id <> ${user} AND o.removed_at IS NULL
+    AND o.role IN ('teacher', 'co-teacher'))`;
 
 export const peopleRoutes: readonly Route[] = [
   {
@@ -69,7 +71,7 @@ export const peopleRoutes: readonly Route[] = [
         `INSERT INTO class_staff (class_id, organization_id, user_id, role, added_at) VALUES (?1, ?3, ?2, ?4, ?5)
          ON CONFLICT (class_id, user_id) DO UPDATE SET role = excluded.role, removed_at = NULL
          WHERE excluded.role <> 'aide' OR class_staff.role = 'aide' OR class_staff.removed_at IS NOT NULL
-           OR ${ANOTHER_LEADS}`,
+           OR ${anotherLeads()}`,
       )
         .bind(classId, userId, organizationId, role, now)
         .run();
@@ -87,7 +89,7 @@ export const peopleRoutes: readonly Route[] = [
       const { env, now } = context;
       const result = await env.DB.prepare(
         `UPDATE class_staff SET removed_at = ?3 WHERE class_id = ?1 AND user_id = ?2 AND removed_at IS NULL
-         AND (role = 'aide' OR ${ANOTHER_LEADS})`,
+         AND (role = 'aide' OR ${anotherLeads()})`,
       )
         .bind(classId, userId, now)
         .run();
