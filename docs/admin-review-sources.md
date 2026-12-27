@@ -63,7 +63,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - Teachers and co-teachers: `server/src/access/rules.ts:249`, `server/src/access/rules.ts:266`
 - Aides: see, live lessons, write (recorded), add goal data; not change goals or class: `server/src/access/rules.ts:240`, `server/src/access/rules.ts:243`, `server/src/access/rules.ts:279`
 - Case managers: `server/src/access/rules.ts:276`, `server/src/access/rules.ts:278`, `server/src/access/rules.ts:257`
-- School admin: teachers, license, log without class or student names; no work or goals: `server/src/access/rules.ts:204`, `server/src/routes/accessLog.ts:3`
+- School admin: teachers, license, log without student names; classes and staff only, adding or removing staff (logged), themself included; no students, work or goals: `server/src/access/rules.ts` (`classes.organization`, `staff.assign`), `server/src/routes/schoolClasses.ts`, `server/src/routes/accessLog.ts`, `server/test/schoolClasses.test.ts`
 - Nothing crosses organizations or between students: `server/test/access.test.ts:88`, `server/src/access/rules.ts:213`
 - Server reads everything; not end-to-end; operator can technically read: `docs/security-design.md:38`, `docs/security-design.md:39`
 - Encrypted in transit (HTTPS-only cookies, HSTS on the server's answers); at rest by Cloudflare (**the host's statement, not checkable in code**): `shared/api.ts:53`, `server/src/sessions.ts:133`, `docs/security-design.md:38`
@@ -71,7 +71,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - The tool writes an `operator_access` line with a reason before it reads, then tells the operator to tell the school (telling is done by hand): `server/scripts/operator-read.mjs:56`, `server/scripts/operator-read.mjs:79`, `server/scripts/operator-read.mjs:69`
 - Who reads the line (the school's admin; the class's teachers when the look names a class): `server/src/routes/accessLog.ts:87`, `server/src/routes/accessLog.ts:105`, `server/README.md:58`
 - The tool reads the database only, and nothing prevents reading around it: `server/scripts/operator-read.mjs:99`, `server/README.md:60`
-- Log: opening work or goals (once an hour), download of a class or one student's record, reports, deletions, licenses, accounts, operator looks: `server/migrations/0016_log_operator.sql:10`, `server/src/routes/work.ts:77`, `server/src/routes/goals.ts:153`, `server/src/routes/classes.ts:230`, `server/src/routes/classes.ts:256`, `server/src/routes/goals.ts:386`, `server/migrations/0014_log_licenses.sql:10`
+- Log: opening work or goals (once an hour), download of a class or one student's record, reports, deletions, a school admin's staff changes (`server/migrations/0017_log_staff.sql`), licenses, accounts, operator looks: `server/migrations/0016_log_operator.sql:10`, `server/src/routes/work.ts:77`, `server/src/routes/goals.ts:153`, `server/src/routes/classes.ts:230`, `server/src/routes/classes.ts:256`, `server/src/routes/goals.ts:386`, `server/migrations/0014_log_licenses.sql:10`
 - Not logged: class lists, marks table, supports: `server/src/routes/given.ts:100`, `server/src/routes/profiles.ts:30`
 
 ## Where

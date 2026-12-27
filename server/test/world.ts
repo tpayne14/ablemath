@@ -155,6 +155,7 @@ export function requests(world: World): AccessRequest[] {
       { action: "class.reopen", classId } as const,
       { action: "log.see", classId } as const,
       { action: "people.manage", classId } as const,
+      { action: "staff.assign", classId } as const,
       { action: "join.manage", classId } as const,
       { action: "assignments.manage", classId } as const,
       { action: "answerkey.get", classId } as const,
@@ -191,6 +192,7 @@ export function requests(world: World): AccessRequest[] {
       { action: "approval.confirm", organizationId } as const,
       { action: "license.manage", organizationId } as const,
       { action: "log.organization", organizationId } as const,
+      { action: "classes.organization", organizationId } as const,
     ]),
   ];
 }
@@ -218,10 +220,11 @@ export function factsFromWorld(world: World, actor: Actor, request: AccessReques
   const self = actor.kind === "student" ? world.students.find((s) => s.id === actor.studentId) : undefined;
 
   const aboutOrganization = "organizationId" in request && organizationId !== null;
+  const needsKind = aboutOrganization || (request.action === "staff.assign" && organizationId !== null);
   return {
     today: TODAY,
     organizationId,
-    organizationKind: aboutOrganization ? kindOf(world, organizationId) : null,
+    organizationKind: needsKind ? kindOf(world, organizationId!) : null,
     approved:
       aboutOrganization && !!world.approvals?.some((a) => a.org === organizationId && a.user === userId && a.current),
     owner:
@@ -297,6 +300,9 @@ export const TABLE: Record<Action, Partial<Record<Hat, "yes" | "recorded">>> = {
   "class.reopen": { teacher: "yes", "co-teacher": "yes" },
   "log.see": { teacher: "yes", "co-teacher": "yes" },
   "log.organization": { admin: "yes" },
+  // A school's admin only, never in a space of one's own (below).
+  "classes.organization": { admin: "yes" },
+  "staff.assign": { admin: "yes" },
 };
 
 /** Actions that change something, which an ended class doesn't allow. */
@@ -365,6 +371,7 @@ export function expected(world: World, actor: Actor | null, request: AccessReque
     // Making a class: any member of a school; in a space of one's own only its teacher, once approval is confirmed.
     const personal = kindOf(world, org) === "individual";
     if (request.action === "approval.confirm" && !personal) return no;
+    if ((request.action === "classes.organization" || request.action === "staff.assign") && personal) return no;
     if (request.action === "class.create") {
       if (personal && !member.admin) return no;
       const confirmed = world.approvals?.some((a) => a.org === org && a.user === actor.userId && a.current);

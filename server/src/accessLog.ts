@@ -15,6 +15,27 @@ export interface LogEntry {
   targetId: string | null;
 }
 
+/**
+ * A school admin putting someone on a class's staff, or taking them off (routes/schoolClasses.ts). `when` says whether
+ * the change will happen; its parameters are ?2 (the class) and ?4 (the person), then ?8 on. Put it first in one batch
+ * with the change, so it is written exactly when the change is made.
+ */
+export function logStaff(
+  db: D1Database,
+  action: "staff_assign" | "staff_remove",
+  entry: { organizationId: string; classId: string; userId: string; targetId: string },
+  now: number,
+  when: string,
+  ...more: unknown[]
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO access_log (id, organization_id, class_id, actor_kind, actor_id, action, target_kind, target_id, at)
+       SELECT ?1, ?3, ?2, 'staff', ?5, ?6, 'staff', ?4, ?7 WHERE ${when}`,
+    )
+    .bind(newId(), entry.classId, entry.organizationId, entry.targetId, entry.userId, action, now, ...more);
+}
+
 export function logStatement(db: D1Database, entry: LogEntry, now: number): D1PreparedStatement {
   return db
     .prepare(

@@ -69,6 +69,8 @@ export async function deleteAccount(db: D1Database, userId: string, now: number)
       AND email = (SELECT lower(email) FROM users WHERE id = ?1))
       OR (accepted_at IS NULL AND organization_id IN (${RUN_ALONE}))) AND ${ALLOWED}`),
     bound(`UPDATE access_log SET actor_id = '${DELETED_ACTOR}' WHERE actor_id = ?1 AND ${ALLOWED}`),
+    bound(`UPDATE access_log SET target_id = '${DELETED_ACTOR}'
+      WHERE target_kind = 'staff' AND target_id = ?1 AND ${ALLOWED}`),
     bound(`DELETE FROM organizations WHERE id IN (${OWN_SPACES}) AND ${ALLOWED}`),
     // Sessions, memberships, class roles, case links and approvals go with the user.
     bound(`DELETE FROM users WHERE id = ?1 AND ${ALLOWED}`),

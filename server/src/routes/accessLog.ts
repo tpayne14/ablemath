@@ -1,6 +1,7 @@
 /**
  * Reading the access log, newest first, a page at a time. A class's: its teacher or co-teacher (the rules' log.see). An
- * organization's: its admin (log.organization), who may not see its classes or students, so it names neither.
+ * organization's: its admin (log.organization), who may not see its students, so it names no class or student, except
+ * on a change to a class's staff, which the admin made and whose classes they may list.
  */
 import { LOG_PAGE_MAX, type AccessLogBody, type LogLineBody } from "../../../shared/accessLog";
 import { DELETED_ACTOR } from "../account";
@@ -22,6 +23,9 @@ interface Row {
   actor_there: number;
   target_name: string | null;
   reason: LogLineBody["reason"] | null;
+  /** On staff lines only. */
+  class_name: string | null;
+  self: number;
 }
 
 /** `?limit=` and `?before=`, the `next` of the page before. */
@@ -49,12 +53,18 @@ async function read(context: RouteContext, where: string, values: [string, strin
            WHERE c.id = l.target_id AND c.organization_id = l.organization_id)
        END`
     : "NULL";
+  // Who was put on or taken off a class's staff: someone of the organization, whom both kinds of reader may know.
+  const person = `(SELECT u.name FROM users u JOIN organization_members m ON m.user_id = u.id
+    AND m.organization_id = l.organization_id WHERE u.id = l.target_id)`;
   const { results } = await context.env.DB.prepare(
     `SELECT l.id, l.at, l.class_id, l.actor_kind, l.actor_id, l.action, l.target_kind, l.reason,
        (SELECT u.name FROM users u JOIN organization_members m ON m.user_id = u.id
          AND m.organization_id = l.organization_id WHERE u.id = l.actor_id) AS actor_name,
        EXISTS (SELECT 1 FROM users u WHERE u.id = l.actor_id) AS actor_there,
-       ${target} AS target_name
+       CASE WHEN l.target_kind = 'staff' THEN ${person} ELSE ${target} END AS target_name,
+       CASE WHEN l.target_kind = 'staff' THEN (SELECT name FROM classes c
+         WHERE c.id = l.class_id AND c.organization_id = l.organization_id) END AS class_name,
+       (l.target_kind = 'staff' AND l.target_id = l.actor_id) AS self
      FROM access_log l WHERE ${where} AND (?3 IS NULL OR l.at < ?3 OR (l.at = ?3 AND l.id < ?4))
      ORDER BY l.at DESC, l.id DESC LIMIT ?5`,
   )
@@ -76,6 +86,8 @@ async function read(context: RouteContext, where: string, values: [string, strin
       target: { kind: row.target_kind, name: row.target_name },
       classId: row.class_id,
       ...(row.reason && { reason: row.reason }),
+      ...(row.class_name && { className: row.class_name }),
+      ...(row.self && { self: true as const }),
     })),
     next: results.length > limit && last ? `${last.at}.${last.id}` : null,
   } satisfies AccessLogBody);

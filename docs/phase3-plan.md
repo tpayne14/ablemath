@@ -124,6 +124,7 @@ Everyone belongs to an **organization**: a school, or one individual teacher's o
   - **Delete a class, download its list, see and remove its staff:** its teacher or co-teacher, ended or not. A class always keeps a teacher or co-teacher.
   - **Delete a student entirely:** only someone who teaches every class the student is in. Nobody is taken out of their only class; they are deleted instead.
   - **Add a student to a second class, or suggest them as a match:** only someone who already teaches them.
+  - **A school's admin and a class's staff** (27 December 2026): they list the school's classes (names and staff only) and add a member of the school as teacher or co-teacher, or remove staff, themself included, ended classes too. Each change is in the access log. Adding needs a live license. Nothing else of the class opens to them.
   - **Invite:** the app's owner (any organization, or a new space), or an organization's admin.
   - **Let students join** (cards, codes, the class code, letting someone in, when each last joined): the teacher or co-teacher of an open class. **Sign a student out everywhere:** the teacher or co-teacher of any class they're in.
   - **A student** is signed in only while they have an open class, and reaches nothing but their own name and the notice until they have confirmed what teachers can see.

@@ -1,4 +1,4 @@
-/** A school's members (for its admin), and invitations: the only way to get an account. */
+/** A school's members and classes (for its admin), and invitations: the only way to get an account. */
 import { useState, type FormEvent } from "react";
 import { INVITATION_DAYS, type MeBody } from "../../../shared/auth";
 import { Button } from "../../ui/base";
@@ -6,6 +6,7 @@ import { api } from "../logic/endpoints";
 import { useAction, useLoad } from "./hooks";
 import { LogList } from "./keeping/AccessLog";
 import { SchoolLicense } from "./keeping/Licenses";
+import { SchoolClasses } from "./SchoolClasses";
 import { CHECK, CHECKBOX, Confirm, Go, LIST, Problem, ROW, Screen, STACK, WRAP, NameField } from "./ui";
 import { focusHeading } from "./focus";
 import { dayOf } from "./words";
@@ -15,6 +16,8 @@ export function School({ me, organizationId }: { me: MeBody; organizationId: str
   const members = useLoad(organizationId, async () => (school ? api.members(organizationId) : { members: [] }));
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [said, setSaid] = useState("");
+  /** A change to a class's staff adds a line to the access log, which is then read again. */
+  const [staffChanges, setStaffChanges] = useState(0);
   const action = useAction();
 
   if (!school) {
@@ -55,6 +58,15 @@ export function School({ me, organizationId }: { me: MeBody; organizationId: str
           </li>
         ))}
       </ul>
+      {school.kind === "school" ? (
+        <SchoolClasses
+          organizationId={organizationId}
+          me={me.user.id}
+          people={members.data?.members ?? []}
+          licensed={school.license?.live === true}
+          onChanged={() => setStaffChanges((n) => n + 1)}
+        />
+      ) : null}
       <Invites organizationId={organizationId} />
       <SchoolLicense organizationId={organizationId} />
       <p className="m-0">
@@ -64,7 +76,7 @@ export function School({ me, organizationId }: { me: MeBody; organizationId: str
         <h2 id="log-heading" className="m-0 text-(length:--mc-text-lg)">
           Access log
         </h2>
-        <LogList load={(before) => api.organizationAccessLog(organizationId, before)} />
+        <LogList key={staffChanges} load={(before) => api.organizationAccessLog(organizationId, before)} />
       </section>
       {removing ? (
         <Confirm

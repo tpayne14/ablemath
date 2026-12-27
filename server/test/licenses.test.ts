@@ -189,7 +189,11 @@ describe("switching licenses on", () => {
   });
 });
 
-type Call = [who: keyof Pick<KeepingSchool, "tess" | "kid" | "other" | "newcomer">, path: string, body?: unknown];
+type Call = [
+  who: keyof Pick<KeepingSchool, "tess" | "ada" | "kid" | "other" | "newcomer">,
+  path: string,
+  body?: unknown,
+];
 
 /**
  * Every route that changes something is in one of these two lists: a new route is in neither, and this test fails
@@ -214,6 +218,7 @@ function refused(s: KeepingSchool): Record<string, Call> {
       { extraTime: 2, hints: true, calculator: true, fewerQuestions: false, version: 0 },
     ],
     "POST /api/classes/:classId/staff": ["tess", `${c}/staff`, { email: s.ada.email, role: "aide" }],
+    "POST /api/classes/:classId/school-staff": ["ada", `${c}/school-staff`, { userId: s.andy.id, role: "co-teacher" }],
     "POST /api/students/:studentId/case-managers": ["tess", `${st}/case-managers`, { email: s.cole.email }],
     "POST /api/classes/:classId/students/:studentId/card": ["tess", `${c}/students/${s.sam.id}/card`, { kind: "own" }],
     "POST /api/classes/:classId/cards": ["tess", `${c}/cards`, { kind: "own" }],
@@ -325,7 +330,7 @@ describe("classes without a live license", () => {
   });
 
   const send = ([who, path, body]: Call, method: string) =>
-    (who === "tess" ? s.tess.browser : s[who]).send(method, path, body);
+    (who === "tess" || who === "ada" ? s[who].browser : s[who]).send(method, path, body);
 
   it("has every changing route in one list or the other", () => {
     const changing = routes
