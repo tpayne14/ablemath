@@ -406,17 +406,19 @@ test("a pause stops a timed test's clock: it says so, and the work doesn't lock 
   const opened = Date.now();
   const workId = new URL(student.url()).pathname.split("/").pop()!;
   const say = (paused: boolean) => api(page, "POST", `classes/${cls.id}/live/pause`, { paused, words: "" });
-  const clock = lesson(student).getByText(/seconds? left/);
+  // A minute-long test can read "1 minute left" as well as "59 seconds left".
+  const clock = lesson(student).getByText(/(seconds?|minutes?) left/);
+  const secondsIn = (text: string) => Number(/\d+/.exec(text)![0]) * (/minute/.test(text) ? 60 : 1);
   await expect(clock).toBeVisible();
 
   await say(true);
-  await expect(clock).toHaveText(/^Paused: \d+ seconds? left$/, { timeout: 5000 });
+  await expect(clock).toHaveText(/^Paused: \d+ (seconds?|minutes?) left$/, { timeout: 5000 });
   const said = student.getByTestId("announcer-polite");
   await expect(said.filter({ hasText: "Your test's clock is paused." })).toHaveCount(1);
   // What the server says is left, asked for as the pause arrived.
   await student.waitForTimeout(3000);
   const held = await clock.textContent();
-  const left = Number(/\d+/.exec(held!)![0]);
+  const left = secondsIn(held!);
   // Past the first end, the half minute allowed for the network too.
   await student.waitForTimeout(Math.max(0, opened + 95_000 - Date.now()));
   await expect(clock).toHaveText(held!);
@@ -424,8 +426,8 @@ test("a pause stops a timed test's clock: it says so, and the work doesn't lock 
 
   await say(false);
   await expect(said.filter({ hasText: "Your test's clock is going again." })).toHaveCount(1);
-  await expect(clock).toHaveText(/^\d+ seconds? left$/, { timeout: 5000 });
-  const after = Number(/\d+/.exec((await clock.textContent())!)![0]);
+  await expect(clock).toHaveText(/^\d+ (seconds?|minutes?) left$/, { timeout: 5000 });
+  const after = secondsIn((await clock.textContent())!);
   expect(after).toBeLessThanOrEqual(left + 1);
   expect(after).toBeGreaterThan(left - 8);
   // Still open: the answer is taken and counts, and the server hasn't locked it.
