@@ -1,7 +1,7 @@
-# Every interface in MathCanvas, and its move to Direction C
+# Every interface in AbleMath, and its move to Direction C
 
 **Written:** 8 December 2026, at the owner's request ("they will all need to be updated to match the new design").
-**Design system:** the MathCanvas Design System artifact, https://claude.ai/artifact/S6oaoFJ95YN4tFkux6msfg. It sits alongside `docs/design-system.md` and `src/design/tokens.css`; where they disagree, the tokens and `docs/design-system.md` win.
+**Design system:** the AbleMath Design System artifact, https://claude.ai/artifact/S6oaoFJ95YN4tFkux6msfg. It sits alongside `docs/design-system.md` and `src/design/tokens.css`; where they disagree, the tokens and `docs/design-system.md` win.
 **Design canvas:** https://claude.ai/artifact/EmqLxKwq9AmfMbt83Ucsa8 (Direction C, rows 2 and 3; one design per interface below, on its own pages, from 8 December 2026).
 
 Status: **Done** means it already follows Direction C. **Planned** means a plan covers it. **To do** means it still uses the old look.

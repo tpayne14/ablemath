@@ -1,20 +1,20 @@
 **Draft, not reviewed by a lawyer. Not in force.**
 
-# MathCanvas terms of service
+# AbleMath terms of service
 
-Effective date: [date]. These terms are between you and [the owner's company, once formed] ("we"). Using MathCanvas means you accept them. If you use it for a school, you say you are allowed to accept them for that school. A school's signed [data privacy agreement](data-privacy-agreement.md) wins over these terms where they differ.
+Effective date: [date]. These terms are between you and AbleMath LLC, once formed ("we"). Using AbleMath means you accept them. If you use it for a school, you say you are allowed to accept them for that school. A school's signed [data privacy agreement](data-privacy-agreement.md) wins over these terms where they differ.
 
 ## The free whiteboard and the code
 
 The whiteboard without classes is free, needs no account, and keeps your work on your device. You are responsible for keeping copies: clearing your browser's storage deletes it.
 
-MathCanvas's code is open source under the **GNU Affero General Public License, version 3 or later** (AGPL). That license, not these terms, governs your use, change and sharing of the code. Nothing here limits it. These terms cover the service we run.
+AbleMath's code is open source under the **GNU Affero General Public License, version 3 or later** (AGPL). That license, not these terms, governs your use, change and sharing of the code. Nothing here limits it. These terms cover the service we run.
 
 ## Classes
 
 - Classes are a paid service for schools, districts and individual teachers. A license covers stated dates. Price and payment are set out in the order, invoice or checkout. [Refund and renewal terms.]
 - **When there is no live license,** no new classes can be made and existing ones can't be changed. They can still be read, downloaded and deleted, until they are deleted on August 31 after their school year.
-- A teacher buying alone must first confirm that their school or district has approved MathCanvas. It is your responsibility to get that approval.
+- A teacher buying alone must first confirm that their school or district has approved AbleMath. It is your responsibility to get that approval.
 - During the pilot, only invited people can make an account.
 
 ## Who may use it
@@ -37,7 +37,7 @@ MathCanvas's code is open source under the **GNU Affero General Public License, 
 - reach, or try to reach, another person's or school's data;
 - upload anything unlawful, harmful, or that you have no right to use;
 - disrupt the service, guess codes, or test its security against real users' data without our written permission (reporting problems is welcome);
-- put MathCanvas's name on a changed copy in a way that suggests it is ours.
+- put AbleMath's name on a changed copy in a way that suggests it is ours.
 
 ## Your content
 
@@ -61,4 +61,4 @@ To the extent the law allows, the service is provided "as is", without warrantie
 
 ## Contact
 
-[the owner's company, once formed], [contact email].
+AbleMath LLC, once formed, [contact email].

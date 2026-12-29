@@ -33,7 +33,7 @@ const { module } = await runnerImport(path.join(root, "server/test/bench/server.
 const bench = await module.startBench({ port, dist: path.resolve(dist) });
 
 const { people, school } = bench.first;
-console.log(`\nMathCanvas classes, on this computer only: ${bench.url}/class`);
+console.log(`\nAbleMath classes, on this computer only: ${bench.url}/class`);
 console.log("Sign in with Google there, then pick one of these made-up people:");
 for (const { person, label } of Object.values(people)) console.log(`  ${person.name} (${label})`);
 console.log(`The school is ${school.name}. Everything is forgotten when you stop this (Ctrl+C).\n`);

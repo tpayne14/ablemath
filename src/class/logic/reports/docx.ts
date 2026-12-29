@@ -107,8 +107,8 @@ export async function toDocx(report: Report, wording: Wording, pictures: DocxPic
 
   const document = new docx.Document({
     title: clean(title),
-    creator: "MathCanvas",
-    lastModifiedBy: "MathCanvas",
+    creator: "AbleMath",
+    lastModifiedBy: "AbleMath",
     sections: [
       {
         properties: { page: { size: { width: 12240, height: 15840 } } },

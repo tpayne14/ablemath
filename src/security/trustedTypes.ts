@@ -1,7 +1,7 @@
 import { sanitizeEditorMarkupCounting, sanitizeMathMarkup } from "../ui/math/equationMarkup";
 
 /**
- * Trusted Types on MathCanvas's own board (docs/canvas-plan.md, step 16; security design, section 8, item 2).
+ * Trusted Types on AbleMath's own board (docs/canvas-plan.md, step 16; security design, section 8, item 2).
  * With `require-trusted-types-for 'script'`, the browser refuses a plain string in an HTML sink
  * (`innerHTML` and the like) or a script sink; only what a policy made is let in. There are two policies here,
  * each only ever calling a DOMPurify allowlist:

@@ -80,7 +80,7 @@ test("the wall shows who is working, stuck and away, and a student's drawing arr
   const [ana, ben] = cls.students;
   await openLiveTab(page, cls.id);
   await expect(tile(page, "Cleo M.")).toContainText("Away");
-  await expect(page.getByRole("list", { name: "Not on MathCanvas now" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: "Not on AbleMath now" }).getByRole("listitem")).toHaveCount(3);
 
   const first = await student(browser, page, people, cls.id, ana!.id, "Sums");
   const second = await student(browser, page, people, cls.id, ben!.id, "Sums");

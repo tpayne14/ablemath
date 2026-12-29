@@ -24,7 +24,7 @@ import type { StyleParts } from "../doc/style";
 const ICON = 20;
 
 /**
- * A toolbar tool: one of the canvas's own drawing tools, or one MathCanvas
+ * A toolbar tool: one of the canvas's own drawing tools, or one AbleMath
  * handles itself by placing an equation, graph or geometry where the student clicks.
  */
 export type AppTool = CanvasTool | PlacementTool;

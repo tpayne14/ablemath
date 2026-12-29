@@ -58,7 +58,7 @@ function fail(error: string): NumberLineParse {
 function parseUncached(latex: string): NumberLineParse {
   if (!latex) return fail(`Type an inequality. ${HINT}`);
   const json = readMath(latex);
-  if (json === null) return fail(`MathCanvas couldn't read this. ${HINT}`);
+  if (json === null) return fail(`AbleMath couldn't read this. ${HINT}`);
   const letters = new Set<string>();
   let count = 0;
   let inequality = false;
@@ -83,7 +83,7 @@ function parseUncached(latex: string): NumberLineParse {
       const difference = ["Subtract", args[i], args[i + 1]];
       for (const name of unknownsOf(difference)) letters.add(name);
       const level = compileNumber(difference);
-      if (!level) return `MathCanvas can't show this yet. ${HINT}`;
+      if (!level) return `AbleMath can't show this yet. ${HINT}`;
       parts.push({ kind: "compare", index: count++, relation, level });
     }
     return parts.length === 1 ? parts[0]! : { kind: "and", parts };

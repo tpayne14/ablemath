@@ -12,7 +12,7 @@ import {
 } from "./helpers";
 
 /**
- * MathCanvas's own board (docs/canvas-plan.md), opened with ?canvas=svg. Step 1: the empty board, pan and
+ * AbleMath's own board (docs/canvas-plan.md), opened with ?canvas=svg. Step 1: the empty board, pan and
  * zoom. Step 4: a saved board's objects drawn on it. Step 5: equations, graphs and geometry on it.
  */
 

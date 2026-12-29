@@ -41,7 +41,7 @@ describe("the safety net for errors", () => {
         <Board />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole("heading", { name: "MathCanvas stopped" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AbleMath stopped" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
   });
 

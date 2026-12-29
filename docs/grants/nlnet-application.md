@@ -1,4 +1,4 @@
-# NLnet application draft: a free review of MathCanvas's end-to-end encryption
+# NLnet application draft: a free review of AbleMath's end-to-end encryption
 
 **Status:** draft for the owner, written 13 December 2026. Nothing has been sent. Only the owner can send it.
 
@@ -24,7 +24,7 @@
 
 ## Proposal name
 
-End-to-end encrypted classrooms for MathCanvas, an accessible math whiteboard
+End-to-end encrypted classrooms for AbleMath, an accessible math whiteboard
 
 ## Website / wiki
 
@@ -34,7 +34,7 @@ End-to-end encrypted classrooms for MathCanvas, an accessible math whiteboard
 
 ## Abstract: can you explain the whole project and its expected outcome(s)?
 
-MathCanvas is a free, open-source math whiteboard built first for students who find it hard to write, draw or read math: students with motor, writing, vision, reading and attention disabilities. A student can type, speak or draw math and solve equations step by step, with every step checked. They can graph and do geometry without precise drawing, and everything works with a keyboard alone, a screen reader, one or two switches, eye gaze or voice. It runs in the browser and works offline, with all work stored on the device. Today it needs no account.
+AbleMath is a free, open-source math whiteboard built first for students who find it hard to write, draw or read math: students with motor, writing, vision, reading and attention disabilities. A student can type, speak or draw math and solve equations step by step, with every step checked. They can graph and do geometry without precise drawing, and everything works with a keyboard alone, a screen reader, one or two switches, eye gaze or voice. It runs in the browser and works offline, with all work stored on the device. Today it needs no account.
 
 The next stage is classes: a teacher assigns work, students hand it back, and the teacher gives feedback. That means students' work, and the accommodations they use, leave their device for the first time. For disabled students in particular, what a student needs is sensitive, close to health data. We want the server never to be able to read it.
 
@@ -52,9 +52,9 @@ The outcome is an open-source, end-to-end encrypted classroom that other educati
 
 ## Have you been involved with projects or organisations relevant to this project before?
 
-[OWNER: your own background, in a few honest sentences: why you started MathCanvas, any teaching, accessibility, or software experience. If it's your first project of this kind, say so plainly.]
+[OWNER: your own background, in a few honest sentences: why you started AbleMath, any teaching, accessibility, or software experience. If it's your first project of this kind, say so plainly.]
 
-MathCanvas itself has been built in the open since November 2026. In that time it has shipped its own accessible drawing canvas, switch scanning, dwell clicking, a big-key math keyboard, step-by-step solving with checks, linked tables and graphs, algebra tiles, and multi-page lessons with locked worksheets. There are about 3,000 unit tests and 480 browser tests, including accessibility checks in every theme. The security work so far: a strict Content-Security-Policy with no `unsafe-eval`, Trusted Types across the whole app, sanitised math markup with property-based tests, fuzzed file import, and GitHub Actions pinned by commit.
+AbleMath itself has been built in the open since November 2026. In that time it has shipped its own accessible drawing canvas, switch scanning, dwell clicking, a big-key math keyboard, step-by-step solving with checks, linked tables and graphs, algebra tiles, and multi-page lessons with locked worksheets. There are about 3,000 unit tests and 480 browser tests, including accessibility checks in every theme. The security work so far: a strict Content-Security-Policy with no `unsafe-eval`, Trusted Types across the whole app, sanitised math markup with property-based tests, fuzzed file import, and GitHub Actions pinned by commit.
 
 ## Requested amount
 
@@ -88,7 +88,7 @@ Most classroom whiteboards and math tools, such as Desmos Classroom, the classro
 
 End-to-end encryption is now normal for messaging (Signal, WhatsApp, and MLS in newer apps). It is rare for collaborative documents, and we know of no school tool that does it. Students also can't be expected to manage keys or passwords.
 
-MathCanvas would be, as far as we know, the first open-source classroom tool where student work and accommodation settings are end-to-end encrypted between a student and their teachers. It also puts accessibility first: the security steps (joining, recovery) are designed for students who can't type a password or read small print.
+AbleMath would be, as far as we know, the first open-source classroom tool where student work and accommodation settings are end-to-end encrypted between a student and their teachers. It also puts accessibility first: the security steps (joining, recovery) are designed for students who can't type a password or read small print.
 
 We build on, rather than replace, existing work: OpenMLS (audited), the IETF's MLS and HPKE standards, WebAuthn passkeys and the browser's Web Crypto API.
 
@@ -103,9 +103,9 @@ We build on, rather than replace, existing work: OpenMLS (audited), the IETF's M
 ## Describe the ecosystem of the project, and how you will engage with relevant actors and promote the outcomes
 
 - **Users:** teachers of students with disabilities (special education, inclusive math classrooms), the students themselves, and school IT and privacy staff, who decide what tools a school may use. A teacher-facing roadmap explains every step in plain words.
-- **Open source:** MathCanvas is AGPL-3.0-or-later, and the end-to-end layer and its documentation would be published with it. Other education tools could reuse the classroom key design, and we would write it up for them.
+- **Open source:** AbleMath is AGPL-3.0-or-later, and the end-to-end layer and its documentation would be published with it. Other education tools could reuse the classroom key design, and we would write it up for them.
 - **Standards and libraries:** we report what we learn running OpenMLS in browsers back to the OpenMLS project, and follow the IETF MLS working group's guidance.
-- **Europe:** MathCanvas launches in the US but is built to the GDPR and the UK's Age Appropriate Design Code from the start. Its accessibility work follows the EU's Web Accessibility Directive and the European Accessibility Act, so European schools can use it without changes. [OWNER: add any European contacts or plans, if you have them.]
+- **Europe:** AbleMath launches in the US but is built to the GDPR and the UK's Age Appropriate Design Code from the start. Its accessibility work follows the EU's Web Accessibility Directive and the European Accessibility Act, so European schools can use it without changes. [OWNER: add any European contacts or plans, if you have them.]
 
 ## Attachments
 
@@ -114,4 +114,4 @@ We build on, rather than replace, existing work: OpenMLS (audited), the IETF's M
 
 ## Use of generative AI
 
-NLnet's form asks whether generative AI was used in the proposal or the project. [OWNER: answer honestly. This draft was written with Claude, an AI assistant, and much of MathCanvas's code is written with AI coding assistants under your direction. Say so, and say how you review the work.]
+NLnet's form asks whether generative AI was used in the proposal or the project. [OWNER: answer honestly. This draft was written with Claude, an AI assistant, and much of AbleMath's code is written with AI coding assistants under your direction. Say so, and say how you review the work.]

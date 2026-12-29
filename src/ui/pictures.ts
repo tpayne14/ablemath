@@ -1,6 +1,6 @@
 /**
  * Pictures chosen from a file (Add object → Picture), and pasted or dropped on
- * MathCanvas's own board. On the Excalidraw board, pasted and dropped ones are
+ * AbleMath's own board. On the Excalidraw board, pasted and dropped ones are
  * read by Excalidraw, which makes them smaller the same way.
  */
 

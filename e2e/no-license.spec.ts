@@ -39,7 +39,7 @@ async function toLicense(page: Page) {
 async function marked(page: Page, name: string | RegExp) {
   await expect(heading(page, name)).toBeFocused();
   await expect(page.getByText("Demo class: made-up students. Nothing is sent or saved.")).toBeVisible();
-  await expect(page).toHaveTitle(/Demo · MathCanvas$/);
+  await expect(page).toHaveTitle(/Demo · AbleMath$/);
 }
 
 test("the Class button's page says what the paid version is", async ({ page }, testInfo) => {
@@ -77,7 +77,7 @@ test("the demo class: marks, the live wall and goals, nothing sent and nothing k
   await marked(page, "Algebra 1, Period 2: Students");
   await press(page, link(page, "Live"));
   await marked(page, "Algebra 1, Period 2: Live");
-  await expect(page.getByText("Stuck: 1. Not on MathCanvas now: 2.")).toBeVisible();
+  await expect(page.getByText("Stuck: 1. Not on AbleMath now: 2.")).toBeVisible();
   // The pretend boards are drawn, and their answers listed.
   await expect(page.getByRole("list", { name: "Maximiliano-Alexander V.'s answers" })).toBeVisible();
   await expect(page.locator("[data-student='demo-student-2'] svg").first()).toBeAttached();

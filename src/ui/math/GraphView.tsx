@@ -52,7 +52,7 @@ export interface GraphViewProps {
   highlight?: readonly string[];
   /**
    * Draw the plane as our own SVG (GraphPlot, docs/canvas-plan.md step 15) instead of with JSXGraph: on
-   * MathCanvas's own board. The Excalidraw board and Interactive graphing keep JSXGraph until 1.8.
+   * AbleMath's own board. The Excalidraw board and Interactive graphing keep JSXGraph until 1.8.
    */
   svg?: boolean;
 }

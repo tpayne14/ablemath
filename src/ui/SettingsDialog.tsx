@@ -528,11 +528,11 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
       return (
         <Section>
           <p className="m-0">
-            MathCanvas has no tracking and no ads. The board you use without signing in is saved only in this browser,
-            on this device. Use <strong>Save file</strong> to keep a copy or move it to another device.
+            AbleMath has no tracking and no ads. The board you use without signing in is saved only in this browser, on
+            this device. Use <strong>Save file</strong> to keep a copy or move it to another device.
           </p>
           <p className="m-0">
-            In a class you are signed in to, class work is also kept on MathCanvas's server, and so are a teacher's My
+            In a class you are signed in to, class work is also kept on AbleMath's server, and so are a teacher's My
             boards.{" "}
             <a href="/class/about-for-schools" target="_blank" rel="noopener" className="text-accent underline">
               What is stored and who can see it (opens in a new tab)
@@ -553,7 +553,7 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
       return (
         <Section>
           <p className="m-0">
-            MathCanvas is free software, released under the GNU Affero General Public License, version 3 or any later
+            AbleMath is free software, released under the GNU Affero General Public License, version 3 or any later
             version. You can read, run and change its source code.
           </p>
           <p className="m-0">
@@ -720,8 +720,8 @@ function MicrophoneSettings({ open }: { open: boolean }) {
   if (tuned === false) {
     return (
       <p className="text-sm text-muted" data-testid="mic-untuned">
-        This browser's speech recognition listens to the microphone itself, so MathCanvas can't turn it up. If you have
-        to get close for it to hear you, turn the microphone up in your device's sound settings.
+        This browser's speech recognition listens to the microphone itself, so AbleMath can't turn it up. If you have to
+        get close for it to hear you, turn the microphone up in your device's sound settings.
       </p>
     );
   }
@@ -752,7 +752,7 @@ function MicrophoneSettings({ open }: { open: boolean }) {
         </select>
         {microphones.length ? null : (
           <p id={micNoteId} className="text-sm text-muted">
-            Your microphones are listed here once MathCanvas is allowed to use one: hold the mic, or test it below.
+            Your microphones are listed here once AbleMath is allowed to use one: hold the mic, or test it below.
           </p>
         )}
       </div>
@@ -765,7 +765,7 @@ function MicrophoneSettings({ open }: { open: boolean }) {
       />
       <MicTest open={open} onOpened={refresh} />
       <p className="m-0 text-(length:--mc-text-sm) text-muted">
-        MathCanvas turns on your browser's automatic volume and noise reduction for the microphone, and Mic sensitivity
+        AbleMath turns on your browser's automatic volume and noise reduction for the microphone, and Mic sensitivity
         turns it up further. If it still can't hear you, turn the microphone up in your device's sound settings.
       </p>
     </>

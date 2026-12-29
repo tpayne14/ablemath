@@ -1,13 +1,13 @@
-# Contributing to MathCanvas
+# Contributing to AbleMath
 
-MathCanvas is a free math whiteboard for students, built first for students who find writing or fine movement hard. Thank you for wanting to help. This page says how, and what you agree to when you do.
+AbleMath is a free math whiteboard for students, built first for students who find writing or fine movement hard. Thank you for wanting to help. This page says how, and what you agree to when you do.
 
 ## What you agree to
 
-MathCanvas is free software under the **GNU Affero General Public License, version 3 or (at your option) any later version** ([LICENSE](LICENSE)). So:
+AbleMath is free software under the **GNU Affero General Public License, version 3 or (at your option) any later version** ([LICENSE](LICENSE)). So:
 
 - **Your Contribution is licensed to everyone under the AGPL-3.0-or-later**, like the rest of the code.
-- **You also sign the [Contributor License Agreement](CLA.md) (CLA).** You keep your copyright. The CLA lets the owner keep MathCanvas open under the AGPL and, if it ever has to, move it to a newer license or fix a license problem, which it can't do without every contributor's say-so otherwise. It promises that your code stays available as open source.
+- **You also sign the [Contributor License Agreement](CLA.md) (CLA).** You keep your copyright. The CLA lets the owner keep AbleMath open under the AGPL and, if it ever has to, move it to a newer license or fix a license problem, which it can't do without every contributor's say-so otherwise. It promises that your code stays available as open source.
 
 Read [CLA.md](CLA.md) before you sign. It is short and in plain words. If your employer or school could own what you write, get their written OK first (CLA section 4).
 
@@ -29,7 +29,7 @@ If the CLA changes, the version number changes and everyone signs the new one in
 ## Before you start
 
 - **Look first.** Read the [roadmap](docs/roadmap.md) (what's planned, and the owner's Decisions: build to them, and ask before reopening one) and the [README](README.md). Open an issue to talk about a big change before you write it.
-- **Never put student data in an issue, pull request or test.** No names, work, recordings, photos or classes, real or made up to look real. Use participant codes (P1, P2…) like [docs/user-testing.md](docs/user-testing.md). MathCanvas stores a display name and nothing else about a student; code that touches accounts, classes or student data follows [docs/security-design.md](docs/security-design.md), and nothing that handles keys is accepted until that design's review is done.
+- **Never put student data in an issue, pull request or test.** No names, work, recordings, photos or classes, real or made up to look real. Use participant codes (P1, P2…) like [docs/user-testing.md](docs/user-testing.md). AbleMath stores a display name and nothing else about a student; code that touches accounts, classes or student data follows [docs/security-design.md](docs/security-design.md), and nothing that handles keys is accepted until that design's review is done.
 - **Report a security problem privately**, not in an issue: see [SECURITY.md](SECURITY.md).
 
 ## Making a change
@@ -56,4 +56,4 @@ The owner reviews pull requests and decides what goes in. A "no" isn't a judgmen
 
 ## Behavior
 
-Be kind and patient. MathCanvas is for children and for the teachers who help them. Harassment and hostile behavior aren't tolerated, and the owner may remove comments, close discussions or block people who don't follow this.
+Be kind and patient. AbleMath is for children and for the teachers who help them. Harassment and hostile behavior aren't tolerated, and the owner may remove comments, close discussions or block people who don't follow this.

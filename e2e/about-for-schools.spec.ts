@@ -6,7 +6,7 @@ import { button, checkScreen, heading, link, press, tabTo } from "../e2e-class/h
 import { openShell } from "./helpers";
 import { expect, test } from "./test";
 
-const TITLE = "MathCanvas: information for school review";
+const TITLE = "AbleMath: information for school review";
 
 test("the page for schools: by keyboard, printable, and nothing asked of the server", async ({ page }, testInfo) => {
   const asked: string[] = [];
@@ -23,7 +23,7 @@ test("the page for schools: by keyboard, printable, and nothing asked of the ser
   await press(page, link(page, /^For school administrators/));
 
   await expect(heading(page, TITLE)).toBeFocused();
-  await expect(page).toHaveTitle(`${TITLE} · MathCanvas`);
+  await expect(page).toHaveTitle(`${TITLE} · AbleMath`);
   await expect(page).toHaveURL(/\/class\/about-for-schools$/);
   await expect(page.getByRole("heading", { level: 2, name: "Who can read it" })).toBeVisible();
   await expect(page.getByText("Contact for questions about this document: to be filled in.")).toBeVisible();

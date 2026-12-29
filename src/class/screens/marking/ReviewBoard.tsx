@@ -107,7 +107,7 @@ export function ReviewBoard({ userId, classId, workId }: { userId: string; class
   const [tries, setTries] = useState(0);
   const [opened, setOpened] = useState<{ board: MarkingBoard } | { failure: Failure } | null>(null);
   useEffect(() => {
-    document.title = "Their board · MathCanvas";
+    document.title = "Their board · AbleMath";
     let left = false;
     const opening = openMarkingBoard(userId, classId, workId);
     opening.then(

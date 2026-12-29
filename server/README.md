@@ -1,4 +1,4 @@
-# The MathCanvas server
+# The AbleMath server
 
 The API Worker `mathcanvas-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only.
 
@@ -186,7 +186,7 @@ A class belongs to the school year it was made in (from 1 July, by the date in U
 
 The same daily run deletes what nothing else removes ([`src/retention.ts`](src/retention.ts)). Each account, removed member and space goes in one transaction that checks again that it may, 500 of each a run at most; one that fails is tried the next day.
 
-- **An account unused for 2 years** (732 days: 2 years and the day by which the note of use may be behind) is deleted as deleting one's own does (below), with the same guards, and its `account_delete` lines say MathCanvas did it. It waits while they are the teacher or co-teacher of a class not yet deleted, or the only admin of a school (or of a space of their own with a class or another member). A sign-in in the last 30 days before that day keeps the account, and `me` says so for as long as that sign-in lasts: `unused: {deleteOn}`.
+- **An account unused for 2 years** (732 days: 2 years and the day by which the note of use may be behind) is deleted as deleting one's own does (below), with the same guards, and its `account_delete` lines say AbleMath did it. It waits while they are the teacher or co-teacher of a class not yet deleted, or the only admin of a school (or of a space of their own with a class or another member). A sign-in in the last 30 days before that day keeps the account, and `me` says so for as long as that sign-in lasts: `unused: {deleteOn}`.
 - **A member removed from a school** (not from a teacher's own space) keeps their own boards and assignments there for 30 days. For those days they can still read them (`board.see`), never change them, and `me` lists them: `leaving: [{organizationId, name, deleteOn, boards: [{id, name}]}]`, which the app shows with downloads. Then they are deleted; the account stays. Coming back within 30 days keeps them.
 - **A space** (school or teacher's own) is deleted once it has had a license, none has run for a year or is still to come (one ended early counts from then), it has no class, and no class of it was deleted in the last year. Its memberships, boards, assignments, students, licenses and access log go with it; its people's accounts stay. A space that never had a license is kept.
 

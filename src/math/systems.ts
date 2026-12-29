@@ -101,7 +101,7 @@ function readRow(text: string): { ok: true; row: Row } | Fail {
     return {
       ok: false,
       kind: "unreadable",
-      message: ["MathCanvas couldn't read this as math. Check it for a missing number or bracket."],
+      message: ["AbleMath couldn't read this as math. Check it for a missing number or bracket."],
     };
   const json = unwrapped(raw);
   const args = argsOf(json);
@@ -132,7 +132,7 @@ function readRow(text: string): { ok: true; row: Row } | Fail {
     return {
       ok: false,
       kind: "unchecked",
-      message: ["MathCanvas can only check equations that make straight lines, like 2x + y = 7."],
+      message: ["AbleMath can only check equations that make straight lines, like 2x + y = 7."],
     };
   const split = splitRelation(latex);
   return {
@@ -166,7 +166,7 @@ export function readLine(latex: string): LineRead {
     read = {
       ok: false,
       kind: "unchecked",
-      message: ["MathCanvas works with two equations at a time."],
+      message: ["AbleMath works with two equations at a time."],
     };
   else {
     const rows: Row[] = [];
@@ -771,7 +771,7 @@ function nextStep(latex: string): Next | { readonly kind: "error"; readonly mess
         latex: pick.i === 0 ? join(solved, latexOf(1)) : join(latexOf(0), solved),
       };
   }
-  return { kind: "error", message: ["MathCanvas can't see a next step here. Try writing the equations another way."] };
+  return { kind: "error", message: ["AbleMath can't see a next step here. Try writing the equations another way."] };
 }
 
 const COEF = { x: (r: Row) => r.a, y: (r: Row) => r.b } as const;
@@ -917,7 +917,7 @@ export function eliminationStepFor(
   }
   const set = scaleStep(rows, latexOf);
   if (set && set.kind === "step") return { kind: "next", latex: set.latex, phrase: set.move };
-  return fail("MathCanvas can't line up the numbers here. Multiply an equation by a number yourself.");
+  return fail("AbleMath can't line up the numbers here. Multiply an equation by a number yourself.");
 }
 
 /** The point where a system's two lines cross, if they cross in one point. */

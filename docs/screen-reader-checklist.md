@@ -14,9 +14,9 @@ Record results per combination. Mark each item ✅ (works), ⚠️ (works, but c
 
 ## 1. Page and navigation
 
-- [ ] The page title is "MathCanvas".
+- [ ] The page title is "AbleMath".
 - [ ] Landmarks are listed: banner (header), main (Canvas), complementary (Outline and details).
-- [ ] Headings: "MathCanvas", "Canvas", "Outline", "Details…".
+- [ ] Headings: "AbleMath", "Canvas", "Outline", "Details…".
 - [ ] The first Tab reaches "Skip to outline", then "Skip to canvas". Both move focus.
 - [ ] F6 and Shift+F6 cycle toolbar, canvas, outline and details, and each stop is announced sensibly.
 - [ ] The ☰ menu's last line reads the save status ("Saved only on this device…"); saving is never announced.
@@ -359,7 +359,7 @@ Run with NVDA and VoiceOver, in each theme and at the Largest button size. List 
 - [ ] Selecting something on the canvas announces "Selected …".
 - [ ] Drawing with a tool announces "Drew Rectangle 1", "Added text …".
 
-## 10. MathCanvas's own board (the default since 1.8)
+## 10. AbleMath's own board (the default since 1.8)
 
 The new board (roadmap 1.0, [`canvas-plan.md`](canvas-plan.md)) puts every object in the page, so the canvas itself can be used with a screen reader, not only the outline. Open the app with `?canvas=svg` (it's remembered; `?canvas=excalidraw` goes back).
 

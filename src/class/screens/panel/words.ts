@@ -4,7 +4,7 @@ export const PANEL = {
   pick: "Class",
   loading: "Loading…",
   none: "No running classes yet.",
-  nobody: "No students are on MathCanvas now.",
+  nobody: "No students are on AbleMath now.",
   stuck: (n: number) => `Stuck: ${n}`,
   away: (n: number) => `Away: ${n}`,
   paused: "Screens are paused.",

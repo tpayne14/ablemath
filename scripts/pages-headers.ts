@@ -1,6 +1,6 @@
 /**
  * Reads a Cloudflare Pages `_headers` file (public/_headers), so `vite preview` and the e2e suite serve the same
- * headers as the hosted app. Supports what MathCanvas uses: `#` comments, a path line (starting with `/`), `Name: value`
+ * headers as the hosted app. Supports what AbleMath uses: `#` comments, a path line (starting with `/`), `Name: value`
  * lines under it, `! Name` to take off a header an earlier rule set, `*` splats and `:name` placeholders. When several rules match, Cloudflare joins repeated headers
  * with a comma, and so does `headersFor`.
  * https://developers.cloudflare.com/pages/configuration/headers/

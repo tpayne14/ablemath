@@ -312,10 +312,10 @@ function Header({ session, route }: { session: Session | null; route: Route }) {
     <header
       data-print="hide"
       data-scan-region="page"
-      aria-label="MathCanvas"
+      aria-label="AbleMath"
       className="flex flex-wrap items-center justify-between gap-(--mc-size-gap) border-0 border-b border-solid border-line p-2"
     >
-      <nav aria-label="MathCanvas" className="flex flex-wrap items-center gap-(--mc-size-gap)">
+      <nav aria-label="AbleMath" className="flex flex-wrap items-center gap-(--mc-size-gap)">
         <a href="/" className={LINK}>
           Back to the board
         </a>

@@ -2,7 +2,11 @@ import type { WorkspaceDocument } from "../doc/types";
 import { DocumentFormatError, validateDocument } from "../doc/validate";
 
 export const FILE_FORMAT = "mathcanvas";
-export const FILE_EXTENSION = ".mathcanvas.json";
+/**
+ * Files saved while the app was called MathCanvas end in `.mathcanvas.json` and still open: nothing reads the
+ * name, only the `format` inside, which keeps the old value.
+ */
+export const FILE_EXTENSION = ".ablemath.json";
 /**
  * The largest board file that is opened: a much bigger one can freeze the tab. A board saved online holds up to 20 MB
  * (shared/boards.ts, BOARD_BYTES_MAX); written out as a file, indented, it takes more, so this leaves room for that.
@@ -28,10 +32,10 @@ export function parseDocumentFile(text: string): WorkspaceDocument {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new DocumentFormatError("This file isn't a MathCanvas file (it isn't valid JSON).");
+    throw new DocumentFormatError("This file isn't an AbleMath file (it isn't valid JSON).");
   }
   if (typeof data !== "object" || data === null || (data as { format?: unknown }).format !== FILE_FORMAT) {
-    throw new DocumentFormatError("This file isn't a MathCanvas file.");
+    throw new DocumentFormatError("This file isn't an AbleMath file.");
   }
   return validateDocument((data as { document?: unknown }).document);
 }
@@ -47,7 +51,7 @@ export async function readBoardFile(file: Pick<File, "size" | "text">): Promise<
 export function exportFileName(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
-  return `mathcanvas-${stamp}${FILE_EXTENSION}`;
+  return `ablemath-${stamp}${FILE_EXTENSION}`;
 }
 
 /** Saves the document as a file through the browser's normal download. */

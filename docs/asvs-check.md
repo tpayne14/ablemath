@@ -217,7 +217,7 @@ Sizes: **S** under a day, **M** a few days, **L** more.
 | ----- | --- | --------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 7.1.1 | 2   | Timeouts documented and justified                         | Partly   | Lifetimes are documented (`security-design.md` section 0), with a 14-day end for unused staff sessions; no justification against NIST 800-63B (open item 8).                |
 | 7.1.2 | 2   | Concurrent session limit documented                       | **Fail** | No limit and no statement about it (open item 8).                                                                                                                           |
-| 7.1.3 | 2   | Federated session coordination documented                 | Partly   | MathCanvas sessions don't follow Google's; this isn't written down as a decision (open item 8).                                                                             |
+| 7.1.3 | 2   | Federated session coordination documented                 | Partly   | AbleMath sessions don't follow Google's; this isn't written down as a decision (open item 8).                                                                               |
 | 7.2.1 | 1   | Tokens checked on the server                              | Pass     | `server/src/sessions.ts` `findSession`. `server/src/sessions.ts:73`.                                                                                                        |
 | 7.2.2 | 1   | Tokens generated per session                              | Pass     | New for each sign-in (`createSession`).                                                                                                                                     |
 | 7.2.3 | 1   | Random, at least 128 bits                                 | Pass     | 32 random bytes (`ids.ts` `newToken`); only the SHA-256 is kept (`signin.test.ts`). `server/src/ids.ts:19`.                                                                 |
@@ -256,7 +256,7 @@ Sizes: **S** under a day, **M** a few days, **L** more.
 | 9.2.1 | 1   | Validity times checked                    | Pass   | `exp` checked with 30 seconds' leeway (`signin.test.ts`, "an expired token"). `server/src/auth/oidc.ts:66`. |
 | 9.2.2 | 2   | Right kind of token                       | Pass   | Only the ID token signs someone in.                                                                         |
 | 9.2.3 | 2   | Audience checked                          | Pass   | `signin.test.ts`, "another app as the audience".                                                            |
-| 9.2.4 | 2   | Audience restriction in tokens one issues | N/A    | MathCanvas issues no such tokens.                                                                           |
+| 9.2.4 | 2   | Audience restriction in tokens one issues | N/A    | AbleMath issues no such tokens.                                                                             |
 
 ### V10 OAuth and OIDC
 
@@ -266,11 +266,11 @@ Sizes: **S** under a day, **M** a few days, **L** more.
 | 10.1.2  | 2   | Answers bound to the browser that started | Pass   | State, nonce and PKCE verifier per sign-in, tied to a `__Host-` cookie (`routes/auth.ts`; `signin.test.ts`). `server/src/auth/oidc.ts:33`. |
 | 10.2.1  | 2   | CSRF on the code flow                     | Pass   | PKCE and state (`signin.test.ts`).                                                                                                         |
 | 10.2.2  | 2   | Mix-up between several servers            | N/A    | One provider. `iss` is checked when sent.                                                                                                  |
-| 10.3.1  | 2   | Resource server audience                  | N/A    | MathCanvas is not an OAuth resource server (10.3).                                                                                         |
+| 10.3.1  | 2   | Resource server audience                  | N/A    | AbleMath is not an OAuth resource server (10.3).                                                                                           |
 | 10.3.2  | 2   | Decisions from access-token claims        | N/A    | As 10.3.1.                                                                                                                                 |
 | 10.3.3  | 2   | User from `iss` and `sub`                 | N/A    | As 10.3.1.                                                                                                                                 |
 | 10.3.4  | 2   | Authentication strength from the token    | N/A    | As 10.3.1.                                                                                                                                 |
-| 10.4.1  | 1   | Redirect URI allowlist                    | N/A    | MathCanvas is not an authorization server (10.4).                                                                                          |
+| 10.4.1  | 1   | Redirect URI allowlist                    | N/A    | AbleMath is not an authorization server (10.4).                                                                                            |
 | 10.4.2  | 1   | Code used once                            | N/A    | As 10.4.1.                                                                                                                                 |
 | 10.4.3  | 1   | Short-lived code                          | N/A    | As 10.4.1.                                                                                                                                 |
 | 10.4.4  | 1   | Only needed grants                        | N/A    | As 10.4.1.                                                                                                                                 |

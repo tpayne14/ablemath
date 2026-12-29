@@ -1,4 +1,4 @@
-/** A teacher on their own confirms their school or district approved MathCanvas, with a document to give them. */
+/** A teacher on their own confirms their school or district approved AbleMath, with a document to give them. */
 import { useState, type FormEvent } from "react";
 import type { MeBody } from "../../../shared/auth";
 import { Button } from "../../ui/base";
@@ -44,10 +44,10 @@ export function Approval({ me, organizationId }: { me: MeBody; organizationId: s
       {testSite ? (
         <p>
           This is a test site, for made-up students only. Don't add a real student. Before real students, your school or
-          district has to approve MathCanvas.
+          district has to approve AbleMath.
         </p>
       ) : (
-        <p>Your school or district has to approve MathCanvas first. Getting that approval is your responsibility.</p>
+        <p>Your school or district has to approve AbleMath first. Getting that approval is your responsibility.</p>
       )}
       <p>
         <Go to={{ name: "approval-document" }}>Show a document to give your administrator</Go>
@@ -62,7 +62,7 @@ export function Approval({ me, organizationId }: { me: MeBody; organizationId: s
             onChange={(e) => setApproved(e.target.checked)}
           />
           <span>
-            {testSite ? "I will use only made-up students here" : "My school or district has approved MathCanvas"}
+            {testSite ? "I will use only made-up students here" : "My school or district has approved AbleMath"}
           </span>
         </label>
         {needsTick && !approved ? (
@@ -86,7 +86,7 @@ export function ApprovalDocument() {
     <Screen heading="A document for your administrator">
       <p className="text-muted">Draft: not yet checked by a lawyer.</p>
       <p>
-        It says what MathCanvas stores about students and staff, how long it is kept, who can see it and which other
+        It says what AbleMath stores about students and staff, how long it is kept, who can see it and which other
         companies are involved, including the browser's speech services for voice input and read aloud.
       </p>
       <p>

@@ -29,7 +29,7 @@ describe("export and import", () => {
 
   it.each([
     ["not json", "{oops", /isn't valid JSON/],
-    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't a MathCanvas file/],
+    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't an AbleMath file/],
     ["a newer version", JSON.stringify({ format: "mathcanvas", document: { schemaVersion: 2 } }), /version 2/],
     [
       "an unknown object type",
@@ -166,7 +166,7 @@ describe("export and import", () => {
   });
 
   it("names exported files by date", () => {
-    expect(exportFileName(new Date(2026, 10, 9, 8, 5))).toBe("mathcanvas-2026-11-09-0805.mathcanvas.json");
+    expect(exportFileName(new Date(2026, 10, 9, 8, 5))).toBe("ablemath-2026-11-09-0805.ablemath.json");
   });
 });
 

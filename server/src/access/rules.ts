@@ -70,7 +70,7 @@ export type AccessRequest =
   | { action: "live.join"; classId: string; studentId: string }
   /** Make a class. */
   | { action: "class.create"; organizationId: string }
-  /** Confirm one's school has approved MathCanvas (an individual teacher). */
+  /** Confirm one's school has approved AbleMath (an individual teacher). */
   | { action: "approval.confirm"; organizationId: string }
   /** Invite someone to an organization, or (null) to a space of their own; withdraw and list invitations. */
   | { action: "invitations.manage"; organizationId: string | null }

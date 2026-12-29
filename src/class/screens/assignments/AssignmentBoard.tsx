@@ -165,7 +165,7 @@ export function AssignmentBoard({ userId, assignmentId }: { userId: string; assi
   useApplySettings(useResolvedSettings());
   const { open, failure, retry } = useAssignment(userId, assignmentId);
   useEffect(() => {
-    document.title = "Assignment · MathCanvas";
+    document.title = "Assignment · AbleMath";
   }, []);
   if (open) return <Kept open={open} assignmentId={assignmentId} />;
   return (

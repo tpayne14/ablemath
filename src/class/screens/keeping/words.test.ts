@@ -25,19 +25,19 @@ describe("access log words", () => {
     }
   });
 
-  it("names who did what, a deleted account and MathCanvas", () => {
+  it("names who did what, a deleted account and AbleMath", () => {
     expect(logWords(line("open_work"))).toBe("Ms. Priyanka Oyelaran opened Rhys Vantongeren's work.");
     expect(logWords(line("export", { actor: { kind: "deleted", name: null } }))).toBe(
       "A deleted account downloaded Rhys Vantongeren.",
     );
-    expect(logWords(line("license_on"))).toBe("MathCanvas switched a license on.");
+    expect(logWords(line("license_on"))).toBe("AbleMath switched a license on.");
     const looked = line("operator_access", {
       actor: { kind: "system", name: null },
       target: { kind: "class", name: "Algebra 1" },
       reason: "problem",
     });
     expect(logWords(looked)).toBe(
-      "MathCanvas looked at stored records of Algebra 1, to fix a problem that was reported.",
+      "AbleMath looked at stored records of Algebra 1, to fix a problem that was reported.",
     );
   });
 

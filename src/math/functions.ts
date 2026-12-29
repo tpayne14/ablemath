@@ -159,9 +159,9 @@ function parseUncached(latex: string): ParsedFunction {
   try {
     expr = ce.parse(normalize(latex));
   } catch {
-    return fail(`MathCanvas couldn't read this. ${HINT}`);
+    return fail(`AbleMath couldn't read this. ${HINT}`);
   }
-  if (!expr.isValid) return fail(`MathCanvas couldn't read this. ${HINT}`);
+  if (!expr.isValid) return fail(`AbleMath couldn't read this. ${HINT}`);
 
   return readJson(expr.json as MathJson);
 }
@@ -201,7 +201,7 @@ function readJson(json: MathJson): ParsedFunction {
   if (head === "Equal" || inequality) {
     const [, l, r, more] = json as [string, MathJson, MathJson, MathJson?];
     if (more !== undefined) return fail("Graph one inequality at a time, like y < 2x, or add one for each side.");
-    if (l === undefined || r === undefined) return fail(`MathCanvas couldn't read this. ${HINT}`);
+    if (l === undefined || r === undefined) return fail(`AbleMath couldn't read this. ${HINT}`);
     left = l;
     right = r;
   } else if (unknownsOf(json).includes("y")) {
@@ -216,7 +216,7 @@ function readJson(json: MathJson): ParsedFunction {
 
   // The whole equation as left − right, for every kind.
   const difference = compiled(ce.box(["Subtract", left, right] as never));
-  if (!difference) return fail(`MathCanvas can't graph this yet. ${HINT}`);
+  if (!difference) return fail(`AbleMath can't graph this yet. ${HINT}`);
   const level = (values: ParameterValues) => {
     const args: Record<string, number> = { ...values, x: 0, y: 0 };
     return (x: number, y: number) => {
@@ -236,7 +236,7 @@ function readJson(json: MathJson): ParsedFunction {
     const side = solvedFor(kind);
     if (side === null) continue;
     const run = compiled(ce.box(side as never));
-    if (!run) return fail(`MathCanvas can't graph this yet. ${HINT}`);
+    if (!run) return fail(`AbleMath can't graph this yet. ${HINT}`);
     const other = kind === "y" ? "x" : "y";
     return {
       ok: true,

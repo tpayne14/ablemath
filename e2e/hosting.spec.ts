@@ -61,7 +61,7 @@ test.describe("hosting headers (public/_headers)", () => {
     const result = await page.evaluate(async () => {
       const script = document.createElement("script");
       try {
-        // On MathCanvas's own board Trusted Types refuse the script's text first; elsewhere the policy blocks it.
+        // On AbleMath's own board Trusted Types refuse the script's text first; elsewhere the policy blocks it.
         script.textContent = "window.__inlineRan = true";
         document.head.append(script);
       } catch {

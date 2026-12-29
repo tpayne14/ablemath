@@ -289,7 +289,7 @@ function Wall({ live, userId, c }: { live: ReturnType<typeof openLive>; userId: 
           className="rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-line p-2"
         >
           <summary className={`flex items-center font-bold ${TARGET} ${FOCUS_RING}`}>
-            Stuck: {stuck.length}. Not on MathCanvas now: {away.length}.
+            Stuck: {stuck.length}. Not on AbleMath now: {away.length}.
           </summary>
           <h2 className="mb-1 text-(length:--mc-text-lg)">I'm stuck</h2>
           <ul className="m-0 flex list-none flex-col gap-(--mc-size-gap) p-0" aria-label="I'm stuck">
@@ -311,8 +311,8 @@ function Wall({ live, userId, c }: { live: ReturnType<typeof openLive>; userId: 
             ))}
           </ul>
           {stuck.length ? null : <p className="m-0 text-muted">Nobody</p>}
-          <h2 className="mb-1 text-(length:--mc-text-lg)">Not on MathCanvas now</h2>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Not on MathCanvas now">
+          <h2 className="mb-1 text-(length:--mc-text-lg)">Not on AbleMath now</h2>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Not on AbleMath now">
             {away.map((t) => (
               <li key={t.studentId} className={WRAP}>
                 {t.name}

@@ -261,5 +261,5 @@ export async function makeClassDownload(
   if (missing.length) text("not-included.txt", `These couldn't be put in:\r\n${missing.join("\r\n")}\r\n`);
   onStep({ words: "Packing the files", done: total, total });
   const name = only ? `${students[0]!.name} - ${c.name}` : c.name;
-  return { name: `${fileName(name)} - MathCanvas.zip`, zip: zipSync(files), missing };
+  return { name: `${fileName(name)} - AbleMath.zip`, zip: zipSync(files), missing };
 }

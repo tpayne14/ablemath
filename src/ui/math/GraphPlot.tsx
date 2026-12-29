@@ -8,7 +8,7 @@ import { arrowheads, type ScreenPoint } from "./arrowheads";
 import { axisSteps, gridLines } from "./gridSteps";
 
 /**
- * A graph's plane drawn as SVG (docs/canvas-plan.md, section 4, step 15), for MathCanvas's own board: the
+ * A graph's plane drawn as SVG (docs/canvas-plan.md, section 4, step 15), for AbleMath's own board: the
  * gridlines (at gridSteps' steps, numbered ones darker), the axes with an arrow at both ends, each function's
  * curve (sampled once per pixel, split at jumps and gaps: src/math/plot.ts), dashed for a strict
  * inequality, and arrowheads where a curve runs off the edge. It draws what the JSXGraph plot draws, in

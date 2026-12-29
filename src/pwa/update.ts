@@ -1,7 +1,7 @@
 /**
  * Offering a new version quietly. The browser downloads it in the background and it waits; this only says so. The
  * page never reloads by itself: the Reload button asks the waiting worker to take over, and only the tab where it
- * was pressed reloads. Left alone, the new version is used the next time MathCanvas is opened.
+ * was pressed reloads. Left alone, the new version is used the next time AbleMath is opened.
  */
 import { create } from "zustand";
 import { OTHER_TABS, SKIP_WAITING } from "./messages";

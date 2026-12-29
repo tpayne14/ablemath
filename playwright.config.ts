@@ -31,7 +31,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    // Every test, on MathCanvas's own board (the only one since 1.8).
+    // Every test, on AbleMath's own board (the only one since 1.8).
     { name: "chromium", use: chromium },
     // The new board in Safari's engine (iPads come first): board.spec.ts only. Only with PW_WEBKIT set, as in CI,
     // which can download WebKit (`npx playwright install --with-deps webkit`); this container can't.

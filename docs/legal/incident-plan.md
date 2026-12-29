@@ -49,7 +49,7 @@ A police request to delay notice is honored only in writing, and only for as lon
 
 ## Notice to a school
 
-> Subject: MathCanvas security incident, [date]
+> Subject: AbleMath security incident, [date]
 > What happened, and when. When we found it.
 > What information, and how many of your students and staff.
 > What we have done, and what we will do.

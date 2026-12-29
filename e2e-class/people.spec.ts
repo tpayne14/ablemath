@@ -77,8 +77,8 @@ test("a school's admin invites and removes people", async ({ page, people, brows
   await expect(list.getByRole("listitem")).toHaveCount(4);
   await checkScreen(page, testInfo, "school");
   // What to read, or print, before approving it.
-  await press(page, link(page, /^What MathCanvas stores/));
-  await expect(heading(page, "MathCanvas: information for school review")).toBeFocused();
+  await press(page, link(page, /^What AbleMath stores/));
+  await expect(heading(page, "AbleMath: information for school review")).toBeFocused();
   await page.goBack();
   await expect(list.getByRole("listitem")).toHaveCount(4);
 

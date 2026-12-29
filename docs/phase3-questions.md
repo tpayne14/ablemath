@@ -21,7 +21,7 @@ The plan for the first build step waits on these nine. The rest can follow while
    - Schools and districts only: Fewer sales, simpler agreements.
    - Schools, districts and individual teachers **(R)**: A teacher confirms their school allows it before adding students.
 
-4. **How should IEP goals be stored?** Your rule says MathCanvas never stores “has an IEP” or a disability. A progress report needs goals and data tied to a student, and in the first version the server can technically read what it stores.
+4. **How should IEP goals be stored?** Your rule says AbleMath never stores “has an IEP” or a disability. A progress report needs goals and data tied to a student, and in the first version the server can technically read what it stores.
    - As plain “goals” any student can have **(R)**: No IEP label, no disability, no case numbers. The word IEP and formal details are typed when you print, and aren't saved.
    - Goals stay on the teacher's device only: Most private. A lost device loses the goals, and co-teachers can't see them.
    - Full IEP goals, labelled as such: Most complete. Changes your rule and raises what every district will ask of you.
@@ -105,9 +105,9 @@ Who gets in, and what they can see.
    - Uses their card or personal code each time
    - Stays signed in on their own device, card each time on shared ones **(R)**: The teacher marks a device as shared.
 
-3. **How are QR cards scanned?** MathCanvas currently blocks its own use of the camera, which is a promise you can show schools.
-   - With the device's own camera app, which opens a link **(R)**: MathCanvas never needs the camera.
-   - With a scanner inside MathCanvas: One less step, but the app asks for the camera.
+3. **How are QR cards scanned?** AbleMath currently blocks its own use of the camera, which is a promise you can show schools.
+   - With the device's own camera app, which opens a link **(R)**: AbleMath never needs the camera.
+   - With a scanner inside AbleMath: One less step, but the app asks for the camera.
 
 4. **What names can a teacher give students?**
    - Anything they like
@@ -153,7 +153,7 @@ What teachers see outside the board.
    - Done or not yet, and points if the teacher wants them **(R)**
    - Levels, such as 1 to 4, by skill
 
-4. **How do marks leave MathCanvas?**
+4. **How do marks leave AbleMath?**
    - Download as a CSV file **(R)**
    - Sent to Google Classroom or Canvas: Phase 6.
    - Not needed
@@ -231,10 +231,10 @@ What a custom interactive assignment is, and how students do it.
 
 12. **Should there be timed assignments?**
 
-- No **(R)**: Time limits are hardest on the students MathCanvas is for.
+- No **(R)**: Time limits are hardest on the students AbleMath is for.
 - Optional, with extra time set per student
 
-13. **What does a student see when they open MathCanvas?**
+13. **What does a student see when they open AbleMath?**
 
 - Their assignments, with a button to their own boards **(R)**
 - Their last board, with a note when something is due
@@ -248,9 +248,9 @@ What a custom interactive assignment is, and how students do it.
 
 - Nobody, a private library
 - Teachers in their school, as a copy **(R)**
-- Every MathCanvas teacher: Someone must check what's shared.
+- Every AbleMath teacher: Someone must check what's shared.
 
-16. **Will MathCanvas come with ready-made assignments?**
+16. **Will AbleMath come with ready-made assignments?**
 
 - A small Algebra 1 set, drafted for you to correct **(R)**
 - Only the ones you write
@@ -298,7 +298,7 @@ What a teacher can see and control during class.
    - Yes, with live screens **(R)**
    - Later
 
-8. **Should a teacher be told when a student leaves MathCanvas for another tab?** A web page can't lock the device. Schools do that with their own device tools.
+8. **Should a teacher be told when a student leaves AbleMath for another tab?** A web page can't lock the device. Schools do that with their own device tools.
    - No, it's surveillance and doesn't stop it **(R)**
    - Yes, only during assignments the teacher marks as a test
    - Yes, always
@@ -376,7 +376,7 @@ What happens after a student hands work in.
    - By fixing the work and handing it in again **(R)**: No messaging, so nothing to moderate.
    - With a short written or dictated reply
 
-4. **Does MathCanvas email teachers?** Email needs another company to send it.
+4. **Does AbleMath email teachers?** Email needs another company to send it.
    - No, notices are shown in the app **(R)**
    - Only account and deletion warnings
    - Those, and when work is handed in

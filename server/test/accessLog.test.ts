@@ -94,7 +94,7 @@ describe("an organization's access log", () => {
     });
   });
 
-  it("shows the yearly deletion as MathCanvas's own", async () => {
+  it("shows the yearly deletion as AbleMath's own", async () => {
     await school.db.prepare("UPDATE classes SET delete_on = '2000-08-31'").run();
     expect(await deleteEndedClasses(school.db, Date.now())).toBe(1);
     const { lines } = await read(s.ada.browser, orgLog());

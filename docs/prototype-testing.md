@@ -66,7 +66,7 @@ With them, not for them, where you can. Ask whether they want to change these, b
 
 ## Session plan for students (about 30 minutes)
 
-Say: "This is a sketch of a new MathCanvas. Some buttons don't do anything yet, and nothing is saved. We're testing the sketch, not you. If something is hard, that's the sketch's fault, and exactly what we need to know." Ask them to think aloud if they're comfortable.
+Say: "This is a sketch of a new AbleMath. Some buttons don't do anything yet, and nothing is saved. We're testing the sketch, not you. If something is hard, that's the sketch's fault, and exactly what we need to know." Ask them to think aloud if they're comfortable.
 
 Read each task to them. Don't show them how, and don't point. If they're stuck for a minute, ask "Where would you look?" before helping.
 

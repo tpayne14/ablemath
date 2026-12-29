@@ -17,7 +17,7 @@ Every session, not only the project manager, reads the board before starting wor
 
 ## Keep the roadmap current
 
-`docs/roadmap.md` is MathCanvas's roadmap. It has two companions, and all three are updated with every development:
+The app is AbleMath (formerly MathCanvas), and `docs/roadmap.md` is its roadmap. It has two companions, and all three are updated with every development:
 
 - `docs/roadmap-teachers.html`: the roadmap in plain words for teachers, published at https://claude.ai/artifact/UJRHxAXYuovsUPzeN93r8L
 - `docs/prototype/ui-prototype.html`: the clickable prototype of the Phase 1 design, published at https://claude.ai/artifact/GGC7wwHPSYTxHm3QDhzZ3D
@@ -25,7 +25,7 @@ Every session, not only the project manager, reads the board before starting wor
 When a change starts, finishes, changes or moves a roadmap item, in the same change:
 
 1. Update the item's status in `docs/roadmap.md` (Done, In progress, Next or Planned) and its "Last updated" date.
-2. Update the teacher page to match: the phase and item statuses, the number line's "We are here", "What MathCanvas can do today" when something lands in the app, and both "Last updated" dates on it.
+2. Update the teacher page to match: the phase and item statuses, the number line's "We are here", "What AbleMath can do today" when something lands in the app, and both "Last updated" dates on it.
 3. Republish the teacher page to the same link (the Artifact tool, with that URL), so teachers always see the current version.
 4. If the change affects the new design, update the prototype too and republish it to its link.
 

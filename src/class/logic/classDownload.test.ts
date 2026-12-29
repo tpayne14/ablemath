@@ -27,7 +27,7 @@ const make = (parts: DownloadParts, signal = new AbortController().signal) =>
 describe("the class's download", () => {
   it("holds the class list and the marks, under a name any computer takes", async () => {
     const { name, zip, missing } = await make(fake());
-    expect(name).toBe("Algebra One - MathCanvas.zip");
+    expect(name).toBe("Algebra One - AbleMath.zip");
     const files = unzipSync(zip);
     expect(Object.keys(files)).toEqual(["class-list.csv", "marks.csv"]);
     expect(strFromU8(files["class-list.csv"]!)).toContain("Wrenna Okafor");
@@ -84,7 +84,7 @@ describe("the class's download", () => {
     );
     expect(asked).toEqual(["c1 s1"]);
     expect(missing).toEqual([]);
-    expect(name).toBe("Wrenna Okafor - Algebra One - MathCanvas.zip");
+    expect(name).toBe("Wrenna Okafor - Algebra One - AbleMath.zip");
     const files = unzipSync(zip);
     expect(Object.keys(files)).toEqual(["supports.txt", "marks.csv"]);
     expect(strFromU8(files["supports.txt"]!)).toContain("2 times as long");

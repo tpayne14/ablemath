@@ -15,7 +15,7 @@ import { resizableObjects, stepTogether } from "./groupResize";
 import { cornerPoint, resizeBy, resizeChange } from "./resizing";
 
 /**
- * The right-click menu's object actions on MathCanvas's own board, as Excalidraw's menu has them (the owner's
+ * The right-click menu's object actions on AbleMath's own board, as Excalidraw's menu has them (the owner's
  * request, 30 November 2026): the pure parts. Each gives the changes to make, as one undo step.
  */
 

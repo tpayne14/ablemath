@@ -176,7 +176,7 @@ export function ReplayBoard({ userId, classId, workId }: { userId: string; class
   useApplySettings(useResolvedSettings());
   const { data, failure, reload } = useLoad(`${classId}/${workId}`, () => openReplay(userId, classId, workId));
   useEffect(() => {
-    document.title = "Replay · MathCanvas";
+    document.title = "Replay · AbleMath";
   }, []);
   if (data) return <Watched key={data.work.id} opened={data} classId={classId} />;
   return (

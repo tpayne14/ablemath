@@ -109,7 +109,7 @@ test("another teacher takes a copy by the link, until sharing stops", async ({
   const asked: string[] = [];
   theirs.on("request", (request) => asked.push(request.url()));
   await theirs.goto(url);
-  await expect(heading(theirs, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(theirs, "Sign in to AbleMath classes")).toBeFocused();
   expect(theirs.url()).not.toContain(token);
   await press(theirs, link(theirs, "Sign in with Google"));
   await press(theirs, link(theirs, `Sign in as ${people.people.teacher.person.name}`));
@@ -157,7 +157,7 @@ test("a signed-in student can't use a share link", async ({ browser, page, peopl
   const { student, context } = await signedInStudent(browser, page, people, made.id, made.students[0]!.id);
 
   await student.goto(`/class/copy#${token}`);
-  await expect(heading(student, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(student, "Sign in to AbleMath classes")).toBeFocused();
   expect(student.url()).not.toContain(token);
   await expect(button(student, "Make my copy")).toBeHidden();
   const status = await student.evaluate(

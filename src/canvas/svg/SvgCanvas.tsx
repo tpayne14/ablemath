@@ -172,7 +172,7 @@ import {
 } from "./viewport";
 
 /**
- * MathCanvas's own board (roadmap 1.0, docs/canvas-plan.md), chosen with `?canvas=svg`. Step 1: the
+ * AbleMath's own board (roadmap 1.0, docs/canvas-plan.md), chosen with `?canvas=svg`. Step 1: the
  * board pans and zooms. Step 4: it draws the document's objects (ObjectView), one `<g>` each in
  * `doc.order`, and fits, finds and scrolls to them. Step 7: each object is a Tab stop, in reading order
  * (readingOrder.ts), with a focus ring; focus selects, and Enter, Escape and Delete work on the focused

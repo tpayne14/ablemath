@@ -44,7 +44,7 @@ After one visit, the app opens and reloads with no internet (`/`, the class page
 
 - **What it keeps:** the files of the build, listed when it is built: the page, scripts (the parts loaded later too: the canvas, the math engine, PDF worksheets, braille, the class area, QR codes), styles, `.woff2` fonts, the icon and the braille rule files. About 14 MB, downloaded in the background after the first visit. A copy of the page fetched from `/join` is kept too, so the joining pages have their own headers (the camera).
 - **What it never keeps:** anything from `/api` (sign-in, classes, students, cards, boards, answers, marks), or anything else not in the build. There is no runtime caching. Boards and work not yet sent are kept by the app itself (IndexedDB and localStorage), not by the service worker.
-- **New versions:** the browser checks on each visit (and hourly in a page left open) and downloads a new version in the background. The page says **"A new version of MathCanvas is ready. Reload to use it."** with **Reload** and **Later**. It never reloads by itself. With other MathCanvas tabs open, Reload asks for them to be closed first. Otherwise the new version is used once every tab has been closed and the app is opened again. So after a deploy, a page shows the old version until then.
+- **New versions:** the browser checks on each visit (and hourly in a page left open) and downloads a new version in the background. The page says **"A new version of AbleMath is ready. Reload to use it."** with **Reload** and **Later**. It never reloads by itself. With other AbleMath tabs open, Reload asks for them to be closed first. Otherwise the new version is used once every tab has been closed and the app is opened again. So after a deploy, a page shows the old version until then.
 - **Headers:** `/sw.js` is sent with `Cache-Control: no-cache`, so a new version is noticed.
 - **Where it is on:** production builds (`npm run build`, then `vite preview`, and everything deployed). Off in `npm run dev`, `npm run dev:class` and the test builds (`--mode e2e`) unless `VITE_SW=on`. Its tests: `npm run test:e2e-offline`.
 - **Still needs the internet:** signing in, anything on the server, and the browser's online voices and speech recognition.
@@ -89,7 +89,7 @@ This is about the public link, and the board anywhere. What classes add on the p
 
 This puts classes (sign-in, classes, students joining) on **https://redesign.mathcanvas-ano.pages.dev**, so you can try them. The public link is not touched. GitHub does the work; you give it five things and switch it on. Allow about 45 minutes of your own time, and about half an hour more of waiting.
 
-**Made-up students only.** No real student's name, work or device, until your school has approved MathCanvas in writing and the privacy documents are done ([the plan](phase3-plan.md), section 1).
+**Made-up students only.** No real student's name, work or device, until your school has approved AbleMath in writing and the privacy documents are done ([the plan](phase3-plan.md), section 1).
 
 Companies move their buttons. If a screen doesn't match a step, stop and ask a Claude session, with a screenshot.
 
@@ -100,18 +100,18 @@ Companies move their buttons. If a screen doesn't match a step, stop and ask a C
 You should not be asked for a payment card anywhere in this part.
 
 1. Go to https://console.cloud.google.com and sign in with the Google account you will use as the teacher. Accept the terms if it asks. You see the Google Cloud console.
-2. Open the menu (☰, top left) → **IAM & Admin** → **Create a Project**. In **Project name** type `MathCanvas`. Leave **Location** as it is. Press **Create**. After a moment, make sure the box at the top of the page says `MathCanvas`; if not, click it and choose MathCanvas.
+2. Open the menu (☰, top left) → **IAM & Admin** → **Create a Project**. In **Project name** type `AbleMath`. Leave **Location** as it is. Press **Create**. After a moment, make sure the box at the top of the page says `AbleMath`; if not, click it and choose AbleMath.
 3. Menu (☰) → **Google Auth platform** → **Get started**. Fill in, pressing **Next** as you go:
-   - **App name**: `MathCanvas`
+   - **App name**: `AbleMath`
    - **User support email**: choose your own address.
    - **Audience**: choose **External**.
    - **Contact information**: your own address.
-   - If there is a box agreeing to Google's policy, tick it. Press **Continue** or **Create**. You see an overview page for MathCanvas.
+   - If there is a box agreeing to Google's policy, tick it. Press **Continue** or **Create**. You see an overview page for AbleMath.
 4. On the left, **Data Access** → **Add or remove scopes**. Tick exactly these three and nothing else: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Confirm the list, then press **Save**. You see the three under the non-sensitive scopes.
-5. On the left, **Audience**. Publishing status should say **Testing**: leave it so, and don't press **Publish app**. Under **Test users** press **Add users**, type your own address and any test teacher's, and press **Save**. (Google says people don't have to be listed when an app asks only for those three things; listing them does no harm. Who can actually get into MathCanvas is decided by MathCanvas's invitations, not by this list.)
+5. On the left, **Audience**. Publishing status should say **Testing**: leave it so, and don't press **Publish app**. Under **Test users** press **Add users**, type your own address and any test teacher's, and press **Save**. (Google says people don't have to be listed when an app asks only for those three things; listing them does no harm. Who can actually get into AbleMath is decided by AbleMath's invitations, not by this list.)
 6. On the left, **Clients** → **Create client**.
    - **Application type**: **Web application**.
-   - **Name**: `MathCanvas preview`.
+   - **Name**: `AbleMath preview`.
    - Under **Authorized redirect URIs** press **Add URI** and paste exactly this, with nothing after it:
 
      ```
@@ -126,7 +126,7 @@ You should not be asked for a payment card anywhere in this part.
 
 8. Go to https://dash.cloudflare.com and sign in (the account that already hosts the site). In the menu, open **R2 object storage** (under **Storage & databases**). If it asks you to add an R2 subscription, go through the checkout. **Expect it to ask for a payment card, even though the free allowance costs nothing** (Cloudflare's guide says there is a checkout; that it needs a card is what people report on its forum). When done you see an empty list of buckets. Don't create one.
 9. Click your profile picture (top right) → **Profile** → **API Tokens** (or go to https://dash.cloudflare.com/profile/api-tokens) → **Create Token** → make a **custom** token (**Create Custom Token**, or **Start from scratch**).
-   - **Name**: `MathCanvas preview`.
+   - **Name**: `AbleMath preview`.
    - **Permissions**: these four, each on **Account** and each **Edit**, and nothing else:
      - **Workers Scripts** → Edit
      - **D1** → Edit
@@ -181,7 +181,7 @@ After switching off (both steps), and in this order. This destroys what was stor
 1. Cloudflare → **Workers & Pages** → **mathcanvas-api-preview** → **Settings** → **Delete**.
 2. **Storage & databases** → **D1** → **mathcanvas-preview** → delete it.
 3. **R2 object storage** → **mathcanvas-pictures-preview** → empty it, then delete it.
-4. Cloudflare **API Tokens**: delete `MathCanvas preview`.
+4. Cloudflare **API Tokens**: delete `AbleMath preview`.
 5. GitHub: delete the secrets `CLOUDFLARE_PREVIEW_TOKEN`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAILS` and the variables `GOOGLE_CLIENT_ID`, `CLASSES_PREVIEW`.
 6. Google Cloud console: **Google Auth platform** → **Clients** → delete the client; or delete the whole project under **IAM & Admin** → **Settings** → **Shut down**.
 
@@ -207,4 +207,4 @@ The preview is marked as a test site by `TEST_SITE` in `server/wrangler.jsonc` (
 
 Confirm the notice, and you see the student's page. Press **Sign out** when done.
 
-**Inviting a test teacher:** the **Invitations** link at the top (only you have it). MathCanvas sends no email: tell them to sign in at `/class` with that address within 14 days. Add them as a Google test user too (step 5).
+**Inviting a test teacher:** the **Invitations** link at the top (only you have it). AbleMath sends no email: tell them to sign in at `/class` with that address within 14 days. Add them as a Google test user too (step 5).

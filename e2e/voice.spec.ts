@@ -638,7 +638,7 @@ test.describe("microphone", () => {
     await focusBoard(page);
     await holdShiftSpace(page, async () => {
       await expect(strip(page)).toContainText("Listening");
-      // The recognizer listens to the microphone MathCanvas opened.
+      // The recognizer listens to the microphone AbleMath opened.
       expect(await handedTrack(page)).toEqual({ kind: "audio", state: "live" });
       const meter = strip(page).getByTestId("mic-meter");
       await expect(meter).toBeVisible();

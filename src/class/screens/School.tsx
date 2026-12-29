@@ -70,7 +70,7 @@ export function School({ me, organizationId }: { me: MeBody; organizationId: str
       <Invites organizationId={organizationId} />
       <SchoolLicense organizationId={organizationId} />
       <p className="m-0">
-        <Go to={{ name: "about-for-schools" }}>What MathCanvas stores and who can see it, to read or print</Go>
+        <Go to={{ name: "about-for-schools" }}>What AbleMath stores and who can see it, to read or print</Go>
       </p>
       <section aria-labelledby="log-heading" className={STACK}>
         <h2 id="log-heading" className="m-0 text-(length:--mc-text-lg)">
@@ -147,7 +147,7 @@ function Invites({ organizationId }: { organizationId: string | null }) {
       setEmail("");
       setAdmin(false);
       setSaid(
-        `Invited ${made.email}. MathCanvas sends no email: tell them to sign in with that address within ${INVITATION_DAYS} days.`,
+        `Invited ${made.email}. AbleMath sends no email: tell them to sign in with that address within ${INVITATION_DAYS} days.`,
       );
       await reload();
     });

@@ -1070,7 +1070,7 @@ test.describe("copying math", () => {
       );
     const [first, , graph] = await measure();
 
-    // Copied on the board, the formula is the board's JSON (Excalidraw's, or MathCanvas's own): pasted, it's the math.
+    // Copied on the board, the formula is the board's JSON (Excalidraw's, or AbleMath's own): pasted, it's the math.
     await page.mouse.click(first!.x, first!.y);
     await page.keyboard.press("ControlOrMeta+C");
     await expect

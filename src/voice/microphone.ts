@@ -1,8 +1,8 @@
 /**
- * The microphone, opened by MathCanvas so a student can be heard from further
+ * The microphone, opened by AbleMath so a student can be heard from further
  * away. A browser's speech recognizer listens to its microphone as it comes,
  * and a quiet laptop mic means leaning in. Where the recognizer can be handed
- * a microphone (Chrome 133 and newer), MathCanvas opens the one chosen in
+ * a microphone (Chrome 133 and newer), AbleMath opens the one chosen in
  * Settings with the browser's automatic gain and noise suppression, turns it
  * up as far as Settings says (a limiter keeps a close voice from distorting),
  * and hands that over, measuring how loud the student comes through on the
@@ -168,7 +168,7 @@ export function microphoneProblem(error: unknown): string {
   switch (name) {
     case "NotAllowedError":
     case "SecurityError":
-      return "MathCanvas isn't allowed to use the microphone. Allow it from the icon in the address bar. On a school Chromebook, your school may need to allow it.";
+      return "AbleMath isn't allowed to use the microphone. Allow it from the icon in the address bar. On a school Chromebook, your school may need to allow it.";
     case "NotFoundError":
     case "OverconstrainedError":
       return "No microphone was found.";

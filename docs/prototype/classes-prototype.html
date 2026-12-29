@@ -6,7 +6,7 @@
   href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap"
 />
 <!--
-  MathCanvas classes prototype (Phase 3, step A1; docs/phase3-plan.md section 7). A clickable sketch of the class page,
+  AbleMath classes prototype (Phase 3, step A1; docs/phase3-plan.md section 7). A clickable sketch of the class page,
   making and giving assignments, reviewing work, live screens, goals and reports, the student's side and the screens
   for people without a license. It imitates: nothing is saved, sent, printed or downloaded, and every name is made up.
   It is a throwaway prototype for the owner to review, not app code. It looks like docs/prototype/ui-prototype.html.
@@ -735,7 +735,7 @@
     }
   }
 
-  /* ---------- The prototype's own strip: not part of MathCanvas ---------- */
+  /* ---------- The prototype's own strip: not part of AbleMath ---------- */
   .mock {
     display: flex;
     flex-wrap: wrap;
@@ -771,7 +771,7 @@
     min-height: 37px;
   }
 
-  /* ---------- The board: MathCanvas's canvas, with its chrome floating at the edges ---------- */
+  /* ---------- The board: AbleMath's canvas, with its chrome floating at the edges ---------- */
   #app.boarding {
     height: 100vh;
     height: 100dvh;
@@ -1577,7 +1577,7 @@
     <div class="top">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">x</span>
-        <span class="brand-name">MathCanvas</span>
+        <span class="brand-name">AbleMath</span>
       </div>
       <span class="context" id="context"></span>
       <div class="tb" id="tb"></div>
@@ -2080,7 +2080,7 @@
         <aside class="card" aria-label="Who needs you">
           <h2>I'm stuck</h2>
           <ul>${state.stuck.map((i) => `<li class="row">${icon("hand")}<span>${esc(state.students[i].name)}</span></li>`).join("") || "<li class='muted'>Nobody</li>"}</ul>
-          <h2>Not on MathCanvas now</h2>
+          <h2>Not on AbleMath now</h2>
           <ul>${state.away.map((i) => `<li class="row">${icon("away")}<span>${esc(state.students[i].name)}</span></li>`).join("") || "<li class='muted'>Everyone is here</li>"}</ul>
         </aside>
       </div></div>`,
@@ -2310,7 +2310,7 @@
         ${
           c.test
             ? `${sw("set.shuffle", "Shuffle the choices", c.shuffle)}
-          ${sw("set.numbers", "Different numbers for each student", c.numbers, "For questions MathCanvas makes itself.")}
+          ${sw("set.numbers", "Different numbers for each student", c.numbers, "For questions AbleMath makes itself.")}
           ${field("set.time", "Time limit in minutes", c.time, { note: "Extra time from a student's supports is added by itself." })}
           <p class="note-small">A test is checked after handing in, and locks then. Answers stay off the student's device.</p>`
             : ""
@@ -2999,9 +2999,9 @@
       "School approval step",
       () =>
         `<div class="narrow"><h1>Before students use a class</h1>
-      <p>Your school or district has to approve MathCanvas first. Getting that approval is your responsibility.</p>
+      <p>Your school or district has to approve AbleMath first. Getting that approval is your responsibility.</p>
       <div class="card"><h2>Something to give your administrator</h2><p>One document with what they need to review it.</p>${btn("go", "Show the document", { arg: "approval-doc" })}</div>
-      <div class="card">${tick("approved", "My school or district has approved MathCanvas", state.approved)}
+      <div class="card">${tick("approved", "My school or district has approved AbleMath", state.approved)}
       ${state.needApproval && !state.approved ? banner("Tick the box first.", "warn", "redo") : ""}
       ${btn("confirm-approval", "Confirm and go on", { cls: "primary" })}
       <p class="note-small">The date you confirm is recorded.</p></div></div>`,
@@ -3009,7 +3009,7 @@
     const DOC = [
       [
         "What it does",
-        "MathCanvas is a math whiteboard. With classes, teachers give assignments, see class work, keep goals and make progress reports.",
+        "AbleMath is a math whiteboard. With classes, teachers give assignments, see class work, keep goals and make progress reports.",
       ],
       [
         "What is stored",
@@ -3042,7 +3042,7 @@
       () =>
         `<div class="page">
       <div class="head"><p class="grow muted">Draft: not yet checked by a lawyer.</p><div class="row">${btn("out", "Print or save as PDF", { arg: "print", cls: "primary", popup: true })}${btn("go", "Back", { arg: "approval", cls: "quiet" })}</div></div>
-      <article class="paper"><h1>MathCanvas: information for school review</h1>
+      <article class="paper"><h1>AbleMath: information for school review</h1>
       ${DOC.map(([h, p]) => `<section><h2>${h}</h2><p>${p}</p></section>`).join("")}</article></div>`,
     );
     def("my-boards", "Without a license", "My boards and the storage limit", () => {
@@ -3075,7 +3075,7 @@
         .join("")}</ul></div>`;
     });
 
-    // ---------- The board: MathCanvas's canvas, its chrome, and what happens on it ----------
+    // ---------- The board: AbleMath's canvas, its chrome, and what happens on it ----------
     let cfg = null; // The board on show, or null on a page screen.
     const views = {};
     const history = { undo: [], redo: [] };
@@ -4140,7 +4140,7 @@
     DIALOGS.share = () => ({
       title: "Share a copy",
       body: `<p>A teacher who opens this link gets their own copy. No student names or work go with it.</p>
-        <pre>mathcanvas.example/copy/7QK4-M9TD</pre>${btn("copy-link", "Copy the link", { cls: "primary" })}
+        <pre>ablemath.example/copy/7QK4-M9TD</pre>${btn("copy-link", "Copy the link", { cls: "primary" })}
         ${state.copied ? banner("In the app the link is copied now. This prototype doesn't copy.", "ok", "done") : ""}`,
     });
     DIALOGS.joined = () => ({

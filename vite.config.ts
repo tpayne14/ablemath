@@ -46,7 +46,7 @@ function sreOwnMathmaps(): Plugin {
 }
 
 /**
- * The service worker (src/pwa/sw.ts): every file of the build is kept on the device, so MathCanvas opens with no
+ * The service worker (src/pwa/sw.ts): every file of the build is kept on the device, so AbleMath opens with no
  * internet. Nothing else is ever cached (docs/hosting.md, "Opening with no internet").
  */
 function serviceWorker() {

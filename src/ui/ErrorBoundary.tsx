@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`MathCanvas caught an error (${this.props.scope}).`, error, info.componentStack);
+    console.error(`AbleMath caught an error (${this.props.scope}).`, error, info.componentStack);
   }
 
   render() {
@@ -145,7 +145,7 @@ function AppStopped({ error }: { error: Error | undefined }) {
     <ErrorCard
       testId="app-stopped"
       error={error}
-      title="MathCanvas stopped"
+      title="AbleMath stopped"
       words={`Something went wrong. ${workKept()} Reload to carry on where you left off.`}
       buttons={
         <>

@@ -49,7 +49,7 @@ export async function openShell(page: Page) {
   await expect(page.getByRole("button", { name: "Shapes" })).toBeEnabled({ timeout: 30_000 });
 }
 
-/** The board the page shows: Excalidraw, or MathCanvas's own (`?canvas=svg`). */
+/** The board the page shows: Excalidraw, or AbleMath's own (`?canvas=svg`). */
 export async function boardKind(page: Page): Promise<"excalidraw" | "svg"> {
   await expect(page.locator("#canvas-region").locator(".excalidraw, .mc-board").first()).toBeAttached();
   return (await page.locator("#canvas-region .mc-board").count()) ? "svg" : "excalidraw";

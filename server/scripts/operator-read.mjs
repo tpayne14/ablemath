@@ -67,7 +67,7 @@ export function reminder({ organization, classId, reason }, now) {
   return [
     "",
     "NOW TELL THE SCHOOL (docs/security-design.md, section 0). Write to its contact:",
-    `  On ${new Date(now).toISOString()}, MathCanvas looked at stored records of organization ${organization}` +
+    `  On ${new Date(now).toISOString()}, AbleMath looked at stored records of organization ${organization}` +
       `${classId ? `, class ${classId},` : ""} ${REASONS[reason]}.`,
     "It is in the school's access log too. Keep nothing you copied for longer than the fix needs.",
   ].join("\n");

@@ -287,7 +287,7 @@ test("signing out with points that can't be read asks first", async ({ page, peo
   await press(page, button(page, "Your account"));
   await press(page, account.getByRole("button", { name: "Sign out", exact: true }));
   await press(page, dialog.getByRole("button", { name: "Leave without them" }));
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeVisible();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeVisible();
 });
 
 test("signed out while marking, the page stays with what was typed until they sign in again", async ({

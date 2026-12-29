@@ -25,9 +25,9 @@ export const LOG_TARGETS = [
   "organization",
   "staff",
 ] as const;
-/** Why MathCanvas looked at stored records by hand (server/scripts/operator-read.mjs). */
+/** Why AbleMath looked at stored records by hand (server/scripts/operator-read.mjs). */
 export const LOG_REASONS = ["problem", "request", "security", "legal"] as const;
-/** "deleted": a deleted account. "system": MathCanvas itself (the yearly deletion). */
+/** "deleted": a deleted account. "system": AbleMath itself (the yearly deletion). */
 export const LOG_ACTORS = ["staff", "deleted", "system"] as const;
 
 export const LOG_PAGE_MAX = 100;

@@ -20,7 +20,7 @@ export const FAILURES: Record<Failure, string> = {
   last_teacher: "A class always needs a teacher or co-teacher. Add another first.",
   last_admin: "A school always needs an admin. This is the only one.",
   notice_needed: "Confirm the notice first.",
-  limit: "That is more than MathCanvas allows. Remove some first.",
+  limit: "That is more than AbleMath allows. Remove some first.",
   full: "There is no room left online.",
   locked: "This is locked. The change was not taken.",
   license_ended: "There is no live license, so classes can be read and downloaded but not changed.",
@@ -29,7 +29,7 @@ export const FAILURES: Record<Failure, string> = {
 };
 
 export const REFUSALS: Record<SignInRefusal, string> = {
-  "not-invited": "That address hasn't been invited yet. Ask whoever set up MathCanvas for your school to invite it.",
+  "not-invited": "That address hasn't been invited yet. Ask whoever set up AbleMath for your school to invite it.",
   "unverified-email":
     "That account's email address isn't verified. Verify it with the sign-in company, then try again.",
   denied: "Signing in was stopped. You can try again.",

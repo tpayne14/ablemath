@@ -4,7 +4,7 @@ export type { CanvasController, CanvasTool, CanvasViewProps, CanvasChange, Pixel
 export { CANVAS_TOOLS } from "./types";
 
 /**
- * MathCanvas's own board (docs/canvas-plan.md), the only one since 1.8 removed Excalidraw. Loaded lazily, so
+ * AbleMath's own board (docs/canvas-plan.md), the only one since 1.8 removed Excalidraw. Loaded lazily, so
  * the outline and toolbar work while the board's bundle downloads. Nothing else in the app imports it.
  */
 export const Canvas = lazy(() => import("./svg/SvgCanvas"));

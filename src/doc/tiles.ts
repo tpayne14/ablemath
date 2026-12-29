@@ -246,7 +246,7 @@ export function checkMat(before: Mat, after: Mat): { readonly ok: true } | { rea
     error:
       check.kind === "different"
         ? `That changes the answers, so it isn't kept: ${phraseText(check.message)}`
-        : `MathCanvas couldn't check that move: ${phraseText(check.message)}`,
+        : `AbleMath couldn't check that move: ${phraseText(check.message)}`,
   };
 }
 

@@ -15,7 +15,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   license_change: "License changed",
   license_end: "License ended",
   account_delete: "An account deleted",
-  operator_access: "MathCanvas looked at stored records",
+  operator_access: "AbleMath looked at stored records",
   staff_assign: "A school admin added staff to a class",
   staff_remove: "A school admin removed staff from a class",
 };
@@ -39,8 +39,8 @@ const REASONS: Record<NonNullable<LogLineBody["reason"]>, string> = {
 };
 
 function who({ actor, action }: LogLineBody): string {
-  // Licenses are switched by the app's owner, who is MathCanvas to everyone else.
-  if (action.startsWith("license_") || actor.kind === "system") return "MathCanvas";
+  // Licenses are switched by the app's owner, who is AbleMath to everyone else.
+  if (action.startsWith("license_") || actor.kind === "system") return "AbleMath";
   if (actor.kind === "deleted") return "A deleted account";
   return actor.name ?? "Someone who isn't in this school";
 }
@@ -55,7 +55,7 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
   license_change: () => "changed a license",
   license_end: () => "ended a license",
   account_delete: (_name, { actor }) =>
-    // MathCanvas itself: the daily run, for an account nobody used.
+    // AbleMath itself: the daily run, for an account nobody used.
     actor.kind === "system" ? "deleted an account that hadn't been used for 2 years" : "deleted their account",
   operator_access: (name, { target, reason }) =>
     `looked at stored records of ${name ?? NOUNS[target.kind]}${reason ? `, ${REASONS[reason]}` : ""}`,
@@ -94,7 +94,7 @@ export const WARNING = {
 export const UNUSED = {
   heading: "Signing in kept your account",
   words: (deleteOn: string) =>
-    `It hadn't been used for almost 2 years, so MathCanvas would have deleted it on ${day(deleteOn)}. An account is deleted after 2 years without being used. You don't need to do anything else.`,
+    `It hadn't been used for almost 2 years, so AbleMath would have deleted it on ${day(deleteOn)}. An account is deleted after 2 years without being used. You don't need to do anything else.`,
 } as const;
 
 export const LEAVING = {

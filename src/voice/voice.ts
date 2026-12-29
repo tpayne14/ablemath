@@ -66,10 +66,10 @@ export interface VoiceState {
   readonly heard: string;
   /** What the last turn did, shown until the next one. */
   readonly result: VoiceResult | null;
-  /** MathCanvas opened the microphone itself, so how loud it is can be shown (`micLevel`). */
+  /** AbleMath opened the microphone itself, so how loud it is can be shown (`micLevel`). */
   readonly metered: boolean;
   /**
-   * Whether the browser takes the microphone MathCanvas opens, so Settings'
+   * Whether the browser takes the microphone AbleMath opens, so Settings'
    * microphone and sensitivity apply. Null until the mic is first used.
    */
   readonly tunedMic: boolean | null;
@@ -206,7 +206,7 @@ export function wordsToInsert(before: string, words: string): string {
   return before && !/\s$/.test(before) && !/^[.,?!\n]/.test(text) ? ` ${text}` : text;
 }
 
-/** Tells the page a field changed, as typing would (React, Excalidraw and MathCanvas listen for this). */
+/** Tells the page a field changed, as typing would (React, Excalidraw and AbleMath listen for this). */
 function signalInput(el: Element) {
   el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
 }
@@ -381,7 +381,7 @@ interface Session {
   stopped: boolean;
   /** The recognizer has been started (it may still be waiting for the microphone). */
   started: boolean;
-  /** The microphone MathCanvas opened and handed to the recognizer, if any. */
+  /** The microphone AbleMath opened and handed to the recognizer, if any. */
   mic: Microphone | null;
   /** When the recognizer said to speak. */
   listeningSince: number | null;
@@ -683,7 +683,7 @@ export function stopVoice() {
   if (session.started) session.listener.stop();
 }
 
-/** How loud the student is coming through, 0 to 1 (0 unless MathCanvas opened the microphone). */
+/** How loud the student is coming through, 0 to 1 (0 unless AbleMath opened the microphone). */
 export function micLevel(): number {
   return session?.mic?.level() ?? 0;
 }

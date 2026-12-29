@@ -6,7 +6,7 @@
  * added by this file.
  *
  * The browser's speech recognition (Web Speech API).
- * MathCanvas uses whatever the browser offers: Chrome and Edge send the audio
+ * AbleMath uses whatever the browser offers: Chrome and Edge send the audio
  * to Google or Microsoft to recognize it (Settings says so), Safari recognizes
  * on Apple's servers or the device, and Firefox has none. Nothing is listened
  * to unless the student is holding the mic.
@@ -203,7 +203,7 @@ export function recognitionErrorMessage(code: string): string | null {
     case "no-speech":
       return "Didn't hear anything. Hold the mic button (or Shift + Space) while you speak.";
     case "not-allowed":
-      return "MathCanvas isn't allowed to use the microphone. Allow it from the icon in the address bar. On a school Chromebook, your school may need to allow it.";
+      return "AbleMath isn't allowed to use the microphone. Allow it from the icon in the address bar. On a school Chromebook, your school may need to allow it.";
     case "service-not-allowed":
       return "This browser's speech recognition isn't available here.";
     case "audio-capture":

@@ -508,7 +508,7 @@ function tokenize(text: string): Tok[] {
       i++;
       continue;
     }
-    throw new SpokenMathError(`"${w}" isn't something MathCanvas can read as math yet`);
+    throw new SpokenMathError(`"${w}" isn't something AbleMath can read as math yet`);
   }
   return out;
 }

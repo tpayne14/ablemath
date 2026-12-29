@@ -61,7 +61,7 @@ export function SolveSection({
             {problem ??
               (steps
                 ? describeSolving(latex, solving)
-                : "Write each step yourself; MathCanvas checks it and gives hints.")}
+                : "Write each step yourself; AbleMath checks it and gives hints.")}
           </p>
         </div>
       ) : null}

@@ -1,12 +1,12 @@
-# MathCanvas: information for school review
+# AbleMath: information for school review
 
-Draft, 26 December 2026. No lawyer has checked it. It is for a school or district administrator deciding whether to approve a pilot of MathCanvas with classes.
+Draft, 26 December 2026. No lawyer has checked it. It is for a school or district administrator deciding whether to approve a pilot of AbleMath with classes.
 
-MathCanvas classes are not yet in use with real students. Before a pilot, the school has to approve it.
+AbleMath classes are not yet in use with real students. Before a pilot, the school has to approve it.
 
-## What MathCanvas does
+## What AbleMath does
 
-MathCanvas is a math whiteboard that runs in a web browser. It has two parts.
+AbleMath is a math whiteboard that runs in a web browser. It has two parts.
 
 - The board on its own needs no account. What is made on it is saved in the browser on that device and is not sent to our server.
 - Classes are the paid part. Teachers give assignments, see students' class work while they work, mark it, keep goals and make progress reports. Class work is sent to our server and stored there.
@@ -37,7 +37,7 @@ A display name, chosen by the teacher or typed by the student, is the only thing
 - Account: name, email address and the number Google uses for the account.
 - School membership, class roles and whether the person is an administrator.
 - Invitations: the invited email address, who invited and when.
-- A teacher's confirmation that the school or district approved MathCanvas, with the date and wording.
+- A teacher's confirmation that the school or district approved AbleMath, with the date and wording.
 - Sign-in sessions, stored as a hash.
 - The teacher's own boards, pictures, assignments, answer keys and links for sharing an assignment.
 - School name, license dates and a note about the license.
@@ -47,7 +47,7 @@ A display name, chosen by the teacher or typed by the student, is the only thing
 
 - A class is deleted on 31 August at the end of the school year it was made in. A class made from 1 July on counts for the coming school year. The daily run that deletes it may finish a day later.
 - With the class go its given work, students' work boards and their history, answers, marks and pictures. A student who is in no other class is deleted too, with their supports and goals. A student who is also in a later class is kept, with their goals.
-- Teachers see warnings in MathCanvas from 1 August, and a stronger one from 24 August. No email is sent. There is no archive, so a teacher downloads what must be kept.
+- Teachers see warnings in AbleMath from 1 August, and a stronger one from 24 August. No email is sent. There is no archive, so a teacher downloads what must be kept.
 - A teacher's own boards and assignments, staff accounts, school records and licenses are not deleted on 31 August. A daily run deletes them as follows.
 - A staff account that has not been used for 2 years is deleted, with its own boards and assignments. It is kept while it teaches a class not yet deleted, or is the only administrator of a school. A sign-in in the last 30 days before that day keeps the account and says so.
 - A staff member removed from a school has 30 days to download the boards they made for themself in that school. Then those boards and assignments are deleted. Coming back within 30 days keeps them.
@@ -57,7 +57,7 @@ A display name, chosen by the teacher or typed by the student, is the only thing
 - A class code closes after 8 hours. A request to join lasts 30 minutes. A sign-in in progress lasts 10 minutes. An invitation can be used for 14 days. A daily run removes expired and unused sessions, sign-ins, join requests and class codes.
 - The access log is kept as long as the school's space. Lines about a deleted class or student are removed with it, and a line saying that something was deleted stays, without the name or id of what was deleted.
 - Deleted data may stay recoverable in the hosting company's database backups for up to 30 days.
-- Server logs: our server writes the kind of request, the general address pattern, the result and the time taken. It does not write names, codes, cookies or content. Internet addresses (IP addresses) are not stored by MathCanvas. They are given to Cloudflare to limit repeated sign-in and join attempts, and Cloudflare sees them as the host.
+- Server logs: our server writes the kind of request, the general address pattern, the result and the time taken. It does not write names, codes, cookies or content. Internet addresses (IP addresses) are not stored by AbleMath. They are given to Cloudflare to limit repeated sign-in and join attempts, and Cloudflare sees them as the host.
 
 ## Who can read it
 
@@ -69,35 +69,35 @@ The server enforces these rules on every request for class or student records.
 - Case managers: the students linked to them, including their work, supports and goals. They can set, change and delete those goals and add goal data.
 - School administrators: they add and remove teachers, see the license, and read the school's access log. They can list the school's classes with each one's teachers and aides, and add a teacher or co-teacher to a class or take staff off it, so that a class whose teacher has left can be taken over. An administrator can add themself, and then sees what any teacher of that class sees. They can add a teacher even after the license has ended, so that records can be downloaded. Every such change is written to the access log, which the class's teachers also read. By being an administrator alone they cannot see students, work, marks or goals. The log does not name students to them.
 - Other schools and other students: nothing.
-- The server and its operator: the server can read everything it stores. The data is encrypted while it travels, and Cloudflare states that it encrypts it where it is stored. It is not end-to-end encrypted. Whoever runs MathCanvas has access to the hosting account and so can technically read stored content.
-- Looks by the operator: MathCanvas's rule is to look at stored records only to fix a reported problem, carry out a school's request, keep the service secure or because the law requires it. The operator has a tool for this. Before it shows anything, it writes a line with the reason in the school's access log, and the operator then tells the school. The tool covers the database only, not what is on boards or in pictures. Nothing can technically stop the operator from reading the database, boards or pictures without the tool, and then no line is written.
+- The server and its operator: the server can read everything it stores. The data is encrypted while it travels, and Cloudflare states that it encrypts it where it is stored. It is not end-to-end encrypted. Whoever runs AbleMath has access to the hosting account and so can technically read stored content.
+- Looks by the operator: AbleMath's rule is to look at stored records only to fix a reported problem, carry out a school's request, keep the service secure or because the law requires it. The operator has a tool for this. Before it shows anything, it writes a line with the reason in the school's access log, and the operator then tells the school. The tool covers the database only, not what is on boards or in pictures. Nothing can technically stop the operator from reading the database, boards or pictures without the tool, and then no line is written.
 
 The access log records when a teacher, aide or case manager opens a student's work or goals (at most once an hour for the same person and student), downloads a class or one student's record, makes a goals report or file, or deletes something. It also records each time a school administrator adds or removes a class's staff, license changes, account deletions and the operator's looks made with the tool. It does not record viewing class lists, the table of marks or a student's supports.
 
 ## Where it is stored
 
-Data is stored with Cloudflare. MathCanvas's code asks Cloudflare to keep the live boards and class rooms and the pictures in its United States jurisdiction. The database gets the same setting when it is created, and the database for real use has not been created yet. This setting is about where data is stored. Requests travel through Cloudflare's worldwide network, and MathCanvas does not limit where they are processed on the way.
+Data is stored with Cloudflare. AbleMath's code asks Cloudflare to keep the live boards and class rooms and the pictures in its United States jurisdiction. The database gets the same setting when it is created, and the database for real use has not been created yet. This setting is about where data is stored. Requests travel through Cloudflare's worldwide network, and AbleMath does not limit where they are processed on the way.
 
 ## Vendors
 
 - Cloudflare: hosts the site and the server and stores the data. It receives everything described above.
-- Google: teacher and staff sign-in only. MathCanvas asks only for Google's basic sign-in details, and keeps the person's account number, email address and name. Students do not sign in with Google.
-- The maker of the web browser, for two features a person can use, on a student's work board too. Voice input uses the browser's speech recognition. Chrome and Edge send what is said to Google or Microsoft, and Safari may send it to Apple. It listens only when someone uses the microphone button or its keyboard shortcut. Reading aloud uses the browser's voices. By default MathCanvas uses only a voice on the device, so the words being read are not sent anywhere. In Chrome and Edge a person can choose an online voice in Settings, which sends the words being read to Google or Microsoft.
+- Google: teacher and staff sign-in only. AbleMath asks only for Google's basic sign-in details, and keeps the person's account number, email address and name. Students do not sign in with Google.
+- The maker of the web browser, for two features a person can use, on a student's work board too. Voice input uses the browser's speech recognition. Chrome and Edge send what is said to Google or Microsoft, and Safari may send it to Apple. It listens only when someone uses the microphone button or its keyboard shortcut. Reading aloud uses the browser's voices. By default AbleMath uses only a voice on the device, so the words being read are not sent anywhere. In Chrome and Edge a person can choose an online voice in Settings, which sends the words being read to Google or Microsoft.
 - GitHub holds the public source code and runs the automated tests. It is not sent student data.
 
-MathCanvas sends no email and takes no payments inside the app.
+AbleMath sends no email and takes no payments inside the app.
 
 ## Security
 
 - Access rules are checked by the server and tested, including tests that try random requests to cross from one school or student to another.
 - Sign-in cookies cannot be read by scripts on the page and are not sent by other sites. The server stores only a hash of each sign-in token.
-- Requests that change something are refused unless they come from MathCanvas's own site.
+- Requests that change something are refused unless they come from AbleMath's own site.
 - Sign-in and joining attempts are rate limited.
 - On a shared device, signing out clears that student's class data from the device. Work not yet sent is kept until it can be sent.
 - The site loads scripts only from itself, with a content security policy and, in browsers that support it, Trusted Types.
-- There are no third-party scripts, ads, analytics or tracking in MathCanvas.
-- MathCanvas has no AI features that read student work and sends student data to no AI service of its own. The browser features listed under Vendors are the browser maker's, not MathCanvas's.
-- Passwords are not used. MathCanvas uses no encryption it made itself.
+- There are no third-party scripts, ads, analytics or tracking in AbleMath.
+- AbleMath has no AI features that read student work and sends student data to no AI service of its own. The browser features listed under Vendors are the browser maker's, not AbleMath's.
+- Passwords are not used. AbleMath uses no encryption it made itself.
 
 Not yet done:
 
@@ -108,7 +108,7 @@ Not yet done:
 
 ## Accessibility
 
-The design rules require controls at least 44 pixels in size and 8 pixels apart, no text under 14 pixels, color never being the only cue, and keyboard use. MathCanvas has read aloud, voice input, switch scanning, dwell clicking, light, dark and high-contrast themes, larger text and buttons, a list view of the board for screen readers and an easy-to-read font.
+The design rules require controls at least 44 pixels in size and 8 pixels apart, no text under 14 pixels, color never being the only cue, and keyboard use. AbleMath has read aloud, voice input, switch scanning, dwell clicking, light, dark and high-contrast themes, larger text and buttons, a list view of the board for screen readers and an easy-to-read font.
 
 Automated tests check text contrast in every theme. Browser tests run an accessibility checker on screens of the app, check for overlapping or cut-off content at several window and text sizes, and use the keyboard alone.
 

@@ -312,7 +312,7 @@ test("a teacher signed in on the browser is told before joining signs them out",
   await page.keyboard.press("Enter");
   await expect(heading(page, "Before you start")).toBeFocused();
   await page.goto("/class");
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeFocused();
 });
 
 test("with no server, the joining page says classes aren't here", async ({ page }) => {

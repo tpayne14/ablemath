@@ -1,4 +1,4 @@
-// The MathCanvas API Worker (docs/phase3-plan.md, section 2). Nothing is deployed yet: B9 does that, with the owner.
+// The AbleMath API Worker (docs/phase3-plan.md, section 2). Nothing is deployed yet: B9 does that, with the owner.
 //
 // Data location: the D1 databases, the Durable Objects and the R2 buckets are all created with the `us`
 // jurisdiction, and a jurisdiction can't be changed or added later. When the owner creates them:

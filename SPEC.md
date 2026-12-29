@@ -1,4 +1,4 @@
-# MathCanvas (working title): Accessible Math Workspace
+# AbleMath (working title): Accessible Math Workspace
 
 An Excalidraw-style online whiteboard built for students with disabilities who struggle to write, draw, or read math. Students can type, speak, draw, or use switch/keyboard input, and the workspace turns any of those into equations, graphs, and notes, then reads them back.
 

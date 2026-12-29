@@ -106,7 +106,7 @@ test("a new version is offered quietly, and used only when Reload is pressed", a
     // A newer version on the server: any change to the worker's bytes is one.
     await writeFile(WORKER, `${built}\n// a newer version`);
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update());
-    await expect(notice).toContainText("A new version of MathCanvas is ready. Reload to use it.");
+    await expect(notice).toContainText("A new version of AbleMath is ready. Reload to use it.");
     expect(await focused()).toBe(focusBefore);
     expect(await same()).toBe(true);
     const reload = notice.getByRole("button", { name: "Reload" });
@@ -122,7 +122,7 @@ test("a new version is offered quietly, and used only when Reload is pressed", a
     const other = await context.newPage();
     await other.goto("/");
     await reload.click();
-    await expect(notice).toContainText("Close your other MathCanvas tabs, then press Reload.");
+    await expect(notice).toContainText("Close your other AbleMath tabs, then press Reload.");
     expect(await same()).toBe(true);
     await other.close();
 

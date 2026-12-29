@@ -63,7 +63,7 @@ test("a license ended by the owner leaves the class read-only, with words, and d
   await checkScreen(page, testInfo, "read-only-students");
 
   const { name, files } = await download(page);
-  expect(name).toBe("Algebra One - MathCanvas.zip");
+  expect(name).toBe("Algebra One - AbleMath.zip");
   const names = Object.keys(files);
   expect(names).toContain("class-list.csv");
   expect(names).toContain("marks.csv");
@@ -80,7 +80,7 @@ test("a license ended by the owner leaves the class read-only, with words, and d
     expect([...picture!.slice(1, 4)]).toEqual([...Buffer.from("PNG")]);
   }
   expect(names).not.toContain("not-included.txt");
-  await expect(page.getByRole("dialog")).toContainText("Downloaded Algebra One - MathCanvas.zip.");
+  await expect(page.getByRole("dialog")).toContainText("Downloaded Algebra One - AbleMath.zip.");
   await checkScreen(page, testInfo, "download-done");
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Close" }).last());
 
@@ -129,7 +129,7 @@ test("a teacher downloads one student's record, and it is in the log", async ({ 
     page.waitForEvent("download"),
     press(page, dialog.getByRole("button", { name: "Download", exact: true })),
   ]);
-  expect(file.suggestedFilename()).toBe("Tobiah Marsh - Algebra One - MathCanvas.zip");
+  expect(file.suggestedFilename()).toBe("Tobiah Marsh - Algebra One - AbleMath.zip");
   const files = unzipSync(new Uint8Array(await readFile((await file.path())!)));
   const names = Object.keys(files);
   expect(names).toEqual(
@@ -144,7 +144,7 @@ test("a teacher downloads one student's record, and it is in the log", async ({ 
     expect(path).not.toContain("Wrenna");
     if (!path.endsWith(".png")) expect(strFromU8(bytes), path).not.toContain("Wrenna");
   }
-  await expect(dialog).toContainText("Downloaded Tobiah Marsh - Algebra One - MathCanvas.zip.");
+  await expect(dialog).toContainText("Downloaded Tobiah Marsh - Algebra One - AbleMath.zip.");
   await checkScreen(page, testInfo, "record-done");
   await press(page, dialog.getByRole("button", { name: "Close" }).last());
 

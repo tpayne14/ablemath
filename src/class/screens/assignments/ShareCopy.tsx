@@ -8,7 +8,7 @@ import { useAction } from "../hooks";
 import { Problem, WRAP } from "../ui";
 
 const SHARE_WARNING =
-  "Anyone with this link who has a MathCanvas teacher account gets their own copy of the questions, answers and " +
+  "Anyone with this link who has an AbleMath teacher account gets their own copy of the questions, answers and " +
   "board. Nothing about your students goes with it.";
 
 function Sharing({

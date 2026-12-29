@@ -2,7 +2,7 @@
 
 # Data retention and deletion policy
 
-We keep information only as long as it is needed to run MathCanvas for the person or school it belongs to. This policy is published with the [privacy policy](privacy-policy.md). A school's signed [agreement](data-privacy-agreement.md) wins where stricter.
+We keep information only as long as it is needed to run AbleMath for the person or school it belongs to. This policy is published with the [privacy policy](privacy-policy.md). A school's signed [agreement](data-privacy-agreement.md) wins where stricter.
 
 ## Schedule
 

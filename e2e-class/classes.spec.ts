@@ -39,21 +39,21 @@ test("a teacher on their own confirms their school's approval, then makes a clas
   await expect(heading(page, "A document for your administrator")).toBeFocused();
   await checkScreen(page, testInfo, "approval-document");
   await press(page, link(page, "Read or print the document"));
-  await expect(heading(page, "MathCanvas: information for school review")).toBeFocused();
+  await expect(heading(page, "AbleMath: information for school review")).toBeFocused();
   // Only the document prints: not the header, the buttons or nothing at all.
   await page.emulateMedia({ media: "print" });
-  await expect(heading(page, "MathCanvas: information for school review")).toBeVisible();
+  await expect(heading(page, "AbleMath: information for school review")).toBeVisible();
   await expect(button(page, "Print or save as PDF")).toBeHidden();
   await expect(link(page, "Back to the board")).toBeHidden();
   await page.emulateMedia({ media: "screen" });
 
   await page.goBack();
   await press(page, button(page, "Back"));
-  await press(page, page.getByRole("checkbox", { name: /has approved MathCanvas/ }), "Space");
+  await press(page, page.getByRole("checkbox", { name: /has approved AbleMath/ }), "Space");
   await press(page, button(page, "Confirm and go on"));
   await expect(heading(page, new RegExp("^Integrated Mathematics One"))).toBeFocused();
   await expect(page.getByRole("note")).toContainText("Your class is made.");
-  await expect(page).toHaveTitle(`Students: ${LONG_CLASS} · MathCanvas`);
+  await expect(page).toHaveTitle(`Students: ${LONG_CLASS} · AbleMath`);
   await checkScreen(page, testInfo, "empty-class");
 });
 
@@ -66,7 +66,7 @@ test("the preview says it is a test site, and asks only for made-up students", a
   await press(page, button(page, "Make the class"));
   await expect(heading(page, "Before students use a class")).toBeFocused();
   await expect(page.getByText("This is a test site, for made-up students only.")).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /has approved MathCanvas/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /has approved AbleMath/ })).toHaveCount(0);
   await checkScreen(page, testInfo, "approval-test-site");
   await press(page, page.getByRole("checkbox", { name: "I will use only made-up students here" }), "Space");
   await press(page, button(page, "Confirm and go on"));

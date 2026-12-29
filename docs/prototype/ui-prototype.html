@@ -1,4 +1,4 @@
-<title>MathCanvas UI Prototype</title>
+<title>AbleMath UI Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
@@ -6,7 +6,7 @@
   href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap"
 />
 <!--
-  MathCanvas UI prototype (roadmap item 0.3). A clickable sketch of the Phase 1 shell:
+  AbleMath UI prototype (roadmap item 0.3). A clickable sketch of the Phase 1 shell:
   editing in place, one contextual bar, focus in place for Geometry, solving written on
   the board, the "What would you like to do?" box, course workspaces and teacher/student modes.
   Phase 2.10 adds two small static examples on the board: algebra tiles and an X-box (not editable here).
@@ -2232,7 +2232,7 @@
   <header class="top">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">x</span>
-      <span class="brand-name">MathCanvas</span>
+      <span class="brand-name">AbleMath</span>
     </div>
     <span class="board-name">Lesson 4 · Solving equations</span>
     <span class="proto-tag">Prototype</span>
@@ -3431,7 +3431,7 @@
       try {
         eq = parseEquation(src);
       } catch (e) {
-        st.msg = "MathCanvas couldn't read that as an equation yet. Try something like 2x = 8.";
+        st.msg = "AbleMath couldn't read that as an equation yet. Try something like 2x = 8.";
         renderSteps(o, true, src);
         say(st.msg);
         return;
@@ -5449,7 +5449,7 @@
       drawer.innerHTML = `
         <div class="drawer-head"><h2 id="drawer-title" tabindex="-1">Period 3 · Algebra 1 <span class="tag">Example class</span></h2>
           <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
-        <div class="lock-note">${icon("lock")}<span>Names and work are encrypted on this device. Only you and each student hold the keys; MathCanvas's servers can't read them.</span></div>
+        <div class="lock-note">${icon("lock")}<span>Names and work are encrypted on this device. Only you and each student hold the keys; AbleMath's servers can't read them.</span></div>
         <div class="row-btns">
           <button class="btn" data-demo="Every student's screen is paused until you unlock it.">${icon("lock")}Lock screens</button>
           <button class="btn" data-demo="Shows a student's board to the class with their name hidden.">Show work, no names</button>

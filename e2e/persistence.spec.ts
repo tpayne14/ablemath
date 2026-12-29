@@ -57,7 +57,7 @@ test.describe("saving, export and import", () => {
     const downloadPromise = page.waitForEvent("download");
     await chooseFromMenu(page, "Save file");
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^mathcanvas-.*\.mathcanvas\.json$/);
+    expect(download.suggestedFilename()).toMatch(/^ablemath-.*\.ablemath\.json$/);
     const path = testInfo.outputPath("board.mathcanvas.json");
     await download.saveAs(path);
     const saved = JSON.parse(await readFile(path, "utf8"));
@@ -106,14 +106,14 @@ test.describe("saving, export and import", () => {
     await expect.poll(rows).toBe(1);
   });
 
-  test("a file that isn't a MathCanvas board shows a clear error", async ({ page }) => {
+  test("a file that isn't an AbleMath board shows a clear error", async ({ page }) => {
     await openApp(page);
     await page.locator('input[type="file"]').setInputFiles({
       name: "notes.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ hello: "world" })),
     });
-    await expect(page.getByRole("alert")).toHaveText("Couldn't open notes.json. This file isn't a MathCanvas file.");
+    await expect(page.getByRole("alert")).toHaveText("Couldn't open notes.json. This file isn't an AbleMath file.");
   });
 
   test("nothing is requested from other servers", async ({ page }) => {

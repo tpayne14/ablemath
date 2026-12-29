@@ -1,6 +1,6 @@
 /**
  * Solving an equation step by step (SPEC Phase 4, item 13): the student writes
- * each step, and MathCanvas checks it, names what it did, says what went wrong
+ * each step, and AbleMath checks it, names what it did, says what went wrong
  * when it didn't keep the same answer, and gives hints.
  *
  * A step is right when it has exactly the same answers as the step before.
@@ -216,7 +216,7 @@ function readStepUncached(latex: string): StepRead {
   if (!latex) return { ok: false, message: [`Write a step first, ${STEP_EXAMPLE}.`] };
   const raw = readMathAsTyped(latex);
   if (raw === null)
-    return { ok: false, message: ["MathCanvas couldn't read this as math. Check it for a missing number or bracket."] };
+    return { ok: false, message: ["AbleMath couldn't read this as math. Check it for a missing number or bracket."] };
   const json = normalized(unwrapped(commaAsOr(raw)));
   if (!isRelation(json)) {
     return {
@@ -228,7 +228,7 @@ function readStepUncached(latex: string): StepRead {
   try {
     letters = [...unknownsOf(json)].sort();
   } catch {
-    return { ok: false, message: ["MathCanvas couldn't read this as math."] };
+    return { ok: false, message: ["AbleMath couldn't read this as math."] };
   }
   const head = headOf(json)!;
   const args = argsOf(json);
@@ -1283,7 +1283,7 @@ export type StepCheck =
   | { readonly kind: "same"; readonly move: Move | null; readonly message: Phrase }
   /** It changes the answers. */
   | { readonly kind: "different"; readonly message: Phrase }
-  /** MathCanvas can't work out its answers to compare. */
+  /** AbleMath can't work out its answers to compare. */
   | { readonly kind: "unchecked"; readonly message: Phrase };
 
 const checkCache = new Map<string, StepCheck>();
@@ -1338,7 +1338,7 @@ function checkStepUncached(previous: string, next: string, variable: string): St
     return {
       kind: "unchecked",
       message: [
-        "MathCanvas can't check this step: it can only check equations and inequalities it can work out with numbers.",
+        "AbleMath can't check this step: it can only check equations and inequalities it can work out with numbers.",
       ],
     };
   const same = a.every((answers, i) => sameIntervals(answers, b[i]!));
@@ -1726,7 +1726,7 @@ export type Hint =
   | { readonly kind: "none"; readonly message: Phrase };
 
 const NO_HINTS: Phrase = [
-  "MathCanvas can check every step of this, but it only has hints for linear and quadratic equations so far, like 2x + 3 = 7 or x² + 5x + 6 = 0.",
+  "AbleMath can check every step of this, but it only has hints for linear and quadratic equations so far, like 2x + 3 = 7 or x² + 5x + 6 = 0.",
 ];
 
 function comparisonLatex(left: string, relation: Relation, right: string): string {
@@ -1751,7 +1751,7 @@ function expressionHint(latex: string): Hint {
     kind: "none",
     message: read.ok
       ? [
-          "MathCanvas can check every line of this, but it only has hints for expressions made of numbers, letters, parentheses and whole-number powers.",
+          "AbleMath can check every line of this, but it only has hints for expressions made of numbers, letters, parentheses and whole-number powers.",
         ]
       : read.message,
   };

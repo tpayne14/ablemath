@@ -13,9 +13,9 @@ test("a teacher signs in from the board's menu, and signs out", async ({ page, p
   await expect(page.getByTestId("main-menu").getByRole("button", { name: "Classes" })).toBeVisible();
   expect(apiCalls).toEqual([]);
   await press(page, page.getByTestId("main-menu").getByRole("button", { name: "Classes" }));
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeFocused();
   await expect(page).toHaveURL(/\/class$/);
-  await expect(page).toHaveTitle("Sign in to MathCanvas classes · MathCanvas");
+  await expect(page).toHaveTitle("Sign in to AbleMath classes · AbleMath");
   await checkScreen(page, testInfo, "sign-in");
 
   await press(page, link(page, "Sign in with Google"));
@@ -31,9 +31,9 @@ test("a teacher signs in from the board's menu, and signs out", async ({ page, p
   await expect(page.getByRole("dialog", { name: "Your account" })).toContainText(people.people.teacher.person.email!);
   await checkScreen(page, testInfo, "account");
   await press(page, button(page, "Sign out"));
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeFocused();
   await page.reload();
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeVisible();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeVisible();
 });
 
 test("an invited teacher makes an account", async ({ page, people }) => {
@@ -57,7 +57,7 @@ for (const { role, says } of REFUSALS) {
     await expect(page).toHaveURL(/\/class$/);
     await checkScreen(page, testInfo, "refused");
     await page.reload();
-    await expect(heading(page, "Sign in to MathCanvas classes")).toBeVisible();
+    await expect(heading(page, "Sign in to AbleMath classes")).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 }
@@ -81,12 +81,12 @@ test("signing out everywhere ends the other browser's sign-in, which says so", a
   await signIn(other, people.people.teacher);
   await press(page, button(page, "Your account"));
   await press(page, button(page, "Sign out everywhere"));
-  await expect(heading(page, "Sign in to MathCanvas classes")).toBeFocused();
+  await expect(heading(page, "Sign in to AbleMath classes")).toBeFocused();
 
   await other.getByRole("link", { name: "New class" }).click();
   await other.getByLabel("Class name").fill("Algebra 1");
   await other.getByRole("button", { name: "Make the class" }).click();
-  await expect(heading(other, "Sign in to MathCanvas classes")).toBeVisible();
+  await expect(heading(other, "Sign in to AbleMath classes")).toBeVisible();
   await expect(other.getByRole("note")).toContainText("You've been signed out.");
   await checkScreen(other, testInfo, "signed-out");
   await context.close();

@@ -436,7 +436,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const nameField = useRef<HTMLElement | null>(null);
   const linkField = useRef<HTMLElement | null>(null);
   const [tool, setTool] = useState<CanvasTool>("select");
-  // Formula and Graph are MathCanvas's own tools: while one is chosen, a layer over
+  // Formula and Graph are AbleMath's own tools: while one is chosen, a layer over
   // the canvas takes the click or drag, then the math is typed right there.
   const [placement, setPlacement] = useState<PlacementTool | null>(null);
   const [inlineEdit, setInlineEdit] = useState<{
@@ -871,7 +871,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   // Single-letter tool shortcuts (the tool's first letter), on the canvas and the
   // toolbar. Off in Settings for speech-input users (WCAG 2.1.4). Excalidraw's own
   // letter keys are swallowed either way: they'd ignore the setting and reach tools
-  // MathCanvas hides.
+  // AbleMath hides.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === " ") return;
@@ -955,7 +955,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
 
   const onUnsupported = useCallback((kinds: readonly string[]) => {
     const names = [...new Set(kinds.map((k) => UNSUPPORTED_NAMES[k] ?? `"${k}" objects`))].join(" and ");
-    announce(`${names} can't be kept on a MathCanvas board yet, so it was removed.`, "assertive");
+    announce(`${names} can't be kept on an AbleMath board yet, so it was removed.`, "assertive");
   }, []);
 
   /**
@@ -1993,7 +1993,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         <a className="skip-link" href="#canvas-region">
           Skip to canvas
         </a>
-        <h1 className="sr-only">MathCanvas</h1>
+        <h1 className="sr-only">AbleMath</h1>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* The canvas fills this area; the tools float over it until the tool dock (Step 2) replaces them. */}

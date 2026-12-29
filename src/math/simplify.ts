@@ -1,6 +1,6 @@
 /**
  * Step by step on an expression with no equals sign (owner list 17 December 2026, T9): simplifying it. The student
- * writes each line and MathCanvas checks that it is worth the same as the line before (evaluated at a few made-up
+ * writes each line and AbleMath checks that it is worth the same as the line before (evaluated at a few made-up
  * values), and gives hints: multiply out parentheses, then multiply numbers and add exponents inside one term, then
  * put like terms together, until nothing more applies. The moves work on the expression as it was written, so a hint's
  * next line is one small step, not the whole answer. Pure.
@@ -47,7 +47,7 @@ function readUncached(latex: string): ExpressionRead {
   if (!latex) return { ok: false, message: ["Write a line first, like 3x + 4 − x + 1."] };
   const raw = readMathAsTyped(latex);
   if (raw === null)
-    return { ok: false, message: ["MathCanvas couldn't read this as math. Check it for a missing number or bracket."] };
+    return { ok: false, message: ["AbleMath couldn't read this as math. Check it for a missing number or bracket."] };
   const json = unwrapped(raw);
   if (RELATION_HEADS.has(headOf(json) ?? "") || JSON.stringify(json).includes('"Equal"'))
     return { ok: false, message: ["This line has an equals sign or a comparison. Here, every line is an expression."] };
@@ -55,7 +55,7 @@ function readUncached(latex: string): ExpressionRead {
   try {
     letters = [...unknownsOf(json)].sort();
   } catch {
-    return { ok: false, message: ["MathCanvas couldn't read this as math."] };
+    return { ok: false, message: ["AbleMath couldn't read this as math."] };
   }
   return { ok: true, json, letters };
 }
@@ -478,7 +478,7 @@ export function checkExpressionStep(previous: string, next: string): StepCheck {
   if (same === null)
     return {
       kind: "unchecked",
-      message: ["MathCanvas can't check this line: it can only compare what it can work out."],
+      message: ["AbleMath can't check this line: it can only compare what it can work out."],
     };
   return same
     ? { kind: "same", move: null, message: ["Yes, that is worth the same as the line before."] }

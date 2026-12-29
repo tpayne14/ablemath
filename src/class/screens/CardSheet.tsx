@@ -46,7 +46,7 @@ export function CardSheet({ cards, className, onDone }: { cards: PrintedCard[]; 
             <b className="text-(length:--mc-text-lg)">{card.name}</b>
             <span>{className}</span>
             <QrPicture text={card.link} label={`QR code for ${card.name}`} />
-            <span>On the joining page of MathCanvas, choose Scan my card.</span>
+            <span>On the joining page of AbleMath, choose Scan my card.</span>
             <span>{WHOSE[card.kind]}</span>
           </li>
         ))}

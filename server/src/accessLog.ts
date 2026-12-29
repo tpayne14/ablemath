@@ -7,7 +7,7 @@ import { newId } from "./ids";
 export interface LogEntry {
   organizationId: string;
   classId: string | null;
-  /** Null: MathCanvas itself (the yearly deletion). */
+  /** Null: AbleMath itself (the yearly deletion). */
   userId: string | null;
   action: "open_work" | "open_goals" | "export" | "export_goals" | "delete";
   targetKind: "class" | "student" | "board" | "goal";

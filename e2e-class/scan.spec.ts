@@ -92,7 +92,7 @@ test("another code is not followed, and cancel, leaving and hiding stop the came
   const video = phone.page.getByLabel("What the camera sees");
   await scan();
   await expect(video).toBeVisible();
-  await expect(phone.page.getByRole("main").getByText("That isn't a MathCanvas card.")).toBeVisible();
+  await expect(phone.page.getByRole("main").getByText("That isn't an AbleMath card.")).toBeVisible();
   await expect(phone.page).toHaveURL(`${phone.origin}/join`);
   await checkScreen(phone.page, testInfo, "scanner");
   await press(phone.page, button(phone.page, "Stop scanning"));

@@ -57,7 +57,7 @@ const ALLOWED = `NOT ${ONLY_LEAD} AND NOT ${onlyAdmin("?1", "?2")}`;
 
 /**
  * `unusedSince`: set by the daily run alone (retention.ts), which deletes only an account not used since then and
- * teaching no class. Its log lines say MathCanvas did it.
+ * teaching no class. Its log lines say AbleMath did it.
  */
 export async function deleteAccount(
   db: D1Database,

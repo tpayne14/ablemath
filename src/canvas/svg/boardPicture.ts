@@ -12,7 +12,7 @@ import { boundsOfObjects, LINE_HEIGHT, localBox, rotationCenter } from "./drawin
 import { BOX_LINE_COLOR, fontSizeOf, layoutOf } from "../../doc/gridMath";
 
 /**
- * "Copy to clipboard as PNG" on MathCanvas's own board (the board-only part of 1.8, the owner's
+ * "Copy to clipboard as PNG" on AbleMath's own board (the board-only part of 1.8, the owner's
  * decision of 28 November 2026). The board is already SVG, so a picture is mostly a copy of it: each object's
  * drawing as the board draws it, without its hit area, focus or handles. Equations and graphs are HTML on the
  * board (MathLayer), so they're drawn again off screen as pictures of themselves (contentPicture, as the

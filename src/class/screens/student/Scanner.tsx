@@ -28,7 +28,7 @@ export function Scanner({ onFound, onClose }: { onFound(card: Card): void; onClo
       video.current!,
       {
         found: (card) => found.current(card),
-        notOurs: () => setSaid("That isn't a MathCanvas card. Hold up the card your teacher gave you."),
+        notOurs: () => setSaid("That isn't an AbleMath card. Hold up the card your teacher gave you."),
         hidden: () => setPaused(true),
       },
       stop.signal,

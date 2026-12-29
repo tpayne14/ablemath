@@ -74,7 +74,7 @@ export function HelpBoard({ userId, classId, workId }: { userId: string; classId
   const [tries, setTries] = useState(0);
   const [opened, setOpened] = useState<{ board: Opened } | { failure: Failure } | null>(null);
   useEffect(() => {
-    document.title = "Helping on a board · MathCanvas";
+    document.title = "Helping on a board · AbleMath";
     let left = false;
     const opening = openHelpBoard(userId, classId, workId);
     opening.then(

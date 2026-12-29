@@ -4,11 +4,11 @@
 
 Please **don't open a public issue** for a security or privacy problem. Report it privately through GitHub: on this repository's **Security** tab, choose **Report a vulnerability** (GitHub's private vulnerability reporting). Say what you found, how to see it, and what you think it affects.
 
-You can expect an acknowledgement within a week. MathCanvas is run by one person for now, so a fix may take longer; you will be told where it stands.
+You can expect an acknowledgement within a week. AbleMath is run by one person for now, so a fix may take longer; you will be told where it stands.
 
 ## What matters most here
 
-MathCanvas is for children. The most serious problems are any that could:
+AbleMath is for children. The most serious problems are any that could:
 
 - show one student's name or work to someone who shouldn't see it;
 - run a stranger's code in a student's browser;

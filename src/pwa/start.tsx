@@ -32,7 +32,7 @@ export function startServiceWorker(): void {
   );
   listenToWorker(container, () => window.location.reload());
   // After the page has loaded, so keeping the files doesn't slow the first visit.
-  const go = () => void register(container).catch((e: unknown) => console.warn("MathCanvas can't work offline.", e));
+  const go = () => void register(container).catch((e: unknown) => console.warn("AbleMath can't work offline.", e));
   if (document.readyState === "complete") go();
   else window.addEventListener("load", go, { once: true });
 }

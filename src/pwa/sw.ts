@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
 /**
- * The service worker: MathCanvas opens and reloads with no internet (docs/hosting.md, "Opening with no internet").
+ * The service worker: AbleMath opens and reloads with no internet (docs/hosting.md, "Opening with no internet").
  *
  * It keeps the built app (the files of this build, listed at build time) and nothing else. There is no runtime
  * caching: a reply from `/api`, and anything a signed-in person sees, always comes from the network and is never
- * put in a cache. A new version waits until every MathCanvas tab is closed, or until the person presses Reload.
+ * put in a cache. A new version waits until every AbleMath tab is closed, or until the person presses Reload.
  */
 import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute, type PrecacheEntry } from "workbox-precaching";
 import { registerRoute } from "workbox-routing";

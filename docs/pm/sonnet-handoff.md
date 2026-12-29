@@ -28,7 +28,7 @@
    - the step's Progress line in `phase2-plan.md`;
    - the board line moved to Done;
    - the roadmap item's status and "Last updated" in `docs/roadmap.md`;
-   - the teacher page `docs/roadmap-teachers.html`: the item chip, "What MathCanvas can do today" and both dates.
+   - the teacher page `docs/roadmap-teachers.html`: the item chip, "What AbleMath can do today" and both dates.
 6. **Republish the teacher page** with the Artifact tool, file `docs/roadmap-teachers.html`, url https://claude.ai/artifact/UJRHxAXYuovsUPzeN93r8L. If the step changes the design, update `docs/prototype/ui-prototype.html` too, and republish it to https://claude.ai/artifact/GGC7wwHPSYTxHm3QDhzZ3D. Read the live version first (Artifact `read`). Both files are fragments.
 7. **Run `npx prettier --check docs`** after any merge that touched docs. CI fails on it.
 

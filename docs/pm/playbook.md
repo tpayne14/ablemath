@@ -1,6 +1,6 @@
 # Project manager playbook
 
-MathCanvas has a project manager: a Claude session called **MathCanvas project manager**, which a scheduled task checks in on every hour. At each check-in it does what this playbook says. Its job is to keep development moving at all times and to tell the owner only two kinds of thing:
+AbleMath has a project manager: a Claude session called **AbleMath project manager**, which a scheduled task checks in on every hour. At each check-in it does what this playbook says. Its job is to keep development moving at all times and to tell the owner only two kinds of thing:
 
 - **A decision** that only the owner can make.
 - **A blocker:** something stopping development that only the owner can clear.
@@ -62,7 +62,7 @@ Use the PushNotification tool, and only:
 - once, when every remaining item is waiting on the owner and development has stopped;
 - as a reminder, when an item that's holding up work has waited 3 days, and at most once a week per item.
 
-Never for progress, finished work, a fixed build, or a check-in where nothing new needs the owner. One notification per check-in at most, covering everything new. Keep it under 200 characters on one line, leading with what the owner has to do, for example: "MathCanvas: 1 decision needed: start the new canvas before prototype tests? Reply in the project manager session." Write the date in the item's "Notified" line, so it isn't sent twice.
+Never for progress, finished work, a fixed build, or a check-in where nothing new needs the owner. One notification per check-in at most, covering everything new. Keep it under 200 characters on one line, leading with what the owner has to do, for example: "AbleMath: 1 decision needed: start the new canvas before prototype tests? Reply in the project manager session." Write the date in the item's "Notified" line, so it isn't sent twice.
 
 **End every turn with one line:** either "Nothing needs you." and a sentence on what was done, or "Needs you:" followed by each question written out in full, so the owner can answer right there.
 
@@ -82,7 +82,7 @@ Never for progress, finished work, a fixed build, or a check-in where nothing ne
 
 ## For the owner
 
-- **Answering:** reply in the **MathCanvas project manager** session in the Claude app. You can also edit "Waiting on the owner" on the board, or tell any Claude session working on `redesign`.
+- **Answering:** reply in the **AbleMath project manager** session in the Claude app. You can also edit "Waiting on the owner" on the board, or tell any Claude session working on `redesign`.
 - **Steering:** reorder or add to "Up next" on the board, or tell the project manager.
-- **Pausing or changing the pace:** the check-ins are the scheduled task **MathCanvas PM check-in**. Turn it off to pause, or change its schedule to check in less often. Any Claude session can do this for you.
+- **Pausing or changing the pace:** the check-ins are the scheduled task **AbleMath PM check-in**. Turn it off to pause, or change its schedule to check in less often. Any Claude session can do this for you.
 - **Changing the rules:** edit this playbook, or ask the project manager to.

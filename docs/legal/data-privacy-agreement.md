@@ -4,12 +4,12 @@
 
 This follows the shape of the Student Data Privacy Consortium's National Data Privacy Agreement (NDPA). It is **not** the NDPA and must not be called that. Where a district uses the NDPA, sign that and put our differences in its exhibits.
 
-**Parties:** [school or district] (the "School") and [the owner's company, once formed] ("Provider"), for the service called MathCanvas.
+**Parties:** [school or district] (the "School") and AbleMath LLC, once formed ("Provider"), for the service called AbleMath.
 **Effective:** [date]. **Ends:** when the last license ends and the data is disposed of under Article 4.
 
 ## Article 1. Purpose and scope
 
-1.1 Provider supplies MathCanvas classes: assignments, class work, marking, live lesson screens, supports, goals and progress reports. "Student Data" is all information about students that the School or its students give Provider or that the service makes about them. Exhibit B lists it.
+1.1 Provider supplies AbleMath classes: assignments, class work, marking, live lesson screens, supports, goals and progress reports. "Student Data" is all information about students that the School or its students give Provider or that the service makes about them. Exhibit B lists it.
 1.2 Provider performs a service the School would otherwise do with its own staff, under the School's **direct control** as to use and keeping of education records. Provider is a **"school official" with a legitimate educational interest** under FERPA (34 CFR 99.31(a)(1)(i)(B)) and uses the records only for the purposes in this agreement, under the redisclosure limits of 34 CFR 99.33.
 1.3 The School is the controller of student records and Provider processes them for it.
 
@@ -58,7 +58,7 @@ Signed: School: ______ Name, title, date. Provider: ______ Name, title, date.
 
 ## Exhibit A. The service
 
-The class features of MathCanvas, at [web address], for the license dates in [order].
+The class features of AbleMath, at [web address], for the license dates in [order].
 
 ## Exhibit B. Schedule of data
 

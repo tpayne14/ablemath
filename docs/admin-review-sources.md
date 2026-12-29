@@ -56,7 +56,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - Access log: no time limit; lines go with a class or student; a deletion line without id stays: `server/src/deletion.ts:10`, `server/src/deletion.ts:39`, `server/migrations/0003_classes.sql:17`
 - Backups up to 30 days (**design statement, not checkable in code**): `docs/security-design.md:49`
 - Server log fields; no per-request Cloudflare logs: `server/src/app.ts:70`, `server/wrangler.jsonc:24`
-- IP addresses not stored by MathCanvas; given to Cloudflare's limiter: `server/src/routes/auth.ts:37`, `server/wrangler.jsonc:30`
+- IP addresses not stored by AbleMath; given to Cloudflare's limiter: `server/src/routes/auth.ts:37`, `server/wrangler.jsonc:30`
 
 ## Who can read
 

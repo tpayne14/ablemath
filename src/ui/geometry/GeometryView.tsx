@@ -75,7 +75,7 @@ export interface GeometryViewProps {
    */
   board?: boolean;
   /**
-   * Drawn inside another SVG (MathCanvas's own board, docs/canvas-plan.md, step 5): sized by its own
+   * Drawn inside another SVG (AbleMath's own board, docs/canvas-plan.md, step 5): sized by its own
    * width and height, not by CSS filling a box.
    */
   nested?: boolean;

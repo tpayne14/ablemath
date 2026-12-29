@@ -9,7 +9,7 @@ import { REFUSALS } from "./words";
 export function Unavailable() {
   return (
     <Screen heading="Classes aren't available here yet">
-      <p>This copy of MathCanvas has no classes switched on. The board works as it always has.</p>
+      <p>This copy of AbleMath has no classes switched on. The board works as it always has.</p>
       <p>
         <a href="/" className={LINK}>
           Back to the board
@@ -41,7 +41,7 @@ export function SignIn({
   const [shared, setShared] = useState(false);
   return (
     <Screen
-      heading="Sign in to MathCanvas classes"
+      heading="Sign in to AbleMath classes"
       notice={session.ended ? "You've been signed out. Sign in again to carry on." : ""}
     >
       {refusal ? (

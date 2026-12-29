@@ -70,7 +70,7 @@ describe("when an account was last used", () => {
 describe("an unused account", () => {
   const now = at("2029-05-01T12:00:00Z");
 
-  it("goes after 2 years and not before, and its log line says MathCanvas did it", async () => {
+  it("goes after 2 years and not before, and its log line says AbleMath did it", async () => {
     const org = await school.organization();
     const gone = await withBoard(org, "gone", now - UNUSED_AFTER);
     const kept = await withBoard(org, "kept", now - UNUSED_AFTER + 1);

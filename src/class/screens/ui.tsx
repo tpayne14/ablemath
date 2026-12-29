@@ -74,7 +74,7 @@ export function Screen({
   const said = notice || carried;
   useEffect(() => {
     if (title === null) return;
-    document.title = `${page ? `${page}: ` : ""}${title} · ${inDemo() ? "Demo · " : ""}MathCanvas`;
+    document.title = `${page ? `${page}: ` : ""}${title} · ${inDemo() ? "Demo · " : ""}AbleMath`;
     if (focused.current) return;
     focused.current = true;
     heading.current?.focus();

@@ -1,5 +1,5 @@
 /*
- * MathCanvas design tokens (roadmap 0.2): the one place colors, type, sizes, shape, motion and layers
+ * AbleMath design tokens (roadmap 0.2): the one place colors, type, sizes, shape, motion and layers
  * are set. docs/design-system.md says what each is for and how to use it.
  *
  * src/design/tokens.test.ts checks them: every pairing of text or a control with its background meets

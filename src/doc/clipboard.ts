@@ -4,7 +4,7 @@ import { isLineKind, objectOf, type DocObject, type ObjectId, type WorkspaceDocu
 import { validateObject } from "./validate";
 
 /**
- * Copy, cut and paste on MathCanvas's own board (the board-only part of 1.8, the owner's decision of
+ * Copy, cut and paste on AbleMath's own board (the board-only part of 1.8, the owner's decision of
  * 28 November 2026). What's copied goes on the clipboard as text: JSON naming this format and holding the
  * objects, as the board file holds them. What's pasted comes from anywhere (another tab, another app, a
  * person), so every object goes through validateObject, as a loaded board does, and anything that isn't a

@@ -47,7 +47,7 @@ jobs:
         timeout-minutes: 6
 
   e2e-chromium:
-    # Every test on MathCanvas's own board in Chromium, in four parts side by side: in one, it took 26 to 40 minutes,
+    # Every test on AbleMath's own board in Chromium, in four parts side by side: in one, it took 26 to 40 minutes,
     # by the runner. After check, so a lint or format slip stops the run before the slow browser jobs start.
     needs: check
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

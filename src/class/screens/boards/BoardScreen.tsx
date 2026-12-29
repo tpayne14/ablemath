@@ -36,7 +36,7 @@ export function BoardScreen({ userId, boardId }: { userId: string; boardId: stri
   const [arrived, setArrived] = useState<boolean | null>(null);
   useApplySettings(useResolvedSettings());
   useEffect(() => {
-    document.title = "Board · MathCanvas";
+    document.title = "Board · AbleMath";
     const opening = openBoard(userId, boardId);
     let left = false;
     void opening.arrive().then((here) => {

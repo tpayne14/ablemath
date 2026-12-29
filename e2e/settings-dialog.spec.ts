@@ -27,7 +27,7 @@ test.describe("Settings", () => {
     );
     await nav.getByRole("button", { name: "Privacy" }).click();
     await expect(dialog.getByText("saved only in this browser, on this device")).toBeVisible();
-    await expect(dialog.getByText("class work is also kept on MathCanvas's server")).toBeVisible();
+    await expect(dialog.getByText("class work is also kept on AbleMath's server")).toBeVisible();
     await expect(dialog.getByRole("link", { name: /What is stored and who can see it/ })).toHaveAttribute(
       "href",
       "/class/about-for-schools",

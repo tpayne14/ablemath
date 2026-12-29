@@ -1,8 +1,8 @@
 **Draft, not reviewed by a lawyer. Not in force.**
 
-# MathCanvas privacy policy
+# AbleMath privacy policy
 
-Effective date: [date]. MathCanvas is run by [the owner's company, once formed] ("we"). Privacy contact: [privacy email].
+Effective date: [date]. AbleMath is run by AbleMath LLC, once formed ("we"). Privacy contact: [privacy email].
 
 ## In short
 
@@ -15,9 +15,9 @@ Effective date: [date]. MathCanvas is run by [the owner's company, once formed] 
 
 ## Who this covers
 
-This policy covers the MathCanvas website and app. For students in a school's class, the school decides why and how their records are used. We hold them for the school, under our [data privacy agreement](data-privacy-agreement.md) with it and these rules. A family's first contact about a student's records is the school.
+This policy covers the AbleMath website and app. For students in a school's class, the school decides why and how their records are used. We hold them for the school, under our [data privacy agreement](data-privacy-agreement.md) with it and these rules. A family's first contact about a student's records is the school.
 
-Classes are for students **13 and older** for now. Teachers must not add a younger student. MathCanvas does not ask a student's age and cannot check it.
+Classes are for students **13 and older** for now. Teachers must not add a younger student. AbleMath does not ask a student's age and cannot check it.
 
 ## The whiteboard without classes
 
@@ -82,11 +82,11 @@ A teacher may give another teacher a **copy of an assignment** by a link. It hol
 
 We can technically read stored records. We look only to fix a problem a school reports, to keep the service secure, or when the law requires it. We write each such access down and tell the school, unless the law forbids telling. Our tool for reading records writes it into the school's access log; this can't be forced on someone who holds the hosting account, so it rests on our promise.
 
-| Company                                 | What for                                               | What it can get                                                                        |
-| --------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Cloudflare                              | Hosting, database and file storage, traffic protection | Everything stored, and IP addresses                                                    |
-| Google (Microsoft later)                | Sign-in for adults                                     | That an adult signed in to MathCanvas; we receive their name, email and account number |
-| [payment company, when purchases start] | Payments                                               | Buyer's billing details. No student data                                               |
+| Company                                 | What for                                               | What it can get                                                                      |
+| --------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Cloudflare                              | Hosting, database and file storage, traffic protection | Everything stored, and IP addresses                                                  |
+| Google (Microsoft later)                | Sign-in for adults                                     | That an adult signed in to AbleMath; we receive their name, email and account number |
+| [payment company, when purchases start] | Payments                                               | Buyer's billing details. No student data                                             |
 
 Students never sign in with Google or Microsoft. GitHub holds our public code and deploys it; it gets no records of yours. Browser speech services are described above.
 
