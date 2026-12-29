@@ -85,7 +85,7 @@ test.describe("focus mode", () => {
     test(`axe passes with focus mode on at the largest buttons, ${theme} theme`, async ({ page }, testInfo) => {
       await page.addInitScript(
         (values) => {
-          const k = "mathcanvas-settings";
+          const k = "ablemath-settings";
           const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
           saved.state = { ...saved.state, ...values };
           localStorage.setItem(k, JSON.stringify(saved));

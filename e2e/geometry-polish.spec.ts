@@ -32,11 +32,11 @@ async function geometries(page: Page) {
   return page.evaluate(() => {
     type Geo = { type: string; unit: number; center: { x: number; y: number }; textSize?: number; figures: unknown[] };
     const w = window as unknown as {
-      __mathcanvas: {
+      __ablemath: {
         workspace: { store: { getState(): { doc: { objects: Record<string, Geo> }; past: unknown[] } } };
       };
     };
-    const state = w.__mathcanvas.workspace.store.getState();
+    const state = w.__ablemath.workspace.store.getState();
     return {
       geometries: Object.values(state.doc.objects).filter((o) => o.type === "geometry"),
       history: state.past.length,
@@ -454,7 +454,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     const colors = () =>
       page.evaluate(() => {
         const w = window as unknown as {
-          __mathcanvas: {
+          __ablemath: {
             workspace: {
               store: {
                 getState(): {
@@ -464,7 +464,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
             };
           };
         };
-        const geo = Object.values(w.__mathcanvas.workspace.store.getState().doc.objects).find(
+        const geo = Object.values(w.__ablemath.workspace.store.getState().doc.objects).find(
           (o) => o.type === "geometry",
         );
         return geo?.figures?.map((f) => f.style.color) ?? [];
@@ -481,7 +481,7 @@ test.describe("Geometry: color one shape at a time, and by voice (owner follow-u
   const figureColors = (page: Page) =>
     page.evaluate(() => {
       const w = window as unknown as {
-        __mathcanvas: {
+        __ablemath: {
           workspace: {
             store: {
               getState(): {
@@ -491,9 +491,7 @@ test.describe("Geometry: color one shape at a time, and by voice (owner follow-u
           };
         };
       };
-      const geo = Object.values(w.__mathcanvas.workspace.store.getState().doc.objects).find(
-        (o) => o.type === "geometry",
-      );
+      const geo = Object.values(w.__ablemath.workspace.store.getState().doc.objects).find((o) => o.type === "geometry");
       return geo?.figures?.map((f) => f.style.color.toLowerCase()) ?? [];
     });
 

@@ -32,7 +32,7 @@ describe("the Board panel setting (Track Q, Q5)", () => {
   });
   it("is applied when settings are loaded", async () => {
     localStorage.setItem(
-      "mathcanvas-settings",
+      "ablemath-settings",
       JSON.stringify({ state: { listOpen: false, detailsOpen: true }, version: 23 }),
     );
     await useSettings.persist.rehydrate();

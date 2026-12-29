@@ -389,7 +389,7 @@ interface BigKeyboardStore {
   height: number;
 }
 
-const TAB_STORAGE = "mathcanvas-keyboard-tabs";
+const TAB_STORAGE = "ablemath-keyboard-tabs";
 const FIRST_TABS: Record<"math" | "text", KeyboardTabId> = { math: "num", text: "abc" };
 function savedTabs(): Record<"math" | "text", KeyboardTabId> {
   try {

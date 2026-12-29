@@ -22,7 +22,7 @@ const handle = (page: Page, label: RegExp) =>
 async function start(page: Page, state: Record<string, unknown> = {}) {
   await page.setViewportSize({ width: 1366, height: 820 });
   await page.addInitScript((value) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":23}');
     saved.state = { ...saved.state, ...value };
     localStorage.setItem(key, JSON.stringify(saved));

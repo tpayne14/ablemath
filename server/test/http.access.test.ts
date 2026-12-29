@@ -636,7 +636,7 @@ const browserFor = (actor: Actor | null) => {
   const browser = new Browser(mf, `198.51.${100 + Math.floor(addresses / 250)}.${addresses++ % 250}`);
   if (actor) {
     const who = actor.kind === "user" ? actor.userId : actor.studentId;
-    browser.cookies.set("__Host-mathcanvas-session", token(who));
+    browser.cookies.set("__Host-ablemath-session", token(who));
   }
   return browser;
 };

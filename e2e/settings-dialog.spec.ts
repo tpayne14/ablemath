@@ -82,7 +82,7 @@ test.describe("Settings", () => {
   for (const theme of ["light", "dark", "high-contrast"]) {
     test(`passes axe in the ${theme} theme`, async ({ page }, testInfo) => {
       await page.addInitScript((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 9 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 9 }));
       }, theme);
       await openApp(page);
       for (const section of ["Look and text", "Voice input", "Keys and shortcuts"]) {

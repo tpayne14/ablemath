@@ -92,7 +92,7 @@ const SECTIONS = [
   { id: "about", label: "About and source code" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
-const LAST_SECTION = "mathcanvas-settings-section";
+const LAST_SECTION = "ablemath-settings-section";
 
 /** The section last used in this visit (sessionStorage), else the first. */
 function lastSection(): SectionId {

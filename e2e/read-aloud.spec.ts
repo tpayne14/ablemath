@@ -94,7 +94,7 @@ test.describe("read aloud", () => {
       ],
     });
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { voiceURI: "other-voice" }, version: 1 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { voiceURI: "other-voice" }, version: 1 })),
     );
     await openApp(page);
     await page.getByRole("button", { name: "Read board" }).click();

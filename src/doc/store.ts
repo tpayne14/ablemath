@@ -156,7 +156,7 @@ const AFTER = "after";
  * The origin of a repair after undo or redo (see `repair` in the store): not a
  * step of its own, so the UndoManager doesn't record it.
  */
-export const REPAIR_ORIGIN = Symbol("mathcanvas repair");
+export const REPAIR_ORIGIN = Symbol("ablemath repair");
 /** The type of the command that takes the step back, for the log. */
 const UNDO_TYPE = "undoType";
 

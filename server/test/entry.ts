@@ -11,7 +11,7 @@ import { leavingSpaces, unusedWarning } from "../src/retention";
 import { routes } from "../src/routes";
 import { comingDeletions } from "../src/yearEnd";
 
-const TEST_ONLY_MARKER = "mathcanvas-test-only";
+const TEST_ONLY_MARKER = "ablemath-test-only";
 
 /** Outside the app's checks: the request is large, and from no one signed in. */
 async function askRules(request: Request, env: Env): Promise<Response> {

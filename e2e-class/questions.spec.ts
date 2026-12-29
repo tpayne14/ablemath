@@ -12,7 +12,7 @@ type Box = { id: string; position: { x: number; y: number } };
 async function open(page: Page, state: string, settings?: object) {
   if (settings) {
     await page.addInitScript((values) => {
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: values, version: 25 }));
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: values, version: 25 }));
     }, settings);
   }
   await page.goto(`${PAGE}?view=board&state=${state}`);
@@ -25,8 +25,8 @@ const answers = (page: Page) =>
 const objects = (page: Page) =>
   page.evaluate(() => {
     const { workspace } = (
-      window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: object } } } } }
-    ).__mathcanvas;
+      window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: object } } } } }
+    ).__ablemath;
     return workspace.store.getState().doc as { objects: Record<string, Box>; order: string[] };
   });
 

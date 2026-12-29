@@ -143,7 +143,7 @@ describe("an unused account", () => {
         real,
       );
       const browser = new Browser(school.mf);
-      browser.cookies.set("__Host-mathcanvas-session", token);
+      browser.cookies.set("__Host-ablemath-session", token);
       return parseMe((await browser.get("/api/auth/me")).json).unused;
     };
     // A day before the last 30: nothing to say.

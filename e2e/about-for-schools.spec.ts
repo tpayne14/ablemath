@@ -14,8 +14,8 @@ test("the page for schools: by keyboard, printable, and nothing asked of the ser
     if (new URL(request.url()).pathname.startsWith("/api/")) asked.push(request.url());
   });
   await page.addInitScript(() => {
-    if (!localStorage.getItem("mathcanvas-settings"))
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { mode: "teacher" }, version: 16 }));
+    if (!localStorage.getItem("ablemath-settings"))
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { mode: "teacher" }, version: 16 }));
     window.print = () => ((window as unknown as { printed: number }).printed = 1);
   });
   await openShell(page);
@@ -26,7 +26,7 @@ test("the page for schools: by keyboard, printable, and nothing asked of the ser
   await expect(page).toHaveTitle(`${TITLE} · AbleMath`);
   await expect(page).toHaveURL(/\/class\/about-for-schools$/);
   await expect(page.getByRole("heading", { level: 2, name: "Who can read it" })).toBeVisible();
-  await expect(page.getByText("Contact for questions about this document: to be filled in.")).toBeVisible();
+  await expect(page.getByText("Contact for questions about this document: support@ablemath.app.")).toBeVisible();
   await checkScreen(page, testInfo, "about-for-schools");
 
   await tabTo(page, button(page, "Print or save as PDF"));

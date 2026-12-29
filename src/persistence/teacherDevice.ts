@@ -3,7 +3,7 @@
  * (src/class/logic/boards/identity.ts keeps it, and forgets it on signing out), and where the Class button leads
  * without a license.
  */
-export const TEACHER_KEY = "mathcanvas-class-me";
+export const TEACHER_KEY = "ablemath-class-me";
 
 export function teacherRemembered(): boolean {
   try {

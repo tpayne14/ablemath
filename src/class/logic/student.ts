@@ -38,7 +38,7 @@ const set = (part: Partial<Joining>) => useStudent.setState(part);
 /** The settings as they were before this student changed any. */
 let settingsBefore: string | null = null;
 /** Set on leaving a page: "signed out" is said once by the page that follows. */
-const SAID = "mathcanvas-join-said";
+const SAID = "ablemath-join-said";
 
 /** Reads the card out of the address. Called first, and whenever the part after `#` changes. */
 export function takeCard(): void {

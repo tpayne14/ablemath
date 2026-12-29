@@ -126,6 +126,8 @@ There is no sign-in for parents, and no button for a student or parent to downlo
 
 ## Contact
 
-Contact for questions about this document: to be filled in.
+Contact for questions about this document: support@ablemath.app.
 
-To report a security problem, use private vulnerability reporting on the project's GitHub page, github.com/tpayne14/mathcanvas, under the Security tab.
+Privacy questions and requests about data: privacy@ablemath.app.
+
+To report a security problem, write to security@ablemath.app, or use private vulnerability reporting on the project's GitHub page, github.com/tpayne14/mathcanvas, under the Security tab.

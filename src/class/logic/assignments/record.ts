@@ -21,7 +21,7 @@ export interface Saved extends Meta {
   sent?: Content[];
 }
 
-const PREFIX = "mathcanvas-assignment:";
+const PREFIX = "ablemath-assignment:";
 export const recordKey = (userId: string, assignmentId: string) => `${PREFIX}${userId}:${assignmentId}`;
 
 export const unsaved = (saved: Saved) => saved.clashes.length > 0 || !equal(saved.base, saved.mine);

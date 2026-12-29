@@ -25,11 +25,11 @@ test("a question box opens, moves, deletes and saves like any object, with nothi
     key: { answer: "planted-key" },
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "questions.mathcanvas.json",
+    name: "questions.ablemath.json",
     mimeType: "application/json",
     buffer: Buffer.from(
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         schemaVersion: 1,
         document: { schemaVersion: 1, objects: { "box-1": box }, order: ["box-1"] },
       }),

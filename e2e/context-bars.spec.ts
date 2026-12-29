@@ -17,7 +17,7 @@ const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((value) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     saved.state = { boardPanel: { open: true, tab: "list" }, ...saved.state, ...value };
     localStorage.setItem(key, JSON.stringify(saved));

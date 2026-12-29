@@ -27,8 +27,8 @@ import {
 import type { Problem, Sent, Transport } from "./transport";
 
 /** The origins of what comes into the doc from storage or the server: none of it is a change to send. */
-export const FROM_DEVICE = Symbol("mathcanvas online, device");
-export const FROM_SERVER = Symbol("mathcanvas online, server");
+export const FROM_DEVICE = Symbol("ablemath online, device");
+export const FROM_SERVER = Symbol("ablemath online, server");
 
 export interface Status {
   /** "failed": the newest changes couldn't be written on this device. */

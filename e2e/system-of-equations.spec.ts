@@ -63,9 +63,9 @@ async function openSaved(page: Page, objects: readonly { id: string }[]) {
     order: objects.map((o) => o.id),
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "old-system.mathcanvas.json",
+    name: "old-system.ablemath.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ format: "mathcanvas", schemaVersion: 1, document })),
+    buffer: Buffer.from(JSON.stringify({ format: "ablemath", schemaVersion: 1, document })),
   });
   await expect(page.locator(".mc-objects > [data-object-id]")).toHaveCount(objects.length);
 }

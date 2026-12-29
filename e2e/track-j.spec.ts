@@ -9,7 +9,7 @@ import { addWithKeyboard, boardObjects, focusBoard, openApp } from "./helpers";
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));
@@ -60,7 +60,7 @@ const colored = (page: Page) => equation(page).locator(".underline-line").count(
 async function reopenWith(page: Page, settings: Record<string, unknown>) {
   await page.waitForTimeout(1500);
   await page.evaluate((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":18}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));

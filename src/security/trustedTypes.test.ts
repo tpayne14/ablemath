@@ -37,7 +37,7 @@ describe("Trusted Types", () => {
     const { installTrustedTypes, serviceWorkerUrl } = await import("./trustedTypes");
     installTrustedTypes();
     expect(serviceWorkerUrl()).toBe("/sw.js");
-    expect(() => policies.get("mathcanvas")!.createScriptURL!("/other.js")).toThrow(TypeError);
+    expect(() => policies.get("ablemath")!.createScriptURL!("/other.js")).toThrow(TypeError);
     expect(policies.get("default")!.createScriptURL).toBeUndefined();
   });
 
@@ -46,7 +46,7 @@ describe("Trusted Types", () => {
     const { installTrustedTypes, trustedMath, trustedTypesReport } = await import("./trustedTypes");
     installTrustedTypes();
     installTrustedTypes();
-    expect([...policies.keys()]).toEqual(["mathcanvas", "default"]);
+    expect([...policies.keys()]).toEqual(["ablemath", "default"]);
     expect(trustedMath("<span>x</span><script>alert(1)</script>")).toBe("<span>x</span>");
     // Equations' own markup never gets the editor's attributes.
     expect(trustedMath('<span contenteditable="true" role="textbox">a</span>')).toBe("<span>a</span>");
@@ -84,7 +84,7 @@ describe("Trusted Types", () => {
     const meta = document.head.querySelector('meta[http-equiv="Content-Security-Policy"]');
     expect(meta).toHaveAttribute(
       "content",
-      "require-trusted-types-for 'script'; trusted-types mathcanvas default dompurify",
+      "require-trusted-types-for 'script'; trusted-types ablemath default dompurify",
     );
     meta?.remove();
   });

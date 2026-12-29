@@ -27,14 +27,20 @@ describe("export and import", () => {
     expect(parseDocumentFile(serializeDocument(doc))).toEqual(doc);
   });
 
+  it("still opens a file saved while the app was called MathCanvas", () => {
+    const doc = sampleDoc();
+    const old = serializeDocument(doc).replace('"format": "ablemath"', '"format": "mathcanvas"');
+    expect(parseDocumentFile(old)).toEqual(doc);
+  });
+
   it.each([
     ["not json", "{oops", /isn't valid JSON/],
     ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't an AbleMath file/],
-    ["a newer version", JSON.stringify({ format: "mathcanvas", document: { schemaVersion: 2 } }), /version 2/],
+    ["a newer version", JSON.stringify({ format: "ablemath", document: { schemaVersion: 2 } }), /version 2/],
     [
       "an unknown object type",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -46,7 +52,7 @@ describe("export and import", () => {
     [
       "a picture that links to the web instead of being in the file",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -65,13 +71,13 @@ describe("export and import", () => {
     ],
     [
       "an order that names a missing object",
-      JSON.stringify({ format: "mathcanvas", document: { schemaVersion: 1, order: ["a"], objects: {} } }),
+      JSON.stringify({ format: "ablemath", document: { schemaVersion: 1, order: ["a"], objects: {} } }),
       /no such object/,
     ],
     [
       "a bad number",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -88,7 +94,7 @@ describe("export and import", () => {
   it("fills in optional fields a hand-edited file left out", () => {
     const doc = parseDocumentFile(
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -136,7 +142,7 @@ describe("export and import", () => {
 
   it("opens a file whose frame ids point nowhere, leaving those objects in no frame", () => {
     const text = JSON.stringify({
-      format: "mathcanvas",
+      format: "ablemath",
       document: {
         schemaVersion: 1,
         order: ["a", "b", "f"],

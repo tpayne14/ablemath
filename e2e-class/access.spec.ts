@@ -20,8 +20,8 @@ async function student(page: Page, people: BenchSet, browser: import("@playwrigh
   const code = await newCode(page, made.id, made.students[0]!.id);
   const device = await studentBrowser(browser, page, people);
   await device.context.addInitScript((values) => {
-    if (!localStorage.getItem("mathcanvas-settings")) {
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: values, version: 25 }));
+    if (!localStorage.getItem("ablemath-settings")) {
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: values, version: 25 }));
     }
   }, settings);
   await device.student.goto("/join");

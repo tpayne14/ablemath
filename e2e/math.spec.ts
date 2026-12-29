@@ -1075,7 +1075,7 @@ test.describe("copying math", () => {
     await page.keyboard.press("ControlOrMeta+C");
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toMatch(/excalidraw\/clipboard|mathcanvas\/clipboard/);
+      .toMatch(/excalidraw\/clipboard|ablemath\/clipboard/);
     await page.mouse.dblclick(graph!.left + graph!.width * 0.3, graph!.top + 40);
     const panel = page.getByTestId("graph-edit");
     const fields = panel.locator("math-field");
@@ -1104,7 +1104,7 @@ test.describe("copying math", () => {
             page.evaluate(async () => {
               const text = await navigator.clipboard.readText();
               // The new board's: its objects. Excalidraw's: its embeds.
-              if (text.includes("mathcanvas/clipboard"))
+              if (text.includes("ablemath/clipboard"))
                 return (JSON.parse(text) as { objects: unknown[] }).objects.length;
               return text.split('"type":"embeddable"').length - 1;
             }),

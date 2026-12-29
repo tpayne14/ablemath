@@ -130,7 +130,7 @@ for (const theme of ["light", "dark", "high-contrast"] as const) {
   test(`axe: a board with a glossary card, its bar and the picker, ${theme} theme`, async ({ page }, testInfo) => {
     await openApp(page);
     await page.evaluate((t) => {
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
     }, theme);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

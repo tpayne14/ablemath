@@ -236,7 +236,7 @@ describe("what each math key puts in the box", () => {
     showKeyboardTab("math", "math");
     showKeyboardTab("text", "num");
     expect(useBigKeyboard.getState().tabs).toEqual({ math: "math", text: "num" });
-    expect(JSON.parse(localStorage.getItem("mathcanvas-keyboard-tabs")!)).toEqual({ math: "math", text: "num" });
+    expect(JSON.parse(localStorage.getItem("ablemath-keyboard-tabs")!)).toEqual({ math: "math", text: "num" });
     showKeyboardTab("math", "num");
     showKeyboardTab("text", "abc");
   });

@@ -129,7 +129,7 @@ test.describe("the table editor", () => {
   test("in the dark theme the headings are readable", async ({ page }, testInfo) => {
     await page.addInitScript(() => {
       localStorage.setItem(
-        "mathcanvas-settings",
+        "ablemath-settings",
         JSON.stringify({
           state: { theme: "dark", boardPanel: { open: true, tab: "list" } },
           version: 9,
@@ -152,7 +152,7 @@ test.describe("the table editor", () => {
         await page.addInitScript(
           ([t, b]) => {
             localStorage.setItem(
-              "mathcanvas-settings",
+              "ablemath-settings",
               JSON.stringify({
                 state: { theme: t, buttonSize: b, listOpen: true, detailsOpen: true, e2eBothDrawers: true },
                 version: 9,

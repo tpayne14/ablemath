@@ -20,7 +20,7 @@ import { CLEARED_SESSION_COOKIE, createSession, hashToken, revokeAllSessions, se
 import { leavingSpaces } from "../retention";
 import { comingDeletions } from "../yearEnd";
 
-export const SIGN_IN_COOKIE = "__Host-mathcanvas-signin";
+export const SIGN_IN_COOKIE = "__Host-ablemath-signin";
 const SIGN_IN_LASTS = 10 * 60 * 1000;
 
 /** Lax, unlike the session: it has to come back with the navigation from the provider. */

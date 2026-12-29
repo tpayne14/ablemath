@@ -9,7 +9,7 @@ import { addWithKeyboard, boardObjects, fakeSpeech, focusBoard, openApp } from "
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));
@@ -65,7 +65,7 @@ async function problems(page: Page, texts: string[]) {
 async function reopenWith(page: Page, settings: Record<string, unknown>) {
   await page.waitForTimeout(1500);
   await page.evaluate((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));

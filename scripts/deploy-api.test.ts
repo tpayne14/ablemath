@@ -69,13 +69,13 @@ function cloud({
     requests.push({ method, path: at, jurisdiction, body });
     expect(headers.get("Authorization")).toBe("Bearer cf-token-secret");
 
-    if (at === "/pages/projects/mathcanvas") {
+    if (at === "/pages/projects/ablemath") {
       if (method === "PATCH" && !patchIgnored) {
         Object.assign(state.preview, body.deployment_configs.preview.services);
         if (patchTouchesProduction) state.production.API = state.preview.API!;
       }
       return reply(200, {
-        subdomain: "mathcanvas-ano.pages.dev",
+        subdomain: "ablemath.pages.dev",
         deployment_configs: { production: { services: state.production }, preview: { services: state.preview } },
       });
     }
@@ -142,14 +142,14 @@ describe("deploying the preview's server", () => {
     }));
     expect(made.writes()).toEqual(
       [
-        { method: "POST", path: "/d1/database", body: { name: "mathcanvas-preview", jurisdiction: "us" } },
-        { method: "POST", path: "/r2/buckets", jurisdiction: "us", body: { name: "mathcanvas-pictures-preview" } },
+        { method: "POST", path: "/d1/database", body: { name: "ablemath-preview", jurisdiction: "us" } },
+        { method: "POST", path: "/r2/buckets", jurisdiction: "us", body: { name: "ablemath-pictures-preview" } },
         {
           method: "PATCH",
-          path: "/pages/projects/mathcanvas",
+          path: "/pages/projects/ablemath",
           body: {
             deployment_configs: {
-              preview: { services: { API: { service: "mathcanvas-api-preview", environment: "production" } } },
+              preview: { services: { API: { service: "ablemath-api-preview", environment: "production" } } },
             },
           },
         },
@@ -164,11 +164,11 @@ describe("deploying the preview's server", () => {
       expect(args).not.toContain("--env");
       expect(args).not.toContain("-e");
       expect(config).toMatchObject({
-        name: "mathcanvas-api-preview",
+        name: "ablemath-api-preview",
         workers_dev: false,
         vars: { GOOGLE_CLIENT_ID: ENV.GOOGLE_CLIENT_ID, TEST_SITE: "on" },
-        d1_databases: [{ database_name: "mathcanvas-preview", database_id: "db-uuid" }],
-        r2_buckets: [{ bucket_name: "mathcanvas-pictures-preview", jurisdiction: "us" }],
+        d1_databases: [{ database_name: "ablemath-preview", database_id: "db-uuid" }],
+        r2_buckets: [{ bucket_name: "ablemath-pictures-preview", jurisdiction: "us" }],
       });
       expect(config).not.toHaveProperty("env");
     }
@@ -206,7 +206,7 @@ describe("deploying the preview's server", () => {
   });
 
   it("does nothing at all when production already has a server bound", async () => {
-    const made = cloud({ production: { API: { service: "mathcanvas-api", environment: "production" } } });
+    const made = cloud({ production: { API: { service: "ablemath-api", environment: "production" } } });
     const using = tools();
     await expect(run(made, using)).rejects.toThrow(/never touches production/);
     expect(made.writes()).toEqual([]);
@@ -222,8 +222,8 @@ describe("deploying the preview's server", () => {
   });
 
   it("leaves alone a preview bound to some other server", async () => {
-    const made = cloud({ preview: { API: { service: "mathcanvas-api", environment: "production" } } });
-    await expect(run(made)).rejects.toThrow(/points at mathcanvas-api/);
+    const made = cloud({ preview: { API: { service: "ablemath-api", environment: "production" } } });
+    await expect(run(made)).rejects.toThrow(/points at ablemath-api/);
     expect(made.writes()).toEqual([]);
   });
 
@@ -237,7 +237,7 @@ describe("deploying the preview's server", () => {
       expect([...using.files.keys()]).toEqual([path.join(root, "server/wrangler.jsonc")]);
       // And a run after it finishes the job.
       await run(made);
-      expect(made.state.preview.API?.service).toBe("mathcanvas-api-preview");
+      expect(made.state.preview.API?.service).toBe("ablemath-api-preview");
     },
   );
 
@@ -302,18 +302,18 @@ describe("what the script may write", () => {
   });
 
   it("is the preview's own things, and nothing else", () => {
-    const project = "/pages/projects/mathcanvas";
-    expect(allowed("POST", "/d1/database", { name: "mathcanvas-preview" })).toBe(true);
+    const project = "/pages/projects/ablemath";
+    expect(allowed("POST", "/d1/database", { name: "ablemath-preview" })).toBe(true);
     expect(allowed("PATCH", project, { deployment_configs: { preview: {} } })).toBe(true);
     for (const [method, at, body] of [
-      ["POST", "/d1/database", { name: "mathcanvas" }],
-      ["POST", "/r2/buckets", { name: "mathcanvas-pictures" }],
+      ["POST", "/d1/database", { name: "ablemath" }],
+      ["POST", "/r2/buckets", { name: "ablemath-pictures" }],
       ["PATCH", project, { deployment_configs: { production: {} } }],
       ["PATCH", project, { deployment_configs: { preview: {}, production: {} } }],
       ["PATCH", project, { production_branch: "redesign", deployment_configs: { preview: {} } }],
       ["DELETE", project, undefined],
       ["DELETE", "/d1/database/db-uuid", undefined],
-      ["PUT", "/workers/scripts/mathcanvas-api", {}],
+      ["PUT", "/workers/scripts/ablemath-api", {}],
     ] as const) {
       expect(allowed(method, at, body), `${method} ${at} ${JSON.stringify(body)}`).toBe(false);
     }
@@ -321,9 +321,9 @@ describe("what the script may write", () => {
 
   it("is a configuration with nothing of production in it, or nothing at all", () => {
     const source = parseJsonc(WRANGLER_JSONC) as { env: { preview: { name: string } } };
-    expect(previewConfig(source, "id", "client").name).toBe("mathcanvas-api-preview");
+    expect(previewConfig(source, "id", "client").name).toBe("ablemath-api-preview");
     const wrong = structuredClone(source);
-    wrong.env.preview.name = "mathcanvas-api";
+    wrong.env.preview.name = "ablemath-api";
     expect(() => previewConfig(wrong, "id", "client")).toThrow(/Stopping/);
     expect(() => previewConfig({ ...source, env: {} }, "id", "client")).toThrow(/no preview/);
     expect(wranglerEnv({ ...ENV, CLOUDFLARE_ENV: "production" })).not.toHaveProperty("CLOUDFLARE_ENV");
@@ -348,7 +348,7 @@ describe("what the script may write", () => {
 
 describe("the check after the deploy", () => {
   const ADDRESS = "203.0.113.9";
-  const site = "https://redesign.mathcanvas-ano.pages.dev";
+  const site = "https://redesign.ablemath.pages.dev";
 
   function preview({
     seesAddress = true,

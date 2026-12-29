@@ -26,7 +26,7 @@ const EYE_GAZE = {
 async function seedEyeGaze(page: Page, drawers: boolean) {
   await page.addInitScript(
     ([values, open]) => {
-      const key = "mathcanvas-settings";
+      const key = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":22}');
       saved.state = {
         ...saved.state,

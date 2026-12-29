@@ -23,7 +23,7 @@ type Seed = Record<string, unknown>;
 /** Settings saved before the page loads (merged into what openApp saves): the accommodations a test depends on. */
 async function seed(page: Page, state: Seed) {
   await page.addInitScript((values) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(key, JSON.stringify(saved));
@@ -327,7 +327,7 @@ test.describe("the big-key math keyboard", () => {
 async function selectedCount(page: Page): Promise<number> {
   return page.evaluate(() => {
     type State = { selection: string[] };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     return hook.workspace.store.getState().selection.length;
   });
 }

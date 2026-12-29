@@ -27,8 +27,8 @@ function watchApi(page: Page) {
 
 async function toLicense(page: Page) {
   await page.addInitScript(() => {
-    if (!localStorage.getItem("mathcanvas-settings"))
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { mode: "teacher" }, version: 16 }));
+    if (!localStorage.getItem("ablemath-settings"))
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { mode: "teacher" }, version: 16 }));
   });
   await openShell(page);
   await press(page, button(page, "Class"));
@@ -46,7 +46,7 @@ test("the Class button's page says what the paid version is", async ({ page }, t
   const asked = watchApi(page);
   await toLicense(page);
   await expect(page.getByText("Nothing on your board changes.", { exact: false })).toBeVisible();
-  await expect(page.getByText("Contact: to be filled in.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Contact: support@ablemath.app.", { exact: false })).toBeVisible();
   await expect(link(page, "Try the demo class")).toBeVisible();
   await checkScreen(page, testInfo, "license");
   await press(page, link(page, "Back to the board"));

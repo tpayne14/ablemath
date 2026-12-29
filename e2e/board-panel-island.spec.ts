@@ -10,7 +10,7 @@ for (const [name, state] of [
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1366, height: 820 });
     await page.addInitScript((values) => {
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: values, version: 16 }));
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: values, version: 16 }));
     }, state);
     await openShell(page);
     for (let i = 0; i < 12; i++) await page.getByTestId("page-bar").getByRole("button", { name: "New page" }).click();

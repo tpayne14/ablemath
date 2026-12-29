@@ -1,4 +1,4 @@
-/** The deployed entry of the `mathcanvas-api` Worker (wrangler.jsonc). It never imports anything made for tests. */
+/** The deployed entry of the `ablemath-api` Worker (wrangler.jsonc). It never imports anything made for tests. */
 import { createApp } from "./app";
 import { retryCleanups } from "./boards";
 import { deleteExpired } from "./cleanup";

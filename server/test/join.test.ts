@@ -10,8 +10,8 @@ import { Browser, untilLimited, type Reply } from "./client";
 import { addStudents, makeClass, startSchool, type Made, type School } from "./school";
 
 const HOUR = 3_600_000;
-const SESSION = "__Host-mathcanvas-session";
-const WAITING = "__Host-mathcanvas-waiting";
+const SESSION = "__Host-ablemath-session";
+const WAITING = "__Host-ablemath-waiting";
 
 let school: School;
 let org: string;
@@ -217,7 +217,7 @@ describe("class codes", () => {
     const asked = await phone.post("/api/join/class", { code: open.toLowerCase(), name: "  New   Kid " });
     expect([asked.status, asked.text]).toEqual([201, '{"status":"waiting"}']);
     expect(asked.headers.get("Set-Cookie")).toMatch(
-      /^__Host-mathcanvas-waiting=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=1800$/,
+      /^__Host-ablemath-waiting=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=1800$/,
     );
     expect(phone.signedIn).toBe(false);
     expect((await phone.post("/api/join/waiting")).text).toBe('{"status":"waiting"}');

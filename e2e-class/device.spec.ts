@@ -36,7 +36,7 @@ const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 const leave = (page: Page, id: string, name: string) =>
   page.evaluate(
     async ([id, name]) => {
-      const at = (what: string) => `mathcanvas-student:${id}:${what}`;
+      const at = (what: string) => `ablemath-student:${id}:${what}`;
       localStorage.setItem(at("work"), name!);
       sessionStorage.setItem(at("draft"), name!);
       localStorage.setItem(at("unsent-answer"), "not sent yet");
@@ -107,7 +107,7 @@ test("two students one after the other: the second finds nothing of the first", 
   expect(after).not.toContain(FIRST);
   // Only what isn't sent yet is left, under its own student's name.
   expect(after.split(first.id)).toHaveLength(2);
-  expect(after).toContain(`mathcanvas-student:${first.id}:unsent-answer`);
+  expect(after).toContain(`ablemath-student:${first.id}:unsent-answer`);
   expect(await theme(student)).toBe("high-contrast");
 
   await signInAndDarken(student, codes[1]!);
@@ -177,7 +177,7 @@ test("once a shared sign-in's 8 hours are over, the board's page clears the devi
   const { student, context, codes, first } = await setUp(page, people, browser);
   await signInAndDarken(student, codes[0]!);
   await leave(student, first.id, FIRST);
-  const until = await student.evaluate(() => JSON.parse(localStorage.getItem("mathcanvas-student-on-device")!).until);
+  const until = await student.evaluate(() => JSON.parse(localStorage.getItem("ablemath-student-on-device")!).until);
   const eight = 8 * 60 * 60 * 1000;
   expect(until).toBeGreaterThan(Date.now() + eight - 60_000);
   expect(until).toBeLessThan(Date.now() + eight + 60_000);

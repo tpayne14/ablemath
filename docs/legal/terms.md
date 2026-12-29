@@ -61,4 +61,4 @@ To the extent the law allows, the service is provided "as is", without warrantie
 
 ## Contact
 
-AbleMath LLC, once formed, [contact email].
+AbleMath LLC, once formed, support@ablemath.app. Privacy: privacy@ablemath.app. Security reports: security@ablemath.app.

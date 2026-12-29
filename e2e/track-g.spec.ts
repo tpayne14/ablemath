@@ -24,7 +24,7 @@ const WHOLE = /The whole formula: .*three quarter.*square root of 5/;
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));

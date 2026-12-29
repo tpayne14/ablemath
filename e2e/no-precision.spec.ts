@@ -21,7 +21,7 @@ test.describe("no precision or timing", () => {
   }) => {
     // The menu is for motor needs: a larger button size shows it.
     await page.addInitScript(() => {
-      const key = "mathcanvas-settings";
+      const key = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
       saved.state = { buttonSize: "accessible", ...saved.state };
       localStorage.setItem(key, JSON.stringify(saved));

@@ -22,7 +22,7 @@ test("a teacher signs in from the board's menu, and signs out", async ({ page, p
   await press(page, link(page, `Sign in as ${people.people.teacher.person.name}`));
   await expect(heading(page, "Your classes")).toBeFocused();
   // The __Host- cookie holds over http on this computer: no script can read it, and no other site sends it.
-  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-mathcanvas-session");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-ablemath-session");
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Strict", path: "/" });
   await page.reload();
   await expect(heading(page, "Your classes")).toBeFocused();

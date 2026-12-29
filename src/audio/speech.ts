@@ -402,7 +402,7 @@ const reportsWords = new Set<string>();
  * What was learned about each voice is kept on this device between visits, so the first sentence read after the
  * page opens is already in step with the voice (T43): its speed, and whether it reports each word.
  */
-const LEARNED_KEY = "mathcanvas-voice-timing";
+const LEARNED_KEY = "ablemath-voice-timing";
 
 function loadLearned() {
   try {

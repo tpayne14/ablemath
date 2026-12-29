@@ -38,7 +38,7 @@ export function deletionWarning(me: MeBody, now = new Date()): DeletionWarning |
 export type Notice = "warning" | "unused" | "leaving";
 
 const hiddenKey = (userId: string, now: Date, notice: Notice) =>
-  `mathcanvas-${notice}-hidden:${userId}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  `ablemath-${notice}-hidden:${userId}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
 /** Put away for the rest of today, in this tab: never for good, and the next day it is back. */
 export function hideWarning(userId: string, now = new Date(), notice: Notice = "warning"): void {

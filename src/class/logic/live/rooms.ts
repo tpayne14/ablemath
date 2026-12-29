@@ -82,7 +82,7 @@ export function createStudentRooms(open: OpenLive = openLive, memory: Memory | n
   const lives = new Map<string, { live: ReturnType<OpenLive>; stop(): void }>();
   let as: string | null = null;
 
-  const keyOf = (what: "stuck" | "answer", classId: string) => `mathcanvas-${what}:${as}:${classId}`;
+  const keyOf = (what: "stuck" | "answer", classId: string) => `ablemath-${what}:${as}:${classId}`;
   const kept = (key: string) => {
     try {
       return memory?.getItem(key) ?? null;

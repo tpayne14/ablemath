@@ -71,7 +71,7 @@ test.describe("Geometry and tile editors", () => {
     test(`the hint reaches contrast in the ${theme} theme`, async ({ page }, testInfo) => {
       await openApp(page);
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
       }, theme);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

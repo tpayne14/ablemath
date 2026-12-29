@@ -6,7 +6,7 @@ import { sanitizeEditorMarkupCounting, sanitizeMathMarkup } from "../ui/math/equ
  * (`innerHTML` and the like) or a script sink; only what a policy made is let in. There are two policies here,
  * each only ever calling a DOMPurify allowlist:
  *
- * - `mathcanvas`, which EquationView and measureEquation set their markup through (`trustedMath`);
+ * - `ablemath`, which EquationView and measureEquation set their markup through (`trustedMath`);
  * - `default`, for code that writes HTML without asking (MathLive's own editor), through the editor's
  *   allowlist (`sanitizeEditorMarkup`, the owner's decision D3). What reaches it, and anything that
  *   allowlist removes, is counted (`trustedTypesReport`).
@@ -47,7 +47,7 @@ export const trustedTypesReport = { defaultWrites: 0, stripped: 0, samples: [] a
 export function installTrustedTypes(): void {
   const tt = factory();
   if (!tt || policy) return;
-  policy = tt.createPolicy("mathcanvas", {
+  policy = tt.createPolicy("ablemath", {
     createHTML: (input) => sanitizeMathMarkup(input),
     createScriptURL: (input) => {
       if (input !== SERVICE_WORKER) throw new TypeError(`Not the app's service worker: ${input}`);
@@ -68,7 +68,7 @@ export function installTrustedTypes(): void {
 }
 
 /**
- * Equation markup to set as HTML: through the `mathcanvas` policy where there is one, else sanitized as a
+ * Equation markup to set as HTML: through the `ablemath` policy where there is one, else sanitized as a
  * string. React takes either for `dangerouslySetInnerHTML`.
  */
 export function trustedMath(markup: string): string {
@@ -89,6 +89,6 @@ export function enforceTrustedTypes(): void {
   installTrustedTypes();
   const meta = document.createElement("meta");
   meta.httpEquiv = "Content-Security-Policy";
-  meta.content = "require-trusted-types-for 'script'; trusted-types mathcanvas default dompurify";
+  meta.content = "require-trusted-types-for 'script'; trusted-types ablemath default dompurify";
   document.head.prepend(meta);
 }

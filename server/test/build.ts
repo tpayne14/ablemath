@@ -14,7 +14,7 @@ export interface Bundle {
 }
 
 export async function bundleWorker(entry: string): Promise<Bundle> {
-  const out = await mkdtemp(path.join(tmpdir(), "mathcanvas-worker-"));
+  const out = await mkdtemp(path.join(tmpdir(), "ablemath-worker-"));
   try {
     await promisify(execFile)(
       process.execPath,

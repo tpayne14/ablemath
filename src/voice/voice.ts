@@ -215,7 +215,7 @@ function signalInput(el: Element) {
  * Graph editors listen for this to add a function as a new row (detail: its
  * LaTeX), for "plot …" said while one is open.
  */
-export const ADD_FUNCTION_EVENT = "mathcanvas:add-function";
+export const ADD_FUNCTION_EVENT = "ablemath:add-function";
 
 /**
  * Math a voice command put in a field as it opened ("plot y equals x squared"),

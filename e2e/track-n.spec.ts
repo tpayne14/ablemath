@@ -93,7 +93,7 @@ test.describe("Track N accessibility", () => {
     }, testInfo) => {
       await page.addInitScript(
         (values) => {
-          const k = "mathcanvas-settings";
+          const k = "ablemath-settings";
           const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":18}');
           saved.state = { ...saved.state, ...values };
           localStorage.setItem(k, JSON.stringify(saved));

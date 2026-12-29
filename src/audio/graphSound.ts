@@ -494,7 +494,7 @@ function playNumberLine(graph: Graph, rowId?: string): { ok: boolean; message: s
 }
 
 /** Asked of the sound explorer: go to the next or previous special point (an intercept or a turning point). */
-export const GRAPH_JUMP_EVENT = "mathcanvas-graph-jump";
+export const GRAPH_JUMP_EVENT = "ablemath-graph-jump";
 
 /**
  * Asks the explorer that was used last (or the first one) to jump, for voice and the command box. False when no

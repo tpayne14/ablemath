@@ -154,10 +154,7 @@ describe("settings versions 10 and 11 (profiles, repeat guard)", () => {
   });
 
   it("loads version 9 settings saved on the device with the ready-made profiles and none in use", async () => {
-    localStorage.setItem(
-      "mathcanvas-settings",
-      JSON.stringify({ state: { theme: "dark", textScale: 1.5 }, version: 9 }),
-    );
+    localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: "dark", textScale: 1.5 }, version: 9 }));
     await useSettings.persist.rehydrate();
     const s = useSettings.getState();
     expect(s.textScale).toBe(1.5);
@@ -169,7 +166,7 @@ describe("settings versions 10 and 11 (profiles, repeat guard)", () => {
   it("saves profiles and the active one in the settings, with no functions", async () => {
     useSettings.setState({ ...DEFAULT_SETTINGS });
     const id = useSettings.getState().makeProfile("Saved");
-    const saved = JSON.parse(localStorage.getItem("mathcanvas-settings")!);
+    const saved = JSON.parse(localStorage.getItem("ablemath-settings")!);
     expect(saved.version).toBe(25);
     expect(saved.state.activeProfile).toBe(id);
     expect(saved.state.profiles.some((p: { name: string }) => p.name === "Saved")).toBe(true);

@@ -20,7 +20,7 @@ const WINDOWS = [
 
 async function settings(page: Page, values: object) {
   await page.addInitScript((state) => {
-    localStorage.setItem("mathcanvas-settings", JSON.stringify({ state, version: 16 }));
+    localStorage.setItem("ablemath-settings", JSON.stringify({ state, version: 16 }));
   }, values);
 }
 

@@ -10,7 +10,7 @@ import { addWithKeyboard, focusBoard, openApp, openExact } from "./helpers";
 async function seed(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     saved.state = { boardPanel: { open: true, tab: "list" }, ...saved.state, motion: "reduce" };
     localStorage.setItem(key, JSON.stringify(saved));

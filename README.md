@@ -1,6 +1,6 @@
 # AbleMath
 
-The app was called MathCanvas until 29 December 2026. Internal names that people don't see (storage keys, the board file's `format`, cookies, the Cloudflare Worker and database names, the repository) keep the old name, so nobody loses settings or boards.
+The app was called MathCanvas until 29 December 2026. The old name is left only in dated history, in the repository's address (`tpayne14/mathcanvas`), and in the reading of board files saved under it, which still open. Settings and boards saved in a browser under the old names are not read.
 
 An accessible math whiteboard for students who find it hard to write, draw or read math. See [SPEC.md](SPEC.md) for the full plan. This repository holds **Phase 1: Foundation**, **Phase 2: Math** (equations, read-aloud, graphs and graph descriptions), **Phase 3: Voice and sound** (spoken math, dictation, voice commands and graph sounds) and the start of **Phase 4: Support features** (solving equations step by step, item 13), plus **Geometry mode**, Phases 1 and 2 of [docs/geometry-spec.md](docs/geometry-spec.md) (the geometry object and its enlarged mode; whole-number sides and measurements).
 
@@ -183,7 +183,7 @@ Phase 2 is the point where SPEC.md asks for sessions with students and special-e
 
 ## Hosting
 
-`main` is published to Cloudflare Pages as the test link, https://mathcanvas-ano.pages.dev, and every other branch gets a preview link, once CI passes. [docs/hosting.md](docs/hosting.md) covers the one-time setup, rollbacks, the security headers and what the host can see.
+`main` is published to Cloudflare Pages as the test link, https://ablemath.pages.dev, and every other branch gets a preview link, once CI passes. [docs/hosting.md](docs/hosting.md) covers the one-time setup, rollbacks, the security headers and what the host can see.
 
 ## License
 

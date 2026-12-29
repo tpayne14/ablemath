@@ -9,7 +9,7 @@ import { addWithKeyboard, boardObjects, focusBoard, selectedIds, openApp } from 
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(k, JSON.stringify(saved));
@@ -66,7 +66,7 @@ test.describe("Track H with two switches only", () => {
     await expect.poll(async () => (await boardObjects(page)).length).toBe(1);
     await page.waitForTimeout(1500);
     await page.evaluate(() => {
-      const k = "mathcanvas-settings";
+      const k = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
       saved.state = {
         ...saved.state,

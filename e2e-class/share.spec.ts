@@ -119,7 +119,7 @@ test("another teacher takes a copy by the link, until sharing stops", async ({
   await press(theirs, button(theirs, "Make my copy"));
   await expect(theirs).toHaveURL(/\/class\/assignment\/[^/]+$/);
   await expect(button(theirs, "Shapes")).toBeEnabled({ timeout: 30_000 });
-  expect(await theirs.evaluate(() => sessionStorage.getItem("mathcanvas-share-link"))).toBeNull();
+  expect(await theirs.evaluate(() => sessionStorage.getItem("ablemath-share-link"))).toBeNull();
   // The token went in a body alone.
   expect(asked.filter((address) => address.includes(token) && !address.startsWith(url))).toEqual([]);
 
@@ -140,7 +140,7 @@ test("another teacher takes a copy by the link, until sharing stops", async ({
   await press(theirs, button(theirs, "Make my copy"));
   await expect(theirs.getByRole("alert")).toContainText("This link doesn't work.");
   await expect(button(theirs, "Make my copy")).toBeHidden();
-  expect(await theirs.evaluate(() => sessionStorage.getItem("mathcanvas-share-link"))).toBeNull();
+  expect(await theirs.evaluate(() => sessionStorage.getItem("ablemath-share-link"))).toBeNull();
   await other.close();
 });
 

@@ -251,7 +251,7 @@ test.describe("axe on the solving board", () => {
   for (const theme of THEMES) {
     test(`a quadratic and a system being solved, ${theme} theme`, async ({ page }, testInfo) => {
       await page.addInitScript((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
       }, theme);
       await openApp(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

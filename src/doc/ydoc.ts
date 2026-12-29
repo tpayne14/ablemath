@@ -45,7 +45,7 @@ import {
 } from "./validate";
 
 /** The transaction origin of a whole document written by toYDoc (not something to undo). */
-export const LOAD_ORIGIN = Symbol("mathcanvas load");
+export const LOAD_ORIGIN = Symbol("ablemath load");
 
 /** Keys in an object's Y.Map that aren't fields of DocObject. */
 export const Z_KEY = "z";

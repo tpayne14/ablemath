@@ -9,11 +9,11 @@
  */
 import { DEFAULT_SETTINGS, useSettings } from "../settings/settings";
 
-const PREFIX = "mathcanvas-student:";
+const PREFIX = "ablemath-student:";
 /** Which student's things are on this device. */
-const RECORD = "mathcanvas-student-on-device";
-const CHANNEL = "mathcanvas-student";
-const SETTINGS_KEY = "mathcanvas-settings";
+const RECORD = "ablemath-student-on-device";
+const CHANNEL = "ablemath-student";
+const SETTINGS_KEY = "ablemath-settings";
 export const UNSENT = "unsent";
 
 export const studentStorageName = (studentId: string, name: string) => `${PREFIX}${studentId}:${name}`;

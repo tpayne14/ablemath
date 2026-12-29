@@ -389,7 +389,7 @@ test.describe("voice commands", () => {
     await fakeRecognition(page);
     // Slow, so it's still playing when "stop" is said.
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { graphSoundSeconds: 8 }, version: 2 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { graphSoundSeconds: 8 }, version: 2 })),
     );
     await openApp(page);
     await addWithKeyboard(page, { kind: "Graph", latex: "y=x^2", x: 100, y: 100 });
@@ -679,7 +679,7 @@ test.describe("microphone", () => {
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "1");
         localStorage.setItem(
-          "mathcanvas-settings",
+          "ablemath-settings",
           JSON.stringify({ state: { micSensitivity: "normal", theme: "dark" }, version: 1 }),
         );
       }

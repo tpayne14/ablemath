@@ -6,7 +6,7 @@ export const LICENSE = {
   howHeading: "How a school gets it",
   price: "It costs a set price per teacher per year, or one price for a whole school.",
   school: "A school or district can ask for an invoice or a contract.",
-  contact: "Contact: to be filled in.",
+  contact: "Contact: support@ablemath.app.",
   demo: "Try the demo class",
   demoNote: "Free, with made-up students.",
   signIn: "Already have classes? Sign in",

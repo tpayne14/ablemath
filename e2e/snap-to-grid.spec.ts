@@ -6,7 +6,7 @@ import { addWithKeyboard, boardObjects, boardView, focusBoard, lastAnnouncement,
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((value) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     saved.state = { boardPanel: { open: true, tab: "list" }, ...saved.state, ...value };
     localStorage.setItem(key, JSON.stringify(saved));
@@ -89,7 +89,7 @@ test.describe("snap to grid", () => {
     await page.mouse.click(board.x + board.width * 0.5, board.y + 24, { button: "right" });
     await page.getByRole("menuitemcheckbox", { name: "Snap to grid", exact: true }).click();
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("mathcanvas-settings")!).state.snapToGrid))
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ablemath-settings")!).state.snapToGrid))
       .toBe(true);
     await page.mouse.click(board.x + board.width * 0.5, board.y + 24, { button: "right" });
     await expect(page.getByRole("menuitemcheckbox", { name: "Snap to grid", exact: true })).toBeChecked();
@@ -99,7 +99,7 @@ test.describe("snap to grid", () => {
     await box.fill("snap to grid off");
     await page.keyboard.press("Enter");
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("mathcanvas-settings")!).state.snapToGrid))
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ablemath-settings")!).state.snapToGrid))
       .toBe(false);
   });
 });

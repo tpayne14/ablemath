@@ -4,7 +4,7 @@
  * outlasts signing in first. It is sent only in a request's body.
  */
 const AFTER = /^[A-Za-z0-9_-]{43}$/;
-const KEY = "mathcanvas-share-link";
+const KEY = "ablemath-share-link";
 
 export const shareLink = (token: string, origin = window.location.origin) => `${origin}/class/copy#${token}`;
 

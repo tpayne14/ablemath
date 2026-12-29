@@ -7,13 +7,13 @@ import Dexie from "dexie";
 import * as Y from "yjs";
 import { validateDocument } from "../../../doc/validate";
 import { fromYDoc, toYDoc } from "../../../doc/ydoc";
-import { BOARD, MathCanvasDB } from "../../../persistence/autosave";
+import { BOARD, AbleMathDB } from "../../../persistence/autosave";
 import { openUpdate } from "../../../persistence/bytes";
 
 /** The local board as one update, or null if there is none with anything on it. Nothing is written. */
-export async function localBoard(name = "mathcanvas"): Promise<Uint8Array | null> {
+export async function localBoard(name = "ablemath"): Promise<Uint8Array | null> {
   if (!(await Dexie.exists(name))) return null;
-  const db = new MathCanvasDB(name);
+  const db = new AbleMathDB(name);
   try {
     let doc = new Y.Doc();
     const rows = await db.updates.where("board").equals(BOARD).sortBy("seq");
@@ -39,7 +39,7 @@ export async function localBoard(name = "mathcanvas"): Promise<Uint8Array | null
   }
 }
 
-const told = (userId: string) => `mathcanvas-class-told-local:${userId}`;
+const told = (userId: string) => `ablemath-class-told-local:${userId}`;
 
 /** Whether this teacher has been told about the board on this device. */
 export const wasTold = (userId: string) => localStorage.getItem(told(userId)) !== null;

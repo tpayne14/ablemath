@@ -24,7 +24,7 @@ const leave = (id: string) => {
   localStorage.setItem(studentStorageName(id, "work"), "theirs");
   sessionStorage.setItem(studentStorageName(id, "draft"), "theirs");
   localStorage.setItem(studentStorageName(id, `${UNSENT}-1`), "not sent");
-  localStorage.setItem("mathcanvas-something-else", "stays");
+  localStorage.setItem("ablemath-something-else", "stays");
 };
 const theme = () => useSettings.getState().theme;
 
@@ -39,7 +39,7 @@ describe("a student's things on a device", () => {
     expect(sessionStorage.getItem(studentStorageName("a", "draft"))).toBeNull();
     expect(localStorage.getItem(studentStorageName("a", `${UNSENT}-1`))).toBe("not sent");
     expect(localStorage.getItem(studentStorageName("ab", "work"))).toBe("theirs");
-    expect(localStorage.getItem("mathcanvas-something-else")).toBe("stays");
+    expect(localStorage.getItem("ablemath-something-else")).toBe("stays");
   });
 
   it("puts a shared device's settings back, however many students came after one another", async () => {

@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please **don't open a public issue** for a security or privacy problem. Report it privately through GitHub: on this repository's **Security** tab, choose **Report a vulnerability** (GitHub's private vulnerability reporting). Say what you found, how to see it, and what you think it affects.
+Please **don't open a public issue** for a security or privacy problem. Write to security@ablemath.app, or report it privately through GitHub: on this repository's **Security** tab, choose **Report a vulnerability** (GitHub's private vulnerability reporting). Say what you found, how to see it, and what you think it affects.
 
 You can expect an acknowledgement within a week. AbleMath is run by one person for now, so a fix may take longer; you will be told where it stands.
 

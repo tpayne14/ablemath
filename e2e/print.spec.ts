@@ -192,7 +192,7 @@ test.describe("what each printed page holds (owner list item 51)", () => {
   test("pages with a template and a worksheet behind them print with their objects on them", async ({ page }) => {
     await stubPrint(page);
     await page.addInitScript(() => {
-      const key = "mathcanvas-settings";
+      const key = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":16}');
       saved.state = { ...saved.state, mode: "teacher" };
       localStorage.setItem(key, JSON.stringify(saved));

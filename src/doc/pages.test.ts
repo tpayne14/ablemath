@@ -65,7 +65,7 @@ describe("a board saved before pages is one page", () => {
   });
 
   it("loads from a saved file unchanged, and saves again without pages", () => {
-    const text = JSON.stringify({ format: "mathcanvas", schemaVersion: 1, exportedAt: "2026-01-01", document: old });
+    const text = JSON.stringify({ format: "ablemath", schemaVersion: 1, exportedAt: "2026-01-01", document: old });
     const loaded = parseDocumentFile(text);
     expect(json(loaded)).toEqual(json(old));
     expect("pages" in loaded).toBe(false);

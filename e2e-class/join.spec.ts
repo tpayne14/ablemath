@@ -132,15 +132,15 @@ test("an own-device card on a shared computer signs in for 8 hours and is wiped"
   await press(student, button(student, "No, it's shared"));
   await confirmNotice(student);
   expect(await api(student, "GET", "student/me")).toMatchObject({ sharedDevice: true });
-  const cookie = (await context.cookies()).find((c) => c.name === "__Host-mathcanvas-session");
+  const cookie = (await context.cookies()).find((c) => c.name === "__Host-ablemath-session");
   // Forgotten when the browser closes.
   expect(cookie?.expires).toBe(-1);
-  const record = await student.evaluate(() => JSON.parse(localStorage.getItem("mathcanvas-student-on-device")!));
+  const record = await student.evaluate(() => JSON.parse(localStorage.getItem("ablemath-student-on-device")!));
   expect(record).toMatchObject({ shared: true });
   expect(record.until).toBeLessThan(Date.now() + 8 * 60 * 60 * 1000 + 60_000);
   await press(student, button(student, "Sign out"));
   await expect(heading(student, "Join your class")).toBeFocused();
-  expect(await student.evaluate(() => localStorage.getItem("mathcanvas-student-on-device"))).toBeNull();
+  expect(await student.evaluate(() => localStorage.getItem("ablemath-student-on-device"))).toBeNull();
   await context.close();
 });
 

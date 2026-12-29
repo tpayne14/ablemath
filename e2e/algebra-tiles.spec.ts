@@ -213,7 +213,7 @@ test.describe("algebra tiles", () => {
   test("the mat moves and resizes by taps and keys, and is read aloud", async ({ page }) => {
     // The Move and resize menu is for motor needs: a larger button size shows it (as "Move", with its name).
     await page.addInitScript(() => {
-      const key = "mathcanvas-settings";
+      const key = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
       saved.state = { buttonSize: "accessible", ...saved.state };
       localStorage.setItem(key, JSON.stringify(saved));
@@ -317,7 +317,7 @@ test.describe("algebra tiles in every theme", () => {
     }, testInfo) => {
       await openApp(page);
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
       }, theme);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -426,7 +426,7 @@ test.describe("an equation mat", () => {
     }, testInfo) => {
       await openApp(page);
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
       }, theme);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

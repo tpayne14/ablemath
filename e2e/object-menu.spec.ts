@@ -10,7 +10,7 @@ const SIZES = ["compact", "largest"] as const;
 async function setUp(page: Page, theme: (typeof THEMES)[number] = "light", size: (typeof SIZES)[number] = "compact") {
   await page.addInitScript(
     ([t, s]) =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, buttonSize: s }, version: 3 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, buttonSize: s }, version: 3 })),
     [theme, size] as const,
   );
   await openApp(page);

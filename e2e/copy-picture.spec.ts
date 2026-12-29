@@ -84,7 +84,7 @@ const rectangle = (id: string, x: number, y: number) => ({
 async function openBoard(page: Page, objects: { id: string }[]) {
   await openApp(page);
   const file = {
-    format: "mathcanvas",
+    format: "ablemath",
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     document: {
@@ -94,7 +94,7 @@ async function openBoard(page: Page, objects: { id: string }[]) {
     },
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "board.mathcanvas.json",
+    name: "board.ablemath.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(file)),
   });
@@ -188,9 +188,9 @@ async function boxOf(page: Page, id: string): Promise<Region> {
     type Obj = { position: { x: number; y: number }; size: { width: number; height: number } };
     const hook = (
       window as unknown as {
-        __mathcanvas: { workspace: { store: { getState(): { doc: { objects: Record<string, Obj> } } } } };
+        __ablemath: { workspace: { store: { getState(): { doc: { objects: Record<string, Obj> } } } } };
       }
-    ).__mathcanvas;
+    ).__ablemath;
     const o = hook.workspace.store.getState().doc.objects[id]!;
     return { x: o.position.x, y: o.position.y, width: o.size.width, height: o.size.height };
   }, id);

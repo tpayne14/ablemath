@@ -32,7 +32,7 @@ const display = (page: Page) => page.getByRole("button", { name: "Settings", exa
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(key, JSON.stringify(saved));
@@ -187,8 +187,8 @@ test.describe("the locked background", () => {
       if (unlocked) {
         await page.evaluate(() =>
           (
-            window as unknown as { __mathcanvas: { workspace: { actions: { editBackground(on: boolean): void } } } }
-          ).__mathcanvas.workspace.actions.editBackground(true),
+            window as unknown as { __ablemath: { workspace: { actions: { editBackground(on: boolean): void } } } }
+          ).__ablemath.workspace.actions.editBackground(true),
         );
       }
       const dialog = await openSettings(page, "Switch scanning");

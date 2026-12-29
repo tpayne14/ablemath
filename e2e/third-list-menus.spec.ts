@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
 
 async function setSetting(page: Page, patch: Record<string, unknown>) {
   await page.addInitScript((p) => {
-    const k = "mathcanvas-settings";
+    const k = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":18}');
     saved.state = { ...saved.state, ...p };
     localStorage.setItem(k, JSON.stringify(saved));
@@ -175,9 +175,9 @@ test.describe("T-C: menus, panels and the board", () => {
     // A state saved before the Board panel (both drawers open) opens the panel on the List.
     await setSetting(page, { listOpen: true, detailsOpen: true });
     await page.addInitScript(() => {
-      const saved = JSON.parse(localStorage.getItem("mathcanvas-settings") ?? "{}");
+      const saved = JSON.parse(localStorage.getItem("ablemath-settings") ?? "{}");
       saved.version = 23;
-      localStorage.setItem("mathcanvas-settings", JSON.stringify(saved));
+      localStorage.setItem("ablemath-settings", JSON.stringify(saved));
     });
     await openShell(page);
     const list = page.getByRole("tab", { name: /^List/ });

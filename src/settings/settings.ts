@@ -336,7 +336,7 @@ export const useSettings = create<SettingsState>()(
         })),
     }),
     {
-      name: "mathcanvas-settings",
+      name: "ablemath-settings",
       version: 25,
       storage: createJSONStorage(() => localStorage),
       migrate: migrateSettings,

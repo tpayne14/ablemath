@@ -15,7 +15,7 @@ const THEMES = ["light", "dark", "high-contrast"] as const;
 
 async function setTheme(page: import("@playwright/test").Page, theme: (typeof THEMES)[number]) {
   await page.evaluate((t) => {
-    localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+    localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
   }, theme);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -77,7 +77,7 @@ test.describe("axe: no serious or critical violations", () => {
             };
           };
         };
-        const { workspace } = (window as unknown as { __mathcanvas: Hook }).__mathcanvas;
+        const { workspace } = (window as unknown as { __ablemath: Hook }).__ablemath;
         const { doc } = workspace.store.getState();
         const of = (type: string) => doc.objects[doc.order.find((id) => doc.objects[id]!.type === type)!]!;
         const cells = [
@@ -255,7 +255,7 @@ test.describe("layout and targets", () => {
     test(`every visible button and option is at least ${size} by ${size} pixels (${setting})`, async ({ page }) => {
       await page.addInitScript(
         (buttonSize) =>
-          localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { buttonSize }, version: 3 })),
+          localStorage.setItem("ablemath-settings", JSON.stringify({ state: { buttonSize }, version: 3 })),
         setting,
       );
       await openApp(page);
@@ -284,7 +284,7 @@ test.describe("layout and targets", () => {
     page,
   }) => {
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { largeTargets: true }, version: 2 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { largeTargets: true }, version: 2 })),
     );
     await openApp(page);
     await expect(page.locator("html")).toHaveAttribute("data-targets", "compact");
@@ -298,7 +298,7 @@ test.describe("layout and targets", () => {
   test("the largest buttons fit a phone-sized screen without sideways scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { buttonSize: "largest" }, version: 3 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { buttonSize: "largest" }, version: 3 })),
     );
     await openApp(page);
     await addWithKeyboard(page, { kind: "Rectangle", text: "A long label to wrap" });
@@ -313,7 +313,7 @@ test.describe("layout and targets", () => {
       await page.setViewportSize({ width, height: 800 });
       await openApp(page);
       await page.evaluate(() =>
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { textScale: 2 }, version: 1 })),
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { textScale: 2 }, version: 1 })),
       );
       await page.reload();
       await expect(page.locator("html")).toHaveCSS("font-size", "32px");

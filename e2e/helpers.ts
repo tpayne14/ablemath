@@ -26,7 +26,7 @@ const CANVAS_TOP = 140;
 
 export async function openDrawers(page: Page) {
   await page.addInitScript(() => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     // The Board panel starts open on the List tab (Track Q, Q5); a test that works in Details uses `openDetails`.
     saved.state = { boardPanel: { open: true, tab: "list" }, ...saved.state };
@@ -85,12 +85,12 @@ export async function focusBoard(page: Page) {
 
 /**
  * The document's objects in `doc.order` (bottom first), read through the store's read-only e2e hook
- * (`window.__mathcanvas`, `vite build --mode e2e` only). Board-neutral: it's what either board draws.
+ * (`window.__ablemath`, `vite build --mode e2e` only). Board-neutral: it's what either board draws.
  */
 export async function boardObjects(page: Page): Promise<DocObject[]> {
   return page.evaluate(() => {
     type State = { doc: { order: string[]; objects: Record<string, unknown> } };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     const { doc } = hook.workspace.store.getState();
     return doc.order.map((id) => doc.objects[id]) as DocObject[];
   });
@@ -100,7 +100,7 @@ export async function boardObjects(page: Page): Promise<DocObject[]> {
 export async function selectedIds(page: Page): Promise<ObjectId[]> {
   return page.evaluate(() => {
     type State = { selection: string[] };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     return [...hook.workspace.store.getState().selection];
   });
 }
@@ -860,14 +860,14 @@ export async function putSelectionBehind(page: Page) {
   await page.evaluate(() => {
     const { workspace } = (
       window as unknown as {
-        __mathcanvas: {
+        __ablemath: {
           workspace: {
             store: { getState(): { selection: string[] } };
             actions: { setBackground(ids: string[], on: boolean): boolean };
           };
         };
       }
-    ).__mathcanvas;
+    ).__ablemath;
     workspace.actions.setBackground(workspace.store.getState().selection, true);
   });
 }

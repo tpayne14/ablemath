@@ -7,7 +7,7 @@ import { ApiError, createApp, json, MAX_BODY_BYTES, type LogLine, type Route } f
 import type { Env } from "../src/env";
 import { routes } from "../src/routes";
 
-const SITE = "https://mathcanvas.test";
+const SITE = "https://ablemath.test";
 const env = {} as Env;
 
 const echo: Route[] = [
@@ -147,7 +147,7 @@ describe("the API", () => {
   it("gives nothing away in errors or logs", async () => {
     lines.length = 0;
     const response = await post("/api/boom?code=ABC123", '{"name":"Maximiliano"}', {
-      Cookie: `__Host-mathcanvas-session=${"s".repeat(43)}`,
+      Cookie: `__Host-ablemath-session=${"s".repeat(43)}`,
     });
     const text = await response.text();
     expect([response.status, text]).toEqual([500, '{"error":{"code":"internal"}}']);

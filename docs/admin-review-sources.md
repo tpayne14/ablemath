@@ -124,5 +124,5 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 
 ## Contact
 
-- Contact is a placeholder: `src/class/screens/licenseWords.ts:9`
+- Contacts (`support@`, `privacy@` and `security@ablemath.app`): the owner's decision of 29 December 2026 (`docs/roadmap.md`); `src/class/screens/licenseWords.ts:9`, `public/.well-known/security.txt`
 - Private vulnerability reporting (**whether it is switched on in GitHub's settings is not checkable in code**): `SECURITY.md:5`

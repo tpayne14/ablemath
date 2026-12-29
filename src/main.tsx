@@ -8,14 +8,14 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { workspace } from "./doc/workspace";
-import { MathCanvasDB } from "./persistence/autosave";
+import { AbleMathDB } from "./persistence/autosave";
 import { watchStudentDevice } from "./persistence/studentDevice";
 import { enforceTrustedTypes, trustedTypesReport } from "./security/trustedTypes";
 import { startServiceWorker } from "./pwa/start";
 
-function openDatabase(): MathCanvasDB | null {
+function openDatabase(): AbleMathDB | null {
   try {
-    return typeof indexedDB === "undefined" ? null : new MathCanvasDB();
+    return typeof indexedDB === "undefined" ? null : new AbleMathDB();
   } catch {
     return null;
   }
@@ -23,7 +23,7 @@ function openDatabase(): MathCanvasDB | null {
 
 if (import.meta.env.VITE_E2E) {
   // Read-only hook for the Playwright suite (only in `vite build --mode e2e`).
-  (window as unknown as { __mathcanvas: unknown }).__mathcanvas = { workspace, trustedTypes: trustedTypesReport };
+  (window as unknown as { __ablemath: unknown }).__ablemath = { workspace, trustedTypes: trustedTypesReport };
 }
 
 // Trusted Types are required (canvas plan step 16; the owner's decision D3).

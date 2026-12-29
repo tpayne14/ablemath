@@ -8,7 +8,7 @@ import { newToken } from "./ids";
 import { unusedWarning } from "./retention";
 import { hasOpenClass } from "./studentAccess";
 
-export const SESSION_COOKIE = "__Host-mathcanvas-session";
+export const SESSION_COOKIE = "__Host-ablemath-session";
 
 const HOUR = 60 * 60 * 1000;
 export const STAFF_LIFETIME = 30 * 24 * HOUR;

@@ -39,6 +39,10 @@ We keep information only as long as it is needed to run AbleMath for the person 
 
 If a law, court order or active dispute requires keeping something past these times, we keep only that, tell the school unless forbidden, and delete it when the duty ends.
 
+## Requests
+
+Requests to see, get a copy of or delete data: privacy@ablemath.app.
+
 ## Review
 
 Reviewed every year, and whenever what we collect changes.

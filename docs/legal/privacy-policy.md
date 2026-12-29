@@ -2,7 +2,7 @@
 
 # AbleMath privacy policy
 
-Effective date: [date]. AbleMath is run by AbleMath LLC, once formed ("we"). Privacy contact: [privacy email].
+Effective date: [date]. AbleMath is run by AbleMath LLC, once formed ("we"). Privacy contact: privacy@ablemath.app.
 
 ## In short
 
@@ -100,13 +100,13 @@ See the [retention policy](retention-policy.md). In short: a class and its stude
 
 - **Teachers:** see and correct your work in the app, and delete your account there. It is refused while a class or school would be left with no one in charge. Ask us for a copy of your account details.
 - **Parents and students 18 or older:** ask your school to see, correct, get a copy of or delete a student's records. A teacher can download a class's records or one student's, and can delete a student. We help the school with what the app can't do.
-- **California and other state residents:** you may have rights to know, correct, delete and not be discriminated against. We don't sell or share personal information for advertising. Write to [privacy email].
+- **California and other state residents:** you may have rights to know, correct, delete and not be discriminated against. We don't sell or share personal information for advertising. Write to privacy@ablemath.app.
 
 The app has no "do not track" behavior to change, because it doesn't track.
 
 ## Security
 
-Encrypted connections; encryption of stored data by our host; access rules checked by the server on every request; sign-in cookies that scripts can't read; a strict browser security policy with no third-party scripts; limits on guessing. We check the app ourselves; no outside security test has been done. No system is perfectly safe. If there is a breach, we follow our [incident plan](incident-plan.md) and tell affected schools within 72 hours of confirming it. To report a security problem, use "Report a vulnerability" on the project's GitHub Security tab, or write to [security email].
+Encrypted connections; encryption of stored data by our host; access rules checked by the server on every request; sign-in cookies that scripts can't read; a strict browser security policy with no third-party scripts; limits on guessing. We check the app ourselves; no outside security test has been done. No system is perfectly safe. If there is a breach, we follow our [incident plan](incident-plan.md) and tell affected schools within 72 hours of confirming it. To report a security problem, use "Report a vulnerability" on the project's GitHub Security tab, or write to security@ablemath.app.
 
 ## Changes
 

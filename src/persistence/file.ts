@@ -1,11 +1,9 @@
 import type { WorkspaceDocument } from "../doc/types";
 import { DocumentFormatError, validateDocument } from "../doc/validate";
 
-export const FILE_FORMAT = "mathcanvas";
-/**
- * Files saved while the app was called MathCanvas end in `.mathcanvas.json` and still open: nothing reads the
- * name, only the `format` inside, which keeps the old value.
- */
+export const FILE_FORMAT = "ablemath";
+/** The `format` of files saved while the app was called MathCanvas. They still open. */
+const OLD_FILE_FORMAT = "mathcanvas";
 export const FILE_EXTENSION = ".ablemath.json";
 /**
  * The largest board file that is opened: a much bigger one can freeze the tab. A board saved online holds up to 20 MB
@@ -14,7 +12,7 @@ export const FILE_EXTENSION = ".ablemath.json";
 export const FILE_MAX_MB = 50;
 export const FILE_MAX_BYTES = FILE_MAX_MB * 1024 * 1024;
 
-export interface MathCanvasFile {
+export interface AbleMathFile {
   readonly format: typeof FILE_FORMAT;
   readonly schemaVersion: 1;
   readonly exportedAt: string;
@@ -22,7 +20,7 @@ export interface MathCanvasFile {
 }
 
 export function serializeDocument(doc: WorkspaceDocument, now = new Date()): string {
-  const file: MathCanvasFile = { format: FILE_FORMAT, schemaVersion: 1, exportedAt: now.toISOString(), document: doc };
+  const file: AbleMathFile = { format: FILE_FORMAT, schemaVersion: 1, exportedAt: now.toISOString(), document: doc };
   return JSON.stringify(file, null, 2);
 }
 
@@ -34,7 +32,8 @@ export function parseDocumentFile(text: string): WorkspaceDocument {
   } catch {
     throw new DocumentFormatError("This file isn't an AbleMath file (it isn't valid JSON).");
   }
-  if (typeof data !== "object" || data === null || (data as { format?: unknown }).format !== FILE_FORMAT) {
+  const format = typeof data === "object" && data !== null ? (data as { format?: unknown }).format : undefined;
+  if (format !== FILE_FORMAT && format !== OLD_FILE_FORMAT) {
     throw new DocumentFormatError("This file isn't an AbleMath file.");
   }
   return validateDocument((data as { document?: unknown }).document);

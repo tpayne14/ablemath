@@ -22,7 +22,7 @@ import { requireLicense } from "../licenses";
 import { hashToken } from "../sessions";
 import { hasOpenClass } from "../studentAccess";
 
-export const WAITING_COOKIE = "__Host-mathcanvas-waiting";
+export const WAITING_COOKIE = "__Host-ablemath-waiting";
 const REQUEST_LASTS = 30 * 60 * 1000;
 const WAITING_MAX = 100;
 

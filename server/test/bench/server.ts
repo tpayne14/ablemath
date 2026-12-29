@@ -26,7 +26,7 @@ import { CLIENT_ID, CLIENT_SECRET, ISSUER, makeProvider } from "../provider";
 import type { BenchPerson, BenchSet, Role } from "./types";
 
 /** Marks the bench's own output, for the checks that it is in no deployed or production bundle. */
-export const BENCH_MARKER = "mathcanvas-bench";
+export const BENCH_MARKER = "ablemath-bench";
 
 /** Each new set of people has an owner of its own; the Worker's list of owners is fixed when it starts. */
 const OWNERS = 300;

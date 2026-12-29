@@ -7,8 +7,8 @@ import { fakeRecognition, focusBoard, lastAnnouncement, openApp, say } from "./h
 type Doc = { objects: Record<string, { type: string; style?: { stroke: string }; color?: string }> };
 const doc = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: Doc } } } } };
-    return Object.values(w.__mathcanvas.workspace.store.getState().doc.objects);
+    const w = window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: Doc } } } } };
+    return Object.values(w.__ablemath.workspace.store.getState().doc.objects);
   });
 
 async function talk(page: Page, words: string) {

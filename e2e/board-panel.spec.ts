@@ -18,7 +18,7 @@ const SIZES = ["compact", "largest"] as const;
 
 async function seed(page: import("@playwright/test").Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":24}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(key, JSON.stringify(saved));

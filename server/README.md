@@ -1,6 +1,6 @@
 # The AbleMath server
 
-The API Worker `mathcanvas-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only.
+The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only.
 
 | Where                                                  | What                                                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -312,7 +312,7 @@ To run the site in front of it, keep that running, then in a second terminal:
 
 ```sh
 npm run build
-npx wrangler pages dev dist --service API=mathcanvas-api
+npx wrangler pages dev dist --service API=ablemath-api
 ```
 
 Without `--service`, `/api/*` answers 404 and the site works as usual.

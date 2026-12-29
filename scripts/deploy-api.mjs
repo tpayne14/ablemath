@@ -21,10 +21,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PREVIEW = Object.freeze({
-  worker: "mathcanvas-api-preview",
-  database: "mathcanvas-preview",
-  bucket: "mathcanvas-pictures-preview",
-  pages: "mathcanvas",
+  worker: "ablemath-api-preview",
+  database: "ablemath-preview",
+  bucket: "ablemath-pictures-preview",
+  pages: "ablemath",
   branch: "redesign",
   jurisdiction: "us",
 });
@@ -164,7 +164,7 @@ export function productionUntouched(project) {
   if (Object.hasOwn(services(project, "production"), "API")) {
     throw new Stop(
       "Production has an API binding, and this script never touches production. Nothing was changed. " +
-        "If nobody meant to add it, remove it in Cloudflare: Workers & Pages → mathcanvas → Settings → Bindings → " +
+        "If nobody meant to add it, remove it in Cloudflare: Workers & Pages → ablemath → Settings → Bindings → " +
         "Production.",
     );
   }

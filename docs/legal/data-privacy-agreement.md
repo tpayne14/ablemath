@@ -46,6 +46,8 @@ This follows the shape of the Student Data Privacy Consortium's National Data Pr
 5.4 **Breach notice.** Provider tells the School **within 72 hours** of confirming any unauthorized access to, or loss or release of, Student Data, and in no case more than 7 calendar days after discovering it, with what is then known, and updates as it learns more. The notice says: what happened and when; the data and students affected; what has been done; a contact; and what families can do. Where state law gives the School or Provider shorter deadlines, those apply.
 5.5 Provider helps the School notify families, agencies and others, and, where Provider was at fault, pays the reasonable costs of those notices and of remedies the law requires.
 
+5.6 **Provider's contacts.** Privacy and data requests: privacy@ablemath.app. Security reports: security@ablemath.app. Everything else: support@ablemath.app.
+
 ## Article 6. State terms
 
 The exhibit for the School's state (Exhibit F) applies and wins over conflicting terms here.

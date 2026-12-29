@@ -55,7 +55,7 @@ async function withSum(
   // The board is kept on the device a moment after a change.
   await page.waitForTimeout(1500);
   await page.evaluate((values) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":16}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(key, JSON.stringify(saved));

@@ -137,7 +137,7 @@ if (board) {
   fillBoard();
   if (state === "answer" || state === "held") workspace.actions.lockTeachersWork(true);
 }
-(window as unknown as { __mathcanvas: unknown }).__mathcanvas = { workspace, trustedTypes: trustedTypesReport };
+(window as unknown as { __ablemath: unknown }).__ablemath = { workspace, trustedTypes: trustedTypesReport };
 (window as unknown as { __questions: unknown }).__questions = {
   answers: () => set?.getState().answers,
   saved: () => set && forSaving(set.getState(), boardQuestions(workspace.store.getState().doc)),

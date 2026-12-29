@@ -8,8 +8,8 @@ import { transportTo, type Address } from "../sync/transport";
  * and the copies of boards under one that goes.
  */
 export const namesFor = (userId: string): Names => ({
-  queue: `mathcanvas-queue:${userId}`,
-  cache: `mathcanvas-cache:${userId}`,
+  queue: `ablemath-queue:${userId}`,
+  cache: `ablemath-cache:${userId}`,
 });
 
 export const studentNames = (studentId: string): Names => ({

@@ -2,15 +2,15 @@
 //
 // Data location: the D1 databases, the Durable Objects and the R2 buckets are all created with the `us`
 // jurisdiction, and a jurisdiction can't be changed or added later. When the owner creates them:
-//   wrangler d1 create mathcanvas --jurisdiction us
-//   wrangler d1 create mathcanvas-preview --jurisdiction us
+//   wrangler d1 create ablemath --jurisdiction us
+//   wrangler d1 create ablemath-preview --jurisdiction us
 //   wrangler r2 bucket create <name> --jurisdiction us      (B5 and later)
 // Durable Objects (B5) get it in code: env.ROOMS.jurisdiction("us").
 // The database_id values below are placeholders; the real ids are filled in at deploy time (B9). No account ids or
 // secrets belong in this file.
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "mathcanvas-api",
+  "name": "ablemath-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
@@ -45,13 +45,13 @@
     { "tag": "v2", "new_sqlite_classes": ["ClassRoom"] },
   ],
   // Boards' pictures. Private: read only through the Worker.
-  "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "mathcanvas-pictures", "jurisdiction": "us" }],
+  "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "ablemath-pictures", "jurisdiction": "us" }],
   // The daily run that clears away what is past its time.
   "triggers": { "crons": ["23 9 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "mathcanvas",
+      "database_name": "ablemath",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
@@ -59,7 +59,7 @@
   "env": {
     // For Pages preview deployments, with storage of its own.
     "preview": {
-      "name": "mathcanvas-api-preview",
+      "name": "ablemath-api-preview",
       "workers_dev": false,
       "preview_urls": false,
       // A test site, for made-up students only: its approval step and pages say so (server/src/env.ts).
@@ -75,11 +75,11 @@
           { "name": "CLASS_ROOMS", "class_name": "ClassRoom" },
         ],
       },
-      "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "mathcanvas-pictures-preview", "jurisdiction": "us" }],
+      "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "ablemath-pictures-preview", "jurisdiction": "us" }],
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "mathcanvas-preview",
+          "database_name": "ablemath-preview",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations",
         },

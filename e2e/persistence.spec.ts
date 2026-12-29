@@ -58,10 +58,10 @@ test.describe("saving, export and import", () => {
     await chooseFromMenu(page, "Save file");
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^ablemath-.*\.ablemath\.json$/);
-    const path = testInfo.outputPath("board.mathcanvas.json");
+    const path = testInfo.outputPath("board.ablemath.json");
     await download.saveAs(path);
     const saved = JSON.parse(await readFile(path, "utf8"));
-    expect(saved.format).toBe("mathcanvas");
+    expect(saved.format).toBe("ablemath");
     expect(saved.document.order).toHaveLength(2);
 
     await chooseFromMenu(page, "New board");
@@ -94,7 +94,7 @@ test.describe("saving, export and import", () => {
       page.evaluate(
         () =>
           new Promise<number>((resolve, reject) => {
-            const open = indexedDB.open("mathcanvas");
+            const open = indexedDB.open("ablemath");
             open.onerror = () => reject(open.error);
             open.onsuccess = () => {
               const count = open.result.transaction("updates").objectStore("updates").count();

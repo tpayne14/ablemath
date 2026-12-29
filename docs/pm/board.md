@@ -17,14 +17,13 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 ### Not holding anything up yet
 
 - **Correct the Algebra 1 drafts (25 December 2026):** eight ready-made assignments, written by Claude, in [`algebra-set-draft.md`](../algebra-set-draft.md). Teachers can add them now (each title starts "Draft:"); check the questions and answers before using them with students.
-- **Set up classes on the preview (24 December 2026):** follow "Classes on the preview" in [`hosting.md`](../hosting.md) (Google sign-in, a Cloudflare token, five values in GitHub, then the switch). About 45 minutes of your time. Made-up students only.
+- **Set up classes on the preview (24 December 2026):** follow "Classes on the preview" in [`hosting.md`](../hosting.md) (Google sign-in, a Cloudflare token, five values in GitHub, then the switch), after the site's first deploy to the new Pages project `ablemath` (its address is the one in the Google redirect). About 45 minutes of your time. Made-up students only.
 - **Form the LLC (22 December 2026):** needed before taking any money and before other schools.
 - **Get insurance quotes (22 December 2026):** insurance is needed before other schools and before any money is taken.
 - **Ask your school what it needs to approve a pilot (22 December 2026).**
 - **Braille (2.17):** Nemeth braille is built with the Speech Rule Engine (Apache-2.0), not MathCAT (no usable package; a WebAssembly build would need the Content-Security-Policy loosened). Two owner items, neither holding anything up: have a braille transcriber check the output and say what is wrong, and say whether UEB technical braille is needed (it would need MathCAT, or tables a transcriber writes and checks).
 
 - **The NLnet grant application (0.1):** a draft asking NLnet's NGI Zero fund for a free review of the end-to-end design is in [`grants/nlnet-application.md`](../grants/nlnet-application.md). Fill in the marked blanks, check the next deadline on nlnet.nl and send it when you choose. Phase 3 doesn't wait on it: it starts with the simpler design (section 0 of the security design, the owner's decision of 13 December 2026).
-- **Free code scanning:** CodeQL and Gitleaks need their actions allowed in the repository's Actions settings (CI allows only three pinned actions). Say the word and a session adds them.
   The owner's own items, from the roadmap. (The prototype testing, 0.3, was judged good enough on 4 December 2026 and is off this list. The screen-reader checks of Phase 1 are below.) They're listed so nothing is forgotten; the project manager won't send notifications about them until they hold up work.
 
 - **Sharing the teacher page:** it's private too (checked 23 November 2026), so share it by link from its Share menu before sending it to teachers.

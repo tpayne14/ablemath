@@ -150,9 +150,9 @@ async function openSaved(page: Page, objects: readonly { id: string }[]) {
     order: objects.map((o) => o.id),
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "every-type.mathcanvas.json",
+    name: "every-type.ablemath.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ format: "mathcanvas", schemaVersion: 1, document })),
+    buffer: Buffer.from(JSON.stringify({ format: "ablemath", schemaVersion: 1, document })),
   });
   await expect(page.locator(".mc-objects > [data-object-id]")).toHaveCount(objects.length);
 }
@@ -234,7 +234,7 @@ test.describe("the SVG board", () => {
     const groups = page.locator(".mc-objects > [data-object-id]");
     await groups.first().focus();
     await page.keyboard.press("ControlOrMeta+C");
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("mathcanvas/clipboard");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("ablemath/clipboard");
     await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied 1 object/);
     await page.keyboard.press("ControlOrMeta+V");
     await expect(groups).toHaveCount(2);
@@ -475,8 +475,8 @@ test.describe("the SVG board", () => {
       .poll(async () =>
         page.evaluate(() => {
           type Doc = { order: string[]; objects: Record<string, { text?: string }> };
-          const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: Doc } } } } })
-            .__mathcanvas;
+          const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: Doc } } } } })
+            .__ablemath;
           const { doc } = hook.workspace.store.getState();
           return doc.objects[doc.order[0]!]?.text;
         }),
@@ -500,8 +500,8 @@ test.describe("the SVG board", () => {
     const docText = () =>
       page.evaluate(() => {
         type Doc = { order: string[]; objects: Record<string, { text?: string }> };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: Doc } } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: Doc } } } } })
+          .__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.objects[doc.order[0]!]?.text;
       });
@@ -585,8 +585,8 @@ test.describe("the SVG board", () => {
     const selected = () =>
       page.evaluate(() => {
         const hook = (
-          window as unknown as { __mathcanvas: { workspace: { store: { getState(): { selection: string[] } } } } }
-        ).__mathcanvas;
+          window as unknown as { __ablemath: { workspace: { store: { getState(): { selection: string[] } } } } }
+        ).__ablemath;
         return hook.workspace.store.getState().selection;
       });
     // Where they overlap: inside both.
@@ -680,8 +680,7 @@ test.describe("the SVG board", () => {
     const position = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, { position: { x: number; y: number } }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!.position;
       }, id);
     const guides = page.locator(".mc-align-guide");
@@ -740,8 +739,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { position: { x: number; y: number }; viewport?: { xMin: number } };
         type State = { doc: { objects: Record<string, O> }; selection: string[] };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc, selection } = hook.workspace.store.getState();
         return { pen: doc.objects.pen!.position, xMin: doc.objects.graph!.viewport!.xMin, selection };
       });
@@ -1055,8 +1053,7 @@ test.describe("the SVG board", () => {
     const position = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, { position: { x: number; y: number } }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!.position;
       }, id);
 
@@ -1096,8 +1093,7 @@ test.describe("the SVG board", () => {
       page.evaluate((id) => {
         type O = { position: { x: number; y: number }; size?: { width: number; height: number }; rotation: number };
         type State = { doc: { objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!;
       }, id);
     await page.locator('.mc-objects > [data-object-id="oval"]').focus();
@@ -1215,8 +1211,7 @@ test.describe("the SVG board", () => {
     const obj = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, Record<string, unknown>> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!;
       }, id);
     const middleOf = async (selector: string) => {
@@ -1298,8 +1293,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { kind?: string; size?: { width: number; height: number }; points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -1367,8 +1361,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { locked?: boolean; position: { x: number; y: number }; frameId?: string; type: string };
         type State = { doc: { order: string[]; objects: Record<string, O> }; selection: string[] };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState();
       });
     const group = (id: string) => page.locator(`.mc-objects > [data-object-id="${id}"]`);
@@ -1513,8 +1506,7 @@ test.describe("the SVG board", () => {
     const cells = () =>
       page.evaluate(() => {
         type State = { doc: { order: string[]; objects: Record<string, { type: string; cells?: string[][] }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!).find((o) => o.type === "table")?.cells;
       });
@@ -1606,8 +1598,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type T = { type: string; text: string; width?: number; bold?: boolean; italic?: boolean; underline?: boolean };
         type State = { doc: { order: string[]; objects: Record<string, T> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!).filter((o) => o.type === "text");
       });
@@ -1697,8 +1688,7 @@ test.describe("the SVG board", () => {
     // The rectangle went with the view: further along the board than the pointer moved on screen.
     const x = await page.evaluate(() => {
       type State = { doc: { objects: Record<string, { position: { x: number } }> } };
-      const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-        .__mathcanvas;
+      const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
       return hook.workspace.store.getState().doc.objects.r!.position.x;
     });
     expect(x - 200).toBeGreaterThan(box.x + box.width - 4 - from.x + 40);
@@ -1723,8 +1713,7 @@ test.describe("the SVG board", () => {
         type O = { type: string; kind?: string; to?: string; from?: string; position: { x: number; y: number } };
         type O2 = O & { points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O2> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => ({ id, ...doc.objects[id]! }));
       });
@@ -1790,8 +1779,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { kind?: string; points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -1924,8 +1912,7 @@ test.describe("the SVG board", () => {
     const objects = () =>
       page.evaluate(() => {
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -2160,7 +2147,7 @@ test.describe("the SVG board", () => {
     test(`axe: an object focused on the board, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await openEveryType(page);
       await page.locator('.mc-objects > [data-object-id="frame"]').focus();
@@ -2190,7 +2177,7 @@ test.describe("the SVG board", () => {
     test(`axe: the board with every drawn type, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await openEveryType(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -2200,7 +2187,7 @@ test.describe("the SVG board", () => {
     test(`axe: the empty board, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/?canvas=svg");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

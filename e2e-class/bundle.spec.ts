@@ -7,7 +7,7 @@ import { build } from "vite";
 
 test("the production build holds nothing of the bench", async () => {
   test.setTimeout(300_000);
-  const out = await mkdtemp(path.join(tmpdir(), "mathcanvas-production-"));
+  const out = await mkdtemp(path.join(tmpdir(), "ablemath-production-"));
   const modules = new Set<string>();
   try {
     await build({
@@ -22,7 +22,7 @@ test("the production build holds nothing of the bench", async () => {
     expect(files.length).toBeGreaterThan(5);
     for (const name of files) {
       const content = await readFile(path.join(out, name), "utf8");
-      for (const marker of ["mathcanvas-bench", "/bench/", "test-client.apps", "BEGIN PRIVATE KEY"]) {
+      for (const marker of ["ablemath-bench", "/bench/", "test-client.apps", "BEGIN PRIVATE KEY"]) {
         expect(content.includes(marker), `${marker} in ${name}`).toBe(false);
       }
     }

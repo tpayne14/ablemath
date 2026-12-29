@@ -13,7 +13,7 @@ type Seed = Record<string, unknown>;
 
 async function seed(page: Page, state: Seed) {
   await page.addInitScript((values) => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
     saved.state = { ...saved.state, ...values };
     localStorage.setItem(key, JSON.stringify(saved));

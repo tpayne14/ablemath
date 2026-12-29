@@ -86,7 +86,7 @@ export class Browser {
   }
 
   get signedIn() {
-    return this.cookies.has("__Host-mathcanvas-session");
+    return this.cookies.has("__Host-ablemath-session");
   }
 }
 
@@ -113,7 +113,7 @@ export async function sessionFor(
     )
     .run();
   const browser = new Browser(mf);
-  browser.cookies.set("__Host-mathcanvas-session", token);
+  browser.cookies.set("__Host-ablemath-session", token);
   return browser;
 }
 

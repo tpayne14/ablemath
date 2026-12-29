@@ -9,7 +9,7 @@ import { headersFor, parseHeaders } from "./scripts/pages-headers";
 /** Serves the hosted app's headers (public/_headers) from `vite preview`, so e2e tests run under the real policy. */
 function pagesHeaders(): Plugin {
   return {
-    name: "mathcanvas:pages-headers",
+    name: "ablemath:pages-headers",
     configurePreviewServer(server) {
       const file = path.resolve(server.config.root, server.config.build.outDir, "_headers");
       const rules = existsSync(file) ? parseHeaders(readFileSync(file, "utf8")) : [];
@@ -30,7 +30,7 @@ function pagesHeaders(): Plugin {
  */
 function sreOwnMathmaps(): Plugin {
   return {
-    name: "mathcanvas:sre-own-mathmaps",
+    name: "ablemath:sre-own-mathmaps",
     transform(code, id) {
       if (!/speech-rule-engine\/mjs\/common\/variables\.js$/.test(id)) return null;
       const cdn = /Variables\.url = 'https:\/\/cdn\.jsdelivr\.net[^;]*;/;

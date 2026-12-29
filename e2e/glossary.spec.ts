@@ -168,7 +168,7 @@ test.describe("glossary", () => {
         await page.addInitScript(
           ([t, b]) =>
             localStorage.setItem(
-              "mathcanvas-settings",
+              "ablemath-settings",
               JSON.stringify({ state: { theme: t, buttonSize: b }, version: 3 }),
             ),
           [theme, buttonSize],

@@ -8,17 +8,17 @@ import type { WorkspaceDocument } from "../doc/types";
 import { objectsOf, toYDoc } from "../doc/ydoc";
 import { anyCommand } from "../test/commands";
 import { sampleDocument, validDocument } from "../test/documents";
-import { BOARD, compactBoard, loadSavedBoard, MathCanvasDB, startAutosave, useSaveStatus } from "./autosave";
+import { BOARD, compactBoard, loadSavedBoard, AbleMathDB, startAutosave, useSaveStatus } from "./autosave";
 import { toBase64 } from "./bytes";
 
 const RUNS = Number(import.meta.env.FUZZ_RUNS ?? 25);
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
 
-const dbs: MathCanvasDB[] = [];
+const dbs: AbleMathDB[] = [];
 /** A database for one test; the same name opens it again, as another tab would. */
-function openDb(name = `test-${Math.random()}`): MathCanvasDB {
-  const db = new MathCanvasDB(name);
+function openDb(name = `test-${Math.random()}`): AbleMathDB {
+  const db = new AbleMathDB(name);
   dbs.push(db);
   return db;
 }
@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 /** A tab: a store that loads the saved board, then autosaves. */
-async function openTab(db: MathCanvasDB, start?: WorkspaceDocument, delayMs = 5, compactAfter?: number) {
+async function openTab(db: AbleMathDB, start?: WorkspaceDocument, delayMs = 5, compactAfter?: number) {
   const store = createWorkspaceStore(start);
   const loaded = await loadSavedBoard(store, db);
   const stop = startAutosave(store, db, { delayMs, after: loaded.lastSeq, compactAfter });
@@ -39,7 +39,7 @@ async function openTab(db: MathCanvasDB, start?: WorkspaceDocument, delayMs = 5,
 }
 
 /** What a fresh page load would show. */
-async function reload(db: MathCanvasDB): Promise<{ store: WorkspaceStore; doc: unknown }> {
+async function reload(db: AbleMathDB): Promise<{ store: WorkspaceStore; doc: unknown }> {
   const store = createWorkspaceStore();
   await loadSavedBoard(store, db);
   return { store, doc: json(store.getState().doc) };
@@ -189,7 +189,7 @@ describe("saving Yjs updates", () => {
     addText(store, "typed just before closing");
     window.dispatchEvent(new Event("pagehide"));
     // The backup is written synchronously, before the page could go away.
-    const keys = Object.keys(localStorage).filter((key) => key.startsWith("mathcanvas-unsaved-updates:"));
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith("ablemath-unsaved-updates:"));
     expect(keys).toHaveLength(1);
     const backup = localStorage.getItem(keys[0]!)!;
     expect(JSON.parse(backup)).toMatchObject({ update: expect.any(String) });
@@ -219,7 +219,7 @@ describe("saving Yjs updates", () => {
     await loadSavedBoard(b, db);
     const vectorB = Y.encodeStateVector(b.getState().ydoc);
     addText(b, "from tab b", 50);
-    const prefix = `mathcanvas-unsaved-updates:${db.name}:${BOARD}:`;
+    const prefix = `ablemath-unsaved-updates:${db.name}:${BOARD}:`;
     const entry = (update: Uint8Array) => JSON.stringify({ savedAt: 1, update: toBase64(update) });
     localStorage.setItem(`${prefix}a`, entry(Y.encodeStateAsUpdate(a.getState().ydoc, vector)));
     localStorage.setItem(`${prefix}b`, entry(Y.encodeStateAsUpdate(b.getState().ydoc, vectorB)));
@@ -356,10 +356,10 @@ describe("a version 1 database", () => {
     const name = `test-${Math.random()}`;
     await makeVersion1(name, { schemaVersion: 1, objects: {}, order: [] }, 1);
     const newer = sampleDocument();
-    localStorage.setItem("mathcanvas-unsaved", JSON.stringify({ savedAt: 2, doc: newer }));
+    localStorage.setItem("ablemath-unsaved", JSON.stringify({ savedAt: 2, doc: newer }));
     const { doc } = await reload(openDb(name));
     expect(doc).toEqual(json(newer));
-    expect(localStorage.getItem("mathcanvas-unsaved")).toBeNull();
+    expect(localStorage.getItem("ablemath-unsaved")).toBeNull();
   });
 
   it("sets aside a version 1 board it can't read, as before", async () => {
@@ -407,7 +407,7 @@ describe("a version 1 database", () => {
 
 describe("compaction", () => {
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const rowsOf = (db: MathCanvasDB, board = BOARD) => db.updates.where("board").equals(board).count();
+  const rowsOf = (db: AbleMathDB, board = BOARD) => db.updates.where("board").equals(board).count();
   const has = (bytes: Uint8Array, text: string) => new TextDecoder().decode(bytes).includes(text);
 
   it("leaves one row per board that loads the same document, and other boards' rows as they were", async () => {

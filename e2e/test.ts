@@ -13,8 +13,7 @@ export const test = base.extend<{ securityPolicyGuard: void }>({
       const report = await page
         .evaluate(
           () =>
-            (window as unknown as { __mathcanvas?: { trustedTypes?: { samples: string[] } } }).__mathcanvas
-              ?.trustedTypes,
+            (window as unknown as { __ablemath?: { trustedTypes?: { samples: string[] } } }).__ablemath?.trustedTypes,
         )
         .catch(() => undefined);
       expect(report?.samples ?? [], "markup the editor's allowlist had to remove").toEqual([]);

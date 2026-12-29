@@ -16,7 +16,7 @@ One person may hold several. Fill these in before any real student data, and kee
 | Lawyer              | Says which laws and deadlines apply          | [firm, phone] |               |
 | Insurer             | Cyber policy hotline (once bought)           | [number]      |               |
 
-Contacts: security reports to [security email] or GitHub's private vulnerability reporting on the repository; Cloudflare support [link]; Google security [link]; each school's privacy contact and superintendent's office (kept in [list]).
+Contacts: security reports to security@ablemath.app or GitHub's private vulnerability reporting on the repository; Cloudflare support [link]; Google security [link]; each school's privacy contact and superintendent's office (kept in [list]).
 
 ## Deadlines
 
@@ -54,7 +54,7 @@ A police request to delay notice is honored only in writing, and only for as lon
 > What information, and how many of your students and staff.
 > What we have done, and what we will do.
 > What you and families can do.
-> Contact: [incident lead, phone, email]. Next update by [date].
+> Contact: [incident lead, phone], security@ablemath.app. Next update by [date].
 
 ## Before real students
 

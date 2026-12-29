@@ -6,7 +6,7 @@ import { create } from "zustand";
  */
 export type FunctionKind = "function" | "system";
 
-const KEY = "mathcanvas.functionKind";
+const KEY = "ablemath.functionKind";
 
 function read(): FunctionKind {
   try {

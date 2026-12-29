@@ -12,7 +12,7 @@ import { splitRelation, type QuadraticMove } from "../math/solving";
 import { spokenToLatex } from "./spokenMath";
 
 /** "hint" said in the step box: sent to the box as this event, for the solving screen to give one. */
-export const SOLVE_HINT_EVENT = "mathcanvas:solve-hint";
+export const SOLVE_HINT_EVENT = "ablemath:solve-hint";
 
 export type SolvingCommand =
   | { readonly kind: "done" | "undo" | "redo" | "read" | "stop" | "hint" | "check" | "takeBack" | "toStart" }
@@ -190,7 +190,7 @@ export function isHintRequest(alternatives: readonly string[]): string | null {
 }
 
 /** "Stop solving" said in the step box: sent to the box as this event, for the solving screen to close. */
-export const SOLVE_CLOSE_EVENT = "mathcanvas:solve-close";
+export const SOLVE_CLOSE_EVENT = "ablemath:solve-close";
 
 const CLOSE_PHRASES = ["stop solving", "close solving", "exit solving", "leave solving", "finish solving"];
 
@@ -273,7 +273,7 @@ export function solvingCommand(alternatives: readonly string[]): Resolved<Solvin
 }
 
 /** What the big keyboard's step keys send to the solving field (Step M6): `detail.op` is a `SolveKey`. */
-export const SOLVE_STEP_EVENT = "mathcanvas:solve-step";
+export const SOLVE_STEP_EVENT = "ablemath:solve-step";
 
 export type BothSides = "add" | "subtract" | "multiply" | "divide";
 /** A step key: do something to both sides with the number typed in the box, check the line, or (a suggestion) write the solver's next step. */

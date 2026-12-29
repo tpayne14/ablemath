@@ -188,7 +188,7 @@ test.describe("the shell", () => {
   for (const theme of ["light", "dark", "high-contrast"] as const) {
     test(`the shell passes axe in the ${theme} theme, with the Board panel open`, async ({ page }, testInfo) => {
       await page.addInitScript((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 6 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 6 }));
       }, theme);
       await openShell(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

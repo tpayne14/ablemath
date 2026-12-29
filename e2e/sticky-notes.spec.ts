@@ -147,7 +147,7 @@ test.describe("a sticky note", () => {
 
   test("resizes together with another object, and snaps to the grid like any object", async ({ page }) => {
     await page.addInitScript(() => {
-      const key = "mathcanvas-settings";
+      const key = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
       saved.state = { ...saved.state, boardGrid: true, snapToGrid: true };
       localStorage.setItem(key, JSON.stringify(saved));
@@ -188,7 +188,7 @@ for (const theme of ["light", "dark", "high-contrast"] as const) {
   test(`axe: a board with a note and its bar, ${theme} theme`, async ({ page }, testInfo) => {
     await openApp(page);
     await page.evaluate((t) => {
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
     }, theme);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

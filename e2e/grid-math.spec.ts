@@ -220,7 +220,7 @@ test.describe("grid math, step P3", () => {
 
   test("with color-coded terms on, like terms look alike across boxes and signs stay plain", async ({ page }) => {
     await page.addInitScript(() => {
-      const k = "mathcanvas-settings";
+      const k = "ablemath-settings";
       const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":18}');
       saved.state = { ...saved.state, colorTerms: true };
       localStorage.setItem(k, JSON.stringify(saved));
@@ -274,7 +274,7 @@ test.describe("grid math, Part 0: one faint box line in every theme", () => {
   for (const theme of ["light", "dark", "high-contrast"]) {
     test(`every box line is the same faint line, ${theme} theme`, async ({ page }) => {
       await page.addInitScript((value) => {
-        const key = "mathcanvas-settings";
+        const key = "ablemath-settings";
         const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":16}');
         saved.state = { ...saved.state, theme: value, colorTerms: true };
         localStorage.setItem(key, JSON.stringify(saved));

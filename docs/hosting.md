@@ -4,12 +4,14 @@ The public link is a static site: a folder of HTML, JavaScript, CSS and fonts wi
 
 Classes need a server. It can be put on the `redesign` preview only, and only when the owner switches it on: [Classes on the preview](#classes-on-the-preview). The public link (`main`) has none.
 
-| Branch       | Link                                             | Use                                             |
-| ------------ | ------------------------------------------------ | ----------------------------------------------- |
-| `main`       | https://mathcanvas-ano.pages.dev                 | The test link for students and teachers         |
-| other branch | `https://<branch-name>.mathcanvas-ano.pages.dev` | Preview a change before it's merged into `main` |
+| Branch       | Link                                       | Use                                             |
+| ------------ | ------------------------------------------ | ----------------------------------------------- |
+| `main`       | https://ablemath.pages.dev                 | The test link for students and teachers         |
+| other branch | `https://<branch-name>.ablemath.pages.dev` | Preview a change before it's merged into `main` |
 
-The Pages project is called `mathcanvas`, but that name was taken on pages.dev, so Cloudflare added `-ano`. Each deploy's summary on GitHub shows its link. Anyone with a link can open it; search engines are told not to list it.
+The Pages project is called `ablemath`. Each deploy's summary on GitHub shows its link. **The real address is shown only after the first deploy:** if `ablemath` is already taken on pages.dev, Cloudflare adds a few letters (for example `ablemath-abc.pages.dev`). If it does, use that address wherever this page says `ablemath.pages.dev`. Anyone with a link can open it; search engines are told not to list it.
+
+Until 29 December 2026 the project was called `mathcanvas` (https://mathcanvas-ano.pages.dev). Nothing deploys to it from `redesign` any more, and nothing does from `main` once this change is merged there. It stays online with its last version until you delete it (**Workers & Pages → mathcanvas → Settings → Delete**). Boards saved in a browser at the old address don't move to the new one: export any you want to keep first.
 
 ## One-time setup
 
@@ -31,11 +33,27 @@ The repository owner does this once. It takes about 10 minutes. (Done for this r
 
 Until step 4 is done, the deploy job is skipped and CI still passes.
 
+## Your own domain: ablemath.app
+
+Do this after `main` has been deployed to the `ablemath` project once (until then the address has nothing to show).
+
+1. Go to https://dash.cloudflare.com and sign in (the account that owns `ablemath.app`).
+2. Open **Workers & Pages** → **ablemath**.
+3. Open the **Custom domains** tab → **Set up a custom domain**.
+4. Type `ablemath.app` → **Continue**.
+5. Cloudflare shows the DNS record it will add. Press **Activate domain**. Your email records stay as they are.
+6. Wait until the domain says **Active** (usually a few minutes). Then open https://ablemath.app.
+7. For `www.ablemath.app` too, do steps 3 to 6 again with that name.
+
+The security contact file is then at https://ablemath.app/.well-known/security.txt (`public/.well-known/security.txt`). Change its `Expires` date before 29 December 2027.
+
+Signing in to classes is set up for the preview's pages.dev address only, not for `ablemath.app`.
+
 ## Day to day
 
 - **Deploy:** push to `main`. If a check fails, nothing is deployed, and the last good version stays up.
 - **Preview a change:** push a branch. Its preview link appears in that run's summary.
-- **Roll back:** in the Cloudflare dashboard, go to **Workers & Pages → mathcanvas → Deployments**, open an earlier deployment's menu and choose **Rollback to this deployment**.
+- **Roll back:** in the Cloudflare dashboard, go to **Workers & Pages → ablemath → Deployments**, open an earlier deployment's menu and choose **Rollback to this deployment**.
 - **Cost:** both free plans are enough. GitHub gives private repositories 2,000 Actions minutes a month, and each push uses roughly 5 to 10.
 
 ## Opening with no internet
@@ -70,7 +88,7 @@ There is no `'unsafe-eval'` (dropped 27 November 2026, step 3 of `docs/canvas-pl
 
 - **Public launch:** remove `X-Robots-Tag: noindex`.
 - **Embedding in a learning platform** (Canvas, Schoology, Google Sites): change `frame-ancestors 'none'` to list that platform, and remove `X-Frame-Options`.
-- **A custom domain:** add it under the Pages project's **Custom domains**. The headers don't need to change.
+- **A custom domain:** see [Your own domain](#your-own-domain-ablemathapp). The headers don't need to change.
 
 ## Privacy
 
@@ -87,7 +105,7 @@ This is about the public link, and the board anywhere. What classes add on the p
 
 ## Classes on the preview
 
-This puts classes (sign-in, classes, students joining) on **https://redesign.mathcanvas-ano.pages.dev**, so you can try them. The public link is not touched. GitHub does the work; you give it five things and switch it on. Allow about 45 minutes of your own time, and about half an hour more of waiting.
+This puts classes (sign-in, classes, students joining) on **https://redesign.ablemath.pages.dev**, so you can try them. The public link is not touched. GitHub does the work; you give it five things and switch it on. Allow about 45 minutes of your own time, and about half an hour more of waiting.
 
 **Made-up students only.** No real student's name, work or device, until your school has approved AbleMath in writing and the privacy documents are done ([the plan](phase3-plan.md), section 1).
 
@@ -115,8 +133,10 @@ You should not be asked for a payment card anywhere in this part.
    - Under **Authorized redirect URIs** press **Add URI** and paste exactly this, with nothing after it:
 
      ```
-     https://redesign.mathcanvas-ano.pages.dev/api/auth/callback/google
+     https://redesign.ablemath.pages.dev/api/auth/callback/google
      ```
+
+     If the site's address turned out different (see the top of this page), use that one. A client made with the old `mathcanvas` address needs this address put in its place.
 
    - Press **Create**.
 
@@ -150,7 +170,7 @@ You should not be asked for a payment card anywhere in this part.
 11. Open the **Variables** tab → **New repository variable**: **Name** `GOOGLE_CLIENT_ID`, **Value** the client ID from step 7 (it ends `.apps.googleusercontent.com`) → **Add variable**. `CLOUDFLARE_ACCOUNT_ID` should already be listed.
 12. Still on **Variables**, **New repository variable**: **Name** `CLASSES_PREVIEW`, **Value** `on`. This is the switch.
 13. Open the **Actions** tab → **CI** on the left → **Run workflow** (right side) → **Use workflow from**: **Branch: redesign** → **Run workflow**. A run appears; after a minute it lists the jobs.
-14. Wait, about half an hour (longer if another run of `redesign` is already going: yours waits its turn). You should see green ticks on every job, including **api-preview** and **deploy**. Open **deploy** → **Check the preview's server**: it lists lines starting `Checked:` and ends `Try it at https://redesign.mathcanvas-ano.pages.dev/class`.
+14. Wait, about half an hour (longer if another run of `redesign` is already going: yours waits its turn). You should see green ticks on every job, including **api-preview** and **deploy**. Open **deploy** → **Check the preview's server**: it lists lines starting `Checked:` and ends `Try it at https://redesign.ablemath.pages.dev/class`.
 
 **If something is red,** click it: the last lines say what is wrong in plain words (a missing name, a permission, R2 not switched on). Fix it, then on that run press **Re-run failed jobs**. (If it says the branch has a newer commit, start again with step 13 instead.) It is safe to run again: it never deletes or replaces anything. If **api-preview** is red, the site is not updated, so nothing half-done goes out.
 
@@ -170,7 +190,7 @@ After this, every push to `redesign` updates the server and the site together.
 ### Switch it off
 
 1. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables** → change `CLASSES_PREVIEW` to `off`. From now on pushes leave the server alone.
-2. That alone leaves the server running. To cut it off: Cloudflare → **Workers & Pages** → **mathcanvas** → **Settings** → **Bindings**, choose **Preview**, and remove the binding named `API`. Then run the workflow on `redesign` again (step 13): a binding changes only with a new deploy. The preview's `/class` then says classes aren't available.
+2. That alone leaves the server running. To cut it off: Cloudflare → **Workers & Pages** → **ablemath** → **Settings** → **Bindings**, choose **Preview**, and remove the binding named `API`. Then run the workflow on `redesign` again (step 13): a binding changes only with a new deploy. The preview's `/class` then says classes aren't available.
 
 To switch on again, set the variable to `on` and run the workflow.
 
@@ -178,9 +198,9 @@ To switch on again, set the variable to `on` and run the workflow.
 
 After switching off (both steps), and in this order. This destroys what was stored in the preview.
 
-1. Cloudflare → **Workers & Pages** → **mathcanvas-api-preview** → **Settings** → **Delete**.
-2. **Storage & databases** → **D1** → **mathcanvas-preview** → delete it.
-3. **R2 object storage** → **mathcanvas-pictures-preview** → empty it, then delete it.
+1. Cloudflare → **Workers & Pages** → **ablemath-api-preview** → **Settings** → **Delete**.
+2. **Storage & databases** → **D1** → **ablemath-preview** → delete it.
+3. **R2 object storage** → **ablemath-pictures-preview** → empty it, then delete it.
 4. Cloudflare **API Tokens**: delete `AbleMath preview`.
 5. GitHub: delete the secrets `CLOUDFLARE_PREVIEW_TOKEN`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAILS` and the variables `GOOGLE_CLIENT_ID`, `CLASSES_PREVIEW`.
 6. Google Cloud console: **Google Auth platform** → **Clients** → delete the client; or delete the whole project under **IAM & Admin** → **Settings** → **Shut down**.
@@ -195,14 +215,14 @@ The preview is marked as a test site by `TEST_SITE` in `server/wrangler.jsonc` (
 
 **As the teacher**
 
-1. Open https://redesign.mathcanvas-ano.pages.dev/class → **Sign in with Google**, with the address in `OWNER_EMAILS`. You see **Your classes**.
+1. Open https://redesign.ablemath.pages.dev/class → **Sign in with Google**, with the address in `OWNER_EMAILS`. You see **Your classes**.
 2. Making a class needs a live license, and there is no screen for switching one on yet: see [`server/README.md`](../server/README.md), "Licenses", for the one command (with `--env=preview`), or ask Claude. Then **New class**, type a name, **Make the class**. The first time, the preview says it is a test site for made-up students only and asks you to tick **I will use only made-up students here**. What you confirmed is recorded with the date, under a name of its own: it never counts as your school's approval. (The real site asks about the school's approval instead.) The class pages say **Test site: made-up students only** at the top.
 3. **Add students**: type a few made-up names, one on each line.
 4. Open the **Joining** tab. **Start a class code**, or **Make cards for the class** and print them. For one student: **Students** tab → the **⋯** button → **Cards and code**.
 
 **As a made-up student** (either way, at the same time)
 
-- **In a private window** (Ctrl+Shift+N in Chrome) on the same computer: go to https://redesign.mathcanvas-ano.pages.dev/join and type the class code and a made-up name. Back in your teacher window, press **Let in**.
+- **In a private window** (Ctrl+Shift+N in Chrome) on the same computer: go to https://redesign.ablemath.pages.dev/join and type the class code and a made-up name. Back in your teacher window, press **Let in**.
 - **On a phone**: go to the same `/join` address, press **Scan my card**, allow the camera, and hold it to a card on your computer screen or on paper.
 
 Confirm the notice, and you see the student's page. Press **Sign out** when done.

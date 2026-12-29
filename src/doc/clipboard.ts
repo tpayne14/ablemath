@@ -12,7 +12,7 @@ import { validateObject } from "./validate";
  */
 
 /** The `type` of what the board puts on the clipboard. */
-export const BOARD_CLIPBOARD = "mathcanvas/clipboard";
+export const BOARD_CLIPBOARD = "ablemath/clipboard";
 
 /** How far a pasted copy is put from where it was copied from, in canvas units, so it doesn't hide it. */
 export const PASTE_OFFSET = 24;

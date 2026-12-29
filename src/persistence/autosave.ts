@@ -54,12 +54,12 @@ export interface SetAsideRow {
 }
 
 /** Everything lives in this browser's IndexedDB. Nothing is sent anywhere. */
-export class MathCanvasDB extends Dexie {
+export class AbleMathDB extends Dexie {
   documents!: Table<StoredDocument, string>;
   updates!: Table<UpdateRow, number>;
   setAside!: Table<SetAsideRow, number>;
 
-  constructor(name = "mathcanvas") {
+  constructor(name = "ablemath") {
     super(name);
     this.version(1).stores({ documents: "id" });
     // Adding tables keeps `documents`, so a version 1 board is still there to move over.
@@ -71,7 +71,7 @@ export class MathCanvasDB extends Dexie {
 export const BOARD = "current";
 
 /** The origin of changes read from storage (this tab's rows, or another tab's): never saved again. */
-export const STORAGE_ORIGIN = Symbol("mathcanvas storage");
+export const STORAGE_ORIGIN = Symbol("ablemath storage");
 
 export type SaveStatus = "idle" | "saving" | "saved" | "unavailable";
 
@@ -83,11 +83,11 @@ export const useSaveStatus = create<{ status: SaveStatus; savedAt: number | null
 // --- The page-close backup ---------------------------------------------------
 
 /** Version 1's backup: a whole document as JSON. Read once, when its board moves over. */
-const LEGACY_BACKUP_KEY = "mathcanvas-unsaved";
+const LEGACY_BACKUP_KEY = "ablemath-unsaved";
 /** Each tab's backup: its unsaved Yjs updates, merged, as base64. One key per tab, so tabs don't overwrite each other's. */
-const BACKUP_PREFIX = "mathcanvas-unsaved-updates:";
+const BACKUP_PREFIX = "ablemath-unsaved-updates:";
 
-function backupPrefix(db: MathCanvasDB, board: string): string {
+function backupPrefix(db: AbleMathDB, board: string): string {
   return `${BACKUP_PREFIX}${db.name}:${board}:`;
 }
 
@@ -167,7 +167,7 @@ function applyEach(doc: Y.Doc, updates: readonly (Uint8Array | null)[]): { doc: 
  * two, validated. A saved document that doesn't validate is moved aside to
  * `unreadable-<savedAt>`, as version 1 did. Null if there's nothing to load.
  */
-async function readVersion1(db: MathCanvasDB): Promise<{ doc: WorkspaceDocument; stored?: StoredDocument } | null> {
+async function readVersion1(db: AbleMathDB): Promise<{ doc: WorkspaceDocument; stored?: StoredDocument } | null> {
   const stored = await db.documents.get(BOARD);
   let backup: { savedAt: number; doc: unknown } | null = null;
   try {
@@ -228,7 +228,7 @@ export interface LoadResult {
  * and the `meta` the store wrote when it was made, which later updates build
  * on) is added as one row, and only then are the backups removed.
  */
-export async function loadSavedBoard(store: WorkspaceStore, db: MathCanvasDB, board = BOARD): Promise<LoadResult> {
+export async function loadSavedBoard(store: WorkspaceStore, db: AbleMathDB, board = BOARD): Promise<LoadResult> {
   const rows = await db.updates.where("board").equals(board).sortBy("seq");
   const read = applyEach(
     new Y.Doc(),
@@ -357,7 +357,7 @@ export interface CompactResult {
  * row can't be read or the rows aren't a board this app reads: those are left
  * for the next load to set aside.
  */
-export async function compactBoard(db: MathCanvasDB, board = BOARD): Promise<CompactResult | null> {
+export async function compactBoard(db: AbleMathDB, board = BOARD): Promise<CompactResult | null> {
   return db.transaction("rw", db.updates, async () => {
     const rows = await db.updates.where("board").equals(board).sortBy("seq");
     if (rows.length < 2) return null;
@@ -398,8 +398,8 @@ export interface AutosaveOptions {
 }
 
 /** Tells other tabs (and other stores in this one) that a board has new rows. */
-function channelName(db: MathCanvasDB) {
-  return `mathcanvas-updates:${db.name}`;
+function channelName(db: AbleMathDB) {
+  return `ablemath-updates:${db.name}`;
 }
 
 /**
@@ -409,7 +409,7 @@ function channelName(db: MathCanvasDB) {
  */
 export function startAutosave(
   store: WorkspaceStore,
-  db: MathCanvasDB,
+  db: AbleMathDB,
   options: AutosaveOptions = {},
 ): () => Promise<void> {
   const { delayMs = 400, board = BOARD, compactAfter = COMPACT_AFTER } = options;

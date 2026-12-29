@@ -107,11 +107,11 @@ describe("starting to sign in", () => {
     });
     for (const name of ["state", "nonce", "code_challenge"]) expect(asked[name]).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(reply.headers.get("Set-Cookie")).toMatch(
-      /^__Host-mathcanvas-signin=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=600$/,
+      /^__Host-ablemath-signin=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=600$/,
     );
     expect(reply.text + reply.headers.get("Location")).not.toContain(CLIENT_SECRET);
     // Only the hash of the cookie's token is kept.
-    expect(await everything()).not.toContain(who.cookies.get("__Host-mathcanvas-signin"));
+    expect(await everything()).not.toContain(who.cookies.get("__Host-ablemath-signin"));
   });
 
   it("comes back only to a page of this site", async () => {
@@ -242,18 +242,18 @@ describe("signing in", () => {
   it("gives a new session every time, and never takes up one that was there before", async () => {
     await invite(teacher.email!);
     const who = browser();
-    who.cookies.set("__Host-mathcanvas-session", "P".repeat(43));
+    who.cookies.set("__Host-ablemath-session", "P".repeat(43));
     await who.signIn(provider, teacher);
-    const first = who.cookies.get("__Host-mathcanvas-session")!;
+    const first = who.cookies.get("__Host-ablemath-session")!;
     expect(first).not.toBe("P".repeat(43));
     const planted = browser();
-    planted.cookies.set("__Host-mathcanvas-session", "P".repeat(43));
+    planted.cookies.set("__Host-ablemath-session", "P".repeat(43));
     expect(await me(planted)).toBeNull();
 
     await who.signIn(provider, teacher);
-    expect(who.cookies.get("__Host-mathcanvas-session")).not.toBe(first);
+    expect(who.cookies.get("__Host-ablemath-session")).not.toBe(first);
     const old = browser();
-    old.cookies.set("__Host-mathcanvas-session", first);
+    old.cookies.set("__Host-ablemath-session", first);
     expect(await me(old)).toBeNull();
     expect(await count("sessions")).toBe(1);
   });
@@ -323,18 +323,18 @@ describe("a sign-in that isn't what it should be", () => {
   it("refuses a callback played again", async () => {
     const who = browser();
     const at = await who.start();
-    const cookie = who.cookies.get("__Host-mathcanvas-signin")!;
+    const cookie = who.cookies.get("__Host-ablemath-signin")!;
     const path = who.callbackPath(at, { code: provider.consent(at, teacher) });
     expect((await who.get(path)).headers.get("Location")).toBe("/");
 
     // The same answer, with the cookie put back.
     const thief = browser();
-    thief.cookies.set("__Host-mathcanvas-signin", cookie);
+    thief.cookies.set("__Host-ablemath-signin", cookie);
     expect((await thief.get(path)).headers.get("Location")).toBe("/?sign-in=failed");
     expect(thief.signedIn).toBe(false);
 
     // Nor with a fresh answer from the provider for the same sign-in: the sign-in itself is used up.
-    thief.cookies.set("__Host-mathcanvas-signin", cookie);
+    thief.cookies.set("__Host-ablemath-signin", cookie);
     const again = who.callbackPath(at, { code: provider.consent(at, teacher) });
     expect((await thief.get(again)).headers.get("Location")).toBe("/?sign-in=failed");
     expect(await count("sessions")).toBe(1);
@@ -362,7 +362,7 @@ describe("a sign-in that isn't what it should be", () => {
     const at = await who.start();
     const code = provider.consent(at, teacher);
     await who.get(who.callbackPath(at, { code }));
-    const session = who.cookies.get("__Host-mathcanvas-session")!;
+    const session = who.cookies.get("__Host-ablemath-session")!;
     await who.get("/api/auth/me");
     await new Promise((resolve) => setTimeout(resolve, 200));
     const printed = logs.join("");
@@ -440,10 +440,10 @@ describe("limits and signing out", () => {
     await invite(teacher.email!);
     const [laptop, phone, tablet] = [browser(), browser(), browser()];
     for (const device of [laptop, phone, tablet]) await device.signIn(provider, teacher);
-    const kept = laptop.cookies.get("__Host-mathcanvas-session")!;
+    const kept = laptop.cookies.get("__Host-ablemath-session")!;
     expect((await laptop.post("/api/auth/sign-out")).status).toBe(200);
     expect(laptop.signedIn).toBe(false);
-    laptop.cookies.set("__Host-mathcanvas-session", kept);
+    laptop.cookies.set("__Host-ablemath-session", kept);
     expect(await me(laptop)).toBeNull();
     expect(await me(phone)).not.toBeNull();
     expect((await phone.post("/api/auth/sign-out-everywhere")).status).toBe(200);

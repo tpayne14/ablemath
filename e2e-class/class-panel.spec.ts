@@ -32,7 +32,7 @@ async function license(page: Page, live: boolean) {
 }
 
 const SETTINGS = (values: object) =>
-  `localStorage.setItem("mathcanvas-settings", ${JSON.stringify(
+  `localStorage.setItem("ablemath-settings", ${JSON.stringify(
     JSON.stringify({ state: { mode: "teacher", ...values }, version: 16 }),
   )})`;
 

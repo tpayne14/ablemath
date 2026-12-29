@@ -79,7 +79,7 @@ import { HIGHLIGHTER_COLORS } from "./doc/palette";
 import { backdropDoc, HELP_TITLE, liveDoc, mergeDocs, pageAnnouncement, referenceOn, shownPage } from "./doc/pages";
 import { pagesOf } from "./doc/types";
 import { useWorkspace, workspace as defaultWorkspace, type Workspace } from "./doc/workspace";
-import { loadSavedBoard, startAutosave, useSaveStatus, type MathCanvasDB } from "./persistence/autosave";
+import { loadSavedBoard, startAutosave, useSaveStatus, type AbleMathDB } from "./persistence/autosave";
 import { downloadDocument, readBoardFile } from "./persistence/file";
 import {
   rememberedTextSize,
@@ -234,7 +234,7 @@ const DOUBLE_TAP_SLOP = 30;
 export interface AppProps {
   workspace?: Workspace;
   /** Local storage for autosave. Null when the browser has none (e.g. some private modes). */
-  db?: MathCanvasDB | null;
+  db?: AbleMathDB | null;
   /**
    * Whoever opened this board keeps it somewhere else (a teacher's board saved online, from the class area): nothing is
    * loaded or saved here, and what is said about the work is theirs.
@@ -2686,7 +2686,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
           onSettings={() => {
             setShortcutsOpen(false);
             try {
-              sessionStorage.setItem("mathcanvas-settings-section", "keys");
+              sessionStorage.setItem("ablemath-settings-section", "keys");
             } catch {
               /* storage can be unavailable */
             }

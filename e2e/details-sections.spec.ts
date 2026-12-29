@@ -152,7 +152,7 @@ for (const theme of ["light", "dark", "high-contrast"] as const) {
     test(`axe passes with every section open, ${theme} theme, ${buttonSize} buttons`, async ({ page }, testInfo) => {
       await page.addInitScript(
         (values) => {
-          const k = "mathcanvas-settings";
+          const k = "ablemath-settings";
           const saved = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":16}');
           saved.state = { ...saved.state, ...values };
           localStorage.setItem(k, JSON.stringify(saved));
