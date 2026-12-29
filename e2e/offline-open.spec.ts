@@ -59,9 +59,9 @@ test("every file of the build is kept, so nothing loaded later is missing, and n
   const files = (await readdir("dist-offline", { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())
     .map((entry) => `${entry.parentPath}/${entry.name}`.replace(/^.*?dist-offline/, ""))
-    // The headers file, the worker itself, older font files no browser with service workers asks for, and the class
-    // bench's own page of question boxes.
-    .filter((path) => !/^\/(_headers|sw\.js|e2e-class\/)|\.woff$/.test(path));
+    // The headers file, the worker itself, older font files no browser with service workers asks for, the security
+    // contact file (the app never loads it), and the class bench's own page of question boxes.
+    .filter((path) => !/^\/(_headers|sw\.js|\.well-known\/|e2e-class\/)|\.woff$/.test(path));
   const paths = await cached(page);
   expect(files.length).toBeGreaterThan(30);
   expect([...new Set(paths)].sort()).toEqual(expect.arrayContaining(files.sort()));
