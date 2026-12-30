@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-Nothing right now.
+- **Account tiers, steps T1 (papers) and T2 (server)** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): Free, Individual Educator, and School and District licenses, with co-teachers, case managers by caseload and admins who see everything. Plan: [`tiers-plan.md`](../tiers-plan.md). T3 (screens) and T4 (Stripe, off until its keys exist) follow T2.
 
 ---
 
