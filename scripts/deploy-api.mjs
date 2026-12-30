@@ -191,6 +191,7 @@ async function database(call, log) {
 }
 
 async function invite(call, env, databaseId, log, now) {
+  let invited = 0;
   for (const address of ownerAddresses(env)) {
     const params = [
       randomBytes(16).toString("base64url"),
@@ -199,9 +200,14 @@ async function invite(call, env, databaseId, log, now) {
       String(now + INVITATION_DAYS * 86_400_000),
     ];
     const body = { sql: INVITE_SQL, params };
-    must(await call("POST", `/d1/database/${databaseId}/query`, { body }), "invite the owner");
+    const result = must(await call("POST", `/d1/database/${databaseId}/query`, { body }), "invite the owner");
+    if (Array.isArray(result) && result[0]?.meta?.changes > 0) invited += 1;
   }
-  log("The addresses in OWNER_EMAILS can sign in (invited if they had no account).");
+  // Counts only: the addresses themselves would be in a public log.
+  log(
+    `The addresses in OWNER_EMAILS can sign in: ${ownerAddresses(env).length} in all, ${invited} invited now ` +
+      "(the rest already had an account or an invitation).",
+  );
 }
 
 async function bucket(call, log) {
