@@ -12,6 +12,7 @@ import { requireAccess, requireUser } from "../http";
 import { newId, newToken, randomCode } from "../ids";
 import { disconnectEverywhere } from "../liveRooms";
 import { hashToken, revokeAllSessions } from "../sessions";
+import { logStudent } from "../studentLinks";
 
 const CLASS_CODE_LASTS = 8 * 60 * 60 * 1000;
 /** How long the waiting page has to collect a yes. */
@@ -115,6 +116,13 @@ export const cardRoutes: readonly Route[] = [
       // A yes not yet collected would sign them straight back in.
       await context.env.DB.prepare("DELETE FROM join_requests WHERE admitted_student_id = ?1").bind(studentId).run();
       await revokeAllSessions(context.env.DB, { kind: "student", studentId });
+      // And their Google account's sign-ins, unless that account is also a member of a school or space (a teacher's).
+      await context.env.DB.prepare(
+        `DELETE FROM sessions WHERE user_id IN (SELECT l.user_id FROM student_links l WHERE l.student_id = ?1
+           AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.user_id = l.user_id AND m.removed_at IS NULL))`,
+      )
+        .bind(studentId)
+        .run();
       await disconnectEverywhere(context.env, { role: "student", id: studentId });
       return json({ status: "ok" });
     },
@@ -181,30 +189,32 @@ export const cardRoutes: readonly Route[] = [
       await requireAccess(context, { action: "join.manage", classId });
       const { results } = await context.env.DB.prepare(
         // A student asking as themselves is named by their record.
-        `SELECT r.id, COALESCE(r.name, s.display_name) AS name, r.student_id AS studentId, r.created_at AS askedAt
-         FROM join_requests r LEFT JOIN students s ON s.id = r.student_id
+        `SELECT r.id, COALESCE(r.name, s.display_name) AS name, r.student_id AS studentId, r.created_at AS askedAt,
+           lower(u.email) AS email
+         FROM join_requests r LEFT JOIN students s ON s.id = r.student_id LEFT JOIN users u ON u.id = r.user_id
          WHERE r.class_id = ?1 AND r.status = 'waiting' AND r.expires_at > ?2 ORDER BY r.created_at, r.id LIMIT 100`,
       )
         .bind(classId, context.now)
-        .all<{ id: string; name: string; studentId: string | null; askedAt: number }>();
-      return json({ waiting: results });
+        .all<{ id: string; name: string; studentId: string | null; askedAt: number; email: string | null }>();
+      // Someone who asked signed in with an account is shown with its address.
+      return json({ waiting: results.map(({ email, ...w }) => (email ? { ...w, email } : w)) });
     },
   },
   {
     method: "POST",
     path: "/api/classes/:classId/waiting/:requestId",
     async handler(context) {
-      await requireUser(context);
+      const userId = await requireUser(context);
       const answer = parseAnswer(context.body);
       const { classId, requestId } = context.params as { classId: string; requestId: string };
       await requireAccess(context, { action: "join.manage", classId });
       const { env, now } = context;
       const asked = await env.DB.prepare(
-        `SELECT organization_id, name, student_id FROM join_requests
+        `SELECT organization_id, name, student_id, user_id FROM join_requests
          WHERE id = ?1 AND class_id = ?2 AND status = 'waiting' AND expires_at > ?3`,
       )
         .bind(requestId, classId, now)
-        .first<{ organization_id: string; name: string | null; student_id: string | null }>();
+        .first<{ organization_id: string; name: string | null; student_id: string | null; user_id: string | null }>();
       if (!asked) throw new ApiError("not_found");
       const stillWaiting = "id = ?1 AND class_id = ?2 AND status = 'waiting' AND expires_at > ?3";
       if (!answer.admit) {
@@ -214,10 +224,27 @@ export const cardRoutes: readonly Route[] = [
         return json({ status: "ok" });
       }
 
-      // Someone who asked as themselves can only be let in as themselves.
-      if (asked.student_id && answer.studentId && answer.studentId !== asked.student_id) {
-        throw new ApiError("bad_request");
+      // Someone who asked with an account: the student record they are linked to in this organization, if any.
+      let linked: string | null = null;
+      if (asked.user_id) {
+        const staff = await env.DB.prepare(
+          "SELECT 1 AS found FROM class_staff WHERE class_id = ?1 AND user_id = ?2 AND removed_at IS NULL",
+        )
+          .bind(classId, asked.user_id)
+          .first();
+        if (staff) throw new ApiError("not_found");
+        linked = await env.DB.prepare(
+          "SELECT student_id FROM student_links WHERE user_id = ?1 AND organization_id = ?2",
+        )
+          .bind(asked.user_id, asked.organization_id)
+          .first<string>("student_id");
+        // Unlinked since they asked: they ask again.
+        if (asked.student_id && asked.student_id !== linked) throw new ApiError("not_found");
       }
+      const self = asked.student_id ?? linked;
+
+      // Someone who asked as themselves can only be let in as themselves.
+      if (self && answer.studentId && answer.studentId !== self) throw new ApiError("bad_request");
       if (answer.studentId) {
         const there = await env.DB.prepare(
           "SELECT 1 AS found FROM enrollments WHERE class_id = ?1 AND student_id = ?2 AND removed_at IS NULL",
@@ -225,9 +252,16 @@ export const cardRoutes: readonly Route[] = [
           .bind(classId, answer.studentId)
           .first();
         if (!there) throw new ApiError("not_found");
+        // A record someone else signs in as isn't handed over.
+        const taken =
+          asked.user_id &&
+          (await env.DB.prepare("SELECT 1 AS found FROM student_links WHERE student_id = ?1 AND user_id <> ?2")
+            .bind(answer.studentId, asked.user_id)
+            .first());
+        if (taken) throw new ApiError("conflict");
       }
-      const studentId = asked.student_id ?? answer.studentId ?? newId();
-      const isNew = !asked.student_id && !answer.studentId;
+      const studentId = self ?? answer.studentId ?? newId();
+      const isNew = !self && !answer.studentId;
       const others = await env.DB.prepare(
         "SELECT COUNT(*) AS n FROM enrollments WHERE class_id = ?1 AND removed_at IS NULL AND student_id <> ?2",
       )
@@ -255,6 +289,28 @@ export const cardRoutes: readonly Route[] = [
            SELECT ?3, ?4, ?2, ?5 WHERE ${admitted}
            ON CONFLICT (class_id, student_id) DO UPDATE SET removed_at = NULL`,
         ).bind(requestId, studentId, classId, asked.organization_id, now),
+        ...(asked.user_id && !linked
+          ? [
+              // Not "OR IGNORE": two yeses at once must not leave the account with a record it can't reach.
+              env.DB.prepare(
+                `INSERT INTO student_links (student_id, organization_id, user_id, linked_at)
+                 SELECT ?2, ?3, ?4, ?5 WHERE ${admitted}`,
+              ).bind(requestId, studentId, asked.organization_id, asked.user_id, now),
+              env.DB.prepare(`DELETE FROM student_emails WHERE student_id = ?2 AND ${admitted}`).bind(
+                requestId,
+                studentId,
+              ),
+              logStudent(
+                env.DB,
+                "student_link",
+                studentId,
+                userId,
+                now,
+                "class_id = ?4 AND EXISTS (SELECT 1 FROM student_links WHERE student_id = ?1 AND linked_at = ?2)",
+                classId,
+              ),
+            ]
+          : []),
       ]);
       return json({ status: "ok", studentId });
     },

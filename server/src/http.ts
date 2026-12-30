@@ -5,7 +5,7 @@ import { ApiError, type RouteContext } from "./app";
 import { isTestSite, ownerEmails } from "./env";
 import { requireLicense } from "./licenses";
 import { approvalVersion } from "../../shared/classes";
-import { findSession, sessionToken } from "./sessions";
+import { sessionOf } from "./sessions";
 
 /** The signed-in teacher or aide. A student's session is answered as a refusal is. */
 export async function requireUser({ requireSession }: RouteContext): Promise<string> {
@@ -59,8 +59,8 @@ export interface Student {
 
 /** The student signed in on this browser, or null. */
 async function studentOf(context: RouteContext): Promise<Student | null> {
-  const token = sessionToken(context.request);
-  const session = token && (await findSession(context.env.DB, token, context.now));
+  const session = await sessionOf(context.env.DB, context.request, context.now);
+  if (session === "refused") throw new ApiError("not_found");
   if (!session || session.actor.kind !== "student") return null;
   const { studentId } = session.actor;
   const row = await context.env.DB.prepare(

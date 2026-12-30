@@ -1,6 +1,6 @@
 # The AbleMath server
 
-The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only.
+The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only; students may sign in with their school Google account too (see Students who sign in with Google), or join with a card or code.
 
 | Where                                                  | What                                                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -9,6 +9,7 @@ The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase
 | `src/routes/`                                          | The endpoints                                                                               |
 | `src/auth/`                                            | Sign-in: the providers (as data), OpenID Connect through `oauth4webapi`, accounts           |
 | `src/sessions.ts`                                      | Sessions                                                                                    |
+| `src/studentLinks.ts`                                  | Linking a student record to an account                                                      |
 | `src/boardRoom.ts`, `src/boardLog.ts`, `src/boards.ts` | A board's Durable Object, its list of updates, and limits and deleting                      |
 | `src/sockets.ts`                                       | What opening a live socket needs                                                            |
 | `src/classRoom.ts`, `src/routes/live.ts`               | A class's Durable Object for the live screens, and its endpoints                            |
@@ -30,7 +31,7 @@ The Worker needs `GOOGLE_CLIENT_ID` and `OWNER_EMAILS` (variables) and `GOOGLE_C
 
 ## Inviting the first person
 
-Only invited addresses can make an account. There is no endpoint for the first invitation: whoever holds the Cloudflare account adds it to the database. On the preview, the deploy script does this for the addresses in `OWNER_EMAILS` ([`docs/hosting.md`](../docs/hosting.md), "Classes on the preview"). It lasts 14 days, and gives the person a space of their own. The daily run deletes an invitation, address and all, once it is used, withdrawn or expired.
+Only invited addresses can make a teacher's account (a student's is different: below). There is no endpoint for the first invitation: whoever holds the Cloudflare account adds it to the database. On the preview, the deploy script does this for the addresses in `OWNER_EMAILS` ([`docs/hosting.md`](../docs/hosting.md), "Classes on the preview"). It lasts 14 days, and gives the person a space of their own. The daily run deletes an invitation, address and all, once it is used, withdrawn or expired.
 
 ```sh
 npx wrangler d1 execute DB --config server/wrangler.jsonc --env="" --remote --command \
@@ -46,6 +47,26 @@ npx wrangler d1 execute DB --config server/wrangler.jsonc --env="" --remote --co
   "INSERT INTO organizations (id, kind, name, created_at) VALUES (hex(randomblob(11)), 'school', 'Hill High', unixepoch() * 1000);
    INSERT INTO invitations (id, email, organization_id, is_admin, created_at, expires_at) SELECT hex(randomblob(11)), lower('admin@school.org'), id, 1, unixepoch() * 1000, (unixepoch() + 14 * 86400) * 1000 FROM organizations WHERE name = 'Hill High'"
 ```
+
+## Students who sign in with Google
+
+[`docs/student-accounts-plan.md`](../docs/student-accounts-plan.md). A new account is made, without an invitation, only for a verified address that (a) a teacher added to a student (`student_emails`, then linked at once), or (b) signed in with `/api/auth/start?…&return=/join&code=<class code>` while that code is open, the class open and its space licensed. It belongs to no organization. It is noted in `student_accounts`; an accepted invitation takes it out.
+
+| Table              | What                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `student_links`    | A student record linked to an account. One record an account in each organization     |
+| `student_emails`   | A school email a teacher added for a student with no account yet; deleted when linked |
+| `student_accounts` | Accounts made for a student, which alone are deleted when in no open class            |
+| `sign_ins`         | `join_code`: the class code a sign-in started with                                    |
+| `join_requests`    | `user_id`: the account that asked                                                     |
+
+**Acting as a student.** A signed-in account adds the header `X-AbleMath-Student: <studentId>` (on a socket's URL, `?student=<studentId>`) and the request is that student's, if the record is linked to the account and has an open class; anything else is `404`. It is decided in one place ([`src/sessions.ts`](src/sessions.ts), `sessionOf`), so every student route works as for a card, the notice included, and `?as=` names the student. A student's own (card) session may name only itself. Don't send the header to staff or account routes: they answer `404`. Signing out, and signing out everywhere, are still the account's and close its students' sockets too. `GET auth/me` adds `studentIn: [{studentId, organization: {id, name}, classes: [{id, name}]}]`, open classes only.
+
+**Joining while signed in.** `POST join/class {code}` with **no `name`** and an account signed in asks as that account: named "First L." (or as the linked record), shown to the teacher with the address (`GET classes/:id/waiting` adds `email`). Let in, the record is linked and enrolled; `join/waiting` answers `{status: "admitted", studentId}` to that account's sign-in only, and makes no student session. Staff of the class get `404`. With a `name` it is as for anyone not signed in.
+
+**Adding by email.** `POST classes/:id/students {students: [{name, email?} | {studentId, email?}]}`. An address that is already a student's in this organization (by account or added earlier) reuses that record. `409 conflict`: the address is another record's than the `studentId` given, that record already has another address or account, or the person teaches or helps in the class. Giving staff a class they are a student in (`…/staff`, `…/school-staff`) is `409 conflict` too. The students given an address come back with `email` and `signsIn`; `GET classes/:id/students` has `email: string|null` and `signsIn: "google"|null` for staff of the class only. `DELETE students/:id/link` (a teacher or co-teacher of one of their open classes) removes the link and any added address; the record, work and cards stay. The access log has `student_email`, `student_link` and `student_unlink`.
+
+A teacher's `students/:id/sign-out` also ends the sign-ins of a linked account that is in no organization.
 
 ## Looking at stored records
 
@@ -70,6 +91,7 @@ Changing requests send JSON and the site's `Origin`. A request that names a pers
 | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `auth/providers`, `auth/start`, `auth/callback/:provider`, `auth/me`, `auth/sign-out`, `auth/sign-out-everywhere` | Signing in and out                                                                           |
 | `me` (DELETE)                                                                                                     | Deleting one's own account (see below)                                                       |
+| `students/:id/link` (DELETE)                                                                                      | Unlinking a student's Google account (see Students who sign in with Google)                  |
 | `licenses`, `organizations/:id/licenses`, `…/:licenseId`, `…/end`                                                 | Licenses (see Licenses)                                                                      |
 | `classes/:id/reopen`, `classes/:id/access-log`, `organizations/:id/access-log`                                    | Reopening an ended class, and the access log (see below)                                     |
 | `health`, `health/ready`                                                                                          | Is it up; and, after a deploy, can the storage be read and does the visitor's address arrive |
@@ -186,6 +208,7 @@ A class belongs to the school year it was made in (from 1 July, by the date in U
 
 The same daily run deletes what nothing else removes ([`src/retention.ts`](src/retention.ts)). Each account, removed member and space goes in one transaction that checks again that it may, 500 of each a run at most; one that fails is tried the next day.
 
+- **A student's account** (`student_accounts`) is deleted once it has no membership now or in the last 30 days, no linked record in an open class, no invitation waiting and no sign-in used in the last day. The student records stay with their classes. `DELETE me` works for it as for anyone and never deletes a student record.
 - **An account unused for 2 years** (732 days: 2 years and the day by which the note of use may be behind) is deleted as deleting one's own does (below), with the same guards, and its `account_delete` lines say AbleMath did it. It waits while they are the teacher or co-teacher of a class not yet deleted, or the only admin of a school (or of a space of their own with a class or another member). A sign-in in the last 30 days before that day keeps the account, and `me` says so for as long as that sign-in lasts: `unused: {deleteOn}`.
 - **A member removed from a school** (not from a teacher's own space) keeps their own boards and assignments there for 30 days. For those days they can still read them (`board.see`), never change them, and `me` lists them: `leaving: [{organizationId, name, deleteOn, boards: [{id, name}]}]`, which the app shows with downloads. Then they are deleted; the account stays. Coming back within 30 days keeps them.
 - **A space** (school or teacher's own) is deleted once it has had a license, none has run for a year or is still to come (one ended early counts from then), it has no class, and no class of it was deleted in the last year. Its memberships, boards, assignments, students, licenses and access log go with it; its people's accounts stay. A space that never had a license is kept.
@@ -205,7 +228,7 @@ A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}`
 
 ## Deleting an account
 
-`DELETE /api/me`, from the site's own pages, for the signed-in adult ([`src/account.ts`](src/account.ts)). Refused, changing nothing:
+`DELETE /api/me`, from the site's own pages, for the signed-in person ([`src/account.ts`](src/account.ts)). Refused, changing nothing:
 
 - `409 last_teacher`: they are the only teacher or co-teacher of a class that isn't due for deletion.
 - `409 last_admin`: they are the only admin of a school, or of a space of their own that still has such a class (a co-teacher's) or another member (remove them first).

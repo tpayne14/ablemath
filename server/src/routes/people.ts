@@ -3,6 +3,7 @@ import { parseEmail, parseStaff, type StaffBody } from "../../../shared/classes"
 import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
 import { disconnect } from "../liveRooms";
+import { studentOfClass } from "../studentLinks";
 
 export const STAFF_MAX = 30;
 const CASE_MANAGERS_MAX = 20;
@@ -20,6 +21,15 @@ async function member(db: D1Database, organizationId: string, email: string): Pr
   // Two accounts with one address (two providers): not guessed between.
   if (results.length > 1) throw new ApiError("conflict");
   return results[0]!.id;
+}
+
+/** Nobody teaches or helps in a class they are a student in. */
+export async function refuseStudentAsStaff(db: D1Database, userId: string, classId: string): Promise<void> {
+  const studying = await db
+    .prepare(`SELECT 1 AS found WHERE ${studentOfClass("?1", "?2")}`)
+    .bind(userId, classId)
+    .first();
+  if (studying) throw new ApiError("conflict");
 }
 
 export const organizationOf = async (db: D1Database, table: "classes" | "students", id: string) =>
@@ -60,6 +70,7 @@ export const peopleRoutes: readonly Route[] = [
       const { env, now } = context;
       const organizationId = await organizationOf(env.DB, "classes", classId);
       const userId = await member(env.DB, organizationId, email);
+      await refuseStudentAsStaff(env.DB, userId, classId);
       const others = await env.DB.prepare(
         "SELECT COUNT(*) AS n FROM class_staff WHERE class_id = ?1 AND user_id <> ?2 AND removed_at IS NULL",
       )

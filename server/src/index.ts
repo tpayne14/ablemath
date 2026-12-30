@@ -3,7 +3,7 @@ import { createApp } from "./app";
 import { retryCleanups } from "./boards";
 import { deleteExpired } from "./cleanup";
 import type { Env } from "./env";
-import { deleteEndedSpaces, deleteLeftBoards, deleteUnusedAccounts } from "./retention";
+import { deleteEndedSpaces, deleteLeftBoards, deleteStudentAccounts, deleteUnusedAccounts } from "./retention";
 import { routes } from "./routes";
 import { deleteEndedClasses } from "./yearEnd";
 
@@ -20,6 +20,7 @@ export default {
     await deleteLeftBoards(env.DB, now);
     await deleteEndedSpaces(env.DB, now);
     await deleteUnusedAccounts(env.DB, now);
+    await deleteStudentAccounts(env.DB, now);
     await retryCleanups(env);
   },
 } satisfies ExportedHandler<Env>;

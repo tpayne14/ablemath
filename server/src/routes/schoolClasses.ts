@@ -10,7 +10,7 @@ import { logStaff } from "../accessLog";
 import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
 import { disconnect } from "../liveRooms";
-import { anotherLeads, organizationOf, STAFF_MAX } from "./people";
+import { anotherLeads, organizationOf, refuseStudentAsStaff, STAFF_MAX } from "./people";
 
 const LIST_MAX = 500;
 
@@ -75,6 +75,7 @@ export const schoolClassRoutes: readonly Route[] = [
         .bind(organizationId, wanted.userId)
         .first();
       if (!member) throw new ApiError("not_found");
+      await refuseStudentAsStaff(db, wanted.userId, classId);
       const others = await db
         .prepare("SELECT COUNT(*) AS n FROM class_staff WHERE class_id = ?1 AND user_id <> ?2 AND removed_at IS NULL")
         .bind(classId, wanted.userId)

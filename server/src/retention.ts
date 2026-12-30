@@ -1,13 +1,14 @@
 /**
  * Keeping staff data (the owner's decision, 27 December 2026; server/README.md, "Keeping and deleting"). What nothing
  * else removes goes in the daily run: an account nobody has used for 2 years, a removed member's own boards and
- * assignments in a school 30 days after the removal, and a space a year after its license ended and its last class was
- * deleted. Each account, member and space is one transaction that checks again that it may go, so a run that stops part
+ * assignments in a school 30 days after the removal, a space a year after its license ended and its last class was
+ * deleted, and a student's account once they are in no open class. Each account, member and space is one transaction that checks again that it may go, so a run that stops part
  * way leaves the rest whole for the next day, and running again changes nothing. A run takes only so many of each.
  */
 import type { LeavingSpace } from "../../shared/license";
 import { todayFor } from "./access/dates";
 import { deleteAccount, onlyAdmin, teaches } from "./account";
+import { hasOpenClass } from "./studentAccess";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -67,6 +68,38 @@ export async function deleteUnusedAccounts(db: D1Database, now: number, limit = 
     .bind(todayFor(now), since, limit)
     .all<{ id: string }>();
   return each(results, "unusedAccount", ({ id }) => deleteAccount(db, id, now, { unusedSince: since }));
+}
+
+/**
+ * SQL: account `user` was made for a student (student_accounts), and nothing keeps it: no membership now or in the last
+ * 30 days, no linked student in an open class, no invitation waiting, and no sign-in used in the last day.
+ */
+function onlyStudentAndDone(user: string, now: number): string {
+  const today = `'${todayFor(now)}'`;
+  const [since, left] = [Math.trunc(now - DAY), Math.trunc(now - LEAVING_LASTS)];
+  return `EXISTS (SELECT 1 FROM student_accounts sa WHERE sa.user_id = ${user})
+    AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.user_id = ${user}
+      AND (m.removed_at IS NULL OR m.removed_at > ${left}))
+    AND NOT EXISTS (SELECT 1 FROM student_links sl WHERE sl.user_id = ${user}
+      AND ${hasOpenClass("sl.student_id", today)})
+    AND NOT EXISTS (SELECT 1 FROM invitations i JOIN users iu ON iu.id = ${user} WHERE i.email = lower(iu.email)
+      AND i.accepted_at IS NULL AND i.withdrawn_at IS NULL AND i.expires_at > ${Math.trunc(now)})
+    AND NOT EXISTS (SELECT 1 FROM sessions se WHERE se.user_id = ${user}
+      AND COALESCE(se.used_at, se.created_at) > ${since})`;
+}
+
+/**
+ * Deletes accounts that are only a student's once they are in no open class. The student records stay with their
+ * classes. Returns how many went.
+ */
+export async function deleteStudentAccounts(db: D1Database, now: number, limit = PER_RUN): Promise<number> {
+  const { results } = await db
+    .prepare(`SELECT u.id FROM users u WHERE ${onlyStudentAndDone("u.id", now)} ORDER BY u.created_at, u.id LIMIT ?1`)
+    .bind(limit)
+    .all<{ id: string }>();
+  return each(results, "studentAccount", ({ id }) =>
+    deleteAccount(db, id, now, { studentOnly: onlyStudentAndDone("?1", now) }),
+  );
 }
 
 /** SQL, ?1 the organization, ?2 the user, ?3 the latest time of removal: removed from a school that long ago. */

@@ -3,12 +3,16 @@ import { APPROVAL_VERSION } from "../../shared/classes";
 import { newId } from "../src/ids";
 import { bundleWorker } from "./build";
 import { sessionFor, type Browser } from "./client";
-import { startWorker } from "./d1";
+import { startWorker, type WorkerSetup } from "./d1";
 import { emailOf } from "./world";
 
-export async function startSchool(bindings?: Record<string, string>, entry = "server/src/index.ts") {
+export async function startSchool(
+  bindings?: Record<string, string>,
+  entry = "server/src/index.ts",
+  outbound?: WorkerSetup["outbound"],
+) {
   const script = (await bundleWorker(entry)).code;
-  const worker = await startWorker({ script, bindings });
+  const worker = await startWorker({ script, bindings, outbound });
   const { mf, db } = worker;
 
   /** With a license that covers any day a test runs, unless `licensed` is false. */

@@ -3,8 +3,16 @@
  * form or a fetch, so `form-action 'none'` and `connect-src 'self'` stay), the provider sends it back to the callback,
  * and the callback sends it to a page of this site.
  */
-import { RETURN_PATHS, type MeBody, type ProvidersBody, type SignInRefusal } from "../../../shared/auth";
+import {
+  RETURN_PATHS,
+  type MeBody,
+  type ProvidersBody,
+  type SignInRefusal,
+  type StudentInBody,
+} from "../../../shared/auth";
+import { CLASS_CODE_LENGTH, normalizeCode } from "../../../shared/join";
 import { API_HEADERS } from "../../../shared/api";
+import { todayFor } from "../access/dates";
 import { limitKey } from "../address";
 import { ApiError, errorResponse, json, type Route, type RouteContext } from "../app";
 import { accountFor } from "../auth/accounts";
@@ -63,8 +71,42 @@ interface SignInRow {
   code_verifier: string;
   return_path: string;
   shared_device: number;
+  join_code: string | null;
   old_session_hash: string | null;
   expires_at: number;
+}
+
+/** The student records this account is linked to that are in an open class, with those classes. */
+async function studentIn(db: D1Database, userId: string, now: number): Promise<StudentInBody[]> {
+  const today = todayFor(now);
+  const { results } = await db
+    .prepare(
+      `SELECT l.student_id, o.id AS organization_id, o.name AS organization_name, c.id AS class_id, c.name AS class_name
+       FROM student_links l JOIN organizations o ON o.id = l.organization_id
+       JOIN enrollments e ON e.student_id = l.student_id AND e.removed_at IS NULL
+       JOIN classes c ON c.id = e.class_id AND c.status = 'active' AND c.delete_on >= ?2
+         AND (c.ends_on IS NULL OR c.ends_on >= ?2)
+       WHERE l.user_id = ?1 ORDER BY o.name, o.id, c.name, c.id LIMIT 200`,
+    )
+    .bind(userId, today)
+    .all<{
+      student_id: string;
+      organization_id: string;
+      organization_name: string;
+      class_id: string;
+      class_name: string;
+    }>();
+  const found = new Map<string, StudentInBody>();
+  for (const row of results) {
+    const entry = found.get(row.student_id) ?? {
+      studentId: row.student_id,
+      organization: { id: row.organization_id, name: row.organization_name },
+      classes: [],
+    };
+    entry.classes.push({ id: row.class_id, name: row.class_name });
+    found.set(row.student_id, entry);
+  }
+  return [...found.values()];
 }
 
 export const authRoutes: readonly Route[] = [
@@ -90,9 +132,14 @@ export const authRoutes: readonly Route[] = [
       const flow = await startFlow(provider, clientId, redirectUri(url, provider.id), now);
       const token = newToken();
       const old = sessionToken(request);
+      // A class code typed before signing in: it lets a student without an invitation make an account.
+      const code = normalizeCode(url.searchParams.get("code") ?? "", CLASS_CODE_LENGTH);
       await env.DB.batch([
         env.DB.prepare("DELETE FROM sign_ins WHERE expires_at <= ?1").bind(now),
-        env.DB.prepare("INSERT INTO sign_ins VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)").bind(
+        env.DB.prepare(
+          `INSERT INTO sign_ins (token_hash, provider, state, nonce, code_verifier, return_path, shared_device,
+             old_session_hash, expires_at, join_code) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+        ).bind(
           await hashToken(token),
           provider.id,
           flow.state,
@@ -102,6 +149,7 @@ export const authRoutes: readonly Route[] = [
           url.searchParams.get("shared") === "1" ? 1 : 0,
           old && (await hashToken(old)),
           now + SIGN_IN_LASTS,
+          code,
         ),
       ]);
       return redirect(flow.url, [signInCookie(token, SIGN_IN_LASTS / 1000)]);
@@ -122,7 +170,7 @@ export const authRoutes: readonly Route[] = [
         token &&
         (await env.DB.prepare(
           `DELETE FROM sign_ins WHERE token_hash = ?1 RETURNING provider, state, nonce, code_verifier, return_path,
-             shared_device, old_session_hash, expires_at`,
+             shared_device, old_session_hash, expires_at, join_code`,
         )
           .bind(await hashToken(token))
           .first<SignInRow>());
@@ -148,7 +196,7 @@ export const authRoutes: readonly Route[] = [
         context.note(denied ? "sign_in_denied" : "sign_in_failed", denied ? undefined : error);
         return back(denied ? "denied" : "failed");
       }
-      const account = await accountFor(env.DB, provider, claims, now);
+      const account = await accountFor(env.DB, provider, claims, now, row.join_code);
       if ("refused" in account) {
         context.note(REFUSALS[account.refused]);
         return back(account.refused);
@@ -196,6 +244,7 @@ export const authRoutes: readonly Route[] = [
           admin: is_admin === 1,
           license: licenses.get(o.id)!,
         })),
+        studentIn: await studentIn(env.DB, userId, context.now),
         deletions: await comingDeletions(env.DB, userId, context.now),
         leaving: await leavingSpaces(env.DB, userId, context.now),
         ...(unused && { unused: { deleteOn: unused } }),
@@ -219,7 +268,9 @@ export const authRoutes: readonly Route[] = [
     method: "POST",
     path: "/api/auth/sign-out-everywhere",
     async handler({ env, requireSession }) {
-      const { actor } = await requireSession();
+      const session = await requireSession();
+      // Acting as a student, it is still the account that signs out.
+      const actor = session.userId ? ({ kind: "user", userId: session.userId } as const) : session.actor;
       await revokeAllSessions(env.DB, actor);
       await disconnectEverywhere(
         env,

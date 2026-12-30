@@ -8,6 +8,7 @@
 import type { Env } from "./env";
 import { recordPause } from "./pauses";
 import { hashToken } from "./sessions";
+import { linkedStudents } from "./studentLinks";
 import { classRoomFor, type Who } from "./rooms";
 
 const whoever = (who: Who) =>
@@ -36,6 +37,13 @@ export async function disconnect(env: Env, who: Who, classIds: readonly string[]
 
 export async function disconnectEverywhere(env: Env, who: Who): Promise<void> {
   await disconnect(env, who, await classesOf(env.DB, who));
+  // An account may also be in classes as a student, with sockets of that student.
+  if (who.role === "staff") await disconnectStudents(env, await linkedStudents(env.DB, who.id));
+}
+
+/** Every socket of these student records. */
+export async function disconnectStudents(env: Env, studentIds: readonly string[]): Promise<void> {
+  await Promise.all(studentIds.map((id) => disconnectEverywhere(env, { role: "student", id })));
 }
 
 /** Everyone's sockets: the class has ended, and a pause with it. */
