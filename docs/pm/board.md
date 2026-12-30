@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-- **Student accounts, step SA2 (screens); SA1 and SA3 done** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): students sign in with their school Google account; "Classes I teach" and "Classes I'm in". Plan: [`student-accounts-plan.md`](../student-accounts-plan.md). SA2 (screens) follows SA1.
+Nothing right now.
 
 ---
 
@@ -54,6 +54,7 @@ From 22 December 2026 (the owner's decision) an Opus session plans and Sonnet su
 
 ## Done
 
+- **Student accounts** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): students sign in with their school Google account; every account's `/class` has "Classes I teach" and "Classes I'm in"; a teacher adds a student by school email; papers updated. Plan: [`student-accounts-plan.md`](../student-accounts-plan.md). Server, screens and papers done; still to try with real Google on the preview.
 - **The owner's decisions of 27 December 2026** (27 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): read aloud uses on-device voices by default; a school admin can list the school's classes and add or remove a teacher, logged, also after a license ends; a teacher's help on shown work starts hidden, with Show help and Hide help; staff data deleted on a schedule (accounts unused 2 years, a removed member's boards after 30 days, a space a year after its license and last class). Waiting on the owner: the company's name, domain and contact address.
 - **Phase 3, S1: papers and safety** (26 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): S1a to S1f, the administrator's document and page, drafts for a lawyer, the ASVS check and its fixes, the gap fixes and true privacy wording.
 - **Phase 3, K1: keeping, deleting and licenses** (26 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): licenses switched on by the app's owner, read-only classes after one ends, deletion at year end with warnings from 1 and 24 August, the class's download, access logs, reopening, account deletion, the page without a license, the demo class and the class panel. Tested with made-up people on a computer; nothing deployed.
