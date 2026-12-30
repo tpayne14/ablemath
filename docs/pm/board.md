@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-Nothing.
+- **Student accounts, steps SA1 (server) and SA3 (papers)** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): students sign in with their school Google account; "Classes I teach" and "Classes I'm in". Plan: [`student-accounts-plan.md`](../student-accounts-plan.md). SA2 (screens) follows SA1.
 
 ---
 
