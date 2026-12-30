@@ -123,7 +123,7 @@ Opening a student's goals is written to the access log (once an hour a person), 
 
 ## Licenses
 
-A school or an individual teacher's space needs a live license to make classes and to change them. There is no payment here: the app's owner switches one on by hand, and there is no screen for it yet.
+A school or an individual teacher's space needs a live license to make classes and to change them. There is no payment here: the app's owner switches one on by hand, on the **Licenses** page (`/class/licenses`) or through the endpoints below.
 
 | Under `/api`                                  |                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
