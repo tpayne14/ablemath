@@ -101,7 +101,7 @@ This is about the public link, and the board anywhere. What classes add on the p
 - **Reading aloud can be the other, only if someone chooses it.** The default voice is always one on the device, so nothing is sent. Chrome and Edge also have online voices: if a person chooses one in Settings, the browser sends the words being read (an equation, a graph description, text on the board) to Google or Microsoft to turn into speech. Settings marks those voices and says so. A browser with no voice on the device reads nothing until one is chosen.
 - Include the voice input point in consent letters to families and schools.
 
-**With classes on the preview** the site does have a server (the same Cloudflare account): it stores teachers' names and email addresses, students' display names, classes and sign-ins, in the United States. A student's own boards still stay on their device. The camera is used only on `/join`, only after a tap, and its pictures are read in the page and neither kept nor sent. Google takes part in teachers' signing in only; students never go there. **Made-up students only.**
+**With classes on the preview** the site does have a server (the same Cloudflare account): it stores teachers' names and email addresses, students' display names, classes and sign-ins, in the United States. A student's own boards still stay on their device. The camera is used only on `/join`, only after a tap, and its pictures are read in the page and neither kept nor sent. Google takes part in teachers' signing in only; students don't go there yet (school Google sign-in for students is planned, see [the plan](student-accounts-plan.md)). **Made-up students only.**
 
 ## Classes on the preview
 
@@ -126,7 +126,10 @@ You should not be asked for a payment card anywhere in this part.
    - **Contact information**: your own address.
    - If there is a box agreeing to Google's policy, tick it. Press **Continue** or **Create**. You see an overview page for AbleMath.
 4. On the left, **Data Access** → **Add or remove scopes**. Tick exactly these three and nothing else: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Confirm the list, then press **Save**. You see the three under the non-sensitive scopes.
-5. On the left, **Audience**. Publishing status should say **Testing**: leave it so, and don't press **Publish app**. Under **Test users** press **Add users**, type your own address and any test teacher's, and press **Save**. (Google says people don't have to be listed when an app asks only for those three things; listing them does no harm. Who can actually get into AbleMath is decided by AbleMath's invitations, not by this list.)
+5. On the left, **Audience**. Publishing status should say **Testing**: leave it so, and don't press **Publish app**. Under **Test users** press **Add users**, type your own address and any test teacher's, and press **Save**. (Listing people does no harm. Who can actually get into AbleMath is decided by AbleMath's own rules, not by this list.)
+
+   **Student sign-in with Google (planned, not built):** while the status is **Testing**, add each student test account under **Test users** too. Publishing the app, asking only for `openid`, email and profile, needs Google's brand verification rather than a security assessment; check Google's current rules before doing it.
+
 6. On the left, **Clients** → **Create client**.
    - **Application type**: **Web application**.
    - **Name**: `AbleMath preview`.

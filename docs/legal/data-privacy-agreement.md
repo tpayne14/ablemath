@@ -27,6 +27,7 @@ This follows the shape of the Student Data Privacy Consortium's National Data Pr
 3.2 Add only students 13 or older. Give families any notice and get any consent the law requires, including under the PPRA before any assignment asks about protected topics, and for voice input and online read-aloud voices.
 3.3 Invite only authorized staff, remove them when they leave, and protect cards and codes.
 3.4 Name a contact for privacy and incidents.
+3.5 [Planned: school Google sign-in for students] Allow students to sign in only with accounts the School manages, and authorize that use.
 
 ## Article 4. Provider's duties
 
@@ -64,20 +65,21 @@ The class features of AbleMath, at [web address], for the license dates in [orde
 
 ## Exhibit B. Schedule of data
 
-| Kind                                                                                                                | Collected? | Detail                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| Student name                                                                                                        | Yes        | A display name only                                                                                     |
-| Student email, password, birthday, address, phone, photo ID, biometrics, location, ID numbers, race, health, income | No         | Unless someone types it into free text, which the School forbids                                        |
-| Enrollment                                                                                                          | Yes        | Which classes                                                                                           |
-| Student work                                                                                                        | Yes        | Boards, pictures added, answers, history of changes, times, hand-ins                                    |
-| Assessment                                                                                                          | Yes        | Marks, points, computer check results, comments                                                         |
-| Accommodations (supports)                                                                                           | Yes        | Extra time, hints, calculator, fewer questions. No diagnosis. These can reveal a disability             |
-| Goals and progress                                                                                                  | Yes        | Goal text, data points, notes                                                                           |
-| Sign-in                                                                                                             | Yes        | Hashed card and code secrets, sessions, time and way of last joining                                    |
-| Logs                                                                                                                | Yes        | Staff access log. Server logs without names or content; the host's traffic records include IP addresses |
-| Cookies                                                                                                             | Yes        | Sign-in and joining only                                                                                |
-| Advertising or tracking data                                                                                        | No         |                                                                                                         |
-| Staff data                                                                                                          | Yes        | Name, email, sign-in provider's account number, role                                                    |
+| Kind                                                                                                         | Collected? | Detail                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------- |
+| Student name                                                                                                 | Yes        | A display name; planned, also the Google account name (see next row)                                    |
+| Student school email, Google name and account id                                                             | Planned    | Only for students who sign in with Google, or whose school email a teacher adds. Not built yet          |
+| Student password, birthday, address, phone, photo ID, biometrics, location, ID numbers, race, health, income | No         | Unless someone types it into free text, which the School forbids                                        |
+| Enrollment                                                                                                   | Yes        | Which classes                                                                                           |
+| Student work                                                                                                 | Yes        | Boards, pictures added, answers, history of changes, times, hand-ins                                    |
+| Assessment                                                                                                   | Yes        | Marks, points, computer check results, comments                                                         |
+| Accommodations (supports)                                                                                    | Yes        | Extra time, hints, calculator, fewer questions. No diagnosis. These can reveal a disability             |
+| Goals and progress                                                                                           | Yes        | Goal text, data points, notes                                                                           |
+| Sign-in                                                                                                      | Yes        | Hashed card and code secrets, sessions, time and way of last joining                                    |
+| Logs                                                                                                         | Yes        | Staff access log. Server logs without names or content; the host's traffic records include IP addresses |
+| Cookies                                                                                                      | Yes        | Sign-in and joining only                                                                                |
+| Advertising or tracking data                                                                                 | No         |                                                                                                         |
+| Staff data                                                                                                   | Yes        | Name, email, sign-in provider's account number, role                                                    |
 
 ## Exhibit C. Definitions
 
@@ -89,13 +91,13 @@ The class features of AbleMath, at [web address], for the license dates in [orde
 | ---------------- | ---------------------------------------- | ----------------------------- |
 | Cloudflare, Inc. | Hosting, database, file storage, network | All stored data; IP addresses |
 
-Google (and later Microsoft) signs in the School's **staff** only. Purchases: [payment company], no Student Data. **Not a subprocessor, but disclosed:** if a student uses voice input or an online read-aloud voice, the student's browser sends sound or text to its maker (Google, Microsoft or Apple) under that maker's terms or the School's agreement with it.
+Google (and later Microsoft) signs in the School's **staff** and, once student Google sign-in is built (planned), its students, through their school accounts. Purchases: [payment company], no Student Data. **Not a subprocessor, but disclosed:** if a student uses voice input or an online read-aloud voice, the student's browser sends sound or text to its maker (Google, Microsoft or Apple) under that maker's terms or the School's agreement with it.
 
 ## Exhibit E. Security in place
 
 - TLS in transit; the host's encryption at rest.
 - Server-enforced access rules by role; a student reaches only their own; nothing crosses schools. Covered by automated tests.
-- Staff sign in through Google (the School's sign-in rules, such as two-step verification, apply). No passwords are kept.
+- Staff (and, planned, students) sign in through Google (the School's sign-in rules, such as two-step verification, apply). No passwords are kept.
 - Session cookies scripts can't read; only hashes of session tokens, card secrets and personal codes are stored (a short-lived class code is stored as it is).
 - Rate limits on sign-in and joining.
 - Strict browser security policy; no third-party scripts.

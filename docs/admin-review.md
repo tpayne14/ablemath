@@ -11,11 +11,13 @@ AbleMath is a math whiteboard that runs in a web browser. It has two parts.
 - The board on its own needs no account. What is made on it is saved in the browser on that device and is not sent to our server.
 - Classes are the paid part. Teachers give assignments, see students' class work while they work, mark it, keep goals and make progress reports. Class work is sent to our server and stored there.
 
-Teachers sign in with a Google account. Students have no account, email address or password. They join a class with a card that has a QR code, a personal code, or a class code after which a teacher lets them in.
+Teachers sign in with a Google account. Today, students have no account, email address or password. They join a class with a card that has a QR code, a personal code, or a class code after which a teacher lets them in.
+
+Planned, not built yet: students will also be able to sign in with their school Google account and see every class they are in. Cards and codes will stay. The section called Planned student accounts says what that changes.
 
 ## What is stored about students
 
-A display name, chosen by the teacher or typed by the student, is the only thing that identifies a student. There is no field for a student's email address, birthday, home address, photo, voice recording or location, and none for a diagnosis. Text that someone types, writes or adds as a picture is stored as it is, so it holds whatever they put in it.
+A display name, chosen by the teacher or typed by the student, is the only thing that identifies a student. Today there is no field for a student's email address. There is none for a birthday, home address, photo, voice recording or location, and none for a diagnosis. Text that someone types, writes or adds as a picture is stored as it is, so it holds whatever they put in it.
 
 - Student record: the display name and the school or teacher space it belongs to.
 - Class list: which classes the student is in, and when they were added or removed.
@@ -31,6 +33,17 @@ A display name, chosen by the teacher or typed by the student, is the only thing
 - Goal data: each data point's date, value, any note, and who recorded it, and which questions are linked to a goal.
 - Case manager links: which adult is linked to the student.
 - Live lessons: when the class was paused, the pause's message, which tools are on, what is being shown and the quick question are stored. Who is online or asking for help is not saved to storage, and answers to the quick question are held in memory only.
+
+## Planned student accounts
+
+This is decided but not built.
+
+- A student who signs in with their school Google account will have their school email address and their Google account's name and number stored, and nothing else from Google. No password, birthday, photo, voice or location.
+- A student account needs no invitation. It is made only when the student joins a class with a class code and a teacher lets them in, or because a teacher added their school email to a class.
+- The class's staff will see the student's school email, to tell students apart and to add them. Classmates will not. The name shown in the class is the one the teacher chooses.
+- A teacher can unlink a student's Google account. The student keeps their work and can still use a card.
+- An account that is only a student's will be deleted by the daily run once it is linked to no student in any open class. The student can also delete it. The class's records stay with the class and go on the schedule below.
+- Students younger than 13 would sign in only with accounts the school manages, with the school's authorization. A lawyer has not looked at this yet, and the pilot is 13 and over.
 
 ## What is stored about teachers and other staff
 
@@ -81,7 +94,7 @@ Data is stored with Cloudflare. AbleMath's code asks Cloudflare to keep the live
 ## Vendors
 
 - Cloudflare: hosts the site and the server and stores the data. It receives everything described above.
-- Google: teacher and staff sign-in only. AbleMath asks only for Google's basic sign-in details, and keeps the person's account number, email address and name. Students do not sign in with Google.
+- Google: today, teacher and staff sign-in only. AbleMath asks only for Google's basic sign-in details, and keeps the person's account number, email address and name. Students do not sign in with Google yet. It is planned, with the same basic details.
 - The maker of the web browser, for two features a person can use, on a student's work board too. Voice input uses the browser's speech recognition. Chrome and Edge send what is said to Google or Microsoft, and Safari may send it to Apple. It listens only when someone uses the microphone button or its keyboard shortcut. Reading aloud uses the browser's voices. By default AbleMath uses only a voice on the device, so the words being read are not sent anywhere. In Chrome and Edge a person can choose an online voice in Settings, which sends the words being read to Google or Microsoft.
 - GitHub holds the public source code and runs the automated tests. It is not sent student data.
 

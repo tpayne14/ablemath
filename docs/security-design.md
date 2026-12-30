@@ -21,15 +21,21 @@ The owner can't pay for the cryptographer's review in section 11, and Phase 3 sh
 
 **What stays the same:**
 
-- A display name is the only personal detail stored about a student. There are no student emails, passwords, birthdays, photos, voices or locations, and no analytics or third-party scripts.
+- A display name is the only personal detail stored about a student who joins with a card or a code. There are no passwords, birthdays, photos, voices or locations, and no analytics or third-party scripts.
+- **Decided 30 December 2026 (planned, not built):** a student may instead sign in with their school Google account ([`student-accounts-plan.md`](student-accounts-plan.md)). Then their school email address and their Google account's name and id are stored too, and nothing else from Google. Cards and codes stay.
 - Deletion in one click, a 72-hour breach notice (in the incident plan, a draft until a lawyer reviews it, `docs/legal/incident-plan.md`), and the strict Content-Security-Policy and Trusted Types (section 8). Families get what the teacher prints or downloads.
-- Hosting is in the US on Cloudflare, which stores the data, and the server gives student data to no other company. The exception is two browser features, on a student's work board too: voice input, and an online read-aloud voice if a person chooses one (the default voices are on the device), send what is said or read to the browser's maker (Google, Microsoft or Apple). Sign-in uses no sign-in vendor beyond the teacher's own Google or Microsoft account (and later passkeys).
+- Hosting is in the US on Cloudflare, which stores the data, and the server gives student data to no other company. The exception is two browser features, on a student's work board too: voice input, and an online read-aloud voice if a person chooses one (the default voices are on the device), send what is said or read to the browser's maker (Google, Microsoft or Apple). Sign-in uses no sign-in vendor beyond the person's own Google or Microsoft account (and later passkeys): a teacher's and, once student accounts are built, a student's school Google account.
 
 **What's stored** (the plan for building it is [`phase3-plan.md`](phase3-plan.md), from the owner's answers of 22 December 2026):
 
 - For a teacher: the sign-in provider's subject id, email and name.
+- For a student who signs in with Google (planned): the Google account's id, email and name, and the link from that account to their student record. For a student whose school email a teacher adds (planned): that email, until the student first signs in (then it lives only with the account) or the teacher unlinks or deletes them.
 - For a class and its students: organizations, classes, memberships and case manager links; display names; boards, submissions and feedback; assigned supports; marks; goals and their data; reports; sessions (only a hash of each); and a log of who opened a student's work, exported or deleted (and of license changes, account deletions and our own looks made with the operator's tool), and when, which the teacher can read.
 - Never a diagnosis or the words "has an IEP". The switch that makes a report an IEP report isn't saved.
+
+**Who sees a student's email (planned):** the class's staff, on the Students tab, to tell students apart and to add them. Classmates never do. The name the class sees is the one the teacher chooses; it starts as the Google first name and last initial. AbleMath can read it like everything else stored.
+
+**How a student account is deleted (planned):** the daily run deletes an account that is only a student's once it is linked to no student record in any open class (the last class ended or was deleted, or the student was removed), and the student can delete it from "Your account". The student records stay with the class, as records of the class, and lose the link. A teacher can unlink a student, who keeps the record and can use a card. Added emails go with the unlink, with the link, or with the student.
 
 **Where it's stored:** all with Cloudflare's `us` jurisdiction. Accounts, classes, people, assignments, marks and goals are in D1; each board's live content and changes are in its own SQLite Durable Object; pictures, finished replays and boards idle for 30 days are in a private R2 bucket, read only through the server. The app reaches the server at its own address, and server logs hold no names, codes, cookies or content.
 
@@ -39,6 +45,7 @@ The owner can't pay for the cryptographer's review in section 11, and Phase 3 sh
 - **AbleMath staff can technically read stored content.** They don't, except to fix a problem a school reports, to carry out a school's request, to keep the service secure or when the law requires it. The documented way to look is [`server/scripts/operator-read.mjs`](../server/scripts/operator-read.mjs), which first writes an `operator_access` line (when, which school and class, and why, in a few fixed words) into the school's access log, where its admin and the class's teachers read it, and then reminds the operator to tell the school. Telling the school is done by the operator, not by the system. **This can't be enforced technically:** whoever holds the Cloudflare account can read the database, the boards and the pictures without the tool, and no line is written then; the promise to use it and to tell the school is one of conduct. This is what most school software does, and FERPA allows it with "school official" terms (3.0). The teacher page says so plainly while this design is in use.
 - **Sign-in:**
   - Teachers sign in with Google first, then Microsoft, through standard OpenID Connect with a maintained library (`oauth4webapi`), asking only for `openid email profile`. Passkeys, verified with a maintained WebAuthn library, come once the final web address is settled. During the pilot only invited people can make an account.
+  - Planned: students may also sign in with their school Google account (the same OpenID Connect flow and scopes). Such an account needs no invitation, but is made only when the student joins a class with a class code (a teacher still lets them in) or because a teacher added their school email to a class. It acts only as the student records linked to it.
   - Students join with a personal QR card, a short personal code or a class code. A class code only asks to join; a teacher lets the student in. A card holds a random secret, kept after the `#` in its link so it reaches no log. On shared devices the card is reusable, and the teacher can cancel it. Guessing codes is rate limited.
   - Sessions are `__Host-` cookies (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`) holding 32 random bytes from the platform's random number generator; only their SHA-256 is stored. The short-lived sign-in state cookie is `SameSite=Lax`. Teachers stay signed in for 30 days, but a session that nothing has used for 14 days ends (an app left open and online keeps using it), students on their own device until the class ends, and a shared device for 8 hours, wiped on sign-out. Requests that change something also need a matching `Origin` header.
   - None of this is cryptography of our own.
@@ -61,6 +68,8 @@ The owner can't pay for the cryptographer's review in section 11, and Phase 3 sh
 - Before the pilot in the owner's own classes: the school's written approval, the privacy documents and these checks. Before any money is taken and before any other school: the LLC and insurance (3.0). An outside security test (a penetration test of the app) is done only when a school or district asks for one. There is no cryptography of our own here, so no cryptographer is needed.
 
 ---
+
+> **To revisit before the review.** Sections 1 onward (the end-to-end design) were written assuming AbleMath stores no student email address and students have no accounts. The decision of 30 December 2026 changes that for students who sign in with Google. These sections must be revisited before the independent review of section 11.
 
 ## 1. What we protect
 

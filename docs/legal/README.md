@@ -4,6 +4,8 @@
 
 Written from what the code did on 26 December 2026 (step S1b). Classes are not deployed for real use; the preview takes made-up students only. Nothing here may be shown to a school as final.
 
+On 30 December 2026 the owner decided that students will sign in with their school Google account ([plan](../student-accounts-plan.md)). It is **not built**; the drafts mark it as planned.
+
 | File                                                   | What it is                                                   |
 | ------------------------------------------------------ | ------------------------------------------------------------ |
 | [privacy-policy.md](privacy-policy.md)                 | For everyone, in plain words                                 |
@@ -66,6 +68,13 @@ The pilot is 13 and over. Before younger students: verifiable parental consent, 
 23. No written security program, NIST CSF mapping, training record or data protection impact assessment (the roadmap asks for one).
 24. Sign-in security rests on the school's Google settings; we don't require two-step verification.
 25. Personal codes' stored hashes could be tried out by someone with a copy of the database (`server/README.md`).
+
+**Student Google sign-in (planned, decided 30 December 2026)**
+
+29. We would store a student's school email and Google account id and name. Which state laws treat these as covered information needing more than we draft, and must the DPA list Google as a subprocessor for students' sign-in?
+30. Students under 13 would sign in only with school-managed accounts, under the school's authorization. Does the school's consent meet COPPA (in place of parents'), what must the school and we put in writing, and can the app rely on that without asking ages? (The pilot stays 13 and over.)
+31. Google is the sign-in provider for students. Do the school's Google Workspace settings or its agreement with Google need anything, and is Google's handling of the sign-in outside our agreement?
+32. A student account is made only by joining a class or being added by email, and is deleted once it is linked to no open class. Is that enough for retention and deletion rules, given that the class records stay with the class?
 
 **Facts to confirm before relying on them**
 
