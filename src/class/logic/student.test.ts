@@ -58,7 +58,7 @@ describe("a sign-in ended elsewhere", () => {
     // The sign-in check looks first and clears the device; the work list's look comes just after.
     await Promise.all([refresh(), refresh()]);
     await refresh();
-    expect(useStudent.getState().state).toEqual({ status: "out", teacher: null, ended: true });
+    expect(useStudent.getState().state).toEqual({ status: "out", account: null, ended: true });
     vi.unstubAllGlobals();
   });
 });

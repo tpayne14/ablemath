@@ -4,6 +4,7 @@ import type { MeBody } from "../../../../shared/auth";
 import { Button, Field } from "../../../ui/base";
 import { Hint } from "../goals/fields";
 import { failureOf, type Failure } from "../../logic/api";
+import { studentOnly } from "../../logic/account";
 import { onlyAdminOf, onlyTeacherOf } from "../../logic/accountBlockers";
 import { deleteAccount } from "../../logic/session";
 import { setNotice } from "../notice";
@@ -23,6 +24,7 @@ export function DeleteAccount({ me }: { me: MeBody }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const ready = typed.trim() === WORD;
+  const student = studentOnly(me);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,18 +53,37 @@ export function DeleteAccount({ me }: { me: MeBody }) {
 
   return (
     <Screen heading="Delete my account">
+      {student ? (
+        <p className={`m-0 ${WRAP}`}>
+          <b>{me.user.name}</b> ({me.user.email})
+        </p>
+      ) : null}
       <h2 className="m-0 text-(length:--mc-text-lg)">What is deleted</h2>
       <ul className="m-0">
-        <li>Your boards, their pictures and your assignments and share links.</li>
-        <li>Your sign-in, and your place in every school and class.</li>
-        <li>Your own space, if nothing of anyone else's is in it.</li>
+        {student ? (
+          <li>Your sign-in, with your name and school email.</li>
+        ) : (
+          <>
+            <li>Your boards, their pictures and your assignments and share links.</li>
+            <li>Your sign-in, and your place in every school and class.</li>
+            <li>Your own space, if nothing of anyone else's is in it.</li>
+          </>
+        )}
       </ul>
       <h2 className="m-0 text-(length:--mc-text-lg)">What stays</h2>
       <ul className="m-0">
-        <li>Classes, their students, the work you gave them and their marks and goals.</li>
+        {student ? (
+          <li>
+            Your class work, marks and supports stay with your teachers' classes. A teacher can delete them. You can
+            still use a card to join.
+          </li>
+        ) : (
+          <li>Classes, their students, the work you gave them and their marks and goals.</li>
+        )}
+        {!student && me.studentIn?.length ? <li>Your work as a student stays with those classes.</li> : null}
         <li>The access log, where your lines read "a deleted account".</li>
       </ul>
-      <p className="m-0 font-bold">It can't be undone. Download what you need to keep first.</p>
+      <p className="m-0 font-bold">It can't be undone.{student ? "" : " Download what you need to keep first."}</p>
       {blocked ? (
         <div role="alert" className={`flex flex-col gap-1 rounded-(--mc-radius) bg-warn-bg p-3 ${WRAP}`}>
           <p className="m-0 font-bold">

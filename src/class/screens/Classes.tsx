@@ -5,13 +5,15 @@ import type { ClassBody } from "../../../shared/classes";
 import { Button, Field } from "../../ui/base";
 import { checkForm, emptyForm, formOf, type ClassForm, type FormProblem } from "../logic/classForm";
 import { api } from "../logic/endpoints";
+import { classesImIn, studentOnly } from "../logic/account";
 import { keptDraft, makeClass, placesForClasses } from "../logic/newClass";
 import { isOpen } from "../logic/permissions";
-import { navigate } from "../logic/router";
+import { inDemo, navigate } from "../logic/router";
 import type { Failure } from "../logic/api";
+import { Hint } from "./goals/fields";
 import { useLoad } from "./hooks";
 import { YearEndWarning } from "./keeping/Warning";
-import { Go, LIST, NameField, PRIMARY_LINK, Problem, ROW, Screen, Select, STACK, WRAP } from "./ui";
+import { Go, LINK, LIST, NameField, PRIMARY_LINK, Problem, ROW, Screen, Select, STACK, WRAP } from "./ui";
 import { day, ROLES } from "./words";
 
 function when(c: ClassBody): string {
@@ -21,36 +23,77 @@ function when(c: ClassBody): string {
 }
 
 export function Classes({ me }: { me: MeBody }) {
-  const { data, failure, reload } = useLoad("classes", api.classes);
+  // An account that only studies teaches nothing, and is shown nothing of a teacher's.
+  const student = studentOnly(me);
+  const { data, failure, reload } = useLoad(
+    "classes",
+    student ? () => Promise.resolve({ classes: [] as ClassBody[] }) : api.classes,
+  );
   const several = me.organizations.length > 1;
+  const imIn = classesImIn(me);
+  const none = !imIn.length && (student || data?.classes.length === 0);
   return (
     <Screen heading="Your classes">
       <YearEndWarning me={me} />
       <Problem failure={failure} onRetry={() => void reload()} />
-      {placesForClasses(me).length ? (
-        <p>
-          <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
-            New class
-          </Go>
+      {imIn.length || !none ? <Hint context={{ kind: "mode", mode: "myClasses" }} /> : null}
+      {student ? null : (
+        <section aria-labelledby="teach-heading" className={`${STACK} items-stretch!`}>
+          <h2 id="teach-heading" className="m-0 text-(length:--mc-text-lg)">
+            Classes I teach
+          </h2>
+          {placesForClasses(me).length ? (
+            <p className="m-0">
+              <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
+                New class
+              </Go>
+            </p>
+          ) : null}
+          {data && data.classes.length === 0 ? <p className="m-0">No classes yet.</p> : null}
+          <ul className={LIST} aria-labelledby="teach-heading">
+            {data?.classes.map((c) => (
+              <li key={c.id} className={ROW}>
+                <Go to={{ name: "students", classId: c.id }}>{c.name}</Go>
+                <span className={`text-muted ${WRAP}`}>
+                  {[
+                    c.role ? ROLES[c.role] : "Case manager",
+                    several ? me.organizations.find((o) => o.id === c.organizationId)?.name : "",
+                    when(c),
+                  ]
+                    .filter(Boolean)
+                    .join(". ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {imIn.length ? (
+        <section aria-labelledby="in-heading" className={`${STACK} items-stretch!`}>
+          <h2 id="in-heading" className="m-0 text-(length:--mc-text-lg)">
+            Classes I'm in
+          </h2>
+          <ul className={LIST} aria-labelledby="in-heading">
+            {imIn.map((c) => (
+              <li key={`${c.studentId}:${c.id}`} className={ROW}>
+                {/* A whole page load, so nothing of another class stays in memory. */}
+                <a href={`${inDemo() ? "/class/demo" : "/class"}/as/${c.studentId}`} className={LINK}>
+                  {c.name}
+                </a>
+                <span className={`text-muted ${WRAP}`}>{c.school}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {none ? (
+        <p className="m-0">
+          To join a class, get a class code from your teacher and type it at{" "}
+          <a href="/join" className={LINK}>
+            Join your class
+          </a>
         </p>
       ) : null}
-      {data && data.classes.length === 0 ? <p>No classes yet.</p> : null}
-      <ul className={LIST} aria-label="Classes">
-        {data?.classes.map((c) => (
-          <li key={c.id} className={ROW}>
-            <Go to={{ name: "students", classId: c.id }}>{c.name}</Go>
-            <span className={`text-muted ${WRAP}`}>
-              {[
-                c.role ? ROLES[c.role] : "Case manager",
-                several ? me.organizations.find((o) => o.id === c.organizationId)?.name : "",
-                when(c),
-              ]
-                .filter(Boolean)
-                .join(". ")}
-            </span>
-          </li>
-        ))}
-      </ul>
     </Screen>
   );
 }

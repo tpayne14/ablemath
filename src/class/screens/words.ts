@@ -36,12 +36,14 @@ export const REFUSALS: Record<SignInRefusal, string> = {
   failed: "Signing in didn't finish. Try again.",
 };
 
-export const NAME_PROBLEMS: Record<NameProblem | "quote" | "needs-header", string> = {
+export const NAME_PROBLEMS: Record<NameProblem | "quote" | "needs-header" | "email" | "email-twice", string> = {
   "control-character": "has a hidden character. Type the name again",
   empty: "has no name",
   "too-long": "is too long. A name can be up to 80 characters",
   quote: "has a quote mark that is never closed",
   "needs-header": 'has more than two columns. Add a first line with the column names, like "Name"',
+  email: "has an email that isn't one address. Check it",
+  "email-twice": "has an email that is on a line above",
 };
 
 export const ROLES = { teacher: "Teacher", "co-teacher": "Co-teacher", aide: "Aide" } as const;

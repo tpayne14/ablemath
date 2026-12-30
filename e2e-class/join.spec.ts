@@ -304,10 +304,12 @@ test("a teacher signed in on the browser is told before joining signs them out",
   const code = await newCode(page, made.id, sam.id);
   await page.goto("/join");
   await expect(heading(page, "Join your class")).toBeFocused();
-  await expect(page.getByText(`${people.people.staff.person.name} (a teacher) is signed in`)).toBeVisible();
+  // Asked to join as themself; a card or a code is another press away, with what it does.
+  await expect(page.getByText(`(${people.people.staff.person.email})`)).toBeVisible();
   await expect(page.getByLabel("Your personal code")).toHaveCount(0);
   await checkScreen(page, testInfo, "teacher-signed-in");
-  await press(page, button(page, "Go on and join"));
+  await press(page, button(page, "Use a card or a personal code instead"));
+  await expect(page.getByText(`${people.people.staff.person.name} is signed in on this computer.`)).toBeVisible();
   await type(page, page.getByLabel("Your personal code"), code);
   await page.keyboard.press("Enter");
   await expect(heading(page, "Before you start")).toBeFocused();

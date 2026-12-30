@@ -76,3 +76,33 @@ describe("class lists", () => {
     fc.assert(fc.property(fc.string({ unit: "binary" }), (text) => void parseRoster(text)));
   });
 });
+
+describe("school emails in a class list", () => {
+  const rows = (text: string) => parseRoster(text).rows.map((r) => [r.name, r.email]);
+
+  it("reads them after a name, with a comma, a space or an Email column", () => {
+    expect(rows("Ana B., Ana@Example.test\nCal D.\nEve F. eve@example.test")).toEqual([
+      ["Ana B.", "ana@example.test"],
+      ["Cal D.", undefined],
+      ["Eve F.", "eve@example.test"],
+    ]);
+    expect(rows("Ana,Brown,ana@example.test\nCal,Diaz,")).toEqual([
+      ["Ana Brown", "ana@example.test"],
+      ["Cal Diaz", undefined],
+    ]);
+    expect(rows("Name;School email\nAna B.;ana@example.test\nCal D.;")).toEqual([
+      ["Ana B.", "ana@example.test"],
+      ["Cal D.", undefined],
+    ]);
+    // A list with a header and no Email column keeps only the names, as before.
+    expect(rows("Name,Note\nAna B.,ana@example.test")).toEqual([["Ana B.", undefined]]);
+  });
+
+  it("says which line's email it can't use", () => {
+    const problems = (text: string) => parseRoster(text).problems;
+    expect(problems("Ana B., ana@school")).toEqual([{ line: 1, problem: "email" }]);
+    expect(problems("Ana B., a@example.test, b@example.test")).toEqual([{ line: 1, problem: "email" }]);
+    expect(problems("Ana B., a@example.test\nCal D., A@example.test")).toEqual([{ line: 2, problem: "email-twice" }]);
+    expect(problems("ana@example.test")).toEqual([{ line: 1, problem: "empty" }]);
+  });
+});

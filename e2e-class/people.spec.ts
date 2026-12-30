@@ -61,7 +61,7 @@ test("a case manager sees only the students linked to them", async ({ page, peop
   const made = await schoolClass(page, people, "Algebra 1", [LONG_NAME, "Maya R."]);
   await api(page, "POST", `students/${made.students[0]!.id}/case-managers`, { email: people.people.case.person.email });
   const second = await otherBrowser(browser, page, people, "case");
-  await expect(second.other.getByRole("list", { name: "Classes" })).toContainText("Case manager");
+  await expect(second.other.getByRole("list", { name: "Classes I teach" })).toContainText("Case manager");
   await second.other.getByRole("link", { name: "Algebra 1" }).click();
   const list = second.other.getByRole("list", { name: "Students" });
   await expect(list.getByRole("listitem")).toHaveCount(1);

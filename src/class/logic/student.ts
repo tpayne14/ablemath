@@ -1,9 +1,11 @@
 /** The student's side of /join: who is here, the ways of joining, waiting to be let in, and signing out. */
 import { create } from "zustand";
+import type { MeBody, ProvidersBody } from "../../../shared/auth";
 import { CLASS_CODE_LENGTH, normalizeCode, PERSONAL_CODE_LENGTH } from "../../../shared/join";
 import type { StudentMe } from "../../../shared/replies";
 import { checkName, type NameProblem } from "../../../shared/roster";
 import { noteStudent, settingsNow, studentRecord, wipeStudent } from "../../persistence/studentDevice";
+import { actingStudent } from "./acting";
 import { failureOf, type Failure } from "./api";
 import { takeCardFromAddress, type Card } from "./cardLink";
 import { sendWaiting } from "./boards/outbox";
@@ -18,10 +20,18 @@ export type StudentState =
   | { status: "loading" }
   | { status: "unavailable" }
   | { status: "failed"; failure: Failure }
-  /** `teacher`: a teacher signed in on this browser, whom joining would sign out. */
-  | { status: "out"; teacher: string | null; ended: boolean }
-  /** Asked to join by class code, and not answered yet. `me`: already signed in, asking to join another class. */
-  | { status: "waiting"; me: StudentMe | null }
+  /**
+   * `account`: someone signed in with an account and not as a student here (a teacher, or a student with a school
+   * account), who may ask to join as themself. A card or a code would sign them out.
+   */
+  | { status: "out"; account: MeBody | null; ended: boolean }
+  /**
+   * Asked to join by class code, and not answered yet. `me`: already signed in as a student, asking to join another
+   * class. `account`: asking as their account.
+   */
+  | { status: "waiting"; me: StudentMe | null; account: MeBody | null }
+  /** A class of theirs as a student (/class/as) that can't be opened: over, unlinked or signed out. */
+  | { status: "gone"; signedOut: boolean }
   | { status: "in"; me: StudentMe };
 
 export interface Joining {
@@ -30,15 +40,50 @@ export interface Joining {
   card: Card | null;
   /** What to say after something happened ("refused", "expired", "signed-out"). */
   said: "refused" | "expired" | "signed-out" | "unreadable-card" | null;
+  /** The ways of signing in with an account on this site. */
+  providers: ProvidersBody["providers"];
+  /** A class code typed before signing in with an account, to fill the box with again. */
+  typedCode: string;
 }
 
-export const useStudent = create<Joining>(() => ({ state: { status: "loading" }, card: null, said: null }));
+export const useStudent = create<Joining>(() => ({
+  state: { status: "loading" },
+  card: null,
+  said: null,
+  providers: [],
+  typedCode: "",
+}));
 const set = (part: Partial<Joining>) => useStudent.setState(part);
 
 /** The settings as they were before this student changed any. */
 let settingsBefore: string | null = null;
 /** Set on leaving a page: "signed out" is said once by the page that follows. */
 const SAID = "ablemath-join-said";
+/** The class code typed before going to sign in, for the page that follows, in this tab only. */
+const CODE = "ablemath-join-code";
+
+export function keepCode(typed: string): void {
+  try {
+    const code = normalizeCode(typed, CLASS_CODE_LENGTH);
+    if (code) sessionStorage.setItem(CODE, code);
+    else sessionStorage.removeItem(CODE);
+  } catch {
+    // Without storage they type it again.
+  }
+}
+
+function takeCode(): string {
+  try {
+    const code = sessionStorage.getItem(CODE);
+    sessionStorage.removeItem(CODE);
+    return code ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Where a student just let in, as their account, finds the class. */
+const openAs = (studentId: string) => window.location.assign(`/class/as/${studentId}`);
 
 /** Reads the card out of the address. Called first, and whenever the part after `#` changes. */
 export function takeCard(): void {
@@ -77,18 +122,22 @@ async function signedOut(): Promise<boolean> {
 }
 
 /** Who is here now. */
-async function who(): Promise<{ me: StudentMe } | { teacher: string | null }> {
+type Found = { me: StudentMe } | { account: MeBody | null } | { gone: "signed-out" | "no-class" };
+
+async function who(): Promise<Found> {
+  const acting = actingStudent();
   try {
     return { me: await api.studentMe() };
   } catch (caught) {
     const failure = failureOf(caught);
-    if (failure === "signed_out") return { teacher: null };
-    // Signed in, but not a student: a teacher.
+    if (failure === "signed_out") return acting ? { gone: "signed-out" } : { account: null };
+    // Signed in, but not a student: an account.
     if (failure === "not_found") {
+      if (acting) return { gone: "no-class" };
       try {
-        return { teacher: (await api.me()).user.name };
+        return { account: await api.me() };
       } catch {
-        return { teacher: null };
+        return { account: null };
       }
     }
     throw caught;
@@ -96,9 +145,9 @@ async function who(): Promise<{ me: StudentMe } | { teacher: string | null }> {
 }
 
 /** A request this browser made that is still waiting, or has just been answered. */
-async function askedBefore(): Promise<"waiting" | "admitted" | "refused" | null> {
+async function askedBefore() {
   try {
-    return (await api.waitingAnswer()).status;
+    return await api.waitingAnswer();
   } catch (caught) {
     if (failureOf(caught) === "not_found") return null;
     throw caught;
@@ -108,6 +157,7 @@ async function askedBefore(): Promise<"waiting" | "admitted" | "refused" | null>
 export async function loadStudent(): Promise<void> {
   takeCard();
   if (!studentRecord()) settingsBefore = settingsNow();
+  const code = takeCode();
   try {
     const said = sessionStorage.getItem(SAID);
     sessionStorage.removeItem(SAID);
@@ -116,7 +166,9 @@ export async function loadStudent(): Promise<void> {
     // Without storage nothing is said.
   }
   try {
-    noteSite(await api.providers());
+    const site = await api.providers();
+    noteSite(site);
+    set({ providers: site.providers });
   } catch (caught) {
     const session = startFailure(failureOf(caught));
     set({
@@ -125,6 +177,12 @@ export async function loadStudent(): Promise<void> {
     return;
   }
   await refresh();
+  // Back from signing in with an account: the code they typed first is asked with, if they are in no class yet.
+  const { state } = useStudent.getState();
+  if (code) set({ typedCode: code });
+  if (code && state.status === "out" && state.account && !state.account.studentIn?.length) {
+    await joinWithClassCode(code, null, false);
+  }
 }
 
 let looking: Promise<void> = Promise.resolve();
@@ -142,21 +200,38 @@ async function look(): Promise<void> {
   try {
     let found = await who();
     const answer = await askedBefore();
-    if (answer === "admitted") found = await who();
-    if (answer === "refused") set({ said: "refused" });
+    if (answer?.status === "admitted") {
+      // Let in as their account: the student they are now may be another than the one this page is.
+      if (answer.studentId && answer.studentId !== actingStudent()) return openAs(answer.studentId);
+      found = await who();
+    }
+    if (answer?.status === "refused") set({ said: "refused" });
     if ("me" in found) {
       await signedIn(found.me);
       set({
-        state: answer === "waiting" ? { status: "waiting", me: found.me } : { status: "in", me: found.me },
+        state:
+          answer?.status === "waiting"
+            ? { status: "waiting", me: found.me, account: null }
+            : { status: "in", me: found.me },
       });
       return;
     }
-    // The first look cleared the device; one straight after it still says the sign-in ended.
+    if ("gone" in found) {
+      // Signed out: what was kept here goes, as for any student. Still signed in, it is only this class.
+      if (found.gone === "signed-out") await signedOut();
+      set({ state: { status: "gone", signedOut: found.gone === "signed-out" } });
+      return;
+    }
+    const { account } = found;
+    if (answer?.status === "waiting") {
+      set({ state: { status: "waiting", me: null, account } });
+      return;
+    }
+    // The first look cleared the device; one straight after it still says the sign-in ended. An account signed in
+    // here is no student's sign-in ended.
     const before = useStudent.getState().state;
-    const ended = (await signedOut()) || (before.status === "out" && before.ended);
-    set({
-      state: answer === "waiting" ? { status: "waiting", me: null } : { status: "out", teacher: found.teacher, ended },
-    });
+    const ended = !account && ((await signedOut()) || (before.status === "out" && before.ended));
+    set({ state: { status: "out", account, ended } });
   } catch (caught) {
     set({ state: { status: "failed", failure: failureOf(caught) } });
   }
@@ -217,7 +292,14 @@ export async function joinWithClassCode(
     return problem(caught, "no-such-class");
   }
   const { state } = useStudent.getState();
-  set({ said: null, state: { status: "waiting", me: state.status === "in" ? state.me : null } });
+  set({
+    said: null,
+    state: {
+      status: "waiting",
+      me: state.status === "in" ? state.me : null,
+      account: state.status === "out" ? state.account : null,
+    },
+  });
   return null;
 }
 
@@ -226,9 +308,11 @@ export function watchWaiting(): () => void {
   return poll(
     async () => {
       const answer = await askedBefore();
-      if (answer === "waiting") return;
+      if (answer?.status === "waiting") return;
       if (answer === null) set({ said: "expired" });
-      if (answer === "refused") set({ said: "refused" });
+      if (answer?.status === "refused") set({ said: "refused" });
+      // Taking the answer used it up: where to go is in it.
+      if (answer?.studentId && answer.studentId !== actingStudent()) return openAs(answer.studentId);
       await refresh();
     },
     { every: 3000 },
@@ -276,12 +360,16 @@ export async function signOutStudent(): Promise<Failure | null> {
   }
   const record = studentRecord();
   if (record) await wipeStudent(record);
-  try {
-    sessionStorage.setItem(SAID, "signed-out");
-  } catch {
-    // Without storage nothing is said.
+  // Signing out of an account's class is signing the account out: its own pages say so.
+  if (actingStudent()) window.location.replace("/class");
+  else {
+    try {
+      sessionStorage.setItem(SAID, "signed-out");
+    } catch {
+      // Without storage nothing is said.
+    }
+    window.location.replace("/join");
   }
-  window.location.replace("/join");
   return null;
 }
 

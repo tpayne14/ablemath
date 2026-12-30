@@ -5,7 +5,7 @@ import { save } from "./changes";
 import { checkForm } from "./classForm";
 import { keptDraft, placesForClasses } from "./newClass";
 import { isOpen, may, todayFor } from "./permissions";
-import { readRoster, sendable, toAdd, type Candidate } from "./roster";
+import { readRoster, reusedNames, sendable, toAdd, type Candidate } from "./roster";
 
 const cls = (over: Partial<ClassBody> = {}): ClassBody => ({
   id: "c",
@@ -105,5 +105,27 @@ describe("a list of students", () => {
       { name: "Maya R." },
       { name: "Sam T." },
     ]);
+  });
+});
+
+describe("adding students with school emails", () => {
+  const rows = readRoster("Maya R., maya@example.test\nSam T., sam@example.test\nAri K.").rows;
+  const sent = rows.map(({ name, email, duplicate }) => ({ name, email, duplicate, matches: [], sameAs: null }));
+
+  it("sends the email with its name, and with the student chosen for it", () => {
+    expect(toAdd([sent[0]!, { ...sent[1]!, sameAs: "s9" }, sent[2]!])).toEqual([
+      { name: "Maya R.", email: "maya@example.test" },
+      { studentId: "s9", email: "sam@example.test" },
+      { name: "Ari K.", email: undefined },
+    ]);
+  });
+
+  it("says when an email was already another name's record", () => {
+    const added = [
+      { name: "Maya Rivera", email: "maya@example.test" },
+      { name: "Sam T.", email: "sam@example.test" },
+      { name: "Ari K." },
+    ];
+    expect(reusedNames(sent, added)).toEqual([{ typed: "Maya R.", email: "maya@example.test", name: "Maya Rivera" }]);
   });
 });

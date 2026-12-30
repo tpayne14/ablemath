@@ -1,4 +1,5 @@
 /** What students read. Short, everyday words: a middle schooler's. */
+import type { SignInRefusal } from "../../../../shared/auth";
 import type { CameraProblem } from "../../logic/camera";
 import type { JoinProblem } from "../../logic/student";
 import type { Mark } from "../../../../shared/marking";
@@ -27,6 +28,15 @@ export function joinWords(problem: JoinProblem): string {
       return FAILURES[problem as keyof typeof FAILURES];
   }
 }
+
+/** Why signing in with a school account didn't happen, on the joining page. */
+export const JOIN_REFUSALS: Record<SignInRefusal, string> = {
+  "not-invited":
+    "We don't know that school account yet. Type your class code first, then sign in, or ask your teacher to add your school email.",
+  "unverified-email": "That account's email address isn't verified. Ask your teacher for help.",
+  denied: "Signing in was stopped. You can try again.",
+  failed: "Signing in didn't finish. Try again.",
+};
 
 export const CAMERA_PROBLEMS: Record<CameraProblem, string> = {
   refused: "The camera isn't allowed. Type a code instead, or allow the camera in your browser and try again.",

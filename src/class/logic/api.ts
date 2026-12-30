@@ -3,6 +3,7 @@
  * session cookie the browser keeps, every answer checked by shared/, and one kind of failure.
  */
 import { parseErrorBody, type ApiErrorCode } from "../../../shared/api";
+import { studentHeaders } from "./acting";
 
 /**
  * The server's own codes, and what it couldn't say: no internet, no server at this address (the site as it is before
@@ -40,13 +41,18 @@ export function onLicenseEnded(listener: () => void): () => void {
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 async function send(method: Method, path: string, body?: unknown): Promise<Response> {
+  const headers = {
+    // The server takes changing requests as JSON only (and the browser adds the Origin itself).
+    ...(method !== "GET" && { "Content-Type": "application/json" }),
+    ...studentHeaders(path),
+  };
   try {
     return await fetch(`/api/${path}`, {
       method,
       credentials: "same-origin",
       cache: "no-store",
-      // The server takes changing requests as JSON only (and the browser adds the Origin itself).
-      ...(method !== "GET" && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
+      ...(Object.keys(headers).length > 0 && { headers }),
+      ...(method !== "GET" && { body: JSON.stringify(body ?? {}) }),
     });
   } catch (caught) {
     // The demo class's stand-in says why itself (logic/demo).

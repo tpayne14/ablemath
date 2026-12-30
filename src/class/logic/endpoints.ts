@@ -1,6 +1,6 @@
 /** The server's sign-in, class and people endpoints (server/README.md), typed. */
 import type { NewInvitation } from "../../../shared/auth";
-import type { ClassDetails } from "../../../shared/classes";
+import type { ClassDetails, StudentToAdd } from "../../../shared/classes";
 import { NOTICE_VERSION, type CardKind } from "../../../shared/join";
 import { decodeUpdates } from "../../../shared/boards";
 import type { Shown, Tools } from "../../../shared/live";
@@ -128,10 +128,11 @@ export const api = {
     call("POST", `organizations/${id(organizationId)}/approval`, parseStatus, { version }),
 
   students: (classId: string) => call("GET", `classes/${id(classId)}/students`, parseStudents),
-  addStudents: (classId: string, students: ({ name: string } | { studentId: string })[]) =>
+  addStudents: (classId: string, students: StudentToAdd[]) =>
     call("POST", `classes/${id(classId)}/students`, parseStudents, { students }),
   matches: (classId: string, names: string[]) =>
     call("POST", `classes/${id(classId)}/students/matches`, parseMatches, { names }),
+  unlinkStudent: (studentId: string) => call("DELETE", `students/${id(studentId)}/link`, parseStatus),
   takeOut: (classId: string, studentId: string) =>
     call("DELETE", `classes/${id(classId)}/students/${id(studentId)}`, parseStatus),
   renameStudent: (studentId: string, name: string, version: number) =>

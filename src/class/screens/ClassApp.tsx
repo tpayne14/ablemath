@@ -9,6 +9,8 @@ import type { MeBody } from "../../../shared/auth";
 import { clearSearch, currentPath, inDemo, parsePath, refusalFrom, subscribe, type Route } from "../logic/router";
 import { loadSession, signOut, useSession, type Session } from "../logic/session";
 import { useStudent } from "../logic/student";
+import { actingStudent } from "../logic/acting";
+import { classesImIn, studentOnly } from "../logic/account";
 import { viewingShown } from "../logic/live/rooms";
 import { Approval, ApprovalDocument } from "./Approval";
 import { AssignmentBoard } from "./assignments/AssignmentBoard";
@@ -306,8 +308,9 @@ function Content({
 
 function Header({ session, route }: { session: Session | null; route: Route }) {
   const me = session?.status === "signed-in" ? session.me : null;
-  // In the demo, what belongs to a signed-in teacher isn't there.
+  // In the demo, what belongs to a signed-in teacher isn't there; nor has an account that only studies any of it.
   const own = me && !inDemo();
+  const teaching = own && !studentOnly(me);
   return (
     <header
       data-print="hide"
@@ -324,12 +327,17 @@ function Header({ session, route }: { session: Session | null; route: Route }) {
             Classes
           </Go>
         ) : null}
-        {own ? (
+        {actingStudent() ? (
+          <a href="/class" className={LINK}>
+            Back to my classes
+          </a>
+        ) : null}
+        {teaching ? (
           <Go to={{ name: "assignments" }} current={route.name === "assignments"}>
             Assignments
           </Go>
         ) : null}
-        {own ? (
+        {teaching ? (
           <Go to={{ name: "boards" }} current={route.name === "boards"}>
             My boards
           </Go>
@@ -401,6 +409,18 @@ function Account({ me }: { me: MeBody }) {
           <br />
           {me.user.email}
         </p>
+        {me.studentIn?.length && studentOnly(me) ? (
+          <>
+            <p className="mb-0">Classes you're in:</p>
+            <ul className={`mt-0 ${WRAP}`}>
+              {classesImIn(me).map((c) => (
+                <li key={`${c.studentId}:${c.id}`}>
+                  {c.name} ({c.school})
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         <p>Sign out everywhere also ends this account's sign-in on every other computer.</p>
         <p className="m-0">
           <Go to={{ name: "delete-account" }}>Delete my account…</Go>

@@ -23,6 +23,14 @@ export const DEMO_ME: MeBody = {
   organizations: [
     { id: SCHOOL, name: "Demo School", kind: "school", admin: false, license: { live: true, until: null } },
   ],
+  // What a teacher who is also a student somewhere sees. It has no screens of its own in the demo.
+  studentIn: [
+    {
+      studentId: "demo-me",
+      organization: { id: "demo-training", name: "Demo Training School" },
+      classes: [{ id: "demo-course", name: "Training course: the student side" }],
+    },
+  ],
 };
 
 const NAMES = [
@@ -244,7 +252,13 @@ export function makeDemo(now = Date.now()): Demo {
     role: "teacher",
     version: 1,
   };
-  const students = NAMES.map((name, i) => ({ id: `demo-student-${i + 1}`, name, version: 1 }));
+  // Two sign in with a school account, so the Students tab shows how that looks.
+  const students: StudentBody[] = NAMES.map((name, i) => ({
+    id: `demo-student-${i + 1}`,
+    name,
+    version: 1,
+    ...((i === 2 || i === 3) && { email: `${name.split(" ")[0]!.toLowerCase()}@example.test`, signsIn: "google" }),
+  }));
   const works = new Map<string, DemoWork>();
   const given: GivenDetail[] = ASSIGNMENTS.map((a, at) => {
     const rows = students.map((s, i) => {

@@ -23,8 +23,13 @@ export function checkName(raw: string): { name: string } | { problem: NameProble
 /** For telling whether two names are probably one person. Never used to join records by itself. */
 export const nameKey = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en-US");
 
+/** A school email: one address, no spaces. The server checks the same (shared/classes). */
+export const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+
 export interface RosterRow {
   name: string;
+  /** A school email given for them, lowercase. */
+  email?: string;
   line: number;
   /** The same name appeared higher up. Kept: two students can share a name. */
   duplicate: boolean;
@@ -32,7 +37,7 @@ export interface RosterRow {
 
 export interface Roster {
   rows: RosterRow[];
-  problems: { line: number; problem: NameProblem | "quote" | "needs-header" }[];
+  problems: { line: number; problem: NameProblem | "quote" | "needs-header" | "email" | "email-twice" }[];
   /** More than ROSTER_MAX names: the rest were not read, and the list shouldn't be sent. */
   tooMany: boolean;
 }
@@ -99,8 +104,12 @@ function split(text: string, delimiter: string): { lines: Line[]; unclosed: numb
 const FIRST = ["first", "first name", "firstname", "given name"];
 const LAST = ["last", "last name", "lastname", "surname", "family name"];
 const WHOLE = ["name", "student", "student name", "full name"];
+const EMAILS = ["email", "school email", "e-mail", "email address"];
 
-/** Comma, semicolon or tab; with or without a header row; one name column, or first and last. */
+/**
+ * Comma, semicolon or tab; with or without a header row; one name column, or first and last; and a school email if
+ * wanted ("Maya R., maya@school.test"), in an Email column under a header, or any place on a line without one.
+ */
 export function parseRoster(input: string): Roster {
   const roster: Roster = { rows: [], problems: [], tooMany: input.length > TEXT_MAX };
   const text = input.slice(0, TEXT_MAX).replace(/^\uFEFF/, "");
@@ -112,18 +121,33 @@ export function parseRoster(input: string): Roster {
   const column = (words: string[]) => heads.findIndex((head) => words.includes(head));
   const [whole, first, last] = [column(WHOLE), column(FIRST), column(LAST)];
   const header = whole >= 0 || first >= 0 || last >= 0;
+  const emailColumn = column(EMAILS);
+  // Without a header, an email says what it is by its look. Said or typed after the name with only a space counts too.
+  const bare = (cells: string[]) =>
+    cells.flatMap((cell) => {
+      const [, name, email] = /^(.*\S)\s+(\S+@\S+)\s*$/.exec(cell) ?? [];
+      return name && email && EMAIL.test(email) ? [name, email] : [cell];
+    });
   // Without a header, a third column could be anything (an address, a number), so none of it is guessed at.
-  if (!header && lines.some((l) => l.cells.length > 2)) {
+  if (!header && lines.some((l) => bare(l.cells).filter((c) => c.trim() !== "" && !c.includes("@")).length > 2)) {
     roster.problems.push({ line: lines[0]!.line, problem: "needs-header" });
     return roster;
   }
 
   const seen = new Set<string>();
+  const emails = new Set<string>();
   for (const { line, cells } of header ? lines.slice(1) : lines) {
-    const parts = !header ? cells : first >= 0 || last >= 0 ? [cells[first], cells[last]] : [cells[whole]];
+    const all = header ? cells : bare(cells);
+    const given = header ? [cells[emailColumn] ?? ""] : all.filter((c) => c.includes("@"));
+    const addresses = given.map((c) => c.trim().toLowerCase()).filter((c) => c !== "");
+    const parts = !header
+      ? all.filter((c) => !c.includes("@"))
+      : first >= 0 || last >= 0
+        ? [cells[first], cells[last]]
+        : [cells[whole]];
     // A cell that was escaped on export ('=…) comes back as it was.
     const raw = parts.map((p) => (p ?? "").replace(/^ *'(?=[=+\-@])/, "")).filter((p) => p !== "");
-    if (raw.length === 0) continue;
+    if (raw.length === 0 && addresses.length === 0) continue;
     if (roster.rows.length >= ROSTER_MAX) {
       roster.tooMany = true;
       break;
@@ -133,8 +157,18 @@ export function parseRoster(input: string): Roster {
       roster.problems.push({ line, problem: checked.problem });
       continue;
     }
+    const email = addresses[0];
+    if (addresses.length > 1 || (email !== undefined && (email.length > 320 || !EMAIL.test(email)))) {
+      roster.problems.push({ line, problem: "email" });
+      continue;
+    }
+    if (email !== undefined && emails.has(email)) {
+      roster.problems.push({ line, problem: "email-twice" });
+      continue;
+    }
+    if (email !== undefined) emails.add(email);
     const key = nameKey(checked.name);
-    roster.rows.push({ name: checked.name, line, duplicate: seen.has(key) });
+    roster.rows.push({ name: checked.name, line, duplicate: seen.has(key), ...(email !== undefined && { email }) });
     seen.add(key);
   }
   return roster;

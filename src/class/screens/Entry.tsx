@@ -49,7 +49,7 @@ export function SignIn({
           {REFUSALS[refusal]}
         </p>
       ) : null}
-      <p>For teachers. You need an invitation to make an account.</p>
+      <p>For teachers, and for students with a school account. Teachers need an invitation to make an account.</p>
       {returnTo === "/class/copy" ? <p>Sign in to get your copy of the shared assignment.</p> : null}
       <div className={STACK}>
         <label className={CHECK}>
@@ -66,7 +66,7 @@ export function SignIn({
           <p>Signing in isn't set up on this site yet.</p>
         )}
         <p className="m-0">
-          Students join here:{" "}
+          Students: sign in here if your teacher added your school email, or join with a class code here:{" "}
           <a href="/join" className={LINK}>
             Join your class
           </a>

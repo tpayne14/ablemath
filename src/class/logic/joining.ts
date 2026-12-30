@@ -24,7 +24,7 @@ export async function makeClassCards(classId: string, kind: CardKind): Promise<P
 }
 
 export interface Asking {
-  waiting: { id: string; name: string; studentId: string | null }[];
+  waiting: { id: string; name: string; studentId: string | null; email?: string | null }[];
   /** The class's students, one of whom a person waiting may turn out to be. */
   students: { id: string; name: string }[];
 }

@@ -7,14 +7,27 @@ import { FOCUS_RING, TARGET } from "../../ui/base/styles";
 import { api } from "../logic/endpoints";
 import { may } from "../logic/permissions";
 import { navigate } from "../logic/router";
-import { findCandidates, readRoster, sendable, toAdd, type Candidate } from "../logic/roster";
+import type { Failure } from "../logic/api";
+import { findCandidates, readRoster, reusedNames, sendable, toAdd, type Candidate } from "../logic/roster";
 import { useAction } from "./hooks";
 import { useReadOnly } from "./keeping/useReadOnly";
 import { setNotice } from "./notice";
 import { CHECK, CHECKBOX, Go, LIST, Problem, ROW, STACK, WRAP } from "./ui";
 import { NAME_PROBLEMS } from "./words";
 
-const EXAMPLE = "First name,Last name\nMaya,R.\nMaximiliano-Alexander,V.";
+const EXAMPLE = "First name,Last name,Email\nMaya,R.,maya@school.test\nMaximiliano-Alexander,V.,";
+
+/** Why nothing was added. With emails, a conflict is about one of them. */
+function Refused({ failure, emails }: { failure: Failure | null; emails: boolean }) {
+  return failure === "conflict" && emails ? (
+    <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+      Nothing was added. One of the emails belongs to another student here, or to someone who teaches or helps in this
+      class. Check the emails and try again.
+    </p>
+  ) : (
+    <Problem failure={failure} />
+  );
+}
 
 export function AddStudents({ c }: { c: ClassBody }) {
   const [input, setInput] = useState("");
@@ -29,7 +42,10 @@ export function AddStudents({ c }: { c: ClassBody }) {
   const send = async (list: Candidate[]) => {
     const added = await api.addStudents(c.id, toAdd(list));
     const n = added.students.length;
-    setNotice(n === 1 ? "1 student added." : `${n} students added.`);
+    const reused = reusedNames(list, added.students).map(
+      (r) => ` ${r.email} is already ${r.name}'s, so ${r.typed} is that record.`,
+    );
+    setNotice((n === 1 ? "1 student added." : `${n} students added.`) + reused.join(""));
     navigate({ name: "students", classId: c.id });
   };
 
@@ -85,7 +101,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
             ) : null,
           )}
         </ul>
-        <Problem failure={action.failure} />
+        <Refused failure={action.failure} emails={candidates.some((x) => x.email !== undefined)} />
         <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
           <Button onClick={() => setCandidates(null)}>Back to the list</Button>
           <Button
@@ -102,6 +118,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
   }
 
   const count = roster.rows.length;
+  const emails = roster.rows.filter((r) => r.email !== undefined).length;
   return (
     <div className={STACK}>
       <div className="flex w-full flex-col gap-1">
@@ -109,7 +126,8 @@ export function AddStudents({ c }: { c: ClassBody }) {
           Names, one on each line
         </label>
         <span id="names-hint" className="text-muted">
-          Type them or paste a list. A first name and last initial is enough.
+          Type them or paste a list. A first name and last initial is enough. To let a student sign in with Google, add
+          their school email after a comma: Maya R., maya@school.test
         </span>
         <textarea
           id="names"
@@ -149,6 +167,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
         {count ? (
           <p className="m-0 font-bold">
             {count === 1 ? "1 name." : `${count} names.`}
+            {emails ? ` ${emails} with a school email.` : ""}
             {roster.rows.some((r) => r.duplicate)
               ? " Some names are there twice: that's fine if they're two people."
               : ""}
@@ -165,7 +184,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
           </ul>
         ) : null}
       </div>
-      <Problem failure={action.failure} />
+      <Refused failure={action.failure} emails={emails > 0} />
       <p className="m-0 flex flex-wrap items-center gap-(--mc-size-gap)">
         <Button variant="primary" aria-disabled={action.busy || !sendable(roster)} onClick={() => void add()} {...off}>
           Add students

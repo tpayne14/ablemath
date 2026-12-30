@@ -2,6 +2,7 @@
  * Sending and fetching a board's changes. Every answer has one outcome, and nothing is taken for kept that the server
  * didn't say it kept. Every request says whose it is (`as`), so the server refuses it under another person's sign-in.
  */
+import { studentHeaders } from "../acting";
 import { decodeUpdates, type Updates, type Usage } from "../../../../shared/boards";
 import { parseErrorBody } from "../../../../shared/api";
 import type { Change } from "./db";
@@ -37,15 +38,18 @@ export type Fetcher = (path: string, init: { method: string; body?: Uint8Array }
  */
 export const timeLimit = (method: string, bytes: number) => (method === "GET" ? 5 * 60_000 : 60_000 + bytes / 25);
 
-export const browserFetch: Fetcher = (path, { method, body }) =>
-  fetch(path, {
+export const browserFetch: Fetcher = (path, { method, body }) => {
+  const headers = { ...(body && { "Content-Type": "application/octet-stream" }), ...studentHeaders(path) };
+  return fetch(path, {
     method,
     credentials: "same-origin",
     cache: "no-store",
     signal: AbortSignal.timeout(Math.round(timeLimit(method, body?.byteLength ?? 0))),
-    ...(body && { headers: { "Content-Type": "application/octet-stream" }, body: body.slice() }),
+    ...(Object.keys(headers).length > 0 && { headers }),
+    ...(body && { body: body.slice() }),
     // The server's tests read this file with the Worker's types, which don't have all of these.
   } as object);
+};
 
 async function problemOf(response: Response): Promise<Sent> {
   let code: string;

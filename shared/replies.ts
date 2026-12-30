@@ -89,6 +89,18 @@ export function parseMe(value: unknown): MeBody {
         ...(item.license !== undefined && { license: parseLicenseState(item.license) }),
       };
     }),
+    // Absent in what a device remembered before these were sent.
+    ...(body.studentIn !== undefined && {
+      studentIn: list(body.studentIn, (entry) => {
+        const item = record(entry);
+        const organization = record(item.organization);
+        return {
+          studentId: text(item.studentId),
+          organization: { id: text(organization.id), name: text(organization.name) },
+          classes: list(item.classes, (c) => ({ id: text(record(c).id), name: text(record(c).name) })),
+        };
+      }),
+    }),
     ...(body.deletions !== undefined && {
       deletions: list(body.deletions, (entry) => {
         const item = record(entry);
@@ -187,7 +199,13 @@ export const parseClasses = (value: unknown) => ({ classes: list(record(value).c
 
 export function parseStudent(value: unknown): StudentBody {
   const item = record(value);
-  return { id: text(item.id), name: text(item.name), version: number(item.version) };
+  return {
+    id: text(item.id),
+    name: text(item.name),
+    version: number(item.version),
+    ...(item.email !== undefined && { email: maybe(item.email, text) }),
+    ...(item.signsIn !== undefined && { signsIn: maybe(item.signsIn, (way) => among(way, ["google"] as const)) }),
+  };
 }
 
 export const parseStudents = (value: unknown) => ({ students: list(record(value).students, parseStudent) });
@@ -283,6 +301,8 @@ export const parseWaiting = (value: unknown) => ({
       name: text(item.name),
       studentId: maybe(item.studentId, text),
       askedAt: number(item.askedAt),
+      // Someone asking as their signed-in account.
+      ...(item.email !== undefined && { email: maybe(item.email, text) }),
     };
   }),
 });
@@ -301,9 +321,14 @@ export const parseJoins = (value: unknown) => ({
 
 export const parseAsked = (value: unknown) => ({ status: among(record(value).status, ["waiting"] as const) });
 
-export const parseWaitingAnswer = (value: unknown) => ({
-  status: among(record(value).status, ["waiting", "refused", "admitted"] as const),
-});
+export const parseWaitingAnswer = (value: unknown) => {
+  const body = record(value);
+  return {
+    status: among(body.status, ["waiting", "refused", "admitted"] as const),
+    // Let in while signed in with an account: the student record they are from now on.
+    ...(body.studentId !== undefined && { studentId: text(body.studentId) }),
+  };
+};
 
 export function parseStudentMe(value: unknown) {
   const body = record(value);

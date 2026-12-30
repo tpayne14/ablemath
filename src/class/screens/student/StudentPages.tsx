@@ -20,8 +20,13 @@ import {
   type JoinProblem,
   type Joining,
 } from "../../logic/student";
+import type { MeBody } from "../../../../shared/auth";
 import type { Failure } from "../../logic/api";
+import { actingStudent } from "../../logic/acting";
+import { classesImIn } from "../../logic/account";
+import { clearSearch, refusalFrom } from "../../logic/router";
 import { useAction } from "../hooks";
+import { Hint } from "../goals/fields";
 import { Go, LINK, Problem, Screen, STACK, WRAP } from "../ui";
 import { ClassCodeForm, PersonalCodeForm } from "./forms";
 import { Scanner } from "./Scanner";
@@ -31,7 +36,7 @@ import { showingIn, studentRooms } from "../../logic/live/rooms";
 import { QuestionSections } from "./QuickQuestion";
 import { StuckButtons } from "./StuckButton";
 import { useEndedNote, useRooms, useSaidOfLesson } from "./useRooms";
-import { joinWords, PAUSED, SEE_SHOWN, SHOWN_WORDS } from "./words";
+import { JOIN_REFUSALS, joinWords, PAUSED, SEE_SHOWN, SHOWN_WORDS } from "./words";
 
 const SAID: Record<NonNullable<Joining["said"]>, string> = {
   refused: "Your teacher didn't let you in this time. Check with them, then try again.",
@@ -43,6 +48,11 @@ const SAID: Record<NonNullable<Joining["said"]>, string> = {
 /** `workId`: the address names a piece of work (/join/work/:id). */
 export function StudentPages({ workId }: { workId?: string }) {
   const { state, card, said } = useStudent();
+  // Why signing in with a school account didn't happen, read once and taken out of the address.
+  const [refusal] = useState(() => refusalFrom(window.location.search));
+  useEffect(() => {
+    if (refusal) clearSearch();
+  }, [refusal]);
   useEffect(() => {
     void loadStudent();
     // A card's link opened in this same tab.
@@ -80,13 +90,29 @@ export function StudentPages({ workId }: { workId?: string }) {
       return (
         <Ways
           key="out"
-          teacher={state.teacher}
+          account={state.account}
           card={card}
+          refusal={refusal && !state.account ? JOIN_REFUSALS[refusal] : ""}
           words={state.ended && !words ? "You've been signed out." : words}
         />
       );
     case "waiting":
-      return <Waiting key="waiting" me={state.me} />;
+      return <Waiting key="waiting" me={state.me} account={state.account} />;
+    case "gone":
+      return (
+        <Screen key="gone" heading="This class can't be opened">
+          <p>
+            {state.signedOut
+              ? "You're signed out. Sign in again to carry on."
+              : "It may have ended, or your teacher unlinked your account. Your teacher can tell you."}
+          </p>
+          <p className="m-0">
+            <a href="/class" className={LINK}>
+              {state.signedOut ? "Sign in" : "Back to my classes"}
+            </a>
+          </p>
+        </Screen>
+      );
     case "in":
       if (card) return <UseCard key="card" card={card} signedInAs={state.me.student.name} />;
       if (state.me.notice.needed) return <Notice key="notice" />;
@@ -157,30 +183,34 @@ function UseCard({ card, signedInAs }: { card: Card; signedInAs: string }) {
   );
 }
 
-function Ways({ teacher, card, words }: { teacher: string | null; card: Card | null; words: string }) {
+interface WaysProps {
+  account: MeBody | null;
+  card: Card | null;
+  words: string;
+  refusal: string;
+}
+
+function Ways({ account, card, words, refusal }: WaysProps) {
+  const providers = useStudent((s) => s.providers);
   const [shared, setShared] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [goOn, setGoOn] = useState(false);
   const [problem, setProblem] = useState<JoinProblem | null>(null);
 
-  // Before anything can replace a teacher's sign-in, say so.
-  if (teacher && !goOn) {
-    return (
-      <Screen heading="Join your class" notice={words}>
-        <p className={`m-0 rounded-(--mc-radius) bg-warn-bg p-3 ${WRAP}`}>
-          {teacher} (a teacher) is signed in on this computer. If you join here, the teacher is signed out.
-        </p>
-        <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
-          <Button onClick={() => setGoOn(true)}>Go on and join</Button>
-          <a href="/class" className={LINK}>
-            Go back to the teacher's classes
-          </a>
-        </p>
-      </Screen>
-    );
-  }
+  // Before anything can replace an account's sign-in, say so; asking to join as that account replaces nothing.
+  if (account && !goOn && !card) return <AsAccount account={account} words={words} onOther={() => setGoOn(true)} />;
   return (
     <Screen heading="Join your class" notice={words}>
+      {account ? (
+        <p className={`m-0 rounded-(--mc-radius) bg-warn-bg p-3 ${WRAP}`}>
+          {account.user.name} is signed in on this computer. A card or a code here signs them out.
+        </p>
+      ) : null}
+      {refusal ? (
+        <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+          {refusal}
+        </p>
+      ) : null}
       {card ? <CardButton key={card.secret} card={card} onNo={forgetCard} /> : null}
       <p className="m-0">Pick any one of these. Your teacher gave you a card or a code.</p>
       <SegmentedControl<"shared" | "own">
@@ -234,24 +264,54 @@ function Ways({ teacher, card, words }: { teacher: string | null; card: Card | n
         <h2 id="class-heading" className="m-0 text-(length:--mc-text-lg)">
           Type your class code
         </h2>
-        <ClassCodeForm shared={shared} asName />
+        <ClassCodeForm shared={shared} asName google={account ? undefined : providers} />
       </section>
       <Board />
     </Screen>
   );
 }
 
-function Waiting({ me }: { me: StudentMe | null }) {
+function Waiting({ me, account }: { me: StudentMe | null; account: MeBody | null }) {
   const action = useAction();
   useEffect(() => watchWaiting(), []);
   return (
     <Screen heading="Waiting for your teacher">
       <p className="m-0">Your teacher needs to let you in. Stay on this page.</p>
       {me ? <p className={`m-0 ${WRAP}`}>You're still signed in as {me.student.name}.</p> : null}
+      {account ? <p className={`m-0 ${WRAP}`}>You're asking as {account.user.name}.</p> : null}
       <Problem failure={action.failure} />
       <p className="m-0">
         <Button onClick={() => void action.run(stopWaiting)}>Stop waiting</Button>
       </p>
+    </Screen>
+  );
+}
+
+/** Signed in with an account: the class code asks as them, and their classes are one link away. */
+function AsAccount({ account, words, onOther }: { account: MeBody; words: string; onOther(): void }) {
+  const { failure, signOut } = useSignOut();
+  const classes = classesImIn(account);
+  return (
+    <Screen heading="Join your class" notice={words}>
+      <p className={`m-0 ${WRAP}`}>
+        You're signed in as <b>{account.user.name}</b> ({account.user.email}).
+      </p>
+      <Problem failure={failure} />
+      <section aria-labelledby="class-heading" className={STACK}>
+        <h2 id="class-heading" className="m-0 text-(length:--mc-text-lg)">
+          Type your class code
+        </h2>
+        <ClassCodeForm shared={false} asName={false} />
+        <Hint context={{ kind: "mode", mode: "accountJoin" }} />
+      </section>
+      <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
+        <a href="/class" className={LINK}>
+          {classes.length ? "Go to my classes" : "My classes"}
+        </a>
+        <Button onClick={onOther}>Use a card or a personal code instead</Button>
+        <Button onClick={signOut}>Sign out</Button>
+      </p>
+      <Board />
     </Screen>
   );
 }
@@ -287,6 +347,7 @@ function Home({ me, words }: { me: StudentMe; words: string }) {
   return (
     <Screen heading={`Hello, ${me.student.name}`} notice={words}>
       <Problem failure={failure} />
+      {actingStudent() ? <Hint context={{ kind: "mode", mode: "asStudent" }} /> : null}
       <Lesson me={me} />
       <p className="m-0">
         <Button onClick={signOut}>Sign out</Button>

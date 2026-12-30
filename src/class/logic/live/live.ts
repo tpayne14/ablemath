@@ -8,6 +8,7 @@ import type { ServerMessage, StaffState, StudentState } from "../../../../shared
 import type { Answer } from "../../../../shared/questions";
 import { onSignedOut } from "../api";
 import { api } from "../endpoints";
+import { withStudent } from "../acting";
 import { liveConnection, socketUrl, type SocketLike } from "./connection";
 
 export interface LiveStore {
@@ -108,7 +109,7 @@ export function openLive({ classId, as, calls = api, connect }: LiveOptions) {
   };
 
   const close = liveConnection({
-    url: socketUrl(`classes/${encodeURIComponent(classId)}/live?as=${encodeURIComponent(as)}`),
+    url: withStudent(socketUrl(`classes/${encodeURIComponent(classId)}/live?as=${encodeURIComponent(as)}`)),
     onMessage: heard,
     onConnected(connected) {
       if (!connected) fresh = true;

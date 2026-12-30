@@ -1,5 +1,6 @@
 /** The class area's addresses, and moving between them with the History API. No router package. */
 import { SIGN_IN_REFUSALS, type SignInRefusal } from "../../../shared/auth";
+import { actingStudent } from "./acting";
 import { mayLeave, unsaved } from "./leave";
 
 export type Route =
@@ -64,6 +65,7 @@ const RESERVED = [
   "demo",
   "account",
   "licenses",
+  "as",
 ];
 const CLASS_PAGES = {
   "": "students",
@@ -122,6 +124,16 @@ function parse(pathname: string): Route {
   // /join/work/:id, a student's piece of work: only that address, nothing deeper.
   if (area === "join" && first === "work" && second && ID.test(second) && rest.length === 2)
     return { name: "student-work", workId: second };
+  // /class/as/:studentId, a class one is in as a student (logic/acting), and a piece of work there: the student's
+  // own screens, as at /join.
+  if (area === "class" && first === "as") {
+    if (!second || !ID.test(second)) return { name: "not-found" };
+    if (rest.length === 2) return { name: "join" };
+    const workId = rest[3];
+    return rest.length === 4 && rest[2] === "work" && workId && ID.test(workId)
+      ? { name: "student-work", workId }
+      : { name: "not-found" };
+  }
   // /class/assignment/:id and the pages of one assignment.
   if (area === "class" && first === "assignment") {
     const page = extra ?? "";
@@ -176,6 +188,10 @@ function parse(pathname: string): Route {
 }
 
 export function pathOf(route: Route): string {
+  // Moving about as a student of a class one is in stays under its address.
+  const acting = actingStudent();
+  if (acting && route.name === "join") return `/class/as/${acting}`;
+  if (acting && route.name === "student-work") return `/class/as/${acting}/work/${route.workId}`;
   const path = plainPath(route);
   // Moving about in the demo stays in the demo.
   return inDemo() ? path.replace(/^\/class(?=\/|$)/, "/class/demo") : path;
@@ -310,5 +326,5 @@ export function navigate(route: Route, { replace = false } = {}): void {
 
 /** Takes ?sign-in=… out of the address once it has been read, so a reload doesn't show it again. */
 export function clearSearch(): void {
-  window.history.replaceState(null, "", window.location.pathname);
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
 }

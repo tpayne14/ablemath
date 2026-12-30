@@ -17,6 +17,7 @@ import { allowedTools } from "../../logic/live/tools";
 import { watchSignedIn } from "../../logic/student";
 import { createQuestionSlot } from "../questions/slot";
 import { Go, Problem, Screen, WRAP } from "../ui";
+import { pathOf } from "../../logic/router";
 import { useTimeLeft, useWork, useWorkState } from "./useWork";
 import { QuestionButton } from "./QuickQuestion";
 import { ShownBoard } from "./ShownBoard";
@@ -271,7 +272,11 @@ function Kept({ open, studentId }: { open: OpenWork; studentId: string }) {
       </div>
     ) : null,
     menuItems: [
-      { label: "My work", icon: <ClipboardList size={20} />, onSelect: () => window.location.assign("/join") },
+      {
+        label: "My work",
+        icon: <ClipboardList size={20} />,
+        onSelect: () => window.location.assign(pathOf({ name: "join" })),
+      },
     ],
   };
 

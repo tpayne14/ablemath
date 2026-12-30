@@ -59,6 +59,10 @@ export const MODES = [
   "deleteAccount",
   "licenses",
   "schoolClasses",
+  "myClasses",
+  "accountJoin",
+  "asStudent",
+  "unlink",
 ] as const;
 export type ModeKind = (typeof MODES)[number];
 
@@ -216,6 +220,11 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   deleteAccount: [words("Type DELETE, then press Delete my account"), key("Tab", "moves on")],
   licenses: [words("Type to find a school"), key("Enter", "opens a button")],
   schoolClasses: [key("Tab", "to a class's buttons"), key("Enter", "opens one")],
+  // A school account: the two lists of classes, asking to join as yourself, a class you're in, and unlinking one.
+  myClasses: [key("Tab", "from class to class"), key("Enter", "opens one")],
+  accountJoin: [words("Type your class code"), key("Enter", "asks to join")],
+  asStudent: [key("Tab", "to your work"), key("Enter", "opens it")],
+  unlink: [key("Tab", "to Keep or Unlink"), key("Esc", "cancels")],
   // A teacher has unlocked the page's background (Track D, step D2): it is selected and changed like anything else.
   background: [
     words("Background unlocked: select and change it like anything else"),
@@ -284,6 +293,10 @@ const TOUCH_OVERRIDES: Partial<Record<string, Hint>> = {
   "mode:deleteAccount": [words("Type DELETE, then tap Delete my account")],
   "mode:licenses": [words("Type to find a school, then tap a button")],
   "mode:schoolClasses": [words("Tap Add a teacher under a class")],
+  "mode:myClasses": [words("Tap a class to open it")],
+  "mode:accountJoin": [words("Type your class code, then tap Ask to join")],
+  "mode:asStudent": [words("Tap a piece of work to open it")],
+  "mode:unlink": [words("Tap Unlink, or keep it")],
   selection: [words("Tap to select"), words("Drag to move"), words("Tap again for more")],
   list: [words("Tap a row to select it"), words("tap it again for its details")],
   "editing:text": [words("Type"), words("tap outside when finished")],

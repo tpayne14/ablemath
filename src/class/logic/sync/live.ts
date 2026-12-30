@@ -4,6 +4,7 @@
  * hour), waiting longer each time it fails, and not while offline. The looks every so often stay as they were: they are
  * what is left when a socket can't open, or has died without saying so.
  */
+import { withStudent } from "../acting";
 import { parsePoke, PONG } from "../../../../shared/pokes";
 import type { Address } from "./transport";
 
@@ -32,7 +33,7 @@ export interface LiveParts {
 
 export function liveUrl({ path, as, layer }: Address, origin: string): string {
   const query = new URLSearchParams({ as, ...(layer && { layer }) });
-  return `${origin.replace(/^http/, "ws")}/api/${path}/live?${query}`;
+  return withStudent(`${origin.replace(/^http/, "ws")}/api/${path}/live?${query}`);
 }
 
 /**

@@ -236,7 +236,10 @@ function Waiting({ classId }: { classId: string }) {
       <ul className={`${LIST} w-full`} aria-label="Waiting to join">
         {waiting?.map((person) => (
           <li key={person.id} className={ROW}>
-            <b className={WRAP}>{person.name}</b>
+            <span className={`flex flex-col ${WRAP}`}>
+              <b>{person.name}</b>
+              {person.email ? <span className="text-(length:--mc-text-sm) text-muted">{person.email}</span> : null}
+            </span>
             {person.studentId ? (
               <span className={WRAP}>Already a student of yours, asking to join this class too.</span>
             ) : (

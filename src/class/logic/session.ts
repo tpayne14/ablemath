@@ -1,6 +1,7 @@
 /** Who is using the class area: found out once on arrival, and again whenever the server says the session is over. */
 import { create } from "zustand";
 import type { MeBody, ProvidersBody, RETURN_PATHS } from "../../../shared/auth";
+import { studentRecord, wipeStudent } from "../../persistence/studentDevice";
 import { ApiFailure, failureOf, onLicenseEnded, onSignedOut, type Failure } from "./api";
 import { clearSaved } from "./assignments/record";
 import { forgetMe, rememberedMe, rememberMe } from "./boards/identity";
@@ -125,6 +126,9 @@ async function leaveDevice(session: Session): Promise<void> {
   if (session.status === "signed-in") {
     clearSaved(session.me.user.id);
     await clearCopies(session.me.user.id).catch((e: unknown) => console.warn(e));
+    // Work of theirs as a student, kept on this device, goes too (what isn't sent yet stays, as for a card).
+    const record = studentRecord();
+    if (record && session.me.studentIn?.some((s) => s.studentId === record.id)) await wipeStudent(record);
   }
   const { providers } = await api.providers();
   set({ status: "signed-out", providers, ended: false });
@@ -151,7 +155,14 @@ export function signInAddress(
   provider: string,
   sharedDevice: boolean,
   returnTo: (typeof RETURN_PATHS)[number] = "/class",
+  /** A class code typed before signing in: with it, a student with no invitation can make an account. */
+  code = "",
 ): string {
-  const query = new URLSearchParams({ provider, return: returnTo, ...(sharedDevice && { shared: "1" }) });
+  const query = new URLSearchParams({
+    provider,
+    return: returnTo,
+    ...(sharedDevice && { shared: "1" }),
+    ...(code && { code }),
+  });
   return `/api/auth/start?${query}`;
 }

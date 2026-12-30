@@ -14,13 +14,14 @@ import { DownloadRecord } from "./keeping/Download";
 import { useReadOnly } from "./keeping/useReadOnly";
 import { JoinWays } from "./JoinWays";
 import { Supports } from "./assignments/Supports";
+import { Hint } from "./goals/fields";
 import { useAction, useLoad } from "./hooks";
 import { Confirm, Go, LIST, NameField, PRIMARY_LINK, Problem, ROW, STACK, WRAP } from "./ui";
 import { focusHeading } from "./focus";
 import { NAME_PROBLEMS } from "./words";
 
 type Asking = {
-  what: "actions" | "join" | "rename" | "supports" | "helpers" | "record" | "take-out" | "delete";
+  what: "actions" | "join" | "rename" | "supports" | "helpers" | "record" | "unlink" | "take-out" | "delete";
   student: StudentBody;
 };
 
@@ -83,7 +84,10 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
       <ul className={LIST} aria-label="Students">
         {data?.students.map((student) => (
           <li key={student.id} className={ROW}>
-            <span className={`font-bold ${WRAP}`}>{student.name}</span>
+            <span className={`flex flex-col ${WRAP}`}>
+              <span className="font-bold">{student.name}</span>
+              <SignsIn student={student} />
+            </span>
             {allowed.manage ? (
               <Button
                 iconOnly
@@ -110,12 +114,14 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
                 ["supports", "Supports"],
                 ["helpers", "Case managers"],
                 ["record", "Download their record"],
+                ["unlink", asking.student.signsIn ? "Unlink Google account" : "Remove school email"],
                 ["take-out", "Take out of this class"],
                 ["delete", "Delete the student"],
               ] as const
             )
-              // An ended class: only the download is left.
+              // An ended class: only the download is left. Unlinking is for a student who has an email.
               .filter(([what]) => allowed.change || what === "record")
+              .filter(([what]) => what !== "unlink" || asking.student.email)
               .map(([what, words]) => (
                 <Button
                   key={what}
@@ -162,6 +168,33 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
       {asking?.what === "helpers" ? (
         <CaseManagers student={asking.student} onClose={close} returnFocus={opener} />
       ) : null}
+      {asking?.what === "unlink" ? (
+        <Confirm
+          heading={asking.student.signsIn ? "Unlink this Google account?" : "Remove this school email?"}
+          confirm={asking.student.signsIn ? "Unlink" : "Remove"}
+          keep={asking.student.signsIn ? "Keep it linked" : "Keep it"}
+          returnFocus={opener}
+          onClose={close}
+          busy={action.busy}
+          failure={action.failure}
+          onConfirm={() =>
+            void action.run(async () => {
+              await api.unlinkStudent(asking.student.id);
+              const { name, signsIn } = asking.student;
+              close();
+              setSaid(signsIn ? `${name}'s Google account is unlinked.` : `${name}'s school email is removed.`);
+              await reload();
+              focusHeading();
+            })
+          }
+        >
+          <p>
+            {asking.student.name} {asking.student.signsIn ? "can no longer" : "won't be able to"} sign in with{" "}
+            {asking.student.email}. Their work stays, and they can still use a card or a code to join.
+          </p>
+          <Hint context={{ kind: "mode", mode: "unlink" }} />
+        </Confirm>
+      ) : null}
       {asking?.what === "take-out" ? (
         <Confirm
           heading="Take this student out of the class?"
@@ -207,6 +240,17 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
         </Confirm>
       ) : null}
     </div>
+  );
+}
+
+/** How a student signs in with a school account, in words, under their name. Staff of the class only are told. */
+function SignsIn({ student }: { student: StudentBody }) {
+  if (!student.email) return null;
+  return (
+    <span className="text-(length:--mc-text-sm) text-muted">
+      {student.signsIn ? "Signs in with Google: " : "School email (not signed in yet): "}
+      {student.email}
+    </span>
   );
 }
 
