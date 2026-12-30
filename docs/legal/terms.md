@@ -13,6 +13,8 @@ AbleMath's code is open source under the **GNU Affero General Public License, ve
 ## Classes
 
 - Classes are a paid service for schools, districts and individual teachers. A license covers stated dates. Price and payment are set out in the order, invoice or checkout. [Refund and renewal terms.]
+- **Planned, not built yet:** three tiers. **Free** is the whiteboard as it is, and being a student in classes. **Individual Educator** is for one teacher paying for themself, at $60 a year or $7 a month, with a 30-day free trial with real classes and no card, once per account; it has no limits on classes or students and no co-teachers or case managers. **School and District** licenses are priced per teacher per year (about $40) and add co-teachers, case managers and admins (case managers and admins cost nothing). Cards are charged through Stripe; schools and districts may also pay by invoice. A subscription renews until cancelled. [Renewal, cancellation and refund terms, to be set by counsel.]
+- **Planned:** when a teacher's school buys a license, the teacher can move each class into it. The school then owns those records, and the unused part of the teacher's subscription is refunded.
 - **When there is no live license,** no new classes can be made and existing ones can't be changed. They can still be read, downloaded and deleted, until they are deleted on August 31 after their school year.
 - A teacher buying alone must first confirm that their school or district has approved AbleMath. It is your responsibility to get that approval.
 - During the pilot, only invited people can make an account.
@@ -21,10 +23,13 @@ AbleMath's code is open source under the **GNU Affero General Public License, ve
 
 - Adults make accounts. Students don't make accounts: a teacher adds them, or lets them in when they ask.
 - Students must be **13 or older**. A teacher must not add a younger student.
+- **Planned:** anyone with a Google account will be able to sign up after being asked their birth year. Someone under 13 gets an account only through a class, where the school consents for them.
+- **Planned:** a teacher paying on their own is responsible for getting their school's or district's approval, and for following its rules.
 
 ## Teachers and schools agree to
 
 - use classes only for teaching;
+- (planned) as an admin, open students' records only for school purposes; the school decides who has a legitimate educational interest;
 - have the school's approval, and give families any notice or get any consent the law requires (including for voice input and online read-aloud voices, which send sound or text to the browser's maker);
 - use short display names, and keep diagnoses, ID numbers, contact details and other sensitive details out of boards, comments and goals;
 - keep cards, codes and sign-ins safe, and cancel a lost card;

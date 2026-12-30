@@ -45,6 +45,18 @@ This is decided but not built.
 - An account that is only a student's will be deleted by the daily run once it is linked to no student in any open class. The student can also delete it. The class's records stay with the class and go on the schedule below.
 - Students younger than 13 would sign in only with accounts the school manages, with the school's authorization. A lawyer has not looked at this yet, and the pilot is 13 and over.
 
+## Planned account tiers, admins and case managers
+
+This is decided but not built. What the other sections say is how AbleMath works today.
+
+- There will be three tiers. Free: the whiteboard, and being a student in classes. Individual Educator: one teacher paying for themself, $60 a year or $7 a month, with a 30-day free trial without a card. School and District licenses: per teacher per year, about $40, with case managers and admins free.
+- Only a school or district license has co-teachers, case managers and admins. The aide role goes: there is one role, co-teacher, with the same rights in the class as the teacher.
+- A school admin will see every teacher, class and student of the school, and every student's work, supports, goals and reports. A district admin will see the same across the district's schools. Each time an admin opens one, it is written in a log that only admins can read. Teachers do not see that log. The school or district decides who has a legitimate educational interest.
+- A case manager will ask for a student by name. An admin, or any of the student's teachers or co-teachers, approves or declines. The case manager then sees all of that student's data, in every class the student is in within the license. An admin, a teacher of the student or the case manager can end it.
+- A teacher paying alone can later move each class into the school's license. The school then owns those records.
+- Anyone with a Google account will be able to sign up after being asked their birth year. The year is not stored, only the date the person was confirmed as 13 or older. Someone under 13 gets an account only through a class, where the school consents.
+- Card payments will go through Stripe, and no student data is sent to it. Schools and districts can also pay by invoice.
+
 ## What is stored about teachers and other staff
 
 - Account: name, email address and the number Google uses for the account.

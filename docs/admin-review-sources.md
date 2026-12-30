@@ -15,6 +15,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 ## Stored about students
 
 - Planned student accounts (school Google sign-in, not built): every statement under that heading comes from the owner's decision and the plan, `docs/student-accounts-plan.md`, not from code.
+- Planned account tiers, admins and case managers (not built): every statement under that heading comes from the owner's decisions of 30 December 2026 and the plan, `docs/tiers-plan.md`, not from code.
 - A display name is the only identifier; no email, birthday, address, photo, voice, location or diagnosis field: `server/migrations/0001_base.sql:97`, `server/migrations/0007_assignments.sql:137`
 - Class list: `server/migrations/0001_base.sql:106`
 - Hashes of card secret and personal code; when made, used, last joined and how; name while waiting: `server/migrations/0004_joining.sql:9`, `server/migrations/0004_joining.sql:18`, `server/migrations/0004_joining.sql:52`, `server/migrations/0004_joining.sql:32`

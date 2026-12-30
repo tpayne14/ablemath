@@ -21,6 +21,11 @@ The owner can't pay for the cryptographer's review in section 11, and Phase 3 sh
 
 **What stays the same:**
 
+- **Decided 30 December 2026 (planned, not built):** account tiers ([`tiers-plan.md`](tiers-plan.md)). With a school or district license:
+  - **Admins read everything** in their school (school admin) or in every school of the district (district admin): teachers, classes, students, and each student's work, supports, goals and reports. The server enforces it, and every such read is written to a new **admin-only access log** (who, which class, student or teacher, and when) that teachers can't read. It is separate from the log teachers read. This replaces "an admin never reaches students' work" below once built.
+  - **Case managers work by caseload,** not by class: a case manager asks for a student, an admin or any teacher or co-teacher of the student approves, and the case manager then reaches that student, and only that student, in every class the student is in within the license.
+  - **Co-teachers and aides become one role,** co-teacher, with the teacher's rights in the class. An individual teacher's license has no co-teachers, case managers or admins.
+  - **Sign-up** opens to anyone with Google (a server setting; the invitation rule stays available) after a neutral birth-year question. Only "13 or older" is kept, as the date it was confirmed. **Payment** is through Stripe's hosted pages, so card numbers never reach AbleMath.
 - A display name is the only personal detail stored about a student who joins with a card or a code. There are no passwords, birthdays, photos, voices or locations, and no analytics or third-party scripts.
 - **Decided 30 December 2026 (planned, not built):** a student may instead sign in with their school Google account ([`student-accounts-plan.md`](student-accounts-plan.md)). Then their school email address and their Google account's name and id are stored too, and nothing else from Google. Cards and codes stay.
 - Deletion in one click, a 72-hour breach notice (in the incident plan, a draft until a lawyer reviews it, `docs/legal/incident-plan.md`), and the strict Content-Security-Policy and Trusted Types (section 8). Families get what the teacher prints or downloads.
@@ -69,7 +74,7 @@ The owner can't pay for the cryptographer's review in section 11, and Phase 3 sh
 
 ---
 
-> **To revisit before the review.** Sections 1 onward (the end-to-end design) were written assuming AbleMath stores no student email address and students have no accounts. The decision of 30 December 2026 changes that for students who sign in with Google. These sections must be revisited before the independent review of section 11.
+> **To revisit before the review.** Sections 1 onward (the end-to-end design) were written assuming AbleMath stores no student email address and students have no accounts. The decision of 30 December 2026 changes that for students who sign in with Google. These sections must be revisited before the independent review of section 11. So must the account tiers decided the same day (planned): admins who can read everything, and case managers who follow a student across classes, would need keys these sections don't give them.
 
 ## 1. What we protect
 

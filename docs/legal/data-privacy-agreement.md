@@ -28,6 +28,7 @@ This follows the shape of the Student Data Privacy Consortium's National Data Pr
 3.3 Invite only authorized staff, remove them when they leave, and protect cards and codes.
 3.4 Name a contact for privacy and incidents.
 3.5 [Planned: school Google sign-in for students] Allow students to sign in only with accounts the School manages, and authorize that use.
+3.6 [Planned: admins and case managers] Name as admins and case managers only staff with a legitimate educational interest, as the School defines it. An admin can open every student's records in the School or district, and each opening is recorded in a log that only admins can read.
 
 ## Article 4. Provider's duties
 
@@ -80,6 +81,8 @@ The class features of AbleMath, at [web address], for the license dates in [orde
 | Cookies                                                                                                      | Yes        | Sign-in and joining only                                                                                |
 | Advertising or tracking data                                                                                 | No         |                                                                                                         |
 | Staff data                                                                                                   | Yes        | Name, email, sign-in provider's account number, role                                                    |
+| Planned: admin-only access log, caseloads                                                                    | Planned    | Which records an admin opened; which students are on a case manager's caseload. Not built yet           |
+| Planned: payment (adults)                                                                                    | Planned    | Plan, trial date, Stripe customer and subscription ids. No student data                                 |
 
 ## Exhibit C. Definitions
 
@@ -91,12 +94,12 @@ The class features of AbleMath, at [web address], for the license dates in [orde
 | ---------------- | ---------------------------------------- | ----------------------------- |
 | Cloudflare, Inc. | Hosting, database, file storage, network | All stored data; IP addresses |
 
-Google (and later Microsoft) signs in the School's **staff** and, once student Google sign-in is built (planned), its students, through their school accounts. Purchases: [payment company], no Student Data. **Not a subprocessor, but disclosed:** if a student uses voice input or an online read-aloud voice, the student's browser sends sound or text to its maker (Google, Microsoft or Apple) under that maker's terms or the School's agreement with it.
+Google (and later Microsoft) signs in the School's **staff** and, once student Google sign-in is built (planned), its students, through their school accounts. Purchases (planned): Stripe, no Student Data. **Not a subprocessor, but disclosed:** if a student uses voice input or an online read-aloud voice, the student's browser sends sound or text to its maker (Google, Microsoft or Apple) under that maker's terms or the School's agreement with it.
 
 ## Exhibit E. Security in place
 
 - TLS in transit; the host's encryption at rest.
-- Server-enforced access rules by role; a student reaches only their own; nothing crosses schools. Covered by automated tests.
+- Server-enforced access rules by role; a student reaches only their own; nothing crosses schools (planned: a district admin reaches the district's schools, a school admin one school, logged for admins only). Covered by automated tests.
 - Staff (and, planned, students) sign in through Google (the School's sign-in rules, such as two-step verification, apply). No passwords are kept.
 - Session cookies scripts can't read; only hashes of session tokens, card secrets and personal codes are stored (a short-lived class code is stored as it is).
 - Rate limits on sign-in and joining.
