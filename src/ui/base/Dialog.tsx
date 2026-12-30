@@ -279,9 +279,11 @@ function OpenDialog(props: DialogProps) {
               {refused ? cannotClose : ""}
             </p>
           ) : null}
+          {/* flex-auto, not flex-1: Safari gives a 0% basis no height in a dialog that sizes to its content, which
+              squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-1 overflow-y-auto ${size === "md" ? "px-5 py-4" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-5 py-4" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>

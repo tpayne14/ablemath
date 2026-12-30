@@ -33,14 +33,14 @@ export default defineConfig({
   projects: [
     // Every test, on AbleMath's own board (the only one since 1.8).
     { name: "chromium", use: chromium },
-    // The new board in Safari's engine (iPads come first): board.spec.ts only. Only with PW_WEBKIT set, as in CI,
+    // The new board in Safari's engine (iPads come first): board.spec.ts, and dialogs on a phone (dialog-phone.spec.ts). Only with PW_WEBKIT set, as in CI,
     // which can download WebKit (`npx playwright install --with-deps webkit`); this container can't.
     ...(process.env.PW_WEBKIT
       ? [
           {
             name: "webkit-board",
             use: { ...devices["Desktop Safari"], viewport: { width: 1400, height: 900 } },
-            testMatch: /(^|[/])board\.spec\.ts$/,
+            testMatch: /(^|[/])(board|dialog-phone)\.spec\.ts$/,
           },
         ]
       : []),
