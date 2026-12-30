@@ -144,7 +144,7 @@ You should not be asked for a payment card anywhere in this part.
 
 ### B. Cloudflare: storage and permission (about 10 minutes)
 
-8. Go to https://dash.cloudflare.com and sign in (the account that already hosts the site). In the menu, open **R2 object storage** (under **Storage & databases**). If it asks you to add an R2 subscription, go through the checkout. **Expect it to ask for a payment card, even though the free allowance costs nothing** (Cloudflare's guide says there is a checkout; that it needs a card is what people report on its forum). When done you see an empty list of buckets. Don't create one.
+8. Go to https://dash.cloudflare.com and sign in (the account that already hosts the site). In the menu, open **R2 object storage** (under **Storage & databases**). If it asks you to add an R2 subscription, go through the checkout. **Expect it to ask for a payment card, even though the free allowance costs nothing** (Cloudflare's guide says there is a checkout; that it needs a card is what people report on its forum). When done you see an empty list of buckets. Don't create one. Then open **Workers & Pages** (under **Compute**) once and let it load, accepting a subdomain if it offers one: the deploy stops with "You need a workers.dev subdomain" (code 10063) until that page has been opened once, though the server doesn't use that address.
 9. Click your profile picture (top right) → **Profile** → **API Tokens** (or go to https://dash.cloudflare.com/profile/api-tokens) → **Create Token** → make a **custom** token (**Create Custom Token**, or **Start from scratch**).
    - **Name**: `AbleMath preview`.
    - **Permissions**: these four, each on **Account** and each **Edit**, and nothing else:
