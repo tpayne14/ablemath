@@ -30,6 +30,10 @@ The planner's defaults, which the owner can change (none is a one-way door):
 - **The pilot's invitation rule** becomes a server setting, `SIGN_UP` = `invited` (today's rule) or `open`. The preview runs `open`. Google's test-user list still limits who can sign in until the Google app is published.
 - **Stripe is built in test mode, switched off** until the owner adds its keys (`STRIPE_*` secrets). Until then the owner keeps switching licenses on by hand on the Licenses page, which also gets the tier.
 - **A teacher who belongs to a licensed school** and also has Individual Educator keeps both: the school's classes go under the school, and their own classes under their own space, as spaces work today.
+- **Free accounts made on their own** (not through a class) are kept, under the staff rule: deleted after 2 years unused, warned in the last 30 days. Only accounts made through a class code or a teacher-added email are deleted with their last class (SA1).
+- **"13 or older" is not "adult".** The column is `users.age13_confirmed_at`. Starting the trial asks "I'm a teacher or tutor, 18 or older", kept as `trials.adult_confirmed_at`.
+- **The admin-only log** is kept and deleted like the teacher-readable access log. A school admin reads its school's lines; a district admin, all of the district's.
+- **Case managers** read everything a teacher can for a student on their caseload, and change that student's supports, goals and reports, and mark their work; never the roster, the class's settings or other students.
 - **Which classes a case manager may ask about:** they ask by the student's name within their school or district; the request shows to the student's teachers and the admins.
 
 ## 2. How it fits what is built
@@ -57,7 +61,7 @@ The planner's defaults, which the owner can change (none is a one-way door):
    - `licenses`: `tier`, `source`, `stripe_customer`, `stripe_subscription` (both nullable). Existing rows become `tier = 'school'` for school spaces and `'educator'` for individual ones, `source = 'manual'`.
    - `class_staff.role`: `'aide'` rows become `'co-teacher'`, and the CHECK drops `'aide'`.
    - `caseloads` and `caseload_requests`; existing per-class case-manager rows move into `caseloads`.
-   - `users.adult_confirmed_at` (nullable). `trials (user_id PRIMARY KEY, started_on)`.
+   - `users.age13_confirmed_at` (nullable). `trials (user_id PRIMARY KEY, started_on)`.
    - `board_folders`, and `folder_id` on boards.
    - `admin_access_log`: who (an admin), what (class, student or teacher), when.
 2. **Sign-up** (`server/src/auth/accounts.ts`): with `SIGN_UP=open`, a verified Google address with no account may make one if the sign-in carried "13 or older" (`GET /api/auth/start?…&adult=1` after the question). Without it, the existing student paths only (a class code or a teacher-added email, from SA1). With `invited`, today's rule. A free account has no space and no My boards.
