@@ -130,4 +130,4 @@ Contact for questions about this document: support@ablemath.app.
 
 Privacy questions and requests about data: privacy@ablemath.app.
 
-To report a security problem, write to security@ablemath.app, or use private vulnerability reporting on the project's GitHub page, github.com/tpayne14/mathcanvas, under the Security tab.
+To report a security problem, write to security@ablemath.app, or use private vulnerability reporting on the project's GitHub page, github.com/tpayne14/ablemath, under the Security tab.

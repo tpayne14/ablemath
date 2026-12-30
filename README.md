@@ -1,6 +1,6 @@
 # AbleMath
 
-The app was called MathCanvas until 29 December 2026. The old name is left only in dated history, in the repository's address (`tpayne14/mathcanvas`), and in the reading of board files saved under it, which still open. Settings and boards saved in a browser under the old names are not read.
+The app was called MathCanvas until 29 December 2026. The old name is left only in dated history, in the repository's address (`tpayne14/ablemath`), and in the reading of board files saved under it, which still open. Settings and boards saved in a browser under the old names are not read.
 
 An accessible math whiteboard for students who find it hard to write, draw or read math. See [SPEC.md](SPEC.md) for the full plan. This repository holds **Phase 1: Foundation**, **Phase 2: Math** (equations, read-aloud, graphs and graph descriptions), **Phase 3: Voice and sound** (spoken math, dictation, voice commands and graph sounds) and the start of **Phase 4: Support features** (solving equations step by step, item 13), plus **Geometry mode**, Phases 1 and 2 of [docs/geometry-spec.md](docs/geometry-spec.md) (the geometry object and its enlarged mode; whole-number sides and measurements).
 

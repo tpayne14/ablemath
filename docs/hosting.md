@@ -157,7 +157,7 @@ You should not be asked for a payment card anywhere in this part.
 
 ### C. GitHub: hand them over and switch on (about 10 minutes)
 
-10. Go to https://github.com/tpayne14/mathcanvas → **Settings** → in the left column **Secrets and variables** → **Actions**. On the **Secrets** tab press **New repository secret** three times:
+10. Go to https://github.com/tpayne14/ablemath → **Settings** → in the left column **Secrets and variables** → **Actions**. On the **Secrets** tab press **New repository secret** three times:
 
     | Name                       | Secret                                                                      |
     | -------------------------- | --------------------------------------------------------------------------- |

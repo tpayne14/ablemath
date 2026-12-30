@@ -558,7 +558,7 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
           </p>
           <p className="m-0">
             <a
-              href="https://github.com/tpayne14/mathcanvas"
+              href="https://github.com/tpayne14/ablemath"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-accent underline"
@@ -568,7 +568,7 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
           </p>
           <p className="m-0">
             <a
-              href="https://github.com/tpayne14/mathcanvas/blob/main/LICENSE"
+              href="https://github.com/tpayne14/ablemath/blob/main/LICENSE"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent underline"

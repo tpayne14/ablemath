@@ -23,7 +23,7 @@ test.describe("Settings", () => {
     // The AGPL's source offer (section 13): a link to the code.
     await expect(dialog.getByRole("link", { name: /Source code/ })).toHaveAttribute(
       "href",
-      "https://github.com/tpayne14/mathcanvas",
+      "https://github.com/tpayne14/ablemath",
     );
     await nav.getByRole("button", { name: "Privacy" }).click();
     await expect(dialog.getByText("saved only in this browser, on this device")).toBeVisible();

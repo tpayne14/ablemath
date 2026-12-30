@@ -2,7 +2,7 @@
 
 **Version 1.0**
 
-This agreement is between you ("**You**") and the owner of the AbleMath repository at https://github.com/tpayne14/mathcanvas, together with its successors and assigns, such as a company formed to run AbleMath (called MathCanvas until 29 December 2026) (the "**Owner**"). It covers what You contribute to AbleMath ("**the Project**").
+This agreement is between you ("**You**") and the owner of the AbleMath repository at https://github.com/tpayne14/ablemath, together with its successors and assigns, such as a company formed to run AbleMath (called MathCanvas until 29 December 2026) (the "**Owner**"). It covers what You contribute to AbleMath ("**the Project**").
 
 You keep the copyright in Your Contributions. This agreement does not take it from You. It gives the Owner the permissions below, so the Owner can keep AbleMath open under the GNU Affero General Public License (AGPL) and can still, if it ever has to, move it to a newer license or fix a license problem.
 

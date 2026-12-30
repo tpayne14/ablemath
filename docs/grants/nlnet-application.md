@@ -28,7 +28,7 @@ End-to-end encrypted classrooms for AbleMath, an accessible math whiteboard
 
 ## Website / wiki
 
-- Source: https://github.com/tpayne14/mathcanvas (AGPL-3.0-or-later)
+- Source: https://github.com/tpayne14/ablemath (AGPL-3.0-or-later)
 - Try it: https://ablemath.pages.dev
 - Roadmap for teachers: [OWNER: the teacher page's share link, once shared]
 
