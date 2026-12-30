@@ -24,6 +24,51 @@ export interface Session {
   actor: Actor;
   sharedDevice: boolean;
   expiresAt: number;
+  /** Set when a signed-in account is acting as a student of theirs: the account's id. */
+  userId?: string;
+}
+
+/** Names the student a signed-in account asks to be served as. */
+export const STUDENT_HEADER = "X-AbleMath-Student";
+/** The same on a socket's URL, which can't carry headers. */
+export const STUDENT_PARAM = "student";
+
+/**
+ * The student this request asks to be: null when none, "" when it is said in a way that isn't trusted (twice, or two
+ * ways that differ). The parameter counts only when a socket is being opened.
+ */
+function askedStudent(request: Request): string | null {
+  const values: string[] = [];
+  const header = request.headers.get(STUDENT_HEADER);
+  if (header !== null) values.push(header);
+  if (request.headers.get("Upgrade")?.toLowerCase() === "websocket")
+    values.push(...new URL(request.url).searchParams.getAll(STUDENT_PARAM));
+  if (values.length === 0) return null;
+  return values.every((v) => v === values[0]) && /^[A-Za-z0-9_-]{1,64}$/.test(values[0]!) ? values[0]! : "";
+}
+
+/**
+ * The session a request is served as: the cookie's, or, for a signed-in account that names a student record linked to
+ * it, that student's, only while the student has an open class. This is the one place that turns an account into a
+ * student. "refused": it asks to be a student it may not be, which is answered as "no such thing".
+ */
+export async function sessionOf(db: D1Database, request: Request, now: number): Promise<Session | null | "refused"> {
+  const token = sessionToken(request);
+  const session = token ? await findSession(db, token, now) : null;
+  if (!session) return null;
+  const asked = askedStudent(request);
+  if (asked === null) return session;
+  const { actor } = session;
+  if (actor.kind === "student") return asked === actor.studentId ? session : "refused";
+  const may = await db
+    .prepare(
+      `SELECT 1 AS found FROM student_links l WHERE l.student_id = ?1 AND l.user_id = ?2
+       AND ${hasOpenClass("l.student_id", "?3")}`,
+    )
+    .bind(asked, actor.userId, todayFor(now))
+    .first();
+  if (!may) return "refused";
+  return { ...session, actor: { kind: "student", studentId: asked }, userId: actor.userId };
 }
 
 export type NewSession = { actor: Actor; sharedDevice: boolean } & {

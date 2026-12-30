@@ -56,22 +56,26 @@ const OWN_SPACES = `SELECT o.id FROM organizations o WHERE o.id IN (${RUN_ALONE}
 const ALLOWED = `NOT ${ONLY_LEAD} AND NOT ${onlyAdmin("?1", "?2")}`;
 
 /**
- * `unusedSince`: set by the daily run alone (retention.ts), which deletes only an account not used since then and
- * teaching no class. Its log lines say AbleMath did it.
+ * `unusedSince` and `studentOnly`: set by the daily run alone (retention.ts). The first deletes only an account not
+ * used since then and teaching no class; the second only one for which that SQL (?1 the user, ?2 today) holds. Its
+ * log lines say AbleMath did it.
  */
 export async function deleteAccount(
   db: D1Database,
   userId: string,
   now: number,
-  { unusedSince }: { unusedSince?: number } = {},
+  { unusedSince, studentOnly }: { unusedSince?: number; studentOnly?: string } = {},
 ): Promise<void> {
   // A number of our own, so it can be part of the statement.
+  const byRun = unusedSince !== undefined || studentOnly !== undefined;
   const allowed =
-    unusedSince === undefined
-      ? ALLOWED
-      : `${ALLOWED} AND NOT ${teaches("?1")} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?1
+    studentOnly !== undefined
+      ? `${ALLOWED} AND ${studentOnly}`
+      : unusedSince === undefined
+        ? ALLOWED
+        : `${ALLOWED} AND NOT ${teaches("?1")} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?1
           AND COALESCE(u.last_used_at, u.created_at) <= ${Math.trunc(unusedSince)})`;
-  const actor = unusedSince === undefined ? `'staff', '${DELETED_ACTOR}'` : "'system', NULL";
+  const actor = byRun ? "'system', NULL" : `'staff', '${DELETED_ACTOR}'`;
   const bound = (sql: string) => db.prepare(sql).bind(userId, todayFor(now));
   const boards = `owner_id = ?1 AND ${allowed}`;
   await db.batch([
@@ -100,7 +104,7 @@ export async function deleteAccount(
     // Sessions, memberships, class roles, case links and approvals go with the user.
     bound(`DELETE FROM users WHERE id = ?1 AND ${allowed}`),
   ]);
-  if (unusedSince !== undefined) return;
+  if (byRun) return;
   const left = await bound(`SELECT ${ONLY_LEAD} AS leads FROM users WHERE id = ?1`).first<{ leads: number }>();
   if (left) throw new ApiError(left.leads ? "last_teacher" : "last_admin");
 }

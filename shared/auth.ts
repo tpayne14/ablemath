@@ -3,7 +3,7 @@ import { ApiFormatError, record, textField } from "./api";
 import type { ComingDeletion, LeavingSpace, LicenseState } from "./license";
 
 /** Where a sign-in may come back to: pages of this site, and nothing else. */
-export const RETURN_PATHS = ["/", "/class", "/class/copy"] as const;
+export const RETURN_PATHS = ["/", "/class", "/class/copy", "/join"] as const;
 
 /** Added to the return path as ?sign-in=… when signing in didn't happen. */
 export const SIGN_IN_REFUSALS = ["not-invited", "unverified-email", "denied", "failed"] as const;
@@ -17,6 +17,14 @@ export interface ProvidersBody {
   testSite?: true;
 }
 
+/** A student record the account is linked to (they signed in as a student), and its open classes. */
+export interface StudentInBody {
+  /** Sent back as the X-AbleMath-Student header (or ?student= on a socket) to act as this student. */
+  studentId: string;
+  organization: { id: string; name: string };
+  classes: { id: string; name: string }[];
+}
+
 export interface MeBody {
   user: { id: string; name: string; email: string; owner: boolean };
   organizations: {
@@ -27,6 +35,8 @@ export interface MeBody {
     /** Always sent; absent only in what a device remembered before it was. */
     license?: LicenseState;
   }[];
+  /** The classes one is in as a student. Always sent; absent only in what a device remembered before it was. */
+  studentIn?: StudentInBody[];
   /** One's own classes (teacher or co-teacher) to be deleted this 31 August, told from 1 August. */
   deletions?: ComingDeletion[];
   /** Schools one was removed from in the last 30 days where one still has boards of one's own. */

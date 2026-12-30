@@ -3,8 +3,9 @@ import { deleteAccount } from "../account";
 import { json, type Route } from "../app";
 import { retryCleanups } from "../boards";
 import { requireUser } from "../http";
-import { classesOf, disconnect } from "../liveRooms";
+import { classesOf, disconnect, disconnectStudents } from "../liveRooms";
 import { CLEARED_SESSION_COOKIE } from "../sessions";
+import { linkedStudents } from "../studentLinks";
 
 export const accountRoutes: readonly Route[] = [
   {
@@ -15,8 +16,10 @@ export const accountRoutes: readonly Route[] = [
       const userId = await requireUser(context);
       const who = { role: "staff", id: userId } as const;
       const classes = await classesOf(context.env.DB, who);
+      const studying = await linkedStudents(context.env.DB, userId);
       await deleteAccount(context.env.DB, userId, context.now);
       await disconnect(context.env, who, classes);
+      await disconnectStudents(context.env, studying);
       await retryCleanups(context.env, 40);
       return json({ status: "ok" }, 200, { "Set-Cookie": CLEARED_SESSION_COOKIE });
     },

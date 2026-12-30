@@ -19,8 +19,9 @@ import { requireStudent, signedInStudent } from "../http";
 import { newId, newToken } from "../ids";
 import { signInStudent } from "../joining";
 import { requireLicense } from "../licenses";
-import { hashToken } from "../sessions";
+import { findSession, hashToken, sessionToken } from "../sessions";
 import { hasOpenClass } from "../studentAccess";
+import { studentName } from "../studentLinks";
 
 export const WAITING_COOKIE = "__Host-ablemath-waiting";
 const REQUEST_LASTS = 30 * 60 * 1000;
@@ -36,6 +37,12 @@ function waitingToken(request: Request): string | null {
     .filter((part) => part.startsWith(`${WAITING_COOKIE}=`))
     .map((part) => part.slice(WAITING_COOKIE.length + 1));
   return found.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(found[0]!) ? found[0]! : null;
+}
+
+/** The cookie's own session, whatever student the request names. */
+async function rawSession(db: D1Database, request: Request, now: number) {
+  const token = sessionToken(request);
+  return token ? findSession(db, token, now) : null;
 }
 
 /** A whole school may share one address, so the limit is generous. The address is neither stored nor logged by us. */
@@ -115,9 +122,13 @@ export const joinRoutes: readonly Route[] = [
       await limit(context);
       const { code, name, shared } = parseClassCode(context.body);
       const { env, request, now } = context;
+      // Signed in with an account and no name sent: they ask as that account (the student record it is linked to in
+      // the class's organization, if any). With a name, it is as for anyone not signed in.
+      const session = name === null ? await rawSession(env.DB, request, now) : null;
+      const userId = session?.actor.kind === "user" ? session.actor.userId : null;
       // A signed-in student asks as themselves, whatever else is sent.
-      const self = await signedInStudent(context);
-      if (!self && name === null) throw new ApiError("bad_request");
+      const self = userId ? null : await signedInStudent(context);
+      if (!self && !userId && name === null) throw new ApiError("bad_request");
 
       const open = await env.DB.prepare(
         `SELECT c.id, c.organization_id FROM class_codes k JOIN classes c ON c.id = k.class_id
@@ -130,6 +141,22 @@ export const joinRoutes: readonly Route[] = [
       if (!open || (self && self.organizationId !== open.organization_id)) return errorResponse("not_found");
       // Nobody can be let in: joining changes the class (licenses.ts).
       await requireLicense(env.DB, { classId: open.id }, now);
+      // Someone who teaches or helps in the class is never its student.
+      let linked: string | null = null;
+      let asName = self ? null : name;
+      if (userId) {
+        const account = await env.DB.prepare(
+          `SELECT u.name, l.student_id, EXISTS (SELECT 1 FROM class_staff s WHERE s.class_id = ?2 AND s.user_id = u.id
+             AND s.removed_at IS NULL) AS staff
+           FROM users u LEFT JOIN student_links l ON l.user_id = u.id AND l.organization_id = ?3 WHERE u.id = ?1`,
+        )
+          .bind(userId, open.id, open.organization_id)
+          .first<{ name: string; student_id: string | null; staff: number }>();
+        if (!account || account.staff) return errorResponse("not_found");
+        linked = account.student_id;
+        asName = linked ? null : studentName(account.name);
+      }
+      const askingAs = self?.studentId ?? linked;
       if (!(await env.CLASS_JOIN_LIMIT.limit({ key: open.id })).success) throw new ApiError("rate_limited");
 
       const token = newToken();
@@ -137,28 +164,27 @@ export const joinRoutes: readonly Route[] = [
       const previous = waitingToken(request);
       const [, , added] = await env.DB.batch([
         env.DB.prepare("DELETE FROM join_requests WHERE expires_at <= ?1").bind(now),
-        // Asking again replaces what this browser, or this student, asked before.
-        env.DB.prepare("DELETE FROM join_requests WHERE token_hash = ?1 OR (student_id = ?2 AND class_id = ?3)").bind(
-          previous ? await hashToken(previous) : "",
-          self?.studentId ?? null,
-          open.id,
-        ),
+        // Asking again replaces what this browser, this student or this account asked before.
+        env.DB.prepare(
+          `DELETE FROM join_requests WHERE token_hash = ?1 OR (class_id = ?3 AND (student_id = ?2 OR user_id = ?4))`,
+        ).bind(previous ? await hashToken(previous) : "", askingAs, open.id, userId),
         env.DB.prepare(
           `INSERT INTO join_requests (id, token_hash, class_id, organization_id, name, student_id, shared_device,
-             created_at, expires_at)
-           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+             created_at, expires_at, user_id)
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?11
            WHERE (SELECT COUNT(*) FROM join_requests WHERE class_id = ?3 AND status = 'waiting') < ?10`,
         ).bind(
           newId(),
           tokenHash,
           open.id,
           open.organization_id,
-          self ? null : name,
-          self?.studentId ?? null,
-          Number(self ? self.sharedDevice : shared),
+          asName,
+          askingAs,
+          Number(session && userId ? session.sharedDevice : self ? self.sharedDevice : shared),
           now,
           now + REQUEST_LASTS,
           WAITING_MAX,
+          userId,
         ),
       ]);
       if (added!.meta.changes === 0) throw new ApiError("limit");
@@ -174,15 +200,18 @@ export const joinRoutes: readonly Route[] = [
       const token = waitingToken(request);
       const tokenHash = token ? await hashToken(token) : "";
       const row = await env.DB.prepare(
-        "SELECT status, student_id FROM join_requests WHERE token_hash = ?1 AND expires_at > ?2",
+        "SELECT status, student_id, user_id FROM join_requests WHERE token_hash = ?1 AND expires_at > ?2",
       )
         .bind(tokenHash, now)
-        .first<{ status: "waiting" | "admitted" | "refused"; student_id: string | null }>();
+        .first<{ status: "waiting" | "admitted" | "refused"; student_id: string | null; user_id: string | null }>();
       if (!row) return errorResponse("not_found");
       if (row.status === "waiting") return json({ status: "waiting" });
-      // A student who asked as themselves must still be signed in as themselves: on a shared device the next person
+      // Someone who asked as themselves must still be signed in as themselves: on a shared device the next person
       // gets nothing.
-      if (row.student_id && (await signedInStudent(context))?.studentId !== row.student_id) {
+      if (row.user_id) {
+        const session = await rawSession(env.DB, request, now);
+        if (session?.actor.kind !== "user" || session.actor.userId !== row.user_id) return errorResponse("not_found");
+      } else if (row.student_id && (await signedInStudent(context))?.studentId !== row.student_id) {
         return errorResponse("not_found");
       }
       // Taken as it is read, so an answer is collected once.
@@ -195,6 +224,10 @@ export const joinRoutes: readonly Route[] = [
       if (!taken) return errorResponse("not_found");
       const cleared = waitingCookie("", 0);
       if (row.status === "refused") return json({ status: "refused" }, 200, { "Set-Cookie": cleared });
+      // Their own sign-in stays: they act as the student record from here (sessions.ts).
+      if (row.user_id) {
+        return json({ status: "admitted", studentId: taken.admitted_student_id }, 200, { "Set-Cookie": cleared });
+      }
       const cookie = await signInStudent(
         env,
         request,

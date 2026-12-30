@@ -18,6 +18,9 @@ export const ACTION_LABELS: Record<Action, string> = {
   operator_access: "AbleMath looked at stored records",
   staff_assign: "A school admin added staff to a class",
   staff_remove: "A school admin removed staff from a class",
+  student_link: "Linked a student's Google account",
+  student_unlink: "Unlinked a student's Google account",
+  student_email: "Added a student's school email",
 };
 
 const NOUNS: Record<LogLineBody["target"]["kind"], string> = {
@@ -63,6 +66,9 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
     `added ${self ? "themself" : (name ?? NOUNS.staff)} to the teachers of ${className ?? NOUNS.class}`,
   staff_remove: (name, { self, className }) =>
     `removed ${self ? "themself" : (name ?? NOUNS.staff)} from the staff of ${className ?? NOUNS.class}`,
+  student_link: (name) => `linked ${name ? `${name}'s` : "a student's"} Google account`,
+  student_unlink: (name) => `unlinked ${name ? `${name}'s` : "a student's"} Google account`,
+  student_email: (name) => `added a school email for ${name ?? NOUNS.student}`,
 };
 
 export const logWords = (line: LogLineBody) => `${who(line)} ${WHAT[line.action](line.target.name, line)}.`;

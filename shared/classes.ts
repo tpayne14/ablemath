@@ -32,6 +32,10 @@ export interface StudentBody {
   id: string;
   name: string;
   version: number;
+  /** For staff of the class only: the school email they sign in with, or that a teacher added. */
+  email?: string | null;
+  /** For staff of the class only: "google" once an account is linked. */
+  signsIn?: "google" | null;
 }
 
 export interface StaffBody {
@@ -114,12 +118,27 @@ function list(value: unknown): unknown[] {
   return value;
 }
 
-/** Each is a new student's name, or an existing student to add to this class too. */
-export function parseStudentsToAdd(value: unknown): ({ name: string } | { studentId: string })[] {
-  return list(record(value).students).map((entry) => {
+/** A school email, lowercase. */
+function address(value: unknown): string {
+  const email = typeof value === "string" && value.length <= 320 ? value.trim().toLowerCase() : "";
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) throw new ApiFormatError("email is not an address.");
+  return email;
+}
+
+/** Each is a new student's name, or an existing student to add to this class too, with a school email if wanted. */
+export type StudentToAdd = ({ name: string } | { studentId: string }) & { email?: string };
+
+export function parseStudentsToAdd(value: unknown): StudentToAdd[] {
+  const students = list(record(value).students).map((entry): StudentToAdd => {
     const item = record(entry);
-    return item.studentId === undefined ? { name: name(item.name) } : { studentId: id(item.studentId, "studentId") };
+    const email = item.email === undefined ? {} : { email: address(item.email) };
+    return item.studentId === undefined
+      ? { name: name(item.name), ...email }
+      : { studentId: id(item.studentId, "studentId"), ...email };
   });
+  const emails = students.flatMap((s) => (s.email === undefined ? [] : [s.email]));
+  if (new Set(emails).size !== emails.length) throw new ApiFormatError("an email is given twice.");
+  return students;
 }
 
 export function parseNames(value: unknown): string[] {

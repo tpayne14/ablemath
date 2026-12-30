@@ -4,7 +4,7 @@
  */
 import { API_HEADERS, ApiFormatError, errorBody, type ApiErrorCode } from "../../shared/api";
 import type { Env } from "./env";
-import { findSession, sessionToken, type Session } from "./sessions";
+import { sessionOf, type Session } from "./sessions";
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -166,8 +166,8 @@ export function createApp(routes: readonly Route[], log: (line: LogLine) => void
     let error: string | undefined;
     let event: SecurityEvent | undefined;
     const requireSession = async (): Promise<Session> => {
-      const token = sessionToken(request);
-      const session = token && (await findSession(env.DB, token, started));
+      const session = await sessionOf(env.DB, request, started);
+      if (session === "refused") throw new ApiError("not_found");
       if (!session) throw new ApiError("signed_out");
       // A request that says whose it is (the app's queue of changes, src/class/logic/sync) is refused under
       // anyone else's sign-in: on a shared browser, the cookie can become another person's between two sends.

@@ -14,6 +14,9 @@ export const LOG_ACTIONS = [
   "operator_access",
   "staff_assign",
   "staff_remove",
+  "student_link",
+  "student_unlink",
+  "student_email",
 ] as const;
 export const LOG_TARGETS = [
   "class",

@@ -1,14 +1,25 @@
 /**
  * Who a sign-in belongs to. An account is the provider and its subject id, never an email address: two providers with
- * one address are two accounts. An address only matches an invitation, and only when the provider vouches for it.
- * Someone with no account and no invitation leaves nothing behind.
+ * one address are two accounts. An address only matches an invitation or a student's school email, and only when the
+ * provider vouches for it. A new account is made for an invitation, for a student a teacher added by that address, or
+ * for a sign-in started with a class code that is open. Someone with none of these leaves nothing behind.
  */
+import { todayFor } from "../access/dates";
 import { newId } from "../ids";
+import { linkFromEmail } from "../studentLinks";
 import type { Provider } from "./providers";
 
 export type SignedIn = { userId: string } | { refused: "not-invited" | "unverified-email" | "failed" };
 
 const PENDING = "accepted_at IS NULL AND withdrawn_at IS NULL AND expires_at > ?";
+
+/** SQL: the class code `code` is open (?now, ?today) for a class that is open, in a space with a live license. */
+const openCode = (code: string, now: string, today: string) =>
+  `EXISTS (SELECT 1 FROM class_codes k JOIN classes c ON c.id = k.class_id
+     JOIN licenses l ON l.organization_id = c.organization_id AND l.ended_at IS NULL AND l.starts_on <= ${today}
+       AND l.ends_on >= ${today}
+     WHERE k.code = ${code} AND k.closes_at > ${now} AND c.status = 'active' AND c.delete_on >= ${today}
+       AND (c.ends_on IS NULL OR c.ends_on >= ${today}))`;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -17,6 +28,8 @@ export async function accountFor(
   provider: Provider,
   claims: Record<string, unknown>,
   now: number,
+  /** The class code the sign-in started with, if any (already normalized). */
+  joinCode: string | null = null,
 ): Promise<SignedIn> {
   const subject = typeof claims.sub === "string" && claims.sub.length <= 255 ? claims.sub : "";
   if (!subject) return { refused: "failed" };
@@ -38,24 +51,44 @@ export async function accountFor(
       ).results
     : [];
 
+  const address = email.toLowerCase();
+  // Students a teacher added this address for, who have no account yet.
+  const emailed = verified
+    ? (
+        await db
+          .prepare("SELECT student_id FROM student_emails WHERE email = ?1")
+          .bind(address)
+          .all<{ student_id: string }>()
+      ).results
+    : [];
+  const today = todayFor(now);
+
   if (!existing) {
     if (!verified) return { refused: "unverified-email" };
-    if (invitations.length === 0) return { refused: "not-invited" };
+    const joining =
+      joinCode !== null &&
+      (await db
+        .prepare(`SELECT 1 AS found WHERE ${openCode("?1", "?2", "?3")}`)
+        .bind(joinCode, now, today)
+        .first()) !== null;
+    if (invitations.length === 0 && emailed.length === 0 && !joining) return { refused: "not-invited" };
   }
 
   const userId = existing?.id ?? newId();
   const statements: D1PreparedStatement[] = [];
   if (!existing) {
-    // Only if an invitation is still unused at this very moment: the batch is one transaction.
+    // Only if one of the reasons still holds at this very moment: the batch is one transaction.
     statements.push(
       db
         .prepare(
           `INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at)
            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6 WHERE EXISTS
              (SELECT 1 FROM invitations WHERE email = ?7 AND accepted_at IS NULL AND withdrawn_at IS NULL
-              AND expires_at > ?6)`,
+              AND expires_at > ?6)
+             OR EXISTS (SELECT 1 FROM student_emails WHERE email = ?7)
+             OR ${openCode("?8", "?6", "?9")}`,
         )
-        .bind(userId, provider.id, subject, email, name, now, email.toLowerCase()),
+        .bind(userId, provider.id, subject, email, name, now, address, joinCode, today),
     );
   } else if (verified) {
     statements.push(db.prepare("UPDATE users SET email = ?2, name = ?3 WHERE id = ?1").bind(userId, email, name));
@@ -106,9 +139,30 @@ export async function accountFor(
         .bind(invitation.id, userId, now),
     );
   }
+  for (const { student_id } of emailed) statements.push(...linkFromEmail(db, student_id, userId, address, now));
+  if (!existing) {
+    // Made as a student's only, unless an invitation just made them a member.
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO student_accounts (user_id) SELECT ?1 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1)
+           AND NOT EXISTS (SELECT 1 FROM organization_members WHERE user_id = ?1)`,
+        )
+        .bind(userId),
+    );
+  } else if (invitations.length > 0) {
+    statements.push(
+      db
+        .prepare(
+          `DELETE FROM student_accounts WHERE user_id = ?1
+           AND EXISTS (SELECT 1 FROM organization_members WHERE user_id = ?1)`,
+        )
+        .bind(userId),
+    );
+  }
   if (statements.length > 0) await db.batch(statements);
 
-  // A new account exists only if its invitation was still good.
+  // A new account exists only if what allowed it was still good.
   if (!existing && !(await db.prepare("SELECT 1 AS found FROM users WHERE id = ?1").bind(userId).first())) {
     return { refused: "not-invited" };
   }
