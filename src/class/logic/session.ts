@@ -20,13 +20,18 @@ export type Session =
   | { status: "signed-in"; me: MeBody; offline?: true }
   | { status: "failed"; failure: Failure };
 
-/** `testSite`: this is the preview, for made-up students only, and says so. */
-export const useSession = create<{ session: Session; testSite: boolean }>(() => ({
+/**
+ * `testSite`: this is the preview, for made-up students only, and says so. `signUp`: anyone 13 or older may make an
+ * account.
+ */
+export const useSession = create<{ session: Session; testSite: boolean; signUp: boolean }>(() => ({
   session: { status: "loading" },
   testSite: false,
+  signUp: false,
 }));
 
-export const noteSite = (site: ProvidersBody) => useSession.setState({ testSite: !!site.testSite });
+export const noteSite = (site: ProvidersBody) =>
+  useSession.setState({ testSite: !!site.testSite, signUp: site.signUp === "open" });
 
 const set = (session: Session) => useSession.setState({ session });
 
@@ -155,14 +160,19 @@ export function signInAddress(
   provider: string,
   sharedDevice: boolean,
   returnTo: (typeof RETURN_PATHS)[number] = "/class",
-  /** A class code typed before signing in: with it, a student with no invitation can make an account. */
+  /** A class code typed before signing in: with it, a student with no invitation can make an account.
+   */
   code = "",
+  /** They answered that they are 13 or older, to make a free account.
+   */
+  age13 = false,
 ): string {
   const query = new URLSearchParams({
     provider,
     return: returnTo,
     ...(sharedDevice && { shared: "1" }),
     ...(code && { code }),
+    ...(age13 && { age13: "1" }),
   });
   return `/api/auth/start?${query}`;
 }

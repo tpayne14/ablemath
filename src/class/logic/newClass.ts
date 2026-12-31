@@ -7,7 +7,8 @@ import type { MeBody } from "../../../shared/auth";
 import { ApiFailure, failureOf, type Failure } from "./api";
 import { api } from "./endpoints";
 
-export type Draft = ClassDetails & { organizationId: string };
+/** `organizationId` "": in a space of one's own that isn't made yet. `confirmAdult`: the trial's statement. */
+export type Draft = ClassDetails & { organizationId: string; confirmAdult?: boolean };
 
 let kept: Draft | null = null;
 
@@ -17,14 +18,19 @@ export const keptDraft = (organizationId?: string) =>
 export const keep = (draft: Draft | null) => void (kept = draft);
 
 /** Where one may make a class: in any school one belongs to, and in one's own space. */
-export const placesForClasses = (me: MeBody) => me.organizations.filter((o) => o.kind === "school" || o.admin);
+export const placesForClasses = (me: MeBody) =>
+  me.organizations.filter((o) => o.kind === "school" || (o.kind === "individual" && o.admin));
 
 export type Made =
-  { kind: "made"; value: ClassBody } | { kind: "needs-approval" } | { kind: "failed"; failure: Failure };
+  | { kind: "made"; value: ClassBody }
+  | { kind: "needs-approval" }
+  | { kind: "confirm-adult" }
+  | { kind: "failed"; failure: Failure };
 
 export async function makeClass(draft: Draft): Promise<Made> {
   try {
-    const value = await api.createClass(draft);
+    const { organizationId, ...rest } = draft;
+    const value = await api.createClass({ ...rest, ...(organizationId && { organizationId }) });
     keep(null);
     return { kind: "made", value };
   } catch (caught) {
@@ -32,6 +38,7 @@ export async function makeClass(draft: Draft): Promise<Made> {
       keep(draft);
       return { kind: "needs-approval" };
     }
+    if (caught instanceof ApiFailure && caught.reason === "confirm-adult") return { kind: "confirm-adult" };
     return { kind: "failed", failure: failureOf(caught) };
   }
 }

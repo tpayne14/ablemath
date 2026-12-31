@@ -2,6 +2,8 @@
  * What the server answers to sign-in, classes and people, checked as it arrives in the app, by hand like the rest of
  * shared/. The types are those the server's routes use.
  */
+import type { AdminLogBody, AdminOrganizationsBody, AdminStudentsBody, AdminTeachersBody } from "./admin";
+import type { CaseloadBody, CaseloadSearchBody } from "./caseload";
 import { LOG_ACTIONS, LOG_ACTORS, LOG_REASONS, LOG_TARGETS, type AccessLogBody } from "./accessLog";
 import { ApiFormatError, record } from "./api";
 import {
@@ -12,7 +14,7 @@ import {
   type LicenseState,
   type OrganizationLicensesBody,
 } from "./license";
-import type { BoardBody, BoardList } from "./boards";
+import type { BoardBody, BoardList, FolderBody, FolderList } from "./boards";
 import type { InvitationBody, InvitationsBody, MeBody, ProvidersBody } from "./auth";
 import type { ClassBody, SchoolClassBody, StaffBody, StudentBody } from "./classes";
 import type { Part, Verdict } from "./checking";
@@ -781,5 +783,126 @@ export function parseHistory(value: unknown): HistoryPage {
         update,
       };
     }),
+  };
+}
+
+// Folders of one's own boards (shared/boards.ts).
+
+export function parseFolder(value: unknown): FolderBody {
+  const item = record(value);
+  return {
+    id: text(item.id),
+    organizationId: text(item.organizationId),
+    parentId: maybe(item.parentId, text),
+    name: text(item.name),
+    version: number(item.version),
+  };
+}
+
+export const parseFolders = (value: unknown): FolderList => ({ folders: list(record(value).folders, parseFolder) });
+
+// Case managers' caseloads (shared/caseload.ts).
+
+const idAndName = (value: unknown) => ({ id: text(record(value).id), name: text(record(value).name) });
+
+export function parseCaseload(value: unknown): CaseloadBody {
+  const body = record(value);
+  return {
+    students: list(body.students, (entry) => {
+      const item = record(entry);
+      return { ...idAndName(item), organizationId: text(item.organizationId), classes: list(item.classes, idAndName) };
+    }),
+    requests: list(body.requests, (entry) => {
+      const item = record(entry);
+      return { ...idAndName(item), studentId: text(item.studentId), askedAt: number(item.askedAt) };
+    }),
+    toAnswer: list(body.toAnswer, (entry) => {
+      const item = record(entry);
+      return {
+        id: text(item.id),
+        studentId: text(item.studentId),
+        studentName: text(item.studentName),
+        userId: text(item.userId),
+        userName: text(item.userName),
+        userEmail: text(item.userEmail),
+        askedAt: number(item.askedAt),
+      };
+    }),
+  };
+}
+
+export const parseCaseloadSearch = (value: unknown): CaseloadSearchBody => ({
+  students: list(record(value).students, (entry) => {
+    const item = record(entry);
+    return { ...idAndName(item), organizationId: text(item.organizationId), school: text(item.school) };
+  }),
+});
+
+export const parseId = (value: unknown) => ({ id: text(record(value).id) });
+
+// What admins see (shared/admin.ts).
+
+export const parseAdminOrganizations = (value: unknown): AdminOrganizationsBody => ({
+  organizations: list(record(value).organizations, (entry) => {
+    const item = record(entry);
+    return {
+      ...idAndName(item),
+      kind: among(item.kind, ["school", "district"] as const),
+      districtId: maybe(item.districtId, text),
+      license: parseLicenseState(item.license),
+    };
+  }),
+});
+
+export function parseAdminStudents(value: unknown): AdminStudentsBody {
+  const body = record(value);
+  return {
+    students: list(body.students, (entry) => {
+      const item = record(entry);
+      return { ...idAndName(item), organizationId: text(item.organizationId), classes: list(item.classes, idAndName) };
+    }),
+    next: maybe(body.next, text),
+  };
+}
+
+export const parseAdminTeachers = (value: unknown): AdminTeachersBody => ({
+  teachers: list(record(value).teachers, (entry) => {
+    const item = record(entry);
+    return {
+      ...person(item),
+      memberOf: list(item.memberOf, (m) => ({
+        organizationId: text(record(m).organizationId),
+        admin: flag(record(m).admin),
+      })),
+      classes: list(item.classes, (c) => ({
+        ...idAndName(c),
+        role: among(record(c).role, ROLES),
+        organizationId: text(record(c).organizationId),
+      })),
+    };
+  }),
+});
+
+export function parseAdminLog(value: unknown): AdminLogBody {
+  const body = record(value);
+  return {
+    lines: list(body.lines, (entry) => {
+      const item = record(entry);
+      const target = record(item.target);
+      return {
+        id: text(item.id),
+        at: number(item.at),
+        organizationId: text(item.organizationId),
+        admin: maybe(item.admin, text),
+        target: {
+          kind: among(target.kind, ["class", "student", "teacher", "organization"] as const),
+          id: text(target.id),
+          name: maybe(target.name, text),
+        },
+        classId: maybe(item.classId, text),
+        className: maybe(item.className, text),
+      };
+    }),
+    next: maybe(body.next, text),
   };
 }

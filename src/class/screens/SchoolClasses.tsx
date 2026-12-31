@@ -1,6 +1,6 @@
 /**
- * A school admin's list of the school's classes: names, whether they have ended, and who teaches and helps. No students
- * and no work. The admin can make someone of the school a class's teacher or co-teacher, or take staff off it.
+ * A school admin's list of the school's classes: names, whether they have ended, and who teaches. Each opens the screens
+ * teachers use, read-only. The admin can make someone of the school a class's teacher or co-teacher, or take staff off it.
  */
 import { useState, type FormEvent } from "react";
 import type { SchoolClassBody, StaffBody } from "../../../shared/classes";
@@ -9,7 +9,7 @@ import { api } from "../logic/endpoints";
 import { focusHeading } from "./focus";
 import { Hint } from "./goals/fields";
 import { useAction, useLoad } from "./hooks";
-import { Confirm, LIST, Problem, ROW, Select, STACK, WRAP } from "./ui";
+import { Confirm, Go, LIST, Problem, ROW, Select, STACK, WRAP } from "./ui";
 import { ROLES } from "./words";
 
 interface Person {
@@ -52,8 +52,8 @@ export function SchoolClasses({
         Classes
       </h2>
       <p className="m-0">
-        Who teaches and helps in each class. You don't see its students or their work. If a teacher has left, add
-        another teacher first, then remove the one who left.
+        Who teaches in each class. Opening a class is written in the admin log. If a teacher has left, add another
+        teacher first, then remove the one who left.
       </p>
       {licensed ? null : (
         <p className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
@@ -70,7 +70,7 @@ export function SchoolClasses({
         {data?.classes.map((c) => (
           <li key={c.id} className="flex flex-col items-start gap-2">
             <h3 className={`m-0 text-(length:--mc-text-base) ${WRAP}`}>
-              {c.name}
+              <Go to={{ name: "students", classId: c.id }}>{c.name}</Go>
               {c.ended ? " (ended)" : ""}
             </h3>
             {c.staff.length ? null : <p className="m-0 font-bold">No teacher</p>}

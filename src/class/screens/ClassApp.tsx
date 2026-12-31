@@ -32,6 +32,12 @@ import { StudentPages } from "./student/StudentPages";
 import { ShownBoard } from "./student/ShownBoard";
 import { useInRooms, useRooms } from "./student/useRooms";
 import { AboutForSchools } from "./AboutForSchools";
+import { Plans } from "./Plans";
+import { Payment } from "./Billing";
+import { PaidNotice } from "./TierNotice";
+import { Caseload, CaseloadStudent } from "./Caseload";
+import { Admin, AdminOrganization } from "./Admin";
+import { administered, inSchool } from "../logic/tiers";
 import { useAccess } from "./access";
 import { namesFor } from "../logic/boards/device";
 import { sendAll } from "../logic/boards/library";
@@ -143,11 +149,13 @@ function Pages() {
   useApplySettings(useResolvedSettings());
   useAccess();
   const [refusal] = useState(() => refusalFrom(window.location.search));
+  // Back from paying. Read before the address is tidied.
+  const [paid] = useState(() => new URLSearchParams(window.location.search).get("billing") === "done");
   // The joining page is a student's: who the teacher is there is its own question.
   const joining = route.name === "join" || route.name === "student-work";
   // The page without a license and the one for schools ask the server nothing, and the demo has its session already
   // (logic/demo).
-  const open = route.name === "license" || route.name === "about-for-schools";
+  const open = route.name === "license" || route.name === "about-for-schools" || route.name === "plans";
   const demo = inDemo();
   useEffect(() => {
     if (joining || open || demo) return;
@@ -173,12 +181,15 @@ function Pages() {
       ) : null}
       <main className={`mx-auto w-full max-w-3xl p-4 ${WRAP}`} key={path} data-scan-region="page" aria-label="Page">
         {session.status === "signed-in" && !joining && !open && !demo ? <KeepingNotices me={session.me} /> : null}
+        {paid && route.name === "classes" && session.status === "signed-in" ? <PaidNotice /> : null}
         {joining ? (
           <StudentPages workId={route.name === "student-work" ? route.workId : undefined} />
         ) : route.name === "license" ? (
           <License />
         ) : route.name === "about-for-schools" ? (
           <AboutForSchools />
+        ) : route.name === "plans" ? (
+          <Plans />
         ) : (
           <Content session={session} route={route} refusal={refusal} />
         )}
@@ -264,6 +275,14 @@ function Content({
       return <Approval me={me} organizationId={route.organizationId} />;
     case "approval-document":
       return <ApprovalDocument />;
+    case "caseload":
+      return <Caseload me={me} />;
+    case "caseload-student":
+      return <CaseloadStudent key={route.studentId} me={me} studentId={route.studentId} />;
+    case "admin":
+      return <Admin />;
+    case "admin-organization":
+      return <AdminOrganization key={route.organizationId} me={me} organizationId={route.organizationId} />;
     case "students":
     case "add-students":
     case "people":
@@ -342,8 +361,18 @@ function Header({ session, route }: { session: Session | null; route: Route }) {
             My boards
           </Go>
         ) : null}
+        {me && inSchool(me) ? (
+          <Go to={{ name: "caseload" }} current={route.name === "caseload" || route.name === "caseload-student"}>
+            Caseload
+          </Go>
+        ) : null}
+        {me && !inDemo() && administered(me).length ? (
+          <Go to={{ name: "admin" }} current={route.name === "admin" || route.name === "admin-organization"}>
+            Admin
+          </Go>
+        ) : null}
         {me?.organizations
-          .filter((o) => o.admin && o.kind === "school")
+          .filter((o) => o.admin && o.kind !== "individual")
           .map((o) => (
             <Go key={o.id} to={{ name: "school", organizationId: o.id }} current={route.name === "school"}>
               {o.name}
@@ -421,6 +450,7 @@ function Account({ me }: { me: MeBody }) {
             </ul>
           </>
         ) : null}
+        {open ? <Payment me={me} /> : null}
         <p>Sign out everywhere also ends this account's sign-in on every other computer.</p>
         <p className="m-0">
           <Go to={{ name: "delete-account" }}>Delete my account…</Go>

@@ -67,6 +67,7 @@ export function DeleteAccount({ me }: { me: MeBody }) {
             <li>Your boards, their pictures and your assignments and share links.</li>
             <li>Your sign-in, and your place in every school and class.</li>
             <li>Your own space, if nothing of anyone else's is in it.</li>
+            <li>A subscription you pay for is cancelled, with no refund.</li>
           </>
         )}
       </ul>

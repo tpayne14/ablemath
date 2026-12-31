@@ -5,6 +5,15 @@ import { NOTICE_VERSION, type CardKind } from "../../../shared/join";
 import { decodeUpdates } from "../../../shared/boards";
 import type { Shown, Tools } from "../../../shared/live";
 import {
+  parseAdminLog,
+  parseAdminOrganizations,
+  parseAdminStudents,
+  parseAdminTeachers,
+  parseCaseload,
+  parseCaseloadSearch,
+  parseFolder,
+  parseFolders,
+  parseId,
   parseAsked,
   parseAssignment,
   parseAssignments,
@@ -113,7 +122,10 @@ export const api = {
 
   classes: () => call("GET", "classes", parseClasses),
   class: (classId: string) => call("GET", `classes/${id(classId)}`, parseClass),
-  createClass: (details: ClassDetails & { organizationId: string }) => call("POST", "classes", parseClass, details),
+  createClass: (details: ClassDetails & { organizationId?: string; confirmAdult?: boolean }) =>
+    call("POST", "classes", parseClass, details),
+  moveClass: (classId: string, organizationId: string) =>
+    call("POST", `classes/${id(classId)}/move`, parseClass, { organizationId }),
   changeClass: (classId: string, details: ClassDetails & { version: number }) =>
     call("PATCH", `classes/${id(classId)}`, parseClass, details),
   endClass: (classId: string, version: number) => call("POST", `classes/${id(classId)}/end`, parseClass, { version }),
@@ -156,6 +168,47 @@ export const api = {
     call("POST", `students/${id(studentId)}/case-managers`, parseUserId, { email }),
   removeCaseManager: (studentId: string, userId: string) =>
     call("DELETE", `students/${id(studentId)}/case-managers/${id(userId)}`, parseStatus),
+
+  // Case managers' caseloads.
+  caseload: () => call("GET", "caseload", parseCaseload),
+  findStudents: (q: string) => call("GET", `caseload/students?q=${id(q)}`, parseCaseloadSearch),
+  askForStudent: (studentId: string) => call("POST", "caseload/requests", parseId, { studentId }),
+  approveRequest: (requestId: string) => call("POST", `caseload/requests/${id(requestId)}/approve`, parseStatus),
+  declineRequest: (requestId: string) => call("POST", `caseload/requests/${id(requestId)}/decline`, parseStatus),
+  dropStudent: (studentId: string, userId: string) =>
+    call("DELETE", `caseload/${id(studentId)}/${id(userId)}`, parseStatus),
+
+  // What admins see of their school or district.
+  adminOrganizations: () => call("GET", "admin/organizations", parseAdminOrganizations),
+  adminStudents: (organizationId: string, q: string, after?: string) =>
+    call(
+      "GET",
+      `organizations/${id(organizationId)}/students?q=${id(q)}${after ? `&after=${id(after)}` : ""}`,
+      parseAdminStudents,
+    ),
+  adminTeachers: (organizationId: string) =>
+    call("GET", `organizations/${id(organizationId)}/teachers`, parseAdminTeachers),
+  adminLog: (organizationId: string, before?: string) =>
+    call(
+      "GET",
+      `admin/access-log?organization=${id(organizationId)}${before ? `&before=${id(before)}` : ""}`,
+      parseAdminLog,
+    ),
+
+  // Folders of one's own boards.
+  folders: (as: string) => call("GET", `folders?as=${id(as)}`, parseFolders),
+  makeFolder: (as: string, organizationId: string, parentId: string | null, name: string) =>
+    call("POST", `folders?as=${id(as)}`, parseFolder, { organizationId, parentId, name }),
+  changeFolder: (as: string, folderId: string, change: { name?: string; parentId?: string | null; version: number }) =>
+    call("PATCH", `folders/${id(folderId)}?as=${id(as)}`, parseFolder, change),
+  deleteFolder: (as: string, folderId: string) => call("DELETE", `folders/${id(folderId)}?as=${id(as)}`, parseStatus),
+  moveBoard: (as: string, boardId: string, folderId: string | null) =>
+    call("PUT", `boards/${id(boardId)}/folder?as=${id(as)}`, parseBoard, { folderId }),
+
+  // The owner's districts.
+  makeDistrict: (name: string) => call("POST", "licenses/districts", parseId, { name }),
+  setDistrict: (organizationId: string, districtId: string | null) =>
+    call("PUT", `organizations/${id(organizationId)}/district`, parseStatus, { districtId }),
 
   members: (organizationId: string) => call("GET", `organizations/${id(organizationId)}/members`, parseMembers),
   removeMember: (organizationId: string, userId: string) =>

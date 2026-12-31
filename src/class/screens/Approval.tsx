@@ -4,7 +4,7 @@ import type { MeBody } from "../../../shared/auth";
 import { Button } from "../../ui/base";
 import { confirmApproval, keptDraft, makeClass } from "../logic/newClass";
 import { navigate } from "../logic/router";
-import { useSession } from "../logic/session";
+import { refreshMe, useSession } from "../logic/session";
 import { useAction } from "./hooks";
 import { setNotice } from "./notice";
 import { CHECK, CHECKBOX, Go, Problem, Screen, STACK } from "./ui";
@@ -22,6 +22,8 @@ export function Approval({ me, organizationId }: { me: MeBody; organizationId: s
       await confirmApproval(organizationId, testSite);
       const draft = keptDraft(organizationId);
       const made = draft && (await makeClass(draft));
+      // The class may have started a free trial.
+      await refreshMe();
       if (made?.kind === "made") {
         setNotice("Thank you. Your class is made. Now add your students.");
         navigate({ name: "students", classId: made.value.id });

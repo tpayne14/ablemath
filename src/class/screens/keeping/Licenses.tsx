@@ -4,7 +4,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { MeBody } from "../../../../shared/auth";
-import { LICENSE_NOTE_MAX, type LicensedOrganization, type LicenseBody } from "../../../../shared/license";
+import {
+  LICENSE_NOTE_MAX,
+  type LicensedOrganization,
+  type LicenseBody,
+  type LicenseTier,
+} from "../../../../shared/license";
 import { Button } from "../../../ui/base";
 import { DateField } from "../assignments/DateField";
 import { focusHeading } from "../focus";
@@ -13,15 +18,24 @@ import { Hint } from "../goals/fields";
 import { api } from "../../logic/endpoints";
 import { refreshMe } from "../../logic/session";
 import { useAction, useLoad } from "../hooks";
-import { Confirm, Go, LIST, NameField, Problem, ROW, Screen, STACK, WRAP } from "../ui";
+import { Confirm, Go, LIST, NameField, Problem, ROW, Screen, Select, STACK, WRAP } from "../ui";
 import { day } from "../words";
 import { licenseWords } from "./words";
 
 /** At most this many organizations at once; typing narrows them. */
 const SHOWN = 30;
 
+const TIER_WORDS: Record<LicenseTier, string> = {
+  educator: "Individual Educator",
+  trial: "Free trial",
+  school: "School",
+  district: "District",
+};
+
+const KIND_WORDS = { school: "School", district: "District", individual: "A teacher's own space" } as const;
+
 const periodWords = (l: LicenseBody) =>
-  `${day(l.startsOn)} to ${day(l.endsOn)}${l.endedAt === null ? "" : ", ended early"}`;
+  `${TIER_WORDS[l.tier]}: ${day(l.startsOn)} to ${day(l.endsOn)}${l.endedAt === null ? "" : ", ended early"}`;
 
 export function SchoolLicense({ organizationId }: { organizationId: string }) {
   const { data, failure, reload } = useLoad(organizationId, () => api.licenses(organizationId));
@@ -118,7 +132,7 @@ export function Licenses({ me }: { me: MeBody }) {
                 <span className={WRAP}>
                   <b>{organization.name}</b>
                   <br />
-                  {organization.kind === "school" ? "School" : "A teacher's own space"}. {licenseWords(organization)}
+                  {KIND_WORDS[organization.kind]}. {licenseWords(organization)}
                 </span>
                 <Button onClick={() => setAsking({ what: "add", organization })}>
                   Switch a license on<span className="sr-only"> for {organization.name}</span>
@@ -145,9 +159,17 @@ export function Licenses({ me }: { me: MeBody }) {
                     ) : null}
                   </span>
                 ))}
+                {organization.kind === "school" ? (
+                  <DistrictOf
+                    organization={organization}
+                    districts={data!.organizations.filter((o) => o.kind === "district")}
+                    onSaved={done}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>
+          <NewDistrict onMade={done} />
         </>
       )}
       {asking?.what === "end" ? (
@@ -185,13 +207,16 @@ function LicenseForm({
   asking: Saving;
   busy: boolean;
   failure: Parameters<typeof Problem>[0]["failure"];
-  onSave(license: { startsOn: string; endsOn: string; note: string }): void;
+  onSave(license: { startsOn: string; endsOn: string; note: string; tier?: LicenseTier }): void;
   onClose(): void;
 }) {
   const before = asking.what === "change" ? asking.license : null;
   const [startsOn, setStartsOn] = useState(before?.startsOn ?? "");
   const [endsOn, setEndsOn] = useState(before?.endsOn ?? "");
   const [note, setNote] = useState(before?.note ?? "");
+  // Only a teacher's own space has a choice.
+  const own = asking.organization.kind === "individual";
+  const [tier, setTier] = useState<LicenseTier>(before?.tier ?? "educator");
   const ready = startsOn !== "" && endsOn !== "" && startsOn <= endsOn;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -203,13 +228,24 @@ function LicenseForm({
       className={`${STACK} w-full`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !busy) onSave({ startsOn, endsOn, note });
+        if (ready && !busy) onSave({ startsOn, endsOn, note, ...(own && { tier }) });
       }}
     >
       <h2 ref={heading} tabIndex={-1} className={`m-0 text-(length:--mc-text-lg) ${FOCUS_RING}`}>
         {title}
       </h2>
       <p className={`m-0 font-bold ${WRAP}`}>{asking.organization.name}</p>
+      {own ? (
+        <Select
+          label="Tier"
+          value={tier}
+          onChange={(value) => setTier(value as LicenseTier)}
+          options={[
+            { value: "educator", label: TIER_WORDS.educator },
+            { value: "trial", label: TIER_WORDS.trial },
+          ]}
+        />
+      ) : null}
       <DateField label="First day" value={startsOn} onChange={setStartsOn} />
       <DateField label="Last day" value={endsOn} onChange={setEndsOn} />
       {startsOn && endsOn && startsOn > endsOn ? (
@@ -225,6 +261,71 @@ function LicenseForm({
         </Button>
         <Button onClick={onClose}>Cancel</Button>
       </div>
+    </form>
+  );
+}
+
+/** Which district a school is under. Saved by its button, never on choosing. */
+function DistrictOf({
+  organization,
+  districts,
+  onSaved,
+}: {
+  organization: LicensedOrganization;
+  districts: readonly LicensedOrganization[];
+  onSaved(words: string): Promise<void>;
+}) {
+  const [chosen, setChosen] = useState(organization.districtId ?? "");
+  const action = useAction();
+  if (!districts.length) return null;
+  return (
+    <span className="flex w-full flex-wrap items-end gap-(--mc-size-gap)">
+      <Select
+        label={`District of ${organization.name}`}
+        value={chosen}
+        onChange={setChosen}
+        options={[{ value: "", label: "None" }, ...districts.map((d) => ({ value: d.id, label: d.name }))]}
+      />
+      <Button
+        aria-disabled={action.busy}
+        onClick={() =>
+          void action.run(async () => {
+            await api.setDistrict(organization.id, chosen || null);
+            await onSaved(`Saved the district of ${organization.name}.`);
+          })
+        }
+      >
+        Save district<span className="sr-only"> of {organization.name}</span>
+      </Button>
+      <Problem failure={action.failure} />
+    </span>
+  );
+}
+
+function NewDistrict({ onMade }: { onMade(words: string): Promise<void> }) {
+  const [name, setName] = useState("");
+  const action = useAction();
+  return (
+    <form
+      noValidate
+      aria-label="Make a district"
+      className={`${STACK} w-full`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!name.trim()) return;
+        void action.run(async () => {
+          await api.makeDistrict(name.trim());
+          setName("");
+          await onMade(`Made the district ${name.trim()}.`);
+        });
+      }}
+    >
+      <h2 className="m-0 text-(length:--mc-text-lg)">Make a district</h2>
+      <NameField label="District name" value={name} maxLength={200} onChange={setName} />
+      <Button type="submit" aria-disabled={action.busy || !name.trim()}>
+        Make the district
+      </Button>
+      <Problem failure={action.failure} />
     </form>
   );
 }

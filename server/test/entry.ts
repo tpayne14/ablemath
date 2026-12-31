@@ -33,11 +33,17 @@ async function askRules(request: Request, env: Env): Promise<Response> {
 
 const app = createApp(routes, () => {});
 
-// One bench serves both kinds of site: a test asks for the preview's with a header of its own.
+// One bench serves both kinds of site, and both ways of signing up: a test asks for the preview's, or for open
+// sign-up, with a header of its own.
 export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === "/api/test/authorize") return askRules(request, env);
-    const response = await app(request, request.headers.has("x-bench-test-site") ? { ...env, TEST_SITE: "on" } : env);
+    const settings = {
+      ...env,
+      ...(request.headers.has("x-bench-test-site") && { TEST_SITE: "on" }),
+      ...(request.headers.has("x-bench-sign-up") && { SIGN_UP: "open" }),
+    };
+    const response = await app(request, settings);
     // The test clock of the year's end and of keeping: what `me` would say on that day (what a sign-in then would be
     // told about an unused account too). Only what `me` says; sign-ins and uses keep real time.
     const day = request.headers.get("x-bench-now");

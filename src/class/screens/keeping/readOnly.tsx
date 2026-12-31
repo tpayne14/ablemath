@@ -12,6 +12,8 @@ import { may } from "../../logic/permissions";
 import { readOnlyWords } from "./words";
 import { ReadOnlyContext } from "./useReadOnly";
 import { DownloadClass } from "./Download";
+import { isOwnSpace } from "../../logic/tiers";
+import { Go, PRIMARY_LINK } from "../ui";
 
 export function ReadOnly({ organizationId, children }: { organizationId: string; children: ReactNode }) {
   const id = useId();
@@ -31,6 +33,11 @@ export function ReadOnlyNotice({ c }: { c: ClassBody }) {
           <Lock size={20} aria-hidden="true" className="mt-1 shrink-0" />
           <span>{readOnlyWords(until, c.deleteOn)}</span>
         </p>
+        {isOwnSpace(me, c.organizationId) && may(c).manage ? (
+          <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
+            Subscribe
+          </Go>
+        ) : null}
         {may(c).manage ? <DownloadClass c={c} userId={me.user.id} /> : null}
       </div>
       <Hint context={{ kind: "mode", mode: "keeping" }} />

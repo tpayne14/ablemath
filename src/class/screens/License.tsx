@@ -27,6 +27,9 @@ export function License() {
         {LICENSE.price} {LICENSE.school} {LICENSE.contact}
       </p>
       <p className="m-0">
+        <Go to={{ name: "plans" }}>Plans and prices</Go>
+      </p>
+      <p className="m-0">
         <Go to={{ name: "about-for-schools" }}>{LICENSE.forSchools}</Go>
       </p>
       {/* Off until classes are switched on: there is no server to sign in to. */}
@@ -55,6 +58,10 @@ export function DemoBanner({ hint }: { hint: boolean }) {
         {/* A new page: the demo's stand-in for the server goes with this one. */}
         <a href={LICENSE_PATH} className={LINK}>
           {DEMO.leave}
+        </a>
+        {/* A new page, out of the demo. */}
+        <a href="/plans" className={LINK}>
+          Plans and prices
         </a>
       </div>
       {hint ? (

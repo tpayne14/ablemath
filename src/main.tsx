@@ -35,9 +35,9 @@ if (import.meta.env.VITE_SW_ON) startServiceWorker();
 
 const root = document.getElementById("root")!;
 
-// Classes (/class, /join) are their own area, downloaded only there: the free app downloads none of src/class and
+// Classes (/class, /join) and the plans (/plans) are their own area, downloaded only there: the free app downloads none of src/class and
 // sends nothing to /api.
-if (/^\/(class|join)(\/|$)/.test(window.location.pathname)) {
+if (/^\/(class|join|plans)(\/|$)/.test(window.location.pathname)) {
   void import("./class/start").then(({ start }) => start(root));
 } else {
   createRoot(root).render(

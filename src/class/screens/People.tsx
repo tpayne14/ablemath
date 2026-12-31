@@ -5,32 +5,48 @@ import type { ClassBody, StaffBody } from "../../../shared/classes";
 import { Button, Dialog } from "../../ui/base";
 import { api } from "../logic/endpoints";
 import { may } from "../logic/permissions";
+import { NEEDS_SCHOOL } from "./planWords";
+import { Requests } from "./Requests";
 import { useAction, useLoad } from "./hooks";
 import { useReadOnly } from "./keeping/useReadOnly";
-import { Confirm, LIST, Problem, ROW, STACK, WRAP, NameField } from "./ui";
+import { Confirm, Go, LINK, LIST, Problem, ROW, STACK, WRAP, NameField } from "./ui";
 import { focusHeading } from "./focus";
 import { ROLES } from "./words";
 
 export function People({ c, school }: { c: ClassBody; school: MeBody["organizations"][number] | undefined }) {
   const allowed = may(c);
+  const own = school?.kind === "individual";
   const { off } = useReadOnly();
-  const { data, failure, reload } = useLoad(c.id, async () => (allowed.manage ? api.staff(c.id) : { staff: [] }));
+  const { data, failure, reload } = useLoad(c.id, async () => (allowed.see ? api.staff(c.id) : { staff: [] }));
+  // Requests for this class's students; only staff of a school's or district's class are asked.
+  const requests = useLoad(`${c.id}:requests`, async () => {
+    if (own || !allowed.manage) return [];
+    const [{ toAnswer }, { students }] = await Promise.all([api.caseload(), api.students(c.id)]);
+    const here = new Set(students.map((s) => s.id));
+    return toAnswer.filter((r) => here.has(r.studentId));
+  });
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<StaffBody | null>(null);
   const [said, setSaid] = useState("");
   const action = useAction();
 
-  if (!allowed.manage) return <p>Only teachers and co-teachers see who else is in the class.</p>;
+  if (!allowed.see) return <p>Only teachers, co-teachers and admins see who else is in the class.</p>;
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0">
-        A co-teacher can do everything. A case manager sees only the students linked to them: link one from the
-        student's menu.
-      </p>
-      {school?.kind === "individual" ? (
-        <p className="m-0">You work on your own here, so there is nobody else to add yet.</p>
-      ) : null}
-      {allowed.change && school?.kind !== "individual" ? (
+      {own ? (
+        <p className="m-0">
+          {NEEDS_SCHOOL}{" "}
+          <Go to={{ name: "plans" }} className={LINK}>
+            See plans
+          </Go>
+        </p>
+      ) : (
+        <p className="m-0">
+          A co-teacher can do everything the teacher does. A case manager sees the students on their caseload, in every
+          class: add one from a student's menu.
+        </p>
+      )}
+      {allowed.change && !own ? (
         <p className="m-0">
           <Button variant="primary" aria-haspopup="dialog" onClick={() => setAdding(true)} {...off}>
             Add a co-teacher
@@ -41,6 +57,7 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
         {said}
       </p>
       <Problem failure={failure} onRetry={() => void reload()} />
+      {requests.data ? <Requests requests={requests.data} onAnswered={requests.reload} /> : null}
       <ul className={LIST} aria-label="Teachers and helpers">
         {data?.staff.map((person) => (
           <li key={person.userId} className={ROW}>
@@ -51,9 +68,11 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
               <br />
               {ROLES[person.role]}
             </span>
-            <Button aria-label={`Remove ${person.name}`} aria-haspopup="dialog" onClick={() => setRemoving(person)}>
-              Remove
-            </Button>
+            {allowed.manage ? (
+              <Button aria-label={`Remove ${person.name}`} aria-haspopup="dialog" onClick={() => setRemoving(person)}>
+                Remove
+              </Button>
+            ) : null}
           </li>
         ))}
       </ul>
