@@ -1,6 +1,7 @@
 // What a student sees of the teacher's feedback on their board, and that the board's own buttons stay clear of the tool
-// dock; and that an admin of a district is offered no page they can't open. Found by role and name.
-import type { Locator, Page } from "@playwright/test";
+// dock; and that an admin of a district can open a school's people page from its admin page, and get back. Found
+// by role and name.
+import type { Locator } from "@playwright/test";
 import {
   api,
   button,
@@ -69,7 +70,11 @@ test("a student reads the teacher's typed marks, can put them away, and Hand in 
   await context.close();
 });
 
-test("a district admin is offered the people page only where they can open it", async ({ page, people, browser }) => {
+test("a district admin opens a school's people page from its admin page, and goes back", async ({
+  page,
+  people,
+  browser,
+}) => {
   test.setTimeout(120_000);
   await page.goto("/");
   const owner = await otherBrowser(browser, page, people, "owner");
@@ -84,14 +89,13 @@ test("a district admin is offered the people page only where they can open it", 
   });
   await owner.close();
   await signIn(page, people.people.invited);
-  const open = async (name: string) => {
-    await page.goto("/class/admin");
-    await page.getByRole("main").getByRole("link", { name }).click();
-    await expect(page.getByRole("heading", { name: "Teachers" })).toBeVisible();
-  };
-  const peoplePage = (p: Page) => p.getByRole("main").getByRole("link", { name: "People and invitations" });
-  await open(people.school.name);
-  await expect(peoplePage(page)).toHaveCount(0);
-  await open(`North District ${people.set}`);
-  await expect(peoplePage(page)).toBeVisible();
+  await page.goto("/class/admin");
+  const main = page.getByRole("main");
+  const teachers = page.getByRole("heading", { name: "Teachers" });
+  await main.getByRole("link", { name: people.school.name }).click();
+  await expect(teachers).toBeVisible();
+  await main.getByRole("link", { name: "People and invitations" }).click();
+  await expect(page.getByRole("heading", { name: "People", exact: true })).toBeVisible();
+  await link(page, "Back to the admin page").click();
+  await expect(teachers).toBeVisible();
 });
