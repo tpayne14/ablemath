@@ -260,6 +260,33 @@ describe("deploying the preview's server", () => {
     expect(using.commands[0]!.env).not.toHaveProperty("OWNER_EMAILS");
   });
 
+  it("passes payment on only when it is given, printing none of it, and only in Stripe's test mode", async () => {
+    const payment = {
+      STRIPE_SECRET_KEY: "sk_test_made_up_key",
+      STRIPE_WEBHOOK_SECRET: "whsec_made_up",
+      STRIPE_PRICE_YEARLY: "price_made_up_year",
+      STRIPE_PRICE_MONTHLY: "price_made_up_month",
+    };
+    const { said, using } = await run(cloud(), tools(), { ...ENV, ...payment });
+    expect(JSON.parse(using.commands.at(-1)!.input!)).toMatchObject({
+      STRIPE_SECRET_KEY: payment.STRIPE_SECRET_KEY,
+      STRIPE_WEBHOOK_SECRET: payment.STRIPE_WEBHOOK_SECRET,
+    });
+    expect(using.commands[1]!.config).toMatchObject({
+      vars: { STRIPE_PRICE_YEARLY: "price_made_up_year", STRIPE_PRICE_MONTHLY: "price_made_up_month" },
+    });
+    for (const name of Object.keys(payment)) expect(using.commands[0]!.env).not.toHaveProperty(name);
+    expect(said).toContain("Payment: set up, in Stripe's test mode.");
+    const printed = redactor({ ...ENV, ...payment })(Object.values(payment).join(" "));
+    expect(printed).toBe("*** *** *** ***");
+
+    const made = cloud();
+    await expect(run(made, tools(), { ...ENV, ...payment, STRIPE_SECRET_KEY: "sk_live_made_up" })).rejects.toThrow(
+      /isn't a Stripe test key/,
+    );
+    expect(made.requests).toEqual([]);
+  });
+
   it("names what is missing, in plain words, before asking Cloudflare anything", async () => {
     const made = cloud();
     const env = { ...ENV, GOOGLE_CLIENT_SECRET: "", CLOUDFLARE_API_TOKEN: undefined };

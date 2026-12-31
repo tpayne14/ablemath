@@ -318,6 +318,11 @@ function refused(s: KeepingSchool): Record<string, Call> {
 
 /** Changing routes that go on working without a license, and why: none of them changes a class or a student's work. */
 const OPEN = [
+  // Paying is how a license is got back, and Stripe's own messages.
+  "POST /api/billing/checkout",
+  "POST /api/billing/portal",
+  "POST /api/billing/refund-unused",
+  "POST /api/stripe/webhook",
   // Signing in and out, and what a student does to get in to read their work.
   "POST /api/auth/sign-out",
   "POST /api/auth/sign-out-everywhere",

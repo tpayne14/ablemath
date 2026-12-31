@@ -28,6 +28,14 @@ export interface Env {
    * (also any verified Google address whose owner says they are 13 or older). "open" on the preview (wrangler.jsonc).
    */
   SIGN_UP?: string;
+  /**
+   * Payment through Stripe (billing.ts), off unless all four are set: the two secrets, and the ids of the two prices
+   * made in Stripe's dashboard.
+   */
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_PRICE_YEARLY?: string;
+  STRIPE_PRICE_MONTHLY?: string;
 }
 
 export const isTestSite = (env: Env) => env.TEST_SITE === "on";

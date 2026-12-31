@@ -200,6 +200,11 @@ jobs:
         env:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
+          # Payment (docs/hosting.md, "Payment"): all optional, and Stripe's test mode only.
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_PRICE_YEARLY: ${{ vars.STRIPE_PRICE_YEARLY }}
+          STRIPE_PRICE_MONTHLY: ${{ vars.STRIPE_PRICE_MONTHLY }}
 
   deploy:
     # Publishes to Cloudflare Pages once every check passes. main is the test link; other branches get preview links.

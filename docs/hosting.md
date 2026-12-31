@@ -208,6 +208,42 @@ After switching off (both steps), and in this order. This destroys what was stor
 5. GitHub: delete the secrets `CLOUDFLARE_PREVIEW_TOKEN`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAILS` and the variables `GOOGLE_CLIENT_ID`, `CLASSES_PREVIEW`.
 6. Google Cloud console: **Google Auth platform** → **Clients** → delete the client; or delete the whole project under **IAM & Admin** → **Settings** → **Shut down**.
 
+## Payment (Stripe)
+
+Card payment for Individual Educator, on the preview, in **Stripe's test mode**: no real money, ever (the deploy refuses a live key). Until the four values below are set it is off, and you switch licenses on by hand as now. Schools and districts stay by invoice and the Licenses page. Allow about 30 minutes.
+
+**After the LLC exists**, so the Stripe account is the company's. Do it after "Classes on the preview" works.
+
+1. Go to https://dashboard.stripe.com/register and make the account for the LLC. Switch **Test mode** on (or open the test **sandbox**) and stay in it for every step here.
+2. **Product catalog** → **Add product**. Name `Individual Educator`. Add two recurring prices, in US dollars: **$60.00** every **year**, and **$7.00** every **month**. Save, then open each price and copy its ID (it starts `price_`).
+3. **Settings** → **Billing** → **Customer portal**. Let customers: update the payment method, see invoice history, and cancel subscriptions, choosing **at the end of the billing period**. Leave **switching plans** off. Turn **pausing** off. Save.
+4. **Developers** → **Webhooks** → **Add destination** (an endpoint on your account). URL, exactly:
+
+   ```
+   https://redesign.ablemath.pages.dev/api/stripe/webhook
+   ```
+
+   Events, these four: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`. Save, then copy the endpoint's **signing secret** (it starts `whsec_`).
+
+5. **Developers** → **API keys** → copy the **Secret key** (it starts `sk_test_`).
+6. GitHub → **Settings** → **Secrets and variables** → **Actions**. Never paste a secret anywhere else.
+
+   | Kind     | Name                    | Value                      |
+   | -------- | ----------------------- | -------------------------- |
+   | Secret   | `STRIPE_SECRET_KEY`     | the secret key from step 5 |
+   | Secret   | `STRIPE_WEBHOOK_SECRET` | the signing secret, step 4 |
+   | Variable | `STRIPE_PRICE_YEARLY`   | the yearly price's ID      |
+   | Variable | `STRIPE_PRICE_MONTHLY`  | the monthly price's ID     |
+
+7. Run the workflow on `redesign` (step 13 above). **api-preview** says `Payment: set up, in Stripe's test mode.`
+8. Try it with Stripe's test card `4242 4242 4242 4242`, any future date and any code.
+
+**To switch it off again:** Cloudflare → **Workers & Pages** → **ablemath-api-preview** → **Settings** → **Variables and Secrets** → delete `STRIPE_SECRET_KEY`, and delete the four GitHub entries (deleting only those leaves the server's copies). Cancel any test subscriptions in Stripe.
+
+**Refunds by hand** are made in Stripe's dashboard. To stop a subscription, cancel it there, not on the Licenses page: ending the license there doesn't stop the charging.
+
+**Real payments** wait for the public site to have a server, the lawyer's answers ([legal notes](legal/README.md)) and a decision to switch on; they need live keys, live prices and a live webhook endpoint there.
+
 ### For whoever maintains this
 
 The preview is marked as a test site by `TEST_SITE` in `server/wrangler.jsonc` (the preview's part only): it decides which approval statement the server accepts, and the check after a deploy stops if the preview doesn't say it. [`scripts/deploy-api.mjs`](../scripts/deploy-api.mjs) is what CI runs. It can write only the preview's database (its one invitation statement), bucket, Worker and the Preview half of the Pages settings; it stops if Production has an `API` binding, or storage isn't in the `us` jurisdiction. It gives wrangler a temporary configuration that contains the preview alone. Its check after the deploy also asks the server, through the preview's address, whether it sees visitors' own addresses (`/api/health/ready`): the joining limits depend on that, and Cloudflare doesn't document it for service bindings.

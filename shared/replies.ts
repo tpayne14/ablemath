@@ -78,6 +78,7 @@ export function parseProviders(value: unknown): ProvidersBody {
     }),
     ...(body.testSite === true && { testSite: true as const }),
     ...(body.signUp === "open" && { signUp: "open" as const }),
+    ...(body.billing === true && { billing: true as const }),
   };
 }
 

@@ -6,6 +6,7 @@ import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { assignmentRoutes } from "./routes/assignments";
 import { authRoutes } from "./routes/auth";
+import { billingRoutes } from "./routes/billing";
 import { boardRoutes } from "./routes/boards";
 import { cardRoutes } from "./routes/cards";
 import { caseloadRoutes } from "./routes/caseload";
@@ -29,6 +30,7 @@ import { workRoutes } from "./routes/work";
 export const routes: readonly Route[] = [
   { method: "GET", path: "/api/health", handler: () => json({ status: "ok" } satisfies HealthBody) },
   ...authRoutes,
+  ...billingRoutes,
   ...invitationRoutes,
   ...classRoutes,
   ...studentRoutes,

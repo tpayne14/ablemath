@@ -166,7 +166,7 @@ The plan is [`docs/tiers-plan.md`](../docs/tiers-plan.md) (step T2 is built; pay
 
 ## Licenses
 
-A school, a district or a teacher's own space needs a live license to make classes, to change them, and to save to My boards. Payment isn't taken here yet: the app's owner switches one on by hand, on the **Licenses** page (`/class/licenses`) or through the endpoints below.
+A school, a district or a teacher's own space needs a live license to make classes, to change them, and to save to My boards. The app's owner switches one on by hand, on the **Licenses** page (`/class/licenses`) or through the endpoints below; Individual Educator can also be paid by card (see Payment), off until its keys are set.
 
 | Under `/api`                                  |                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -208,6 +208,19 @@ No license yet and one that has ended are the same: no new classes, and the clas
 | `POST students/:id/goals`, `PATCH …/:goalId`, `POST …/end`, `…/points`, `PATCH …/points/:pointId`, `POST …/links`                     |
 
 **Still works:** a school admin putting a teacher on a class (`POST classes/:id/school-staff`, so the school can download its records), everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, declining a caseload request, and moving a class into a school (the school's license is what counts). A device holding a student's work that is refused keeps it, as after any failure.
+
+## Payment
+
+Card payment for Individual Educator through Stripe ([`src/billing.ts`](src/billing.ts), [`src/routes/billing.ts`](src/routes/billing.ts), Stripe's own library, MIT). **Off unless all four** of `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (secrets), `STRIPE_PRICE_YEARLY` and `STRIPE_PRICE_MONTHLY` (variables: price ids; no amount is in the code) are set: then the routes below answer 404. On, `auth/providers` says `billing: true`. Locally, put them in `server/.dev.vars`; the owner's steps for the preview are in [`docs/hosting.md`](../docs/hosting.md), "Payment".
+
+| Endpoint                                      | Who, and what                                                                                                                                                     |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST billing/checkout {plan, confirmAdult?}` | A signed-in adult (`400` `confirm-adult` until they have said so). Makes their own space if needed; `{url}` of Stripe's Checkout. `409` if one is already running |
+| `POST billing/portal`                         | The owner of a space with a Stripe customer: `{url}` of Stripe's portal (cancel, card, receipts)                                                                  |
+| `POST billing/refund-unused {confirm: true}`  | After a class moved out and none of their own is open (`409` otherwise): cancels now and refunds the unused part, by Stripe's proration. `{refunded}`             |
+| `POST stripe/webhook`                         | Stripe alone: no `Origin` or session, the signature is checked. Acted on once per event                                                                           |
+
+A webhook only says that something changed: the subscription is read from Stripe and its license (tier `educator`, source `stripe`, one per subscription) written from it. Paid: it runs to the end of the period. A renewal that fails: 7 days' grace from the start of the unpaid period. Cancelled: the end of the period, or at once if ended early. Log lines are `license_on`/`license_change`/`license_end` by AbleMath. Kept: the customer and subscription ids, and event ids for 30 days. An account deleted (or its space left with nobody running it) has its subscriptions cancelled, at once or by the daily run.
 
 ## A school admin and a class's staff
 

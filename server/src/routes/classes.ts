@@ -70,7 +70,7 @@ export async function findClass(db: D1Database, userId: string, classId: string)
  * confirmed "13 or older" when signing up (never one made only as a student's). Making it takes the confirmation that
  * they are an adult teacher or tutor, unless they had their trial already; then it is no longer a student's account.
  */
-async function ownSpace(context: RouteContext, userId: string, confirmAdult: boolean): Promise<string> {
+export async function ownSpace(context: RouteContext, userId: string, confirmAdult: boolean): Promise<string> {
   const { env, now } = context;
   const find = () =>
     env.DB.prepare(

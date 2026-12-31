@@ -1,5 +1,6 @@
 /** The deployed entry of the `ablemath-api` Worker (wrangler.jsonc). It never imports anything made for tests. */
 import { createApp } from "./app";
+import { cancelLeftSubscriptions } from "./billing";
 import { retryCleanups } from "./boards";
 import { deleteExpired } from "./cleanup";
 import type { Env } from "./env";
@@ -22,6 +23,7 @@ export default {
     await deleteUnusedAccounts(env.DB, now);
     await deleteStudentAccounts(env.DB, now);
     await retryCleanups(env);
+    await cancelLeftSubscriptions(env);
   },
 } satisfies ExportedHandler<Env>;
 

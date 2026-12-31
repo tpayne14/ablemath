@@ -31,7 +31,7 @@ function testShortcuts({ code, inputs }: Bundle): string[] {
     // Our own source, and the libraries the server uses.
     ...inputs.filter(
       (input) =>
-        !/^(server[/\\]src|shared|node_modules[/\\](oauth4webapi|yjs|lib0))[/\\]/.test(input) ||
+        !/^(server[/\\]src|shared|node_modules[/\\](oauth4webapi|stripe|yjs|lib0))[/\\]/.test(input) ||
         /\.test\.ts$/.test(input),
     ),
     ...["ablemath-test-only", "ablemath-bench", "/api/test", "TEST_ONLY", "test-client", "BEGIN PRIVATE KEY"].filter(

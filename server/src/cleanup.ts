@@ -6,6 +6,8 @@ export async function deleteExpired(db: D1Database, now: number): Promise<void> 
     db
       .prepare("DELETE FROM sessions WHERE kind = 'staff' AND COALESCE(used_at, created_at) <= ?1")
       .bind(now - STAFF_IDLE),
+    // Payment events acted on: Stripe stops sending one again long before this.
+    db.prepare("DELETE FROM stripe_events WHERE received_at <= ?1").bind(now - 30 * 86_400_000),
     ...[
       "DELETE FROM sessions WHERE expires_at <= ?1",
       "DELETE FROM sign_ins WHERE expires_at <= ?1",

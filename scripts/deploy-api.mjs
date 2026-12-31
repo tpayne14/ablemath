@@ -12,6 +12,9 @@
  * Safe to run again: it looks before it makes, and it never deletes or recreates anything. Storage is made in the
  * `us` jurisdiction, which can't be changed later, and it refuses to go on if existing storage is anywhere else.
  *
+ * Payment through Stripe is passed on only if its four values are set (docs/hosting.md, "Payment"), and only in
+ * Stripe's test mode: the preview never takes real money.
+ *
  * Everything it needs comes in environment variables. Secrets are handed to wrangler on its standard input, never
  * on a command line, and are blanked out of anything printed.
  */
@@ -42,6 +45,25 @@ export const INPUTS = [
 ];
 const CHECK_INPUTS = INPUTS.filter(([name]) => !["GOOGLE_CLIENT_SECRET", "OWNER_EMAILS"].includes(name));
 
+/** Payment's, none of them needed: two secrets, and two variables (the ids of the prices in Stripe's dashboard). */
+export const PAYMENT_SECRETS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
+export const PAYMENT_PRICES = ["STRIPE_PRICE_YEARLY", "STRIPE_PRICE_MONTHLY"];
+const PAYMENT = [...PAYMENT_SECRETS, ...PAYMENT_PRICES];
+
+/** Those of `names` that are set. */
+const given = (env, names) =>
+  Object.fromEntries(names.map((name) => [name, env[name]?.trim()]).filter(([, value]) => value));
+
+export function testKeysOnly(env) {
+  const key = env.STRIPE_SECRET_KEY?.trim();
+  if (key && !/^(sk|rk)_test_/.test(key)) {
+    throw new Stop(
+      "The secret STRIPE_SECRET_KEY isn't a Stripe test key (it should start sk_test_). The preview is a test " +
+        "site and never takes real money. Nothing was changed.",
+    );
+  }
+}
+
 /** An error to show as it is: what is wrong and, where it helps, what to do. */
 export class Stop extends Error {
   name = "Stop";
@@ -60,7 +82,8 @@ export function requireInputs(env, inputs = INPUTS) {
 
 /** Blanks out every secret, so nothing printed can carry one. */
 export function redactor(env) {
-  const secrets = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_SECRET", "OWNER_EMAILS"]
+  // The price ids aren't secret, but the Actions logs are public.
+  const secrets = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_SECRET", "OWNER_EMAILS", ...PAYMENT]
     .flatMap((name) => {
       const value = env[name]?.trim();
       // Each address of the list too: one of them alone is as personal as all.
@@ -280,13 +303,13 @@ const SHARED = [
  * A configuration of the preview alone, with the database's real id: there is nothing of production in it for
  * wrangler to deploy by mistake.
  */
-export function previewConfig(source, databaseId, clientId) {
+export function previewConfig(source, databaseId, clientId, prices = {}) {
   const preview = source.env?.preview;
   if (!preview) throw new Stop("server/wrangler.jsonc has no preview environment.");
   const config = {
     ...Object.fromEntries(SHARED.filter((key) => key in source).map((key) => [key, source[key]])),
     ...preview,
-    vars: { ...preview.vars, GOOGLE_CLIENT_ID: clientId },
+    vars: { ...preview.vars, GOOGLE_CLIENT_ID: clientId, ...prices },
   };
   config.d1_databases = config.d1_databases?.map((d) => ({
     ...d,
@@ -310,10 +333,11 @@ export function previewConfig(source, databaseId, clientId) {
   return config;
 }
 
-/** wrangler gets Cloudflare's two values and nothing of Google's or the owner's. */
+/** wrangler gets Cloudflare's two values and nothing of Google's, the owner's or Stripe's. */
 export function wranglerEnv(env) {
   const out = { ...env, CI: "true", WRANGLER_SEND_METRICS: "false" };
-  for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "OWNER_EMAILS", "CLOUDFLARE_ENV"]) delete out[name];
+  const others = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "OWNER_EMAILS", "CLOUDFLARE_ENV", ...PAYMENT];
+  for (const name of others) delete out[name];
   return out;
 }
 
@@ -342,6 +366,7 @@ async function bind(call, log) {
 export async function deploy({ env, fetch, run, log, root, files = { readFile, writeFile, rm } }) {
   requireInputs(env);
   ownerAddresses(env);
+  testKeysOnly(env);
   const call = cloudflare(env, fetch);
   const project = await pagesProject(call);
   productionUntouched(project);
@@ -355,7 +380,7 @@ export async function deploy({ env, fetch, run, log, root, files = { readFile, w
   await bucket(call, log);
 
   const source = parseJsonc(await files.readFile(path.join(root, "server/wrangler.jsonc"), "utf8"));
-  const config = previewConfig(source, databaseId, env.GOOGLE_CLIENT_ID.trim());
+  const config = previewConfig(source, databaseId, env.GOOGLE_CLIENT_ID.trim(), given(env, PAYMENT_PRICES));
   // Beside the real one, so its relative paths mean the same. Never committed (.gitignore), removed afterwards.
   const file = path.join(root, "server/.preview-deploy.json");
   await files.writeFile(file, JSON.stringify(config, null, 2));
@@ -374,7 +399,14 @@ export async function deploy({ env, fetch, run, log, root, files = { readFile, w
       JSON.stringify({
         GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET.trim(),
         OWNER_EMAILS: env.OWNER_EMAILS.trim(),
+        ...given(env, PAYMENT_SECRETS),
       }),
+    );
+    const payment = Object.keys(given(env, PAYMENT)).length;
+    log(
+      payment === PAYMENT.length
+        ? "Payment: set up, in Stripe's test mode."
+        : `Payment: not set here (${payment} of its ${PAYMENT.length} values given; docs/hosting.md).`,
     );
   } finally {
     await files.rm(file, { force: true });

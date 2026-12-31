@@ -44,6 +44,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "speech-rule-engine": "4.1.6",
+    "stripe": "23.4.0",
     "yjs": "13.6.33",
     "zustand": "5.1.0"
   },

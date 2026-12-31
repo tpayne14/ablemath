@@ -16,6 +16,7 @@ import { todayFor } from "../access/dates";
 import { limitKey } from "../address";
 import { ApiError, errorResponse, json, type Route, type RouteContext } from "../app";
 import { accountFor } from "../auth/accounts";
+import { billingOf } from "../billing";
 import { finishFlow, SignInDenied, startFlow } from "../auth/oidc";
 import { offeredProvider, PROVIDERS } from "../auth/providers";
 import { isTestSite, openSignUp, ownerEmails } from "../env";
@@ -119,6 +120,7 @@ export const authRoutes: readonly Route[] = [
         providers: PROVIDERS.filter((p) => p.credentials(env)).map(({ id, name }) => ({ id, name })),
         ...(isTestSite(env) && { testSite: true as const }),
         ...(openSignUp(env) && { signUp: "open" as const }),
+        ...(billingOf(env) && { billing: true as const }),
       } satisfies ProvidersBody),
   },
   {

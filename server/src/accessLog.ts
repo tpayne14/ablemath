@@ -55,20 +55,21 @@ export function logStatement(db: D1Database, entry: LogEntry, now: number): D1Pr
 }
 
 /**
- * A license switched on, changed or ended, by the app's owner. Put it in one batch with the change: after the insert of
+ * A license switched on, changed or ended, by the app's owner or by a payment. Put it in one batch with the change: after the insert of
  * a new license, and before a change or an end. One that was already ended gets no line.
  */
 export function logLicense(
   db: D1Database,
   action: "license_on" | "license_change" | "license_end",
   licenseId: string,
-  userId: string,
+  /** Null: AbleMath itself (a payment's webhook). */
+  userId: string | null,
   now: number,
 ): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO access_log (id, organization_id, class_id, actor_kind, actor_id, action, target_kind, target_id, at)
-       SELECT ?1, organization_id, NULL, 'staff', ?2, ?3, 'license', id, ?4
+       SELECT ?1, organization_id, NULL, CASE WHEN ?2 IS NULL THEN 'system' ELSE 'staff' END, ?2, ?3, 'license', id, ?4
        FROM licenses WHERE id = ?5 AND ended_at IS NULL`,
     )
     .bind(newId(), userId, action, now, licenseId);

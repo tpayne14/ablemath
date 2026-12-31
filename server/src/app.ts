@@ -77,6 +77,11 @@ export interface Route {
   maxBodyBytes?: number;
   /** The body is bytes (application/octet-stream), given to the handler as a Uint8Array, not JSON. */
   binary?: boolean;
+  /**
+   * Called by another company's server: no Origin to check, and the body is given as the bytes that were signed. The
+   * handler checks who sent it.
+   */
+  webhook?: true;
   /** Still works on a class whose license has ended, though it isn't a GET or a DELETE (server/README.md). */
   worksUnlicensed?: true;
   handler(context: RouteContext): Response | Promise<Response>;
@@ -186,10 +191,11 @@ export function createApp(routes: readonly Route[], log: (line: LogLine) => void
     try {
       const changing = method !== "GET";
       // Browsers send Origin on every changing request, so one that is missing or another site's is refused.
-      if (changing && request.headers.get("Origin") !== origin) throw new ApiError("forbidden");
+      if (changing && !route?.webhook && request.headers.get("Origin") !== origin) throw new ApiError("forbidden");
       if (!route) throw new ApiError("not_found");
       let body: unknown;
-      if (changing) {
+      if (route.webhook) body = await readBody(request, route.maxBodyBytes ?? MAX_BODY_BYTES);
+      else if (changing) {
         const type = (request.headers.get("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
         if (type !== (route.binary ? "application/octet-stream" : "application/json")) {
           throw new ApiError("unsupported_type");
