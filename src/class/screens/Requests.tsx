@@ -6,6 +6,7 @@ import { api } from "../logic/endpoints";
 import { focusHeading } from "./focus";
 import { useAction } from "./hooks";
 import { LIST, Problem, ROW, STACK, WRAP } from "./ui";
+import { sentence } from "./words";
 
 export function Requests({
   requests,
@@ -21,8 +22,8 @@ export function Requests({
       await (yes ? api.approveRequest(request.id) : api.declineRequest(request.id));
       setSaid(
         yes
-          ? `${request.userName} is now a case manager of ${request.studentName}.`
-          : `You declined ${request.userName}'s request for ${request.studentName}.`,
+          ? sentence(`${request.userName} is now a case manager of ${request.studentName}`)
+          : sentence(`You declined ${request.userName}'s request for ${request.studentName}`),
       );
       await onAnswered();
       focusHeading();

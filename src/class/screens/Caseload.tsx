@@ -15,8 +15,10 @@ import { DownloadRecord } from "./keeping/Download";
 import { setNotice } from "./notice";
 import { Requests } from "./Requests";
 import { Confirm, Go, LINK, LIST, NameField, Problem, ROW, Screen, STACK, WRAP } from "./ui";
+import { sentence } from "./words";
 
 const HINT = { kind: "mode", mode: "caseload" } as const;
+const STUDENT_HINT = { kind: "mode", mode: "caseloadStudent" } as const;
 
 export function Caseload({ me }: { me: MeBody }) {
   const { data, failure, reload } = useLoad("caseload", () => api.caseload());
@@ -67,7 +69,7 @@ export function Caseload({ me }: { me: MeBody }) {
                   onClick={() =>
                     void action.run(async () => {
                       await api.declineRequest(r.id);
-                      setSaid(`You withdrew your request for ${r.name}.`);
+                      setSaid(sentence(`You withdrew your request for ${r.name}`));
                       await reload();
                       focusHeading();
                     })
@@ -157,7 +159,7 @@ function Ask({ mine, onAsked }: { mine: CaseloadBody | null; onAsked(): Promise<
                         if (failureOf(caught) === "conflict") throw new ApiFailure("conflict");
                         throw caught;
                       });
-                      setSaid(`Asked for ${s.name}.`);
+                      setSaid(sentence(`Asked for ${s.name}`));
                       await onAsked();
                     })
                   }
@@ -190,7 +192,7 @@ export function CaseloadStudent({ me, studentId }: { me: MeBody; studentId: stri
   }
   return (
     <Screen heading={student.name}>
-      <Hint context={HINT} />
+      <Hint context={STUDENT_HINT} />
       <Go to={{ name: "caseload" }}>Your caseload</Go>
       <p className="m-0">
         <Button aria-haspopup="dialog" onClick={() => setSupports(true)}>

@@ -1,7 +1,7 @@
 /** The words about keeping, deleting, licenses and the access log. Plain and short (docs/design-system.md, section 8). */
 import { LOG_ACTIONS, type LogLineBody } from "../../../../shared/accessLog";
 import type { LicenseState } from "../../../../shared/license";
-import { day } from "../words";
+import { day, sentence } from "../words";
 
 type Action = (typeof LOG_ACTIONS)[number];
 
@@ -77,7 +77,7 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
   case_remove: (name) => `removed a case manager of ${name ?? NOUNS.student}`,
 };
 
-export const logWords = (line: LogLineBody) => `${who(line)} ${WHAT[line.action](line.target.name, line)}.`;
+export const logWords = (line: LogLineBody) => sentence(`${who(line)} ${WHAT[line.action](line.target.name, line)}`);
 
 export const logTime = (at: number) =>
   new Date(at).toLocaleString("en-US", {

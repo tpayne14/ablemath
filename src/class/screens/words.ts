@@ -46,6 +46,9 @@ export const NAME_PROBLEMS: Record<NameProblem | "quote" | "needs-header" | "ema
   "email-twice": "has an email that is on a line above",
 };
 
+/** Closes a sentence that ends in a name: many ("Priya R.") bring their own period. */
+export const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 export const ROLES = { teacher: "Teacher", "co-teacher": "Co-teacher" } as const;
 
 /** A date as "June 10, 2027", whatever the device's time zone. */

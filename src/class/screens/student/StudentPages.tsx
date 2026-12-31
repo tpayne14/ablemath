@@ -36,6 +36,7 @@ import { showingIn, studentRooms } from "../../logic/live/rooms";
 import { QuestionSections } from "./QuickQuestion";
 import { StuckButtons } from "./StuckButton";
 import { useEndedNote, useRooms, useSaidOfLesson } from "./useRooms";
+import { sentence } from "../words";
 import { JOIN_REFUSALS, joinWords, PAUSED, SEE_SHOWN, SHOWN_WORDS } from "./words";
 
 const SAID: Record<NonNullable<Joining["said"]>, string> = {
@@ -277,8 +278,8 @@ function Waiting({ me, account }: { me: StudentMe | null; account: MeBody | null
   return (
     <Screen heading="Waiting for your teacher">
       <p className="m-0">Your teacher needs to let you in. Stay on this page.</p>
-      {me ? <p className={`m-0 ${WRAP}`}>You're still signed in as {me.student.name}.</p> : null}
-      {account ? <p className={`m-0 ${WRAP}`}>You're asking as {account.user.name}.</p> : null}
+      {me ? <p className={`m-0 ${WRAP}`}>{sentence(`You're still signed in as ${me.student.name}`)}</p> : null}
+      {account ? <p className={`m-0 ${WRAP}`}>{sentence(`You're asking as ${account.user.name}`)}</p> : null}
       <Problem failure={action.failure} />
       <p className="m-0">
         <Button onClick={() => void action.run(stopWaiting)}>Stop waiting</Button>
