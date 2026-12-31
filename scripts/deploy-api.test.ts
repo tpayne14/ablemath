@@ -383,6 +383,24 @@ describe("what the script may write", () => {
       l: [1, 2],
     });
   });
+
+  it.each([
+    ["nothing", ""],
+    ["whitespace", " \n\t "],
+    ["a line comment", " // why\n"],
+    ["a block comment", " /* why\n ] */ "],
+    ["several comments", "\n/* a */ // b */ ]\n  /* c // d */\n/**/"],
+  ])("drops a trailing comma followed by %s", (_name, between) => {
+    expect(parseJsonc(`[1,${between}]`)).toEqual([1]);
+    expect(parseJsonc(`{"a":1,${between}}`)).toEqual({ a: 1 });
+  });
+
+  it("keeps a comma it cannot see past, quickly however the comment is written", () => {
+    expect(() => parseJsonc("[1, /* never closed ]")).toThrow(SyntaxError);
+    const started = performance.now();
+    expect(() => parseJsonc(`[1,/*${"*//*".repeat(50000)}`)).toThrow(SyntaxError);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
 });
 
 describe("the check after the deploy", () => {

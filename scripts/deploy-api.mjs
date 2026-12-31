@@ -262,6 +262,23 @@ async function bucket(call, log) {
   }
 }
 
+/** Whether the next thing from `i`, past space and comments, closes an array or object. One pass, no backtracking. */
+function closesNext(text, i) {
+  while (i < text.length) {
+    if (/\s/.test(text[i])) i++;
+    else if (text.startsWith("//", i)) {
+      const end = text.indexOf("\n", i + 2);
+      if (end < 0) return false;
+      i = end + 1;
+    } else if (text.startsWith("/*", i)) {
+      const end = text.indexOf("*/", i + 2);
+      if (end < 0) return false;
+      i = end + 2;
+    } else return text[i] === "]" || text[i] === "}";
+  }
+  return false;
+}
+
 /** JSON with comments and trailing commas, as wrangler's configuration is written. */
 export function parseJsonc(text) {
   let out = "";
@@ -276,8 +293,10 @@ export function parseJsonc(text) {
       while (i < text.length && text[i] !== "\n") i++;
       out += "\n";
     } else if (char === "/" && text[i + 1] === "*") {
-      i = text.indexOf("*/", i + 2) + 1;
-    } else if (char === "," && /^(\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*[\]}]/.test(text.slice(i + 1))) {
+      const end = text.indexOf("*/", i + 2);
+      if (end < 0) throw new SyntaxError("A comment is never closed.");
+      i = end + 1;
+    } else if (char === "," && closesNext(text, i + 1)) {
       continue;
     } else out += char;
   }

@@ -15,6 +15,16 @@ describe("cleanSpeech", () => {
     expect(cleanSpeech(said)).toBe(words);
   });
 
+  it("leaves no angle bracket behind nested or overlapping markup", () => {
+    for (const said of ["<<script>script>alert(1)<</script>/script>", "a <<b>> c <", "x > y <mark"]) {
+      expect(cleanSpeech(said)).not.toMatch(/[<>]/);
+    }
+  });
+
+  it("says a break as a pause", () => {
+    expect(cleanSpeech('one<break time="150ms"/>two')).toBe("one, two");
+  });
+
   it("leaves no markup, whatever it is given", () => {
     fc.assert(
       fc.property(fc.string(), (text) => {

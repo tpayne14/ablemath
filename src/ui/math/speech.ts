@@ -12,6 +12,7 @@ export function cleanSpeech(text: string): string {
   return text
     .replace(/<break[^>]*\/?>/gi, ", ")
     .replace(/<[^>]*>/g, "")
+    .replace(/[<>]/g, "") // whatever overlapping or unfinished markup leaves behind
     .replace(/'([A-Za-z0-9])'/g, "$1")
     .replace(/\s+/g, " ")
     .replace(/\s+([,;:.])/g, "$1")
