@@ -1,5 +1,6 @@
 /** Licenses, and what the server says about keeping and deleting, as they cross the network. */
 import { ApiFormatError, record, textField } from "./api";
+import type { InvitationBody } from "./auth";
 
 export const LICENSE_NOTE_MAX = 500;
 
@@ -38,6 +39,8 @@ export interface LicensedOrganization extends OrganizationLicensesBody {
   kind: OrganizationKind;
   /** A school's district, if it is under one. `live` and `until` count the district's licenses; the list doesn't. */
   districtId: string | null;
+  /** A school's or district's admin invitations still waiting. */
+  adminInvitations: InvitationBody[];
 }
 
 /** A class of one's own that will be deleted on `deleteOn`, told from 1 August. */

@@ -7,7 +7,7 @@ import { newId } from "../ids";
 const DAY = 24 * 60 * 60 * 1000;
 const PENDING_MAX = 200;
 
-interface Row {
+export interface InvitationRow {
   id: string;
   email: string;
   organization_id: string | null;
@@ -15,7 +15,7 @@ interface Row {
   expires_at: number;
 }
 
-const body = (row: Row): InvitationBody => ({
+export const invitationBody = (row: InvitationRow): InvitationBody => ({
   id: row.id,
   email: row.email,
   organizationId: row.organization_id,
@@ -37,8 +37,8 @@ export const invitationRoutes: readonly Route[] = [
          ORDER BY created_at DESC, id LIMIT ?3`,
       )
         .bind(organizationId, context.now, PENDING_MAX)
-        .all<Row>();
-      return json({ invitations: results.map(body) } satisfies InvitationsBody);
+        .all<InvitationRow>();
+      return json({ invitations: results.map(invitationBody) } satisfies InvitationsBody);
     },
   },
   {
@@ -58,7 +58,7 @@ export const invitationRoutes: readonly Route[] = [
         .bind(wanted.organizationId, now)
         .first<number>("n");
       if ((open ?? 0) >= PENDING_MAX) throw new ApiError("too_large");
-      const row: Row = {
+      const row: InvitationRow = {
         id: newId(),
         email: wanted.email,
         organization_id: wanted.organizationId,
@@ -85,7 +85,7 @@ export const invitationRoutes: readonly Route[] = [
           row.expires_at,
         ),
       ]);
-      return json(body(row), 201);
+      return json(invitationBody(row), 201);
     },
   },
   {

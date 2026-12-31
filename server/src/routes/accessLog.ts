@@ -56,10 +56,13 @@ async function read(context: RouteContext, where: string, values: [string, strin
   // Who was put on or taken off a class's staff: someone of the organization, whom both kinds of reader may know.
   const person = `(SELECT u.name FROM users u JOIN organization_members m ON m.user_id = u.id
     AND m.organization_id = l.organization_id WHERE u.id = l.target_id)`;
+  // Who did it may belong to the district above instead: its admins act in its schools.
   const { results } = await context.env.DB.prepare(
     `SELECT l.id, l.at, l.class_id, l.actor_kind, l.actor_id, l.action, l.target_kind, l.reason,
        (SELECT u.name FROM users u JOIN organization_members m ON m.user_id = u.id
-         AND m.organization_id = l.organization_id WHERE u.id = l.actor_id) AS actor_name,
+         AND (m.organization_id = l.organization_id OR m.organization_id =
+           (SELECT district_id FROM organizations WHERE id = l.organization_id))
+         WHERE u.id = l.actor_id LIMIT 1) AS actor_name,
        EXISTS (SELECT 1 FROM users u WHERE u.id = l.actor_id) AS actor_there,
        CASE WHEN l.target_kind = 'staff' THEN ${person} ELSE ${target} END AS target_name,
        CASE WHEN l.target_kind = 'staff' THEN (SELECT name FROM classes c

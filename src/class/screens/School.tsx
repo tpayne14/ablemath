@@ -11,24 +11,36 @@ import { CHECK, CHECKBOX, Confirm, Go, LIST, Problem, ROW, Screen, STACK, WRAP, 
 import { focusHeading } from "./focus";
 import { dayOf } from "./words";
 
+type Place = Pick<MeBody["organizations"][number], "id" | "name" | "kind" | "license">;
+
 export function School({ me, organizationId }: { me: MeBody; organizationId: string }) {
-  const school = me.organizations.find((o) => o.id === organizationId && o.admin);
-  const members = useLoad(organizationId, async () => (school ? api.members(organizationId) : { members: [] }));
+  const own = me.organizations.find((o) => o.id === organizationId && o.admin);
+  // A district's admin runs its schools without belonging to them.
+  const run = useLoad(`${organizationId}:run`, async () => (own ? null : api.adminOrganizations()));
+  const school = own ?? run.data?.organizations.find((o) => o.id === organizationId);
+  if (!school) {
+    const waiting = !run.data && !run.failure;
+    return (
+      <Screen heading={waiting ? null : "There's nothing here"}>
+        {waiting ? null : <Go to={{ name: "classes" }}>Go to your classes</Go>}
+      </Screen>
+    );
+  }
+  return <SchoolPage key={organizationId} me={me} school={school} viaDistrict={!own} />;
+}
+
+function SchoolPage({ me, school, viaDistrict }: { me: MeBody; school: Place; viaDistrict: boolean }) {
+  const organizationId = school.id;
+  const members = useLoad(organizationId, () => api.members(organizationId));
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [said, setSaid] = useState("");
   /** A change to a class's staff adds a line to the access log, which is then read again. */
   const [staffChanges, setStaffChanges] = useState(0);
   const action = useAction();
 
-  if (!school) {
-    return (
-      <Screen heading="There's nothing here">
-        <Go to={{ name: "classes" }}>Go to your classes</Go>
-      </Screen>
-    );
-  }
   return (
     <Screen heading={school.name}>
+      {viaDistrict ? <Go to={{ name: "admin-organization", organizationId }}>Back to the admin page</Go> : null}
       <h2 className="text-(length:--mc-text-lg)">People</h2>
       <p role="status" className="font-bold">
         {said}

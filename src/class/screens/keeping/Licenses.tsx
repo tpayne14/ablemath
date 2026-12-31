@@ -2,15 +2,15 @@
  * Licenses: an organization's admin sees theirs on the school page; the app's owner switches them on, changes their
  * days and ends them, for any organization, on a page of their own.
  */
-import { useEffect, useRef, useState } from "react";
-import type { MeBody } from "../../../../shared/auth";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { INVITATION_DAYS, type InvitationBody, type MeBody } from "../../../../shared/auth";
 import {
   LICENSE_NOTE_MAX,
   type LicensedOrganization,
   type LicenseBody,
   type LicenseTier,
 } from "../../../../shared/license";
-import { Button } from "../../../ui/base";
+import { Button, Dialog } from "../../../ui/base";
 import { DateField } from "../assignments/DateField";
 import { focusHeading } from "../focus";
 import { FOCUS_RING } from "../../../ui/base/styles";
@@ -19,7 +19,7 @@ import { api } from "../../logic/endpoints";
 import { refreshMe } from "../../logic/session";
 import { useAction, useLoad } from "../hooks";
 import { Confirm, Go, LIST, NameField, Problem, ROW, Screen, Select, STACK, WRAP } from "../ui";
-import { day } from "../words";
+import { day, dayOf } from "../words";
 import { licenseWords } from "./words";
 
 /** At most this many organizations at once; typing narrows them. */
@@ -70,7 +70,9 @@ export function Licenses({ me }: { me: MeBody }) {
   const [find, setFind] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
   const [said, setSaid] = useState("");
+  const [inviting, setInviting] = useState<LicensedOrganization | null>(null);
   const action = useAction();
+  const withdrawing = useAction();
   if (!owner) {
     return (
       <Screen heading="There's nothing here">
@@ -95,6 +97,7 @@ export function Licenses({ me }: { me: MeBody }) {
         {said}
       </p>
       <Problem failure={failure} onRetry={() => void reload()} />
+      <Problem failure={withdrawing.failure} />
       {asking && asking.what !== "end" ? (
         <LicenseForm
           key={asking.what === "change" ? asking.license.id : "new"}
@@ -159,6 +162,20 @@ export function Licenses({ me }: { me: MeBody }) {
                     ) : null}
                   </span>
                 ))}
+                {organization.kind === "individual" ? null : (
+                  <AdminInvitations
+                    organization={organization}
+                    busy={withdrawing.busy}
+                    onInvite={() => setInviting(organization)}
+                    onWithdraw={(invitation) =>
+                      void withdrawing.run(async () => {
+                        await api.withdraw(invitation.id);
+                        await done(`The invitation for ${invitation.email} is withdrawn.`);
+                        focusHeading();
+                      })
+                    }
+                  />
+                )}
                 {organization.kind === "school" ? (
                   <DistrictOf
                     organization={organization}
@@ -172,6 +189,18 @@ export function Licenses({ me }: { me: MeBody }) {
           <NewDistrict onMade={done} />
         </>
       )}
+      {inviting ? (
+        <InviteAdmin
+          organization={inviting}
+          onClose={() => setInviting(null)}
+          onInvited={async (email) => {
+            setInviting(null);
+            await done(
+              `Invited ${email} as an admin of ${inviting.name}. AbleMath sends no email: tell them to sign in with that address within ${INVITATION_DAYS} days.`,
+            );
+          }}
+        />
+      ) : null}
       {asking?.what === "end" ? (
         <Confirm
           heading="End this license?"
@@ -193,6 +222,96 @@ export function Licenses({ me }: { me: MeBody }) {
         </Confirm>
       ) : null}
     </Screen>
+  );
+}
+
+/** A school's or district's admin invitations still waiting, and making one: how its first admin gets in. */
+function AdminInvitations({
+  organization,
+  busy,
+  onInvite,
+  onWithdraw,
+}: {
+  organization: LicensedOrganization;
+  busy: boolean;
+  onInvite(): void;
+  onWithdraw(invitation: InvitationBody): void;
+}) {
+  return (
+    <span className="flex w-full flex-wrap items-center gap-(--mc-size-gap)">
+      {organization.adminInvitations.map((invitation) => (
+        <span key={invitation.id} className="flex w-full flex-wrap items-center gap-(--mc-size-gap)">
+          <span className={WRAP}>
+            Admin invited: {invitation.email}. Lasts until {dayOf(invitation.expiresAt)}
+          </span>
+          <Button
+            aria-label={`Withdraw the invitation for ${invitation.email}`}
+            aria-disabled={busy}
+            onClick={() => onWithdraw(invitation)}
+          >
+            Withdraw
+          </Button>
+        </span>
+      ))}
+      <Button aria-haspopup="dialog" onClick={onInvite}>
+        Invite an admin<span className="sr-only"> for {organization.name}</span>
+      </Button>
+    </span>
+  );
+}
+
+function InviteAdmin({
+  organization,
+  onClose,
+  onInvited,
+}: {
+  organization: LicensedOrganization;
+  onClose(): void;
+  onInvited(email: string): Promise<void>;
+}) {
+  const [email, setEmail] = useState("");
+  const action = useAction();
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!email.trim()) return;
+    await action.run(async () => {
+      const made = await api.invite({
+        email: email.trim().toLowerCase(),
+        organizationId: organization.id,
+        admin: true,
+      });
+      await onInvited(made.email);
+    });
+  };
+  return (
+    <Dialog
+      open
+      title="Invite an admin"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" aria-disabled={action.busy || !email.trim()} onClick={() => void submit()}>
+            Invite
+          </Button>
+        </>
+      }
+    >
+      <form noValidate className={STACK} onSubmit={(e) => void submit(e)}>
+        <p className={`m-0 ${WRAP}`}>
+          To run <b>{organization.name}</b>: they can add and remove its teachers and admins.
+        </p>
+        <NameField label="Email address" inputMode="email" maxLength={320} value={email} onChange={setEmail} />
+      </form>
+      <Hint context={{ kind: "mode", mode: "inviteAdmin" }} />
+      {action.failure === "bad_request" ? (
+        <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+          That doesn't look like an email address.
+        </p>
+      ) : (
+        <Problem failure={action.failure} />
+      )}
+    </Dialog>
   );
 }
 

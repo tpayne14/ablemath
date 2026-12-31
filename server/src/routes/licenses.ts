@@ -18,10 +18,12 @@ import { ownerEmails } from "../env";
 import { requireAccess, requireUser } from "../http";
 import { newId } from "../ids";
 import { dropStrayCaseloads } from "../caseloads";
+import { invitationBody, type InvitationRow } from "./invitations";
 import { licenseState, licenseStates, type LicenseDays } from "../licenses";
 
 const PER_ORGANIZATION = 100;
 const ORGANIZATIONS_MAX = 1000;
+const INVITATIONS_MAX = 1000;
 
 interface Row extends LicenseDays {
   id: string;
@@ -134,12 +136,20 @@ export const licenseRoutes: readonly Route[] = [
       await requireUser(context);
       await requireAccess(context, { action: "license.grant", organizationId: null });
       const { env, now } = context;
-      const [organizations, licenses] = await env.DB.batch([
+      const [organizations, licenses, invitations] = await env.DB.batch([
         env.DB.prepare(
           "SELECT id, name, kind, district_id AS districtId FROM organizations ORDER BY name, id LIMIT ?1",
         ).bind(ORGANIZATIONS_MAX),
         env.DB.prepare(`${SELECT} ORDER BY starts_on, made_at, id`),
+        // Admins of schools and districts still to sign in: the owner invites the first of each.
+        env.DB.prepare(
+          `SELECT i.id, i.email, i.organization_id, i.is_admin, i.expires_at FROM invitations i
+           JOIN organizations o ON o.id = i.organization_id AND o.kind IN ('school', 'district')
+           WHERE i.is_admin = 1 AND i.accepted_at IS NULL AND i.withdrawn_at IS NULL AND i.expires_at > ?1
+           ORDER BY i.created_at DESC, i.id LIMIT ?2`,
+        ).bind(now, INVITATIONS_MAX),
       ]);
+      const waiting = invitations!.results as unknown as InvitationRow[];
       const rows = licenses!.results as unknown as Row[];
       return json({
         organizations: (
@@ -150,7 +160,12 @@ export const licenseRoutes: readonly Route[] = [
             (l) => l.organization_id === organization.id || l.organization_id === organization.districtId,
           );
           const theirs = rows.filter((l) => l.organization_id === organization.id);
-          return { ...organization, ...licenseState(counted, now), licenses: theirs.map((l) => body(l, true)) };
+          return {
+            ...organization,
+            ...licenseState(counted, now),
+            licenses: theirs.map((l) => body(l, true)),
+            adminInvitations: waiting.filter((i) => i.organization_id === organization.id).map(invitationBody),
+          };
         }),
       });
     },

@@ -36,6 +36,8 @@ The planner's defaults, which the owner can change (none is a one-way door):
 - **Case managers** read everything a teacher can for a student on their caseload, and change that student's supports, goals and reports, and mark their work; never the roster, the class's settings or other students.
 - **Which classes a case manager may ask about:** they ask by the student's name within their school or district; the request shows to the student's teachers and the admins.
 
+**Added 31 December 2026 (planner's rulings from the test pass):** the owner invites the first admin of a school or district from the Licenses page, and a district admin manages the people of each of its schools as that school's admin does.
+
 ## 2. How it fits what is built
 
 - **Spaces:** `organizations.kind` is `'school'` or `'individual'` today. A district adds `'district'`, and a school gets an optional `district_id` (a district's schools; one level only). An individual teacher's space stays `'individual'`.
