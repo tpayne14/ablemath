@@ -1,4 +1,4 @@
-// Co-teachers, aides, case managers, a school's members and invitations (handoff step F1).
+// Co-teachers, case managers, a school's members and invitations (handoff step F1).
 import {
   api,
   button,
@@ -16,39 +16,33 @@ import {
   type,
 } from "./helpers";
 
-test("add an aide and a co-teacher to a class, and see what each gets", async ({ page, people, browser }, testInfo) => {
+test("add co-teachers to a class, and see what one gets", async ({ page, people, browser }, testInfo) => {
   await signedIn(page, people, "staff");
   const made = await schoolClass(page, people, "Algebra 1", [LONG_NAME, "Maya R."]);
-  const { aide, admin } = people.people;
+  const { second: helper, admin } = people.people;
   await page.goto(`/class/${made.id}/people`);
   const list = page.getByRole("list", { name: "Teachers and helpers" });
   await expect(list.getByRole("listitem")).toHaveCount(1);
 
-  await press(page, button(page, "Add a person"));
-  const dialog = page.getByRole("dialog", { name: "Add a person" });
-  await type(page, dialog.getByLabel("Their email address"), aide.person.email!);
+  await press(page, button(page, "Add a co-teacher"));
+  const dialog = page.getByRole("dialog", { name: "Add a co-teacher" });
+  await type(page, dialog.getByLabel("Their email address"), helper.person.email!);
   await checkScreen(page, testInfo, "add-person");
   await press(page, dialog.getByRole("button", { name: "Add" }));
-  await expect(list).toContainText(aide.person.name!);
-  await press(page, button(page, "Add a person"));
+  await expect(list).toContainText(helper.person.name!);
+  await press(page, button(page, "Add a co-teacher"));
   await type(page, dialog.getByLabel("Their email address"), admin.person.email!);
-  await dialog.getByLabel("What they do").selectOption("co-teacher");
   await press(page, dialog.getByRole("button", { name: "Add" }));
   await expect(list.getByRole("listitem")).toHaveCount(3);
   await checkScreen(page, testInfo, "people");
 
-  const second = await otherBrowser(browser, page, people, "aide");
-  await second.other.goto(`/class/${made.id}`);
-  await expect(second.other.getByRole("list", { name: "Students" }).getByRole("listitem")).toHaveCount(2);
-  await expect(second.other.getByRole("link", { name: "Add students" })).toHaveCount(0);
-  await expect(second.other.getByRole("button", { name: /^Actions for/ })).toHaveCount(0);
-  await expect(second.other.getByRole("link", { name: "Class settings" })).toHaveCount(0);
-  await checkScreen(second.other, testInfo, "as-aide");
-  await second.other.getByRole("link", { name: "People" }).click();
-  await expect(second.other.getByText("Only teachers and co-teachers see who else is in the class.")).toBeVisible();
-  await second.close();
+  const other = await otherBrowser(browser, page, people, "second");
+  await other.other.goto(`/class/${made.id}`);
+  await expect(other.other.getByRole("list", { name: "Students" }).getByRole("listitem")).toHaveCount(2);
+  await expect(other.other.getByRole("link", { name: "Add students" })).toBeVisible();
+  await other.close();
 
-  await press(page, button(page, `Remove ${aide.person.name}`));
+  await press(page, button(page, `Remove ${helper.person.name}`));
   const remove = page.getByRole("dialog", { name: "Remove this person from the class?" });
   await checkScreen(page, testInfo, "remove-person");
   await press(page, remove.getByRole("button", { name: "Remove" }));
@@ -109,8 +103,8 @@ test("a school's admin invites and removes people", async ({ page, people, brows
   await page.reload();
   await expect(list.getByRole("listitem")).toHaveCount(5);
 
-  const aide = people.people.aide.person.name!;
-  await press(page, button(page, `Remove ${aide}`));
+  const helper = people.people.second.person.name!;
+  await press(page, button(page, `Remove ${helper}`));
   const remove = page.getByRole("dialog", { name: "Remove this person from the school?" });
   await checkScreen(page, testInfo, "remove-member");
   await press(page, remove.getByRole("button", { name: "Remove" }));

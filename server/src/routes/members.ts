@@ -1,5 +1,6 @@
 /** Who belongs to an organization, and taking someone out of it (admin only: `teachers.manage`). */
 import { todayFor } from "../access/dates";
+import { dropStrayCaseloads } from "../caseloads";
 import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
 import { classesOf, disconnect } from "../liveRooms";
@@ -7,8 +8,7 @@ import { classesOf, disconnect } from "../liveRooms";
 const LIST_MAX = 500;
 
 /**
- * Takes someone out of an organization, in one transaction: their membership, their roles in its classes, their case
- * links there, and any invitation back to it that is still waiting. Refused if it would leave the organization
+ * Takes someone out of an organization, in one transaction: their membership, their roles in its classes, and any invitation back to it that is still waiting. Refused if it would leave the organization
  * without an admin, or a class that still exists without a teacher or co-teacher. Their sessions stay (they may belong
  * elsewhere); the next request finds no access.
  *
@@ -43,14 +43,17 @@ export async function removeMember(db: D1Database, organizationId: string, userI
        AND ${GONE}`,
       now,
     ),
-    bound(`DELETE FROM case_links WHERE organization_id = ?1 AND user_id = ?2 AND ${GONE}`, now),
     bound(
       `UPDATE invitations SET withdrawn_at = ?3 WHERE organization_id = ?1 AND accepted_at IS NULL
        AND withdrawn_at IS NULL AND email = (SELECT lower(email) FROM users WHERE id = ?2) AND ${GONE}`,
       now,
     ),
   ]);
-  if (removed!.meta.changes > 0) return;
+  if (removed!.meta.changes > 0) {
+    // Caseloads go unless they still belong to the student's school or district another way.
+    await db.batch(dropStrayCaseloads(db, userId));
+    return;
+  }
   const row = await bound(
     `SELECT (${IS_ADMIN}) AS last_admin FROM organization_members
      WHERE organization_id = ?1 AND user_id = ?2 AND removed_at IS NULL`,

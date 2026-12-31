@@ -50,7 +50,7 @@ async function classroom(students = 2) {
   const cls = await makeClass(tess.browser, org);
   for (const [email, role] of [
     ["cole", "co-teacher"],
-    ["ann", "aide"],
+    ["ann", "co-teacher"],
   ] as const) {
     const reply = await tess.browser.post(`/api/classes/${cls.id}/staff`, { email: `${email}@example.test`, role });
     expect(reply.status, reply.text).toBeLessThan(300);
@@ -692,7 +692,7 @@ describe("a right that ends closes the pages that had it", () => {
     const rooms = [await classroom(1), await classroom(1)];
     const theirs: Socket[] = [];
     for (const cls of rooms) {
-      const added = await tess.browser.post(`/api/classes/${cls.id}/staff`, { email: zed.email, role: "aide" });
+      const added = await tess.browser.post(`/api/classes/${cls.id}/staff`, { email: zed.email, role: "co-teacher" });
       expect(added.status, added.text).toBeLessThan(300);
       theirs.push(await open(zed, cls.id));
     }

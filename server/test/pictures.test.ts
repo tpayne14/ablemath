@@ -44,9 +44,21 @@ beforeEach(async () => {
   const [organization, user] = [newId(), newId()];
   boardId = newId();
   await db.batch([
-    db.prepare("INSERT INTO organizations VALUES (?1, 'school', 'A school', 0)").bind(organization),
-    db.prepare("INSERT INTO users VALUES (?1, 'google', ?1, 'a@example.test', 'Tess', 0, 0)").bind(user),
+    db
+      .prepare("INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, 'school', 'A school', 0)")
+      .bind(organization),
+    db
+      .prepare(
+        "INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at) VALUES (?1, 'google', ?1, 'a@example.test', 'Tess', 0, 0)",
+      )
+      .bind(user),
     db.prepare("INSERT INTO organization_members VALUES (?1, ?2, 0, 0, NULL)").bind(organization, user),
+    db
+      .prepare(
+        `INSERT INTO licenses (id, organization_id, starts_on, ends_on, made_by, made_at, note)
+         VALUES (?1, ?2, '2000-01-01', '2999-12-31', 'owner', 0, '')`,
+      )
+      .bind(newId(), organization),
     db
       .prepare(
         "INSERT INTO boards (id, organization_id, owner_id, name, created_at, updated_at) VALUES (?1,?2,?3,'B',0,0)",

@@ -18,11 +18,11 @@ export const may = (c: ClassBody, now = Date.now()) => ({
   /** Download the list, see and take away staff, delete the class: ended or not. */
   manage: leads(c),
   /** Run the live screens: watch, pause, show, ask, and write on a board to help. Not a case manager. */
-  live: (leads(c) || c.role === "aide") && isOpen(c, now),
-  /** Type marks and comments on students' work (an aide's are recorded as theirs). Not a case manager. */
-  mark: (leads(c) || c.role === "aide") && isOpen(c, now),
-  /** Make, change, end and delete a student's goals. Not an aide; a linked case manager (no role) may. */
+  live: leads(c) && isOpen(c, now),
+  /** Type marks and comments on students' work. Not offered to a case manager yet. */
+  mark: leads(c) && isOpen(c, now),
+  /** Make, change, end and delete a student's goals. A case manager (no role) may too. */
   goalsChange: (leads(c) && isOpen(c, now)) || c.role === null,
-  /** Add, change and remove a goal's data points: aides too. */
-  goalsAdd: ((leads(c) || c.role === "aide") && isOpen(c, now)) || c.role === null,
+  /** Add, change and remove a goal's data points. */
+  goalsAdd: (leads(c) && isOpen(c, now)) || c.role === null,
 });

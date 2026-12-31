@@ -43,7 +43,7 @@ describe("removing someone from an organization", () => {
     expect(code(await tess.browser.get(`/api/classes/${made.id}/students`))).toEqual([404, "not_found"]);
     expect((await tess.browser.get("/api/classes")).json).toEqual({ classes: [] });
     expect((await tess.browser.get("/api/auth/me")).json).toMatchObject({ organizations: [] });
-    expect(await rows("SELECT * FROM case_links")).toEqual([]);
+    expect(await rows("SELECT * FROM caseloads")).toEqual([]);
     const staff = await school.db
       .prepare("SELECT removed_at FROM class_staff WHERE user_id = ?1")
       .bind(tess.id)
@@ -70,8 +70,6 @@ describe("removing someone from an organization", () => {
 
   it("never leaves a class without a teacher, or the organization without an admin", async () => {
     const made = await makeClass(tess.browser, org);
-    expect(code(await remove(tess.id))).toEqual([409, "last_teacher"]);
-    await tess.browser.post(`/api/classes/${made.id}/staff`, { email: cole.email, role: "aide" });
     expect(code(await remove(tess.id))).toEqual([409, "last_teacher"]);
     // An ended class still counts until it is deleted; one past its deletion date doesn't.
     await tess.browser.post(`/api/classes/${made.id}/end`, { version: 1 });

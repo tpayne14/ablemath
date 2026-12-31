@@ -24,8 +24,9 @@ const count = (sql: string, ...values: unknown[]) =>
 describe("deleting one's own account", () => {
   it("is refused to the only teacher of a class, and the only admin of a school", async () => {
     const s = await keepingSchool(school);
-    // Cole is a co-teacher of the class; without them Tess is its only teacher.
+    // Cole and Andy are co-teachers of the class; without them Tess is its only teacher.
     await s.tess.browser.send("DELETE", `/api/classes/${s.made.id}/staff/${s.cole.id}`);
+    await s.tess.browser.send("DELETE", `/api/classes/${s.made.id}/staff/${s.andy.id}`);
     const before = await count("boards");
     expect(code(await remove(s.tess.browser))).toEqual([409, "last_teacher"]);
     expect(code(await remove(s.ada.browser))).toEqual([409, "last_admin"]);
@@ -96,7 +97,7 @@ describe("deleting one's own account", () => {
   it("removes case links, and a member with no class at once", async () => {
     const s = await keepingSchool(school);
     expect((await remove(s.andy.browser)).status).toBe(200);
-    expect(await count("case_links")).toBe(0);
+    expect(await count("caseloads")).toBe(0);
     expect(await count("class_staff WHERE user_id = ?1", s.andy.id)).toBe(0);
   });
 
@@ -120,7 +121,14 @@ describe("deleting one's own account", () => {
     await addStudents(solo.browser, made.id, "Pupil");
     expect(code(await remove(solo.browser))).toEqual([409, "last_teacher"]);
     // Even one a co-teacher runs.
-    await solo.browser.post(`/api/classes/${made.id}/staff`, { email: aide.email, role: "co-teacher" });
+    // (One from before the account tiers: a teacher's own classes can't be given co-teachers any more.)
+    await school.db
+      .prepare(
+        `INSERT INTO class_staff (class_id, organization_id, user_id, role, added_at)
+         VALUES (?1, ?2, ?3, 'co-teacher', 0)`,
+      )
+      .bind(made.id, own, aide.id)
+      .run();
     expect(code(await remove(solo.browser))).toEqual([409, "last_admin"]);
     await solo.browser.send("DELETE", `/api/classes/${made.id}`);
     // No class left, but the other member is still in it.

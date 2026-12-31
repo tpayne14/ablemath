@@ -4,7 +4,14 @@
  */
 import { LOG_ACTIONS, LOG_ACTORS, LOG_REASONS, LOG_TARGETS, type AccessLogBody } from "./accessLog";
 import { ApiFormatError, record } from "./api";
-import type { LicenseBody, LicensedOrganization, LicenseState, OrganizationLicensesBody } from "./license";
+import {
+  LICENSE_SOURCES,
+  LICENSE_TIERS,
+  type LicenseBody,
+  type LicensedOrganization,
+  type LicenseState,
+  type OrganizationLicensesBody,
+} from "./license";
 import type { BoardBody, BoardList } from "./boards";
 import type { InvitationBody, InvitationsBody, MeBody, ProvidersBody } from "./auth";
 import type { ClassBody, SchoolClassBody, StaffBody, StudentBody } from "./classes";
@@ -70,6 +77,7 @@ export function parseProviders(value: unknown): ProvidersBody {
       return { id: text(item.id), name: text(item.name) };
     }),
     ...(body.testSite === true && { testSite: true as const }),
+    ...(body.signUp === "open" && { signUp: "open" as const }),
   };
 }
 
@@ -77,13 +85,20 @@ export function parseMe(value: unknown): MeBody {
   const body = record(value);
   const user = record(body.user);
   return {
-    user: { id: text(user.id), name: text(user.name), email: text(user.email), owner: flag(user.owner) },
+    user: {
+      id: text(user.id),
+      name: text(user.name),
+      email: text(user.email),
+      owner: flag(user.owner),
+      ...(user.age13 !== undefined && { age13: flag(user.age13) }),
+    },
+    ...(body.trial !== undefined && { trial: parseTrial(body.trial) }),
     organizations: list(body.organizations, (entry) => {
       const item = record(entry);
       return {
         id: text(item.id),
         name: text(item.name),
-        kind: among(item.kind, ["school", "individual"] as const),
+        kind: among(item.kind, KINDS),
         admin: flag(item.admin),
         // Absent in what a device remembered before these were sent (logic/boards/identity.ts).
         ...(item.license !== undefined && { license: parseLicenseState(item.license) }),
@@ -125,6 +140,14 @@ export function parseMe(value: unknown): MeBody {
   };
 }
 
+const KINDS = ["school", "individual", "district"] as const;
+const ROLES = ["teacher", "co-teacher"] as const;
+
+function parseTrial(value: unknown): { used: boolean; until?: string } {
+  const item = record(value);
+  return { used: flag(item.used), ...(item.until !== undefined && { until: text(item.until) }) };
+}
+
 function parseLicenseState(value: unknown): LicenseState {
   const item = record(value);
   return { live: flag(item.live), until: maybe(item.until, text) };
@@ -134,6 +157,8 @@ export function parseLicense(value: unknown): LicenseBody {
   const item = record(value);
   return {
     id: text(item.id),
+    tier: among(item.tier, LICENSE_TIERS),
+    source: among(item.source, LICENSE_SOURCES),
     startsOn: text(item.startsOn),
     endsOn: text(item.endsOn),
     endedAt: maybe(item.endedAt, number),
@@ -151,7 +176,8 @@ export const parseAllLicenses = (value: unknown): { organizations: LicensedOrgan
     return {
       id: text(item.id),
       name: text(item.name),
-      kind: among(item.kind, ["school", "individual"] as const),
+      kind: among(item.kind, KINDS),
+      districtId: maybe(item.districtId, text),
       ...parseOrganizationLicenses(entry),
     };
   }),
@@ -190,7 +216,8 @@ export function parseClass(value: unknown): ClassBody {
     startsOn: maybe(item.startsOn, text),
     endsOn: maybe(item.endsOn, text),
     deleteOn: text(item.deleteOn),
-    role: maybe(item.role, (role) => among(role, ["teacher", "co-teacher", "aide"] as const)),
+    role: maybe(item.role, (role) => among(role, ROLES)),
+    ...(item.as !== undefined && { as: among(item.as, ["case-manager", "admin"] as const) }),
     version: number(item.version),
   };
 }
@@ -229,7 +256,7 @@ export function parseStaffList(value: unknown): { staff: StaffBody[] } {
   return {
     staff: list(record(value).staff, (entry) => ({
       ...person(entry),
-      role: among(record(entry).role, ["teacher", "co-teacher", "aide"] as const),
+      role: among(record(entry).role, ROLES),
     })),
   };
 }
@@ -238,7 +265,13 @@ export function parseSchoolClasses(value: unknown): { classes: SchoolClassBody[]
   return {
     classes: list(record(value).classes, (entry) => {
       const item = record(entry);
-      return { id: text(item.id), name: text(item.name), ended: flag(item.ended), ...parseStaffList(item) };
+      return {
+        id: text(item.id),
+        organizationId: text(item.organizationId),
+        name: text(item.name),
+        ended: flag(item.ended),
+        ...parseStaffList(item),
+      };
     }),
   };
 }
@@ -250,7 +283,7 @@ export const parseStaffAssigned = (value: unknown) => ({
 
 export const parseStaffAdded = (value: unknown) => ({
   userId: text(record(value).userId),
-  role: among(record(value).role, ["co-teacher", "aide"] as const),
+  role: among(record(value).role, ["co-teacher"] as const),
 });
 
 export const parseCaseManagers = (value: unknown) => ({ caseManagers: list(record(value).caseManagers, person) });
@@ -353,6 +386,7 @@ export function parseBoard(value: unknown): BoardBody {
     used: number(o.used),
     createdAt: number(o.createdAt),
     updatedAt: number(o.updatedAt),
+    ...(o.folderId !== undefined && { folderId: maybe(o.folderId, text) }),
   };
 }
 
@@ -513,7 +547,7 @@ export function parseGivenDetail(value: unknown): GivenDetail {
   };
 }
 
-/** One student's work as their teachers, aides and case managers see it. */
+/** One student's work as their teachers, co-teachers and case managers see it. */
 export interface StaffWork {
   id: string;
   studentId: string;
@@ -530,7 +564,7 @@ export interface StaffWork {
   entries: (Entry & { by: string | null })[];
   results: Record<string, QuestionResult>;
   mark: Mark;
-  /** The teacher's and aides' marks by question id; "" for the work as a whole. */
+  /** The teacher's and co-teachers' marks by question id; "" for the work as a whole. */
   marks: Record<string, TeacherMark>;
   late: boolean;
   offline: boolean;

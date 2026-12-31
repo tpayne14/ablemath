@@ -53,7 +53,9 @@ describe("licenses and keeping on the device", () => {
     const licenses = {
       live: true,
       until: "2028-06-30",
-      licenses: [{ id: "l", startsOn: "2027-07-01", endsOn: "2028-06-30", endedAt: null }],
+      licenses: [
+        { id: "l", tier: "school", source: "manual", startsOn: "2027-07-01", endsOn: "2028-06-30", endedAt: null },
+      ],
     };
     expect(parseOrganizationLicenses(licenses)).toEqual(licenses);
     const log = {

@@ -83,7 +83,7 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
             {tab("students", "Students")}
             {may(c).change ? tab("joining", "Joining") : null}
             {tab("people", "People")}
-            {c.role && c.role !== "aide" ? tab("class-settings", "Class settings") : null}
+            {c.role ? tab("class-settings", "Class settings") : null}
             {may(c).manage ? tab("access-log", "Access log") : null}
           </ul>
         </nav>

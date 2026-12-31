@@ -46,7 +46,7 @@ const lines = async () =>
 async function aClass() {
   const made = await makeClass(tess.browser, org);
   const [sam] = await addStudents(tess.browser, made.id, "Sam K.");
-  await tess.browser.post(`/api/classes/${made.id}/staff`, { email: amy.email, role: "aide" });
+  await tess.browser.post(`/api/classes/${made.id}/staff`, { email: amy.email, role: "co-teacher" });
   return { ...made, sam: sam! };
 }
 
@@ -58,10 +58,11 @@ describe("a school admin and the school's classes", () => {
       {
         id: made.id,
         name: "Algebra 1",
+        organizationId: org,
         ended: false,
         staff: [
           { userId: tess.id, name: "tess", email: tess.email, role: "teacher" },
-          { userId: amy.id, name: "amy", email: amy.email, role: "aide" },
+          { userId: amy.id, name: "amy", email: amy.email, role: "co-teacher" },
         ],
       },
     ]);
@@ -88,36 +89,50 @@ describe("a school admin and the school's classes", () => {
     expect(await lines()).toEqual([]);
   });
 
-  it("can't read the class, its students or their work by being admin", async () => {
+  it("reads a class by being admin, and changes nothing", async () => {
     const made = await aClass();
-    await assign(boss.browser, made.id, cole.id, "co-teacher");
+    const c = `/api/classes/${made.id}`;
     for (const path of [
-      `/api/classes/${made.id}`,
-      `/api/classes/${made.id}/students`,
-      `/api/classes/${made.id}/staff`,
-      `/api/classes/${made.id}/given`,
-      `/api/classes/${made.id}/export`,
-      `/api/classes/${made.id}/access-log`,
+      c,
+      `${c}/students`,
+      `${c}/staff`,
+      `${c}/given`,
+      `${c}/export`,
+      `${c}/access-log`,
       `/api/students/${made.sam.id}/profile`,
       `/api/students/${made.sam.id}/goals`,
     ]) {
-      expect(code(await boss.browser.get(path)), path).toEqual([404, "not_found"]);
+      expect((await boss.browser.get(path)).status, path).toBe(200);
     }
+    expect((await boss.browser.get(c)).json).toMatchObject({ role: null, as: "admin" });
+    for (const reply of [
+      await boss.browser.send("PATCH", c, { name: "Mine", version: 1 }),
+      await boss.browser.post(`${c}/students`, { students: [{ name: "New" }] }),
+      await boss.browser.post(`/api/students/${made.sam.id}/goals`, { body: {} }),
+    ])
+      expect(reply.status).toBeGreaterThanOrEqual(400);
+    // Not in their own list of classes, and nothing of it in the log the class's teachers read.
     expect((await boss.browser.get("/api/classes")).json).toEqual({ classes: [] });
+    const taught = parseAccessLog((await tess.browser.get(`${c}/access-log`)).json).lines;
+    expect(taught.filter((line) => line.actor.name === "boss")).toEqual([]);
+    expect(
+      await school.db
+        .prepare("SELECT COUNT(*) AS n FROM admin_access_log WHERE admin_id = ?1")
+        .bind(boss.id)
+        .first("n"),
+    ).toBeGreaterThan(0);
   });
 
   it("gives a class whose teacher has left a new one, whose room its work counts toward", async () => {
     const made = await aClass();
+    await unassign(boss.browser, made.id, amy.id);
     // Gone from the school's sign-in, say: the class can't be left without a lead.
     expect(code(await unassign(boss.browser, made.id, tess.id))).toEqual([409, "last_teacher"]);
     expect((await assign(boss.browser, made.id, cole.id)).status).toBe(201);
     expect((await unassign(boss.browser, made.id, tess.id)).status).toBe(200);
     expect((await boss.browser.send("DELETE", `/api/organizations/${org}/members/${tess.id}`)).status).toBe(200);
     expect((await cole.browser.get(`/api/classes/${made.id}/students`)).status).toBe(200);
-    expect((await list(boss.browser))[0]!.staff.map((s) => [s.name, s.role])).toEqual([
-      ["cole", "teacher"],
-      ["amy", "aide"],
-    ]);
+    expect((await list(boss.browser))[0]!.staff.map((s) => [s.name, s.role])).toEqual([["cole", "teacher"]]);
     const { taught } = await import("../src/boards");
     const counted = await school.db.prepare(`SELECT ${"?1"} IN ${taught("?2")} AS yes`);
     expect(await counted.bind(made.id, cole.id).first("yes")).toBe(1);

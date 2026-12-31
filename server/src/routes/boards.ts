@@ -24,9 +24,9 @@ const PAGE_BYTES = 4 * 1024 * 1024;
 
 const SELECT = `SELECT id, organization_id AS organizationId, name, version, update_bytes +
     (SELECT COALESCE(SUM(bytes), 0) FROM board_pictures p WHERE p.board_id = boards.id) AS used,
-  created_at AS createdAt, updated_at AS updatedAt FROM boards`;
+  created_at AS createdAt, updated_at AS updatedAt, folder_id AS folderId FROM boards`;
 
-const findBoard = async (db: D1Database, boardId: string) => {
+export const findBoard = async (db: D1Database, boardId: string) => {
   const board = await db.prepare(`${SELECT} WHERE id = ?1`).bind(boardId).first<BoardBody>();
   if (!board) throw new ApiError("not_found");
   return board;

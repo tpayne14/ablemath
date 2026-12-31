@@ -140,7 +140,7 @@ export const api = {
   deleteStudent: (studentId: string) => call("DELETE", `students/${id(studentId)}`, parseStatus),
 
   staff: (classId: string) => call("GET", `classes/${id(classId)}/staff`, parseStaffList),
-  addStaff: (classId: string, email: string, role: "co-teacher" | "aide") =>
+  addStaff: (classId: string, email: string, role: "co-teacher") =>
     call("POST", `classes/${id(classId)}/staff`, parseStaffAdded, { email, role }),
   removeStaff: (classId: string, userId: string) =>
     call("DELETE", `classes/${id(classId)}/staff/${id(userId)}`, parseStatus),
@@ -305,7 +305,7 @@ export const api = {
   goalsExported: (as: string, studentId: string) =>
     call("POST", `students/${id(studentId)}/goal-exports?as=${id(as)}`, parseStatus),
 
-  // The class's live screens (logic/live). The teacher's and aides' changes:
+  // The class's live screens (logic/live). The teacher's and co-teachers' changes:
   livePause: (as: string, classId: string, paused: boolean, words: string) =>
     call("POST", `classes/${id(classId)}/live/pause?as=${id(as)}`, parseStatus, { paused, words }),
   liveTools: (as: string, classId: string, tools: Tools) =>

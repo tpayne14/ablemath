@@ -34,6 +34,55 @@ export interface BoardBody {
   used: number;
   createdAt: number;
   updatedAt: number;
+  /** The folder of one's own it is in; null or absent: none. */
+  folderId?: string | null;
+}
+
+export const FOLDERS_MAX = 200;
+
+/** A folder of one's own boards. Paid accounts only. */
+export interface FolderBody {
+  id: string;
+  organizationId: string;
+  parentId: string | null;
+  name: string;
+  version: number;
+}
+
+export interface FolderList {
+  folders: FolderBody[];
+}
+
+const folderId = (value: unknown): string | null => {
+  if (value === null) return null;
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(value)) throw new ApiFormatError("not a folder's id.");
+  return value;
+};
+
+export function parseNewFolder(value: unknown): { organizationId: string; parentId: string | null; name: string } {
+  const body = record(value);
+  return {
+    organizationId: textField(body, "organizationId", 64),
+    parentId: folderId(body.parentId ?? null),
+    name: textField(body, "name", 100),
+  };
+}
+
+/** A new name, a new place, or both, with the version the person was looking at. */
+export function parseFolderChange(value: unknown): { name?: string; parentId?: string | null; version: number } {
+  const body = record(value);
+  if (!Number.isSafeInteger(body.version) || (body.version as number) < 1)
+    throw new ApiFormatError("version is missing.");
+  if (body.name === undefined && body.parentId === undefined) throw new ApiFormatError("nothing to change.");
+  return {
+    ...(body.name !== undefined && { name: textField(body, "name", 100) }),
+    ...(body.parentId !== undefined && { parentId: folderId(body.parentId) }),
+    version: body.version as number,
+  };
+}
+
+export function parseBoardFolder(value: unknown): { folderId: string | null } {
+  return { folderId: folderId(record(value).folderId) };
 }
 
 /** An id the app makes, for an update or a picture, so that sending it again adds nothing. */

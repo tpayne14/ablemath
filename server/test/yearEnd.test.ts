@@ -116,7 +116,7 @@ describe("the warnings", () => {
     ]);
     expect(await told(s.cole.id, "2027-08-24T20:00:00Z")).toEqual([s.made.id]);
     expect(await told(s.tess.id, "2027-08-31T20:00:00Z")).toEqual([s.made.id]);
-    for (const who of [s.andy.id, s.ada.id]) expect(await told(who, "2027-08-24T20:00:00Z")).toEqual([]);
+    for (const who of [s.ada.id]) expect(await told(who, "2027-08-24T20:00:00Z")).toEqual([]);
     expect(await told(s.tess.id, "2028-08-01T20:00:00Z")).toEqual([s.next]);
     expect((await s.tess.browser.get("/api/auth/me")).json).toHaveProperty("deletions");
   });

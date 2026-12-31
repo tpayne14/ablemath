@@ -7,7 +7,7 @@ import { api } from "../logic/endpoints";
 import { may } from "../logic/permissions";
 import { useAction, useLoad } from "./hooks";
 import { useReadOnly } from "./keeping/useReadOnly";
-import { Confirm, LIST, Problem, ROW, Select, STACK, WRAP, NameField } from "./ui";
+import { Confirm, LIST, Problem, ROW, STACK, WRAP, NameField } from "./ui";
 import { focusHeading } from "./focus";
 import { ROLES } from "./words";
 
@@ -24,8 +24,8 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0">
-        A co-teacher can do everything. An aide sees work and helps, and can't change the class. A case manager sees
-        only the students linked to them: link one from the student's menu.
+        A co-teacher can do everything. A case manager sees only the students linked to them: link one from the
+        student's menu.
       </p>
       {school?.kind === "individual" ? (
         <p className="m-0">You work on your own here, so there is nobody else to add yet.</p>
@@ -33,7 +33,7 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
       {allowed.change && school?.kind !== "individual" ? (
         <p className="m-0">
           <Button variant="primary" aria-haspopup="dialog" onClick={() => setAdding(true)} {...off}>
-            Add a person
+            Add a co-teacher
           </Button>
         </p>
       ) : null}
@@ -100,14 +100,13 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
 
 function AddPerson({ c, onClose, onAdded }: { c: ClassBody; onClose(): void; onAdded(): void }) {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"co-teacher" | "aide">("aide");
   const action = useAction();
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!email.trim()) return;
     await action.run(async () => {
-      await api.addStaff(c.id, email.trim().toLowerCase(), role);
+      await api.addStaff(c.id, email.trim().toLowerCase(), "co-teacher");
       onAdded();
     });
   };
@@ -115,7 +114,7 @@ function AddPerson({ c, onClose, onAdded }: { c: ClassBody; onClose(): void; onA
   return (
     <Dialog
       open
-      title="Add a person"
+      title="Add a co-teacher"
       onClose={onClose}
       footer={
         <>
@@ -134,15 +133,6 @@ function AddPerson({ c, onClose, onAdded }: { c: ClassBody; onClose(): void; onA
           maxLength={320}
           value={email}
           onChange={setEmail}
-        />
-        <Select
-          label="What they do"
-          value={role}
-          onChange={(value) => setRole(value as "co-teacher" | "aide")}
-          options={[
-            { value: "aide", label: "Aide" },
-            { value: "co-teacher", label: "Co-teacher" },
-          ]}
         />
       </form>
       {action.failure === "not_found" ? (

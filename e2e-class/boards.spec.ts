@@ -169,7 +169,7 @@ test("signing out with something waiting says so; it is shown to no one else, an
   // Someone else signs in on this browser.
   await page.unroute("**/api/boards/*/updates?*");
   const sent = posts(page);
-  await signIn(page, people.people.aide);
+  await signIn(page, people.people.second);
   await page.goto("/class/boards");
   await expect(heading(page, "My boards")).toBeVisible();
   await expect(page.getByText("No boards online yet.")).toBeVisible();

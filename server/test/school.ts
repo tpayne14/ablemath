@@ -18,14 +18,19 @@ export async function startSchool(
   /** With a license that covers any day a test runs, unless `licensed` is false. */
   async function organization(kind: "school" | "individual" = "school", { licensed = true } = {}) {
     const id = newId();
-    await db.prepare("INSERT INTO organizations VALUES (?1, ?2, 'A school', 0)").bind(id, kind).run();
+    await db
+      .prepare("INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, ?2, 'A school', 0)")
+      .bind(id, kind)
+      .run();
     if (licensed) await license(id);
     return id;
   }
 
   async function license(organizationId: string, startsOn = "2000-01-01", endsOn = "2999-12-31") {
     await db
-      .prepare("INSERT INTO licenses VALUES (?1, ?2, ?3, ?4, 'owner', 0, NULL, '')")
+      .prepare(
+        "INSERT INTO licenses (id, organization_id, starts_on, ends_on, made_by, made_at, ended_at, note) VALUES (?1, ?2, ?3, ?4, 'owner', 0, NULL, '')",
+      )
       .bind(newId(), organizationId, startsOn, endsOn)
       .run();
   }
@@ -41,7 +46,9 @@ export async function startSchool(
     const id = newId();
     const email = emailOf(name);
     await db
-      .prepare("INSERT INTO users VALUES (?1, 'google', ?1, ?2, ?3, 0, ?4)")
+      .prepare(
+        "INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at) VALUES (?1, 'google', ?1, ?2, ?3, 0, ?4)",
+      )
       .bind(id, email, name, Date.now())
       .run();
     await join(organizationId, id, admin);

@@ -12,7 +12,7 @@ export async function onlyTeacherOf(userId: string): Promise<ClassBody[]> {
   const mine = classes.filter((c) => c.role === "teacher" || c.role === "co-teacher");
   const alone = await inTurns(mine, async (c) => {
     const { staff } = await api.staff(c.id);
-    return staff.some((s) => s.userId !== userId && s.role !== "aide") ? null : c;
+    return staff.some((s) => s.userId !== userId) ? null : c;
   });
   return alone.filter((c) => c !== null);
 }

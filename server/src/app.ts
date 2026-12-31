@@ -2,7 +2,7 @@
  * What every request goes through: the Origin check, the body's size and type, one error shape, the security headers,
  * and a log line that holds no names, codes, cookies or content.
  */
-import { API_HEADERS, ApiFormatError, errorBody, type ApiErrorCode } from "../../shared/api";
+import { API_HEADERS, ApiFormatError, errorBody, type ApiErrorCode, type ErrorReason } from "../../shared/api";
 import type { Env } from "./env";
 import { sessionOf, type Session } from "./sessions";
 
@@ -32,7 +32,11 @@ const STATUS: Record<ApiErrorCode, number> = {
 /** Thrown by a handler to answer with that error. */
 export class ApiError extends Error {
   override name = "ApiError";
-  constructor(readonly code: ApiErrorCode) {
+  constructor(
+    readonly code: ApiErrorCode,
+    /** What more the app is told, beside the code: `{"error":{…},"reason":…}`. Only where a route says so. */
+    readonly reason?: ErrorReason,
+  ) {
     super(code);
   }
 }
@@ -47,6 +51,8 @@ export interface RouteContext {
    * license): about a class or a student, it needs a live license (requireAccess, http.ts).
    */
   needsLicense: boolean;
+  /** Set by requireAccess: something here is read only because they are an admin (adminLog.ts). */
+  adminRead: boolean;
   /** The `:name` parts of the route's path. */
   params: Record<string, string>;
   /** The parsed JSON of a changing request, not yet checked: the handler checks it. */
@@ -94,8 +100,8 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   });
 }
 
-export function errorResponse(code: ApiErrorCode): Response {
-  return json(errorBody(code), STATUS[code]);
+export function errorResponse(code: ApiErrorCode, reason?: ErrorReason): Response {
+  return json({ ...errorBody(code), ...(reason && { reason }) }, STATUS[code]);
 }
 
 /** The route's parameters if the path is one of its paths, else null. */
@@ -198,6 +204,7 @@ export function createApp(routes: readonly Route[], log: (line: LogLine) => void
         env,
         now: started,
         needsLicense: changing && method !== "DELETE" && !route.worksUnlicensed,
+        adminRead: false,
         url,
         params,
         body,
@@ -208,7 +215,7 @@ export function createApp(routes: readonly Route[], log: (line: LogLine) => void
         },
       });
     } catch (caught) {
-      if (caught instanceof ApiError) response = errorResponse(caught.code);
+      if (caught instanceof ApiError) response = errorResponse(caught.code, caught.reason);
       // The hand-written checks of shared/.
       else if (caught instanceof ApiFormatError) response = errorResponse("bad_request");
       else {

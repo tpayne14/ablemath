@@ -183,12 +183,13 @@ test("when each student last joined, and signing one out everywhere", async ({ p
   await context.close();
 });
 
-test("an aide and an ended class get no Joining page", async ({ page, people, browser }) => {
+test("a case manager and an ended class get no Joining page", async ({ page, people, browser }) => {
   await signedIn(page, people, "staff");
   const made = await schoolClass(page, people, "Algebra 1", ["Maya R."]);
   await classCode(page, made.id);
-  await api(page, "POST", `classes/${made.id}/staff`, { email: people.people.aide.person.email, role: "aide" });
-  const second = await otherBrowser(browser, page, people, "aide");
+  const [maya] = made.students;
+  await api(page, "POST", `students/${maya!.id}/case-managers`, { email: people.people.case.person.email });
+  const second = await otherBrowser(browser, page, people, "case");
   await second.other.goto(`/class/${made.id}/joining`);
   await expect(second.other.getByText("Only teachers and co-teachers of an open class")).toBeVisible();
   await expect(second.other.getByRole("link", { name: "Joining" })).toHaveCount(0);

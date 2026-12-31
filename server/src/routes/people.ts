@@ -1,19 +1,28 @@
-/** Co-teachers, aides and case managers (docs/phase3-plan.md, step B3). Each must already be in the organization. */
-import { parseEmail, parseStaff, type StaffBody } from "../../../shared/classes";
+/**
+ * Co-teachers (docs/phase3-plan.md, step B3): each must already be in the organization. A school's or district's
+ * classes only (docs/tiers-plan.md). Case managers are in caseload.ts.
+ */
+import { parseStaff, type StaffBody } from "../../../shared/classes";
 import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
 import { disconnect } from "../liveRooms";
+import { requireLicense, requireSchoolFeature } from "../licenses";
 import { studentOfClass } from "../studentLinks";
 
 export const STAFF_MAX = 30;
-const CASE_MANAGERS_MAX = 20;
 
-/** A current member of the organization with this address. */
-async function member(db: D1Database, organizationId: string, email: string): Promise<string> {
+/** A current member of the organization with this address; `orDistrict`: of it or of its district. */
+export async function member(
+  db: D1Database,
+  organizationId: string,
+  email: string,
+  { orDistrict = false } = {},
+): Promise<string> {
   const { results } = await db
     .prepare(
-      `SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
-       WHERE m.organization_id = ?1 AND m.removed_at IS NULL AND lower(u.email) = ?2 LIMIT 2`,
+      `SELECT DISTINCT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
+       WHERE m.organization_id IN (?1${orDistrict ? ", (SELECT district_id FROM organizations WHERE id = ?1)" : ""})
+         AND m.removed_at IS NULL AND lower(u.email) = ?2 LIMIT 2`,
     )
     .bind(organizationId, email)
     .all<{ id: string }>();
@@ -49,7 +58,7 @@ export const peopleRoutes: readonly Route[] = [
     async handler(context) {
       await requireUser(context);
       const classId = context.params.classId!;
-      await requireAccess(context, { action: "people.manage", classId });
+      await requireAccess(context, { action: "people.see", classId });
       const { results } = await context.env.DB.prepare(
         `SELECT u.id AS userId, u.name, u.email, cs.role FROM class_staff cs JOIN users u ON u.id = cs.user_id
          WHERE cs.class_id = ?1 AND cs.removed_at IS NULL ORDER BY cs.role DESC, u.name, u.id LIMIT ?2`,
@@ -66,9 +75,12 @@ export const peopleRoutes: readonly Route[] = [
       await requireUser(context);
       const { email, role } = parseStaff(context.body);
       const classId = context.params.classId!;
-      await requireAccess(context, { action: "class.change", classId });
+      // `reading`: that the class is a teacher's own is said before anything about a license.
+      await requireAccess(context, { action: "class.change", classId }, { reading: true });
       const { env, now } = context;
       const organizationId = await organizationOf(env.DB, "classes", classId);
+      await requireSchoolFeature(env.DB, organizationId);
+      await requireLicense(env.DB, { organizationId }, now);
       const userId = await member(env.DB, organizationId, email);
       await refuseStudentAsStaff(env.DB, userId, classId);
       const others = await env.DB.prepare(
@@ -77,16 +89,12 @@ export const peopleRoutes: readonly Route[] = [
         .bind(classId, userId)
         .first<number>("n");
       if (others! >= STAFF_MAX) throw new ApiError("limit");
-      // Making the only teacher an aide would leave the class without one.
-      const result = await env.DB.prepare(
+      await env.DB.prepare(
         `INSERT INTO class_staff (class_id, organization_id, user_id, role, added_at) VALUES (?1, ?3, ?2, ?4, ?5)
-         ON CONFLICT (class_id, user_id) DO UPDATE SET role = excluded.role, removed_at = NULL
-         WHERE excluded.role <> 'aide' OR class_staff.role = 'aide' OR class_staff.removed_at IS NOT NULL
-           OR ${anotherLeads()}`,
+         ON CONFLICT (class_id, user_id) DO UPDATE SET role = excluded.role, removed_at = NULL`,
       )
         .bind(classId, userId, organizationId, role, now)
         .run();
-      if (result.meta.changes === 0) throw new ApiError("last_teacher");
       return json({ userId, role }, 201);
     },
   },
@@ -100,7 +108,7 @@ export const peopleRoutes: readonly Route[] = [
       const { env, now } = context;
       const result = await env.DB.prepare(
         `UPDATE class_staff SET removed_at = ?3 WHERE class_id = ?1 AND user_id = ?2 AND removed_at IS NULL
-         AND (role = 'aide' OR ${anotherLeads()})`,
+         AND ${anotherLeads()}`,
       )
         .bind(classId, userId, now)
         .run();
@@ -113,60 +121,6 @@ export const peopleRoutes: readonly Route[] = [
         throw new ApiError(there ? "last_teacher" : "not_found");
       }
       await disconnect(env, { role: "staff", id: userId }, [classId]);
-      return json({ status: "ok" });
-    },
-  },
-  {
-    method: "GET",
-    path: "/api/students/:studentId/case-managers",
-    async handler(context) {
-      await requireUser(context);
-      const studentId = context.params.studentId!;
-      await requireAccess(context, { action: "caselinks.manage", studentId });
-      const { results } = await context.env.DB.prepare(
-        `SELECT u.id AS userId, u.name, u.email FROM case_links l JOIN users u ON u.id = l.user_id
-         WHERE l.student_id = ?1 ORDER BY u.name, u.id LIMIT ?2`,
-      )
-        .bind(studentId, CASE_MANAGERS_MAX)
-        .all<Omit<StaffBody, "role">>();
-      return json({ caseManagers: results });
-    },
-  },
-  {
-    method: "POST",
-    path: "/api/students/:studentId/case-managers",
-    async handler(context) {
-      await requireUser(context);
-      const email = parseEmail(context.body);
-      const studentId = context.params.studentId!;
-      await requireAccess(context, { action: "profile.change", studentId });
-      const { env, now } = context;
-      const organizationId = await organizationOf(env.DB, "students", studentId);
-      const userId = await member(env.DB, organizationId, email);
-      const others = await env.DB.prepare(
-        "SELECT COUNT(*) AS n FROM case_links WHERE student_id = ?1 AND user_id <> ?2",
-      )
-        .bind(studentId, userId)
-        .first<number>("n");
-      if (others! >= CASE_MANAGERS_MAX) throw new ApiError("limit");
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO case_links (organization_id, user_id, student_id, added_at) VALUES (?1, ?2, ?3, ?4)`,
-      )
-        .bind(organizationId, userId, studentId, now)
-        .run();
-      return json({ userId }, 201);
-    },
-  },
-  {
-    method: "DELETE",
-    path: "/api/students/:studentId/case-managers/:userId",
-    async handler(context) {
-      await requireUser(context);
-      const { studentId, userId } = context.params as { studentId: string; userId: string };
-      await requireAccess(context, { action: "caselinks.manage", studentId });
-      await context.env.DB.prepare("DELETE FROM case_links WHERE student_id = ?1 AND user_id = ?2")
-        .bind(studentId, userId)
-        .run();
       return json({ status: "ok" });
     },
   },

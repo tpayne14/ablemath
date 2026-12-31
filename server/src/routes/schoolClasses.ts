@@ -1,11 +1,13 @@
 /**
- * A school admin's view of the school's classes, and putting a teacher on one, so a class whose teacher has left isn't
+ * An admin's view of a school's (or district's) classes, and putting a teacher on one, so a class whose teacher has left isn't
  * stranded (the owner's decision, 27 December 2026). Names of classes and staff only: nothing here reads a student,
  * their work, marks or goals. An admin who puts themself on a class gets what any teacher gets, and the log says so.
  * Every change is written to the access log, in the same batch.
  */
 import { parseStaffAssignment, type SchoolClassBody, type StaffBody } from "../../../shared/classes";
 import { todayFor } from "../access/dates";
+import { logListing } from "../adminLog";
+import { within } from "../organizations";
 import { logStaff } from "../accessLog";
 import { ApiError, json, type Route } from "../app";
 import { requireAccess, requireUser } from "../http";
@@ -16,17 +18,18 @@ const LIST_MAX = 500;
 
 export const schoolClassRoutes: readonly Route[] = [
   {
+    // A school's classes; for a district, those of each of its schools.
     method: "GET",
     path: "/api/organizations/:organizationId/classes",
     async handler(context) {
-      await requireUser(context);
+      const adminId = await requireUser(context);
       const organizationId = context.params.organizationId!;
       await requireAccess(context, { action: "classes.organization", organizationId });
       const today = todayFor(context.now);
       const db = context.env.DB;
       // A class past its deletion date is treated as already gone, as everywhere.
-      const listed = `SELECT id, name, status, ends_on FROM classes WHERE organization_id = ?1 AND delete_on >= ?2
-        ORDER BY status, name, id LIMIT ${LIST_MAX}`;
+      const listed = `SELECT id, organization_id, name, status, ends_on FROM classes
+        WHERE organization_id IN ${within("?1")} AND delete_on >= ?2 ORDER BY status, name, id LIMIT ${LIST_MAX}`;
       const [classes, staff] = await db.batch<Record<string, string | null>>([
         db.prepare(listed).bind(organizationId, today),
         db
@@ -44,9 +47,12 @@ export const schoolClassRoutes: readonly Route[] = [
         list.push(person as unknown as StaffBody);
         of.set(class_id!, list);
       }
+      const read = classes!.results.map((c) => c.organization_id!);
+      await logListing(db, adminId, organizationId, read, context.now);
       return json({
         classes: classes!.results.map((c): SchoolClassBody => ({
           id: c.id!,
+          organizationId: c.organization_id!,
           name: c.name!,
           ended: c.status === "ended" || (c.ends_on !== null && c.ends_on! < today),
           staff: of.get(c.id!) ?? [],
@@ -123,12 +129,12 @@ export const schoolClassRoutes: readonly Route[] = [
           { organizationId, classId, userId: adminId, targetId: userId },
           now,
           `EXISTS (SELECT 1 FROM class_staff WHERE class_id = ?2 AND user_id = ?4 AND removed_at IS NULL
-             AND (role = 'aide' OR ${anotherLeads("?2", "?4")}))`,
+             AND ${anotherLeads("?2", "?4")})`,
         ),
         db
           .prepare(
             `UPDATE class_staff SET removed_at = ?3 WHERE class_id = ?1 AND user_id = ?2 AND removed_at IS NULL
-             AND (role = 'aide' OR ${anotherLeads()})`,
+             AND ${anotherLeads()}`,
           )
           .bind(classId, userId, now),
       ]);

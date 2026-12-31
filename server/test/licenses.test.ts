@@ -88,7 +88,8 @@ describe("switching licenses on", () => {
     const { id } = made.json as { id: string };
     expect((await make()).status).toBe(201);
 
-    const seen = { live: true, until: day(30), licenses: [{ id, startsOn: day(-1), endsOn: day(30), endedAt: null }] };
+    const license = { id, tier: "school", source: "manual", startsOn: day(-1), endsOn: day(30), endedAt: null };
+    const seen = { live: true, until: day(30), licenses: [license] };
     expect((await ada.browser.get(path())).json).toEqual(seen);
     expect((await owner.browser.get(path())).json).toMatchObject({ licenses: [{ note: "Pilot" }] });
     expect((await ada.browser.get(path())).text).not.toContain("Pilot");
@@ -185,12 +186,14 @@ describe("switching licenses on", () => {
   it("asks for a license before an individual teacher is asked to confirm anything", async () => {
     const own = await school.organization("individual", { licensed: false });
     await school.join(own, tess.id, true);
+    // One that has had a license before has no trial to fall back on.
+    await school.license(own, day(-20), day(-10));
     expect(code(await tess.browser.post("/api/classes", { organizationId: own, name: "Mine" }))).toEqual(ENDED);
   });
 });
 
 type Call = [
-  who: keyof Pick<KeepingSchool, "tess" | "ada" | "kid" | "other" | "newcomer">,
+  who: keyof Pick<KeepingSchool, "tess" | "ada" | "cole" | "kid" | "other" | "newcomer">,
   path: string,
   body?: unknown,
 ];
@@ -204,7 +207,31 @@ function refused(s: KeepingSchool): Record<string, Call> {
   const st = `/api/students/${s.sam.id}`;
   const goals = `${st}/goals/${s.goal}`;
   const work = `/api/work/${s.work}`;
+  const board = `/api/boards/${s.board.id}`;
+  const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
   return {
+    // My boards, their folders and the assignments made on them.
+    "POST /api/boards": ["tess", "/api/boards", { organizationId: s.org, name: "New" }],
+    "PATCH /api/boards/:boardId": ["tess", board, { name: "Renamed", version: 1 }],
+    "POST /api/boards/:boardId/updates": ["tess", `${board}/updates?id=board-update-2`, boardUpdate()],
+    "POST /api/boards/:boardId/pictures": ["tess", `${board}/pictures?id=picture-0000002`, picture],
+    "PUT /api/boards/:boardId/folder": ["tess", `${board}/folder`, { folderId: s.folder }],
+    "POST /api/folders": ["tess", "/api/folders", { organizationId: s.org, name: "Unit 2" }],
+    "PATCH /api/folders/:folderId": ["tess", `/api/folders/${s.folder}`, { name: "Renamed", version: 1 }],
+    "POST /api/assignments": [
+      "tess",
+      "/api/assignments",
+      { organizationId: s.org, title: "More", questions: [QUESTION], keys: { [QUESTION.id]: { answer: "1" } } },
+    ],
+    "PATCH /api/assignments/:assignmentId": [
+      "tess",
+      `/api/assignments/${s.assignment.id}`,
+      { title: "Renamed", questions: [QUESTION], keys: { [QUESTION.id]: { answer: "1" } }, version: 1 },
+    ],
+    "POST /api/assignments/:assignmentId/share": ["tess", `/api/assignments/${s.assignment.id}/share`],
+    "POST /api/shared/copy": ["tess", "/api/shared/copy", { token: s.share, organizationId: s.org }],
+    "POST /api/caseload/requests": ["ada", "/api/caseload/requests", { studentId: s.lee.id }],
+    "POST /api/caseload/requests/:requestId/approve": ["tess", `/api/caseload/requests/${s.asked}/approve`],
     "POST /api/classes": ["tess", "/api/classes", { organizationId: s.org, name: "Another" }],
     "PATCH /api/classes/:classId": ["tess", c, { name: "Renamed", version: 1 }],
     "POST /api/classes/:classId/end": ["tess", `${c}/end`, { version: 1 }],
@@ -217,7 +244,7 @@ function refused(s: KeepingSchool): Record<string, Call> {
       `${st}/profile`,
       { extraTime: 2, hints: true, calculator: true, fewerQuestions: false, version: 0 },
     ],
-    "POST /api/classes/:classId/staff": ["tess", `${c}/staff`, { email: s.ada.email, role: "aide" }],
+    "POST /api/classes/:classId/staff": ["tess", `${c}/staff`, { email: s.ada.email, role: "co-teacher" }],
     "POST /api/students/:studentId/case-managers": ["tess", `${st}/case-managers`, { email: s.cole.email }],
     "POST /api/classes/:classId/students/:studentId/card": ["tess", `${c}/students/${s.sam.id}/card`, { kind: "own" }],
     "POST /api/classes/:classId/cards": ["tess", `${c}/cards`, { kind: "own" }],
@@ -310,15 +337,13 @@ const OPEN = [
   "POST /api/organizations/:organizationId/licenses",
   "PATCH /api/organizations/:organizationId/licenses/:licenseId",
   "POST /api/organizations/:organizationId/licenses/:licenseId/end",
-  // A teacher's own boards and assignments, which aren't a class's.
-  "POST /api/boards",
-  "PATCH /api/boards/:boardId",
-  "POST /api/boards/:boardId/updates",
-  "POST /api/boards/:boardId/pictures",
-  "POST /api/assignments",
-  "PATCH /api/assignments/:assignmentId",
-  "POST /api/assignments/:assignmentId/share",
-  "POST /api/shared/copy",
+  // Saying no to a case manager, or taking a request back.
+  "POST /api/caseload/requests/:requestId/decline",
+  // Into a school: what is needed is the school's license.
+  "POST /api/classes/:classId/move",
+  // The app's owner's own.
+  "POST /api/licenses/districts",
+  "PUT /api/organizations/:organizationId/district",
   // The check after a deploy.
   "POST /api/health/ready",
 ];
@@ -331,7 +356,7 @@ describe("classes without a live license", () => {
   });
 
   const send = ([who, path, body]: Call, method: string) =>
-    (who === "tess" || who === "ada" ? s[who].browser : s[who]).send(method, path, body);
+    (who === "tess" || who === "ada" || who === "cole" ? s[who].browser : s[who]).send(method, path, body);
 
   it("has every changing route in one list or the other", () => {
     const changing = routes
@@ -360,7 +385,7 @@ describe("classes without a live license", () => {
       ["POST", `/api/students/${s.sam.id}/goals`, { body: s.goalBody }],
     ] as const)
       expect(code(await sol.browser.send(method, path, body))).toEqual(NOT_FOUND);
-    expect(code(await s.andy.browser.send("PATCH", `/api/classes/${s.made.id}`, { name: "x", version: 1 }))).toEqual(
+    expect(code(await s.ada.browser.send("PATCH", `/api/classes/${s.made.id}`, { name: "x", version: 1 }))).toEqual(
       NOT_FOUND,
     );
     const wrong = await new Browser(school.mf, "198.51.100.8").post("/api/join/class", { code: "ZZZZZZ", name: "x" });
@@ -431,7 +456,7 @@ describe("reopening an ended class", () => {
     const elsewhere = await school.organization();
     const sol = await school.teacher(elsewhere, "sol", { admin: true });
     const reopen = (who: Browser, version = 3) => who.post(`${c}/reopen`, { version });
-    for (const who of [s.andy.browser, s.ada.browser, sol.browser]) expect(code(await reopen(who))).toEqual(NOT_FOUND);
+    for (const who of [s.ada.browser, sol.browser]) expect(code(await reopen(who))).toEqual(NOT_FOUND);
     // The class's student is no longer signed in at all.
     expect(code(await reopen(s.kid))).toEqual([401, "signed_out"]);
     expect(code(await reopen(s.cole.browser, 1))).toEqual([409, "conflict"]);

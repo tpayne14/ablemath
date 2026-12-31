@@ -1,6 +1,7 @@
 /**
  * Deleting a student or a class removes everything about them, in one transaction (a D1 batch). Tables that hang off
- * one are deleted with it by the database (ON DELETE CASCADE); the access log, which has no such link, is cleared here.
+ * one are deleted with it by the database (ON DELETE CASCADE); the access log and the admins' log, which have no such
+ * link, are cleared here.
  * server/test/deletion.test.ts walks the whole schema afterwards, so a table added later is covered.
  */
 import { logStatement } from "./accessLog";
@@ -8,6 +9,7 @@ import { logStatement } from "./accessLog";
 export async function deleteStudent(db: D1Database, studentId: string, userId: string, now: number): Promise<void> {
   await db.batch([
     db.prepare("DELETE FROM access_log WHERE target_id = ?1 OR actor_id = ?1").bind(studentId),
+    db.prepare("DELETE FROM admin_access_log WHERE target_id = ?1").bind(studentId),
     // One line for each class they were in, so its teachers can see that it happened.
     db
       .prepare(
@@ -39,6 +41,9 @@ export async function deleteClass(
     db.prepare("UPDATE access_log SET class_id = NULL WHERE class_id = ?1 AND target_kind = 'staff'").bind(classId),
     db
       .prepare(`DELETE FROM access_log WHERE class_id = ?1 OR target_id = ?1 OR target_id IN (${ONLY_HERE})`)
+      .bind(classId),
+    db
+      .prepare(`DELETE FROM admin_access_log WHERE class_id = ?1 OR target_id = ?1 OR target_id IN (${ONLY_HERE})`)
       .bind(classId),
     db.prepare(`DELETE FROM students WHERE id IN (${ONLY_HERE})`).bind(classId),
     db.prepare("DELETE FROM classes WHERE id = ?1").bind(classId),

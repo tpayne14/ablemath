@@ -16,7 +16,7 @@ export interface ClassRow {
 }
 
 export const CLASS_COLUMNS = `c.id, c.organization_id, c.status, c.ends_on, c.delete_on, cs.role AS role,
-  EXISTS (SELECT 1 FROM case_links l JOIN enrollments le ON le.student_id = l.student_id
+  EXISTS (SELECT 1 FROM caseloads l JOIN enrollments le ON le.student_id = l.student_id
     WHERE l.user_id = ?1 AND le.class_id = c.id AND le.removed_at IS NULL) AS linked`;
 /** The actor's current role in class c; ?1 is the actor's user id (null for a student, which matches nothing). */
 export const STAFF_JOIN =
@@ -48,7 +48,6 @@ export async function loadFacts(
   const userId = actor.kind === "user" ? actor.userId : null;
   const studentId = "studentId" in request ? request.studentId : null;
   let organizationId: string | null = null;
-  let organizationKind: Facts["organizationKind"] = null;
   let approved = false;
   let classes: ClassFacts[] = [];
 
@@ -58,7 +57,7 @@ export async function loadFacts(
       .prepare(
         `SELECT organization_id, owner_id, EXISTS (SELECT 1 FROM organization_members m
            JOIN organizations o ON o.id = m.organization_id WHERE m.organization_id = b.organization_id
-           AND m.user_id = b.owner_id AND o.kind = 'school' AND m.removed_at > ?2) AS leaving
+           AND m.user_id = b.owner_id AND o.kind IN ('school', 'district') AND m.removed_at > ?2) AS leaving
          FROM boards b WHERE id = ?1`,
       )
       .bind(request.boardId, now - LEAVING_LASTS)
@@ -83,23 +82,16 @@ export async function loadFacts(
     if (!row) return null;
     organizationId = row.organization_id;
     classes = [classFacts(row)];
-    if (request.action === "staff.assign") {
-      organizationKind = await db
-        .prepare("SELECT kind FROM organizations WHERE id = ?1")
-        .bind(organizationId)
-        .first<"school" | "individual">("kind");
-    }
   } else if ("organizationId" in request && request.organizationId !== null) {
     const row = await db
       .prepare(
-        `SELECT id, kind, EXISTS (SELECT 1 FROM approvals WHERE organization_id = o.id AND user_id = ?2
+        `SELECT id, EXISTS (SELECT 1 FROM approvals WHERE organization_id = o.id AND user_id = ?2
            AND version = ?3) AS approved FROM organizations o WHERE id = ?1`,
       )
       .bind(request.organizationId, userId, wording)
-      .first<{ id: string; kind: "school" | "individual"; approved: number }>();
+      .first<{ id: string; approved: number }>();
     if (!row) return null;
     organizationId = row.id;
-    organizationKind = row.kind;
     approved = row.approved === 1;
   }
 
@@ -107,7 +99,7 @@ export async function loadFacts(
   if (studentId !== null) {
     const row = await db
       .prepare(
-        `SELECT s.organization_id, EXISTS (SELECT 1 FROM case_links l
+        `SELECT s.organization_id, EXISTS (SELECT 1 FROM caseloads l
            WHERE l.student_id = s.id AND l.user_id = ?1) AS linked
          FROM students s WHERE s.id = ?2`,
       )
@@ -140,6 +132,20 @@ export async function loadFacts(
     owner = !!row && owners.includes(row.email.toLowerCase());
   }
 
+  let organizationKind: Facts["organizationKind"] = null;
+  let district: Facts["district"] = null;
+  if (organizationId !== null) {
+    const row = await db
+      .prepare(
+        `SELECT o.kind, m.is_admin FROM organizations o LEFT JOIN organization_members m
+           ON m.organization_id = o.district_id AND m.user_id = ?2 AND m.removed_at IS NULL WHERE o.id = ?1`,
+      )
+      .bind(organizationId, userId)
+      .first<{ kind: NonNullable<Facts["organizationKind"]>; is_admin: number | null }>();
+    organizationKind = row?.kind ?? null;
+    if (row && row.is_admin !== null) district = { admin: row.is_admin === 1 };
+  }
+
   let membership: Facts["membership"] = null;
   let self: Facts["self"] = null;
   if (actor.kind === "user") {
@@ -166,6 +172,7 @@ export async function loadFacts(
     approved,
     owner,
     membership,
+    district,
     self,
     student,
     board,

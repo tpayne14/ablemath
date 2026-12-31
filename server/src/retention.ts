@@ -8,6 +8,7 @@
 import type { LeavingSpace } from "../../shared/license";
 import { todayFor } from "./access/dates";
 import { deleteAccount, onlyAdmin, teaches } from "./account";
+import { licenseOf } from "./organizations";
 import { hasOpenClass } from "./studentAccess";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -104,7 +105,7 @@ export async function deleteStudentAccounts(db: D1Database, now: number, limit =
 
 /** SQL, ?1 the organization, ?2 the user, ?3 the latest time of removal: removed from a school that long ago. */
 const LONG_GONE = `EXISTS (SELECT 1 FROM organization_members m JOIN organizations o ON o.id = m.organization_id
-  WHERE m.organization_id = ?1 AND m.user_id = ?2 AND o.kind = 'school' AND m.removed_at <= ?3)`;
+  WHERE m.organization_id = ?1 AND m.user_id = ?2 AND o.kind IN ('school', 'district') AND m.removed_at <= ?3)`;
 
 /** Deletes the own boards and assignments of members removed from a school 30 days ago. Returns for how many. */
 export async function deleteLeftBoards(db: D1Database, now: number, limit = PER_RUN): Promise<number> {
@@ -113,8 +114,10 @@ export async function deleteLeftBoards(db: D1Database, now: number, limit = PER_
     .prepare(
       `SELECT m.organization_id, m.user_id FROM organization_members m
        JOIN organizations o ON o.id = m.organization_id
-       WHERE o.kind = 'school' AND m.removed_at <= ?1 AND EXISTS
-         (SELECT 1 FROM boards b WHERE b.organization_id = m.organization_id AND b.owner_id = m.user_id)
+       WHERE o.kind IN ('school', 'district') AND m.removed_at <= ?1 AND (EXISTS
+           (SELECT 1 FROM boards b WHERE b.organization_id = m.organization_id AND b.owner_id = m.user_id)
+         OR EXISTS (SELECT 1 FROM board_folders f WHERE f.organization_id = m.organization_id
+           AND f.owner_id = m.user_id))
        ORDER BY m.removed_at, m.user_id LIMIT ?2`,
     )
     .bind(before, limit)
@@ -126,6 +129,7 @@ export async function deleteLeftBoards(db: D1Database, now: number, limit = PER_
       bound(`INSERT OR IGNORE INTO board_cleanups (board_id, deleted_at) SELECT id, 0 FROM boards WHERE ${theirs}`),
       // Their assignments and share links go with the boards; what was given stays with its classes.
       bound(`DELETE FROM boards WHERE ${theirs}`),
+      bound(`DELETE FROM board_folders WHERE ${theirs}`),
     ]);
   });
 }
@@ -136,11 +140,13 @@ const LAST_DAY = `(CASE WHEN l.ended_at IS NULL THEN l.ends_on
 
 /**
  * SQL, ?1 the day a year ago, ?2 the time a year ago: organization `o` once had a license, none has run since then or
- * is still to come, it has no class, and none was deleted since then.
+ * is still to come, it has no class, and none was deleted since then. A district's licenses count for its schools, and
+ * a district with schools stays.
  */
-const OVER = `EXISTS (SELECT 1 FROM licenses l WHERE l.organization_id = o.id AND ${LAST_DAY} >= l.starts_on)
-  AND NOT EXISTS (SELECT 1 FROM licenses l WHERE l.organization_id = o.id AND ${LAST_DAY} >= l.starts_on
+const OVER = `EXISTS (SELECT 1 FROM licenses l WHERE ${licenseOf("o.id")} AND ${LAST_DAY} >= l.starts_on)
+  AND NOT EXISTS (SELECT 1 FROM licenses l WHERE ${licenseOf("o.id")} AND ${LAST_DAY} >= l.starts_on
     AND ${LAST_DAY} >= ?1)
+  AND NOT EXISTS (SELECT 1 FROM organizations s WHERE s.district_id = o.id)
   AND NOT EXISTS (SELECT 1 FROM classes c WHERE c.organization_id = o.id)
   AND NOT EXISTS (SELECT 1 FROM access_log a WHERE a.organization_id = o.id AND a.action = 'delete'
     AND a.target_kind = 'class' AND a.at > ?2)`;
@@ -180,7 +186,7 @@ export async function leavingSpaces(db: D1Database, userId: string, now: number)
        FROM organization_members m JOIN organizations o ON o.id = m.organization_id
        JOIN boards b ON b.organization_id = m.organization_id AND b.owner_id = m.user_id
        LEFT JOIN assignments a ON a.board_id = b.id
-       WHERE m.user_id = ?1 AND o.kind = 'school' AND m.removed_at > ?2
+       WHERE m.user_id = ?1 AND o.kind IN ('school', 'district') AND m.removed_at > ?2
        ORDER BY m.removed_at, o.id, name, b.id LIMIT ?3`,
     )
     .bind(userId, now - LEAVING_LASTS, BOARDS_LISTED)

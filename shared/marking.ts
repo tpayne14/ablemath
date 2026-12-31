@@ -201,7 +201,7 @@ export interface TeacherMark {
   done: boolean | null;
   points: number | null;
   comment: string | null;
-  /** Who wrote it (an aide's is theirs). */
+  /** Who wrote it (a co-teacher's is theirs). */
   by: string;
   at: number;
 }

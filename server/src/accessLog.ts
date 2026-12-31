@@ -9,7 +9,7 @@ export interface LogEntry {
   classId: string | null;
   /** Null: AbleMath itself (the yearly deletion). */
   userId: string | null;
-  action: "open_work" | "open_goals" | "export" | "export_goals" | "delete";
+  action: "open_work" | "open_goals" | "export" | "export_goals" | "delete" | "class_move";
   targetKind: "class" | "student" | "board" | "goal";
   /** Null only for a deletion. */
   targetId: string | null;
@@ -74,7 +74,7 @@ export function logLicense(
     .bind(newId(), userId, action, now, licenseId);
 }
 
-/** For the steps that show a student's work to a teacher or aide (B5 on): call it when the work is opened. */
+/** For the steps that show a student's work to a teacher or co-teacher (B5 on): call it when the work is opened. */
 export async function logOpenWork(
   db: D1Database,
   entry: Pick<LogEntry, "organizationId" | "classId" | "userId" | "targetKind" | "targetId">,

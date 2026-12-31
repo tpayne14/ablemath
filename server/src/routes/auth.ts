@@ -18,7 +18,7 @@ import { ApiError, errorResponse, json, type Route, type RouteContext } from "..
 import { accountFor } from "../auth/accounts";
 import { finishFlow, SignInDenied, startFlow } from "../auth/oidc";
 import { offeredProvider, PROVIDERS } from "../auth/providers";
-import { isTestSite, ownerEmails } from "../env";
+import { isTestSite, openSignUp, ownerEmails } from "../env";
 import { requireUser } from "../http";
 import { dropWaiting } from "./join";
 import { newToken } from "../ids";
@@ -72,6 +72,7 @@ interface SignInRow {
   return_path: string;
   shared_device: number;
   join_code: string | null;
+  age13: number;
   old_session_hash: string | null;
   expires_at: number;
 }
@@ -117,6 +118,7 @@ export const authRoutes: readonly Route[] = [
       json({
         providers: PROVIDERS.filter((p) => p.credentials(env)).map(({ id, name }) => ({ id, name })),
         ...(isTestSite(env) && { testSite: true as const }),
+        ...(openSignUp(env) && { signUp: "open" as const }),
       } satisfies ProvidersBody),
   },
   {
@@ -138,7 +140,7 @@ export const authRoutes: readonly Route[] = [
         env.DB.prepare("DELETE FROM sign_ins WHERE expires_at <= ?1").bind(now),
         env.DB.prepare(
           `INSERT INTO sign_ins (token_hash, provider, state, nonce, code_verifier, return_path, shared_device,
-             old_session_hash, expires_at, join_code) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+             old_session_hash, expires_at, join_code, age13) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
         ).bind(
           await hashToken(token),
           provider.id,
@@ -150,6 +152,8 @@ export const authRoutes: readonly Route[] = [
           old && (await hashToken(old)),
           now + SIGN_IN_LASTS,
           code,
+          // "I am 13 or older", ticked before signing in. The birth year is never sent here.
+          url.searchParams.get("age13") === "1" ? 1 : 0,
         ),
       ]);
       return redirect(flow.url, [signInCookie(token, SIGN_IN_LASTS / 1000)]);
@@ -170,7 +174,7 @@ export const authRoutes: readonly Route[] = [
         token &&
         (await env.DB.prepare(
           `DELETE FROM sign_ins WHERE token_hash = ?1 RETURNING provider, state, nonce, code_verifier, return_path,
-             shared_device, old_session_hash, expires_at, join_code`,
+             shared_device, old_session_hash, expires_at, join_code, age13`,
         )
           .bind(await hashToken(token))
           .first<SignInRow>());
@@ -196,7 +200,10 @@ export const authRoutes: readonly Route[] = [
         context.note(denied ? "sign_in_denied" : "sign_in_failed", denied ? undefined : error);
         return back(denied ? "denied" : "failed");
       }
-      const account = await accountFor(env.DB, provider, claims, now, row.join_code);
+      const account = await accountFor(env.DB, provider, claims, now, row.join_code, {
+        age13: row.age13 === 1,
+        open: openSignUp(env),
+      });
       if ("refused" in account) {
         context.note(REFUSALS[account.refused]);
         return back(account.refused);
@@ -221,24 +228,41 @@ export const authRoutes: readonly Route[] = [
     async handler(context) {
       const userId = await requireUser(context);
       const { env } = context;
-      const user = await env.DB.prepare("SELECT id, name, email FROM users WHERE id = ?1")
+      const user = await env.DB.prepare(
+        `SELECT id, name, email, age13_confirmed_at IS NOT NULL AS age13,
+           EXISTS (SELECT 1 FROM trials t WHERE t.user_id = u.id) AS tried FROM users u WHERE id = ?1`,
+      )
         .bind(userId)
-        .first<{ id: string; name: string; email: string }>();
+        .first<{ id: string; name: string; email: string; age13: number; tried: number }>();
       if (!user) throw new ApiError("signed_out");
+      const { age13, tried, ...who } = user;
       const { results } = await env.DB.prepare(
         `SELECT o.id, o.name, o.kind, m.is_admin FROM organization_members m
          JOIN organizations o ON o.id = m.organization_id
          WHERE m.user_id = ?1 AND m.removed_at IS NULL ORDER BY o.name, o.id LIMIT 50`,
       )
         .bind(userId)
-        .all<{ id: string; name: string; kind: "school" | "individual"; is_admin: number }>();
+        .all<{ id: string; name: string; kind: "school" | "individual" | "district"; is_admin: number }>();
       const ids = results.map((o) => o.id);
       const licenses = await licenseStates(env.DB, ids, context.now);
       const unused = await env.DB.prepare("SELECT unused_delete_on FROM sessions WHERE token_hash = ?1")
         .bind(await hashToken(sessionToken(context.request)!))
         .first<string>("unused_delete_on");
+      // The trial now running, in a space of their own.
+      const trial = await env.DB.prepare(
+        `SELECT l.ends_on FROM licenses l JOIN organization_members m ON m.organization_id = l.organization_id
+           AND m.user_id = ?1 AND m.removed_at IS NULL
+         WHERE l.tier = 'trial' AND l.ended_at IS NULL AND l.starts_on <= ?2 AND l.ends_on >= ?2 LIMIT 1`,
+      )
+        .bind(userId, todayFor(context.now))
+        .first<string>("ends_on");
       return json({
-        user: { ...user, owner: ownerEmails(env).includes(user.email.toLowerCase()) },
+        user: {
+          ...who,
+          owner: ownerEmails(env).includes(user.email.toLowerCase()),
+          age13: age13 === 1,
+        },
+        trial: { used: tried === 1, ...(trial && { until: trial }) },
         organizations: results.map(({ is_admin, ...o }) => ({
           ...o,
           admin: is_admin === 1,

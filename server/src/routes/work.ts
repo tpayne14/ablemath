@@ -52,7 +52,7 @@ const ANSWERS_BODY_MAX = 512 * 1024;
 /** The work, once the rules let whoever is signed in see it or write on it. */
 async function theirs(
   context: RouteContext,
-  action: "work.see" | "work.write",
+  action: "work.see" | "work.write" | "work.mark" | "work.manage",
   readsOnly: (row: WorkRow) => boolean = () => false,
 ) {
   await context.requireSession();
@@ -73,9 +73,10 @@ function opened(actor: Actor, row: WorkRow): void {
 
 const whoIs = (actor: Actor) => (actor.kind === "user" ? actor.userId : actor.studentId);
 
-/** Records that a teacher or aide opened this student's work, once an hour at most. */
+/** Records that a teacher or case manager opened this student's work, once an hour at most. */
 export async function logOpened(context: RouteContext, actor: Actor, row: WorkRow): Promise<void> {
-  if (actor.kind !== "user") return;
+  // An admin's reading is in the admins' log alone.
+  if (actor.kind !== "user" || context.adminRead) return;
   await context.env.DB.prepare(
     `INSERT INTO access_log (id, organization_id, class_id, actor_kind, actor_id, action, target_kind, target_id, at)
      SELECT ?1, ?2, ?3, 'staff', ?4, 'open_work', 'student', ?5, ?6 WHERE NOT EXISTS
@@ -207,7 +208,7 @@ async function teacherView(context: RouteContext, actor: Actor, work: Loaded) {
   const db = context.env.DB;
   const { row } = work;
   const result = await resultOf(db, work);
-  // The key: only for those the rules' answerkey.get allows (not a case manager).
+  // The key: only for those the rules' answerkey.get allows.
   const keys = await requireAccess(context, { action: "answerkey.get", classId: row.class_id }).then(
     () => work.keys,
     (error: unknown) => {
@@ -430,7 +431,8 @@ export const workRoutes: readonly Route[] = [
     binary: true,
     maxBodyBytes: BOARD_BYTES_MAX,
     async handler(context) {
-      const { actor, row } = await theirs(context, "work.write");
+      const marking = context.url.searchParams.get("layer") === "marks";
+      const { actor, row } = await theirs(context, marking ? "work.mark" : "work.write");
       opened(actor, row);
       const { env, now } = context;
       const layer = layerOf(context);
@@ -569,14 +571,14 @@ export const workRoutes: readonly Route[] = [
     },
   },
   {
-    // The teacher's or an aide's marks, beside the computer's. An entry with nothing in it takes a mark away.
+    // The teacher's or case manager's marks, beside the computer's. An entry with nothing in it takes a mark away.
     method: "PUT",
     path: "/api/work/:workId/marks",
     maxBodyBytes: ANSWERS_BODY_MAX,
     async handler(context) {
       const userId = await requireUser(context);
       const marks = parseMarks(context.body);
-      const { row } = await theirs(context, "work.write");
+      const { row } = await theirs(context, "work.mark");
       const { env, now } = context;
       const questions = new Set((await load(env.DB, row)).questions.map((q) => q.id));
       if (marks.some((m) => m.questionId !== null && !questions.has(m.questionId))) throw new ApiError("not_found");
@@ -614,8 +616,7 @@ export const workRoutes: readonly Route[] = [
     path: "/api/work/:workId/return",
     async handler(context) {
       await requireUser(context);
-      const { row } = await theirs(context, "work.see");
-      await requireAccess(context, { action: "assignments.manage", classId: row.class_id });
+      const { row } = await theirs(context, "work.manage");
       const { env, now } = context;
       const work = await load(env.DB, row);
       if (work.settings.test || !work.handIn) throw new ApiError("conflict");
@@ -635,8 +636,7 @@ export const workRoutes: readonly Route[] = [
       await requireUser(context);
       const accept = record(context.body).accept;
       if (typeof accept !== "boolean") throw new ApiError("bad_request");
-      const { row } = await theirs(context, "work.see");
-      await requireAccess(context, { action: "assignments.manage", classId: row.class_id });
+      const { row } = await theirs(context, "work.manage");
       await context.env.DB.prepare("UPDATE works SET accept_late = ?2, rev = rev + 1 WHERE id = ?1")
         .bind(row.id, Number(accept))
         .run();

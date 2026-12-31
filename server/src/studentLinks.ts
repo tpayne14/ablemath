@@ -47,7 +47,7 @@ export async function linkedStudents(db: D1Database, userId: string): Promise<st
  */
 export function logStudent(
   db: D1Database,
-  action: "student_link" | "student_unlink" | "student_email",
+  action: "student_link" | "student_unlink" | "student_email" | "case_add" | "case_remove",
   studentId: string,
   userId: string | null,
   now: number,

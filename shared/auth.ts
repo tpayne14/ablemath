@@ -1,6 +1,6 @@
 /** Sign-in and invitations, as they cross the network. */
 import { ApiFormatError, record, textField } from "./api";
-import type { ComingDeletion, LeavingSpace, LicenseState } from "./license";
+import type { ComingDeletion, LeavingSpace, LicenseState, OrganizationKind } from "./license";
 
 /** Where a sign-in may come back to: pages of this site, and nothing else. */
 export const RETURN_PATHS = ["/", "/class", "/class/copy", "/join"] as const;
@@ -15,6 +15,8 @@ export interface ProvidersBody {
   providers: { id: string; name: string }[];
   /** Present on a test site (the preview): for made-up students only. */
   testSite?: true;
+  /** Present where anyone 13 or older may make a free account: ask them, and add &age13=1 to /api/auth/start. */
+  signUp?: "open";
 }
 
 /** A student record the account is linked to (they signed in as a student), and its open classes. */
@@ -26,11 +28,14 @@ export interface StudentInBody {
 }
 
 export interface MeBody {
-  user: { id: string; name: string; email: string; owner: boolean };
+  /** `age13`: they said they are 13 or older. Always sent; absent only in what a device remembered before. */
+  user: { id: string; name: string; email: string; owner: boolean; age13?: boolean };
+  /** The 30-day trial: `used` once it started (never again), `until` its last day while it runs. */
+  trial?: { used: boolean; until?: string };
   organizations: {
     id: string;
     name: string;
-    kind: "school" | "individual";
+    kind: OrganizationKind;
     admin: boolean;
     /** Always sent; absent only in what a device remembered before it was. */
     license?: LicenseState;

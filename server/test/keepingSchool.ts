@@ -1,6 +1,6 @@
 /**
  * A school with something of every kind in one class, for the tests of licenses, keeping, the access log and deleting
- * an account: a teacher, a co-teacher, an aide and an admin; two students, one signed in; an assignment given, opened
+ * an account: a teacher, two co-teachers (one also a case manager) and an admin; two students, one signed in; an assignment given, opened
  * and answered; a goal with a point and a linked question; a card, a class code and someone waiting.
  */
 import * as Y from "yjs";
@@ -33,7 +33,7 @@ export async function keepingSchool(school: School) {
   const [sam, lee] = await addStudents(tess.browser, made.id, "Zebedee Q.", "Lee M.");
   const inClass = `/api/classes/${made.id}`;
   await ok(tess.browser.post(`${inClass}/staff`, { email: cole.email, role: "co-teacher" }));
-  await ok(tess.browser.post(`${inClass}/staff`, { email: andy.email, role: "aide" }));
+  await ok(tess.browser.post(`${inClass}/staff`, { email: andy.email, role: "co-teacher" }));
   await ok(tess.browser.post(`/api/students/${sam!.id}/case-managers`, { email: andy.email }));
 
   const assignment = await ok<{ id: string; boardId: string }>(
@@ -69,6 +69,9 @@ export async function keepingSchool(school: School) {
   await ok(newcomer.post("/api/join/class", { code, name: "New person", shared: false }));
   const waiting = await ok<{ waiting: { id: string }[] }>(tess.browser.get(`${inClass}/waiting`));
 
+  const folder = await ok<{ id: string }>(tess.browser.post("/api/folders", { organizationId: org, name: "Unit 1" }));
+  const asked = await ok<{ id: string }>(cole.browser.post("/api/caseload/requests", { studentId: lee!.id }));
+
   const goals = `/api/students/${sam!.id}/goals`;
   const goalBody = {
     text: "Zebedee will solve equations",
@@ -96,6 +99,8 @@ export async function keepingSchool(school: School) {
     other,
     assignment,
     board,
+    folder: folder.id,
+    asked: asked.id,
     share: share.token,
     given: given.id,
     work: workOf(sam!.id),

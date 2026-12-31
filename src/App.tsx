@@ -290,7 +290,7 @@ export interface BoardKeeper {
   /** Drawn over the board and out of reach: a teacher's marks on a student's work. */
   over?: WorkspaceDocument | null;
   /**
-   * Out of reach too: what a teacher or aide wrote on a student's work to help, on its own layer. Over the student's
+   * Out of reach too: what a teacher or co-teacher wrote on a student's work to help, on its own layer. Over the student's
    * work, under the marks.
    */
   helpLayer?: WorkspaceDocument | null;

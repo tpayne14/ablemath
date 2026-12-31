@@ -1,5 +1,5 @@
 /** Licenses, and what the server says about keeping and deleting, as they cross the network. */
-import { ApiFormatError, record } from "./api";
+import { ApiFormatError, record, textField } from "./api";
 
 export const LICENSE_NOTE_MAX = 500;
 
@@ -10,8 +10,16 @@ export interface LicenseState {
   until: string | null;
 }
 
+/** What a license is for: a teacher's own space ("educator", "trial"), a school or a district. */
+export const LICENSE_TIERS = ["educator", "school", "district", "trial"] as const;
+export type LicenseTier = (typeof LICENSE_TIERS)[number];
+export const LICENSE_SOURCES = ["manual", "stripe", "trial"] as const;
+export type OrganizationKind = "school" | "individual" | "district";
+
 export interface LicenseBody {
   id: string;
+  tier: LicenseTier;
+  source: (typeof LICENSE_SOURCES)[number];
   startsOn: string;
   endsOn: string;
   /** When the app's owner ended it early, or null. */
@@ -27,7 +35,9 @@ export interface OrganizationLicensesBody extends LicenseState {
 export interface LicensedOrganization extends OrganizationLicensesBody {
   id: string;
   name: string;
-  kind: "school" | "individual";
+  kind: OrganizationKind;
+  /** A school's district, if it is under one. `live` and `until` count the district's licenses; the list doesn't. */
+  districtId: string | null;
 }
 
 /** A class of one's own that will be deleted on `deleteOn`, told from 1 August. */
@@ -46,6 +56,8 @@ export interface LeavingSpace {
 }
 
 export interface NewLicense {
+  /** Left out: what fits the organization's kind (a teacher's own: "educator"). */
+  tier?: LicenseTier;
   startsOn: string;
   endsOn: string;
   note: string;
@@ -66,5 +78,19 @@ export function parseNewLicense(value: unknown): NewLicense {
   const note = body.note ?? "";
   if (typeof note !== "string" || note.length > LICENSE_NOTE_MAX) throw new ApiFormatError("note is too long.");
   if (startsOn > endsOn) throw new ApiFormatError("endsOn is before startsOn.");
-  return { startsOn, endsOn, note: note.trim() };
+  const tier = LICENSE_TIERS.find((t) => t === body.tier);
+  if (body.tier !== undefined && !tier) throw new ApiFormatError("tier is not a tier.");
+  return { startsOn, endsOn, note: note.trim(), ...(tier && { tier }) };
+}
+
+export function parseNewDistrict(value: unknown): { name: string } {
+  return { name: textField(record(value), "name", 200) };
+}
+
+export function parseDistrictOfSchool(value: unknown): { districtId: string | null } {
+  const districtId = record(value).districtId;
+  if (districtId === null) return { districtId };
+  if (typeof districtId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(districtId))
+    throw new ApiFormatError("districtId is not an id.");
+  return { districtId };
 }

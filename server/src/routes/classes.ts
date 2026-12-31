@@ -3,6 +3,7 @@ import {
   approvalVersion,
   parseApproval,
   parseClassDetails,
+  parseClassMove,
   parseNewClass,
   parseVersion,
   type ClassBody,
@@ -15,11 +16,12 @@ import { visibleClassIds, visibleRoster } from "../access/lists";
 import { logStatement } from "../accessLog";
 import { ApiError, json, type Route, type RouteContext } from "../app";
 import { retryCleanups, taught } from "../boards";
+import { moveClass } from "../classMove";
 import { deleteClass } from "../deletion";
 import { isTestSite } from "../env";
 import { requireAccess, requireUser } from "../http";
 import { newId } from "../ids";
-import { requireLicense } from "../licenses";
+import { requireLicense, startTrial, TRIAL_OPEN } from "../licenses";
 import { disconnectClass } from "../liveRooms";
 import { schoolYearEnd } from "../yearEnd";
 
@@ -43,7 +45,8 @@ const SELECT = `SELECT c.id, c.organization_id, c.name, c.status, c.starts_on, c
   cs.role FROM classes c
   LEFT JOIN class_staff cs ON cs.class_id = c.id AND cs.user_id = ?1 AND cs.removed_at IS NULL`;
 
-const body = (row: Row): ClassBody => ({
+/** `as`: how someone without a role in the class reaches it. */
+const body = (row: Row, as?: ClassBody["as"]): ClassBody => ({
   id: row.id,
   organizationId: row.organization_id,
   name: row.name,
@@ -53,12 +56,56 @@ const body = (row: Row): ClassBody => ({
   deleteOn: row.delete_on,
   role: row.role,
   version: row.version,
+  ...(row.role === null && as && { as }),
 });
 
 export async function findClass(db: D1Database, userId: string, classId: string): Promise<ClassBody> {
   const row = await db.prepare(`${SELECT} WHERE c.id = ?2`).bind(userId, classId).first<Row>();
   if (!row) throw new ApiError("not_found");
   return body(row);
+}
+
+/**
+ * The signed-in user's own space, made if they have none: for an account that belongs to an organization, or one that
+ * confirmed "13 or older" when signing up (never one made only as a student's). Making it takes the confirmation that
+ * they are an adult teacher or tutor, unless they had their trial already; then it is no longer a student's account.
+ */
+async function ownSpace(context: RouteContext, userId: string, confirmAdult: boolean): Promise<string> {
+  const { env, now } = context;
+  const find = () =>
+    env.DB.prepare(
+      `SELECT o.id FROM organizations o JOIN organization_members m ON m.organization_id = o.id
+       WHERE m.user_id = ?1 AND m.removed_at IS NULL AND m.is_admin = 1 AND o.kind = 'individual'
+       ORDER BY o.created_at, o.id LIMIT 1`,
+    )
+      .bind(userId)
+      .first<string>("id");
+  const there = await find();
+  if (there) return there;
+  const user = await env.DB.prepare(
+    `SELECT name, age13_confirmed_at IS NOT NULL OR EXISTS (SELECT 1 FROM organization_members
+       WHERE user_id = u.id AND removed_at IS NULL) AS may,
+       EXISTS (SELECT 1 FROM trials WHERE user_id = u.id) AS tried FROM users u WHERE id = ?1`,
+  )
+    .bind(userId)
+    .first<{ name: string; may: number; tried: number }>();
+  if (!user || !user.may) throw new ApiError("not_found");
+  if (!user.tried && !confirmAdult) throw new ApiError("bad_request", "confirm-adult");
+  const id = newId();
+  // Only if they still have none: the batch is one transaction.
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO organizations (id, kind, name, created_at) SELECT ?2, 'individual', ?3, ?4 WHERE NOT EXISTS
+         (SELECT 1 FROM organization_members m JOIN organizations o ON o.id = m.organization_id
+           WHERE m.user_id = ?1 AND m.removed_at IS NULL AND m.is_admin = 1 AND o.kind = 'individual')`,
+    ).bind(userId, id, user.name, now),
+    env.DB.prepare(
+      `INSERT INTO organization_members (organization_id, user_id, is_admin, created_at)
+       SELECT id, ?1, 1, ?3 FROM organizations WHERE id = ?2`,
+    ).bind(userId, id, now),
+    env.DB.prepare("DELETE FROM student_accounts WHERE user_id = ?1").bind(userId),
+  ]);
+  return (await find())!;
 }
 
 /** An edit that applies only to the version the person was looking at. */
@@ -87,27 +134,32 @@ export const classRoutes: readonly Route[] = [
       )
         .bind(userId, JSON.stringify(ids), LIST_MAX)
         .all<Row>();
-      return json({ classes: results.map(body) });
+      return json({ classes: results.map((row) => body(row, "case-manager")) });
     },
   },
   {
+    // Without `organizationId`: in a space of one's own, made now if there is none. The first class there starts the
+    // 30-day trial, once an account (licenses.ts).
     method: "POST",
     path: "/api/classes",
     async handler(context) {
       const userId = await requireUser(context);
       const wanted = parseNewClass(context.body);
       const { env, now } = context;
+      const organizationId = wanted.organizationId ?? (await ownSpace(context, userId, wanted.confirmAdult));
       const decision = await authorize(
         env.DB,
         { kind: "user", userId },
-        { action: "class.create", organizationId: wanted.organizationId },
+        { action: "class.create", organizationId },
         now,
         [],
         approvalVersion(isTestSite(env)),
       );
       if (!decision.allowed && !decision.needsApproval) throw new ApiError("not_found");
+      const trial = await env.DB.prepare(`SELECT 1 AS open WHERE ${TRIAL_OPEN}`).bind(organizationId, userId).first();
+      if (trial && !wanted.confirmAdult) throw new ApiError("bad_request", "confirm-adult");
       // Before asking an individual teacher to confirm anything: without a license there is nothing to confirm for.
-      await requireLicense(env.DB, { organizationId: wanted.organizationId }, now);
+      if (!trial) await requireLicense(env.DB, { organizationId }, now);
       if (!decision.allowed) throw new ApiError("approval_needed");
       const teaching = await env.DB.prepare(`SELECT COUNT(*) AS n FROM classes WHERE id IN ${taught("?1")}`)
         .bind(userId)
@@ -115,14 +167,15 @@ export const classRoutes: readonly Route[] = [
       if (teaching! >= TEACHING_MAX) throw new ApiError("limit");
       const classId = newId();
       await env.DB.batch([
+        ...(trial ? startTrial(env.DB, organizationId, userId, now) : []),
         env.DB.prepare(
           `INSERT INTO classes (id, organization_id, name, starts_on, ends_on, delete_on, created_at)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-        ).bind(classId, wanted.organizationId, wanted.name, wanted.startsOn, wanted.endsOn, schoolYearEnd(now), now),
+        ).bind(classId, organizationId, wanted.name, wanted.startsOn, wanted.endsOn, schoolYearEnd(now), now),
         env.DB.prepare(
           `INSERT INTO class_staff (class_id, organization_id, user_id, role, added_at)
            VALUES (?1, ?2, ?3, 'teacher', ?4)`,
-        ).bind(classId, wanted.organizationId, userId, now),
+        ).bind(classId, organizationId, userId, now),
       ]);
       return json(await findClass(env.DB, userId, classId), 201);
     },
@@ -150,7 +203,9 @@ export const classRoutes: readonly Route[] = [
       const userId = await requireUser(context);
       const classId = context.params.classId!;
       await requireAccess(context, { action: "class.see", classId });
-      return json(await findClass(context.env.DB, userId, classId));
+      const found = await findClass(context.env.DB, userId, classId);
+      if (found.role !== null) return json(found);
+      return json({ ...found, as: context.adminRead ? "admin" : "case-manager" } satisfies ClassBody);
     },
   },
   {
@@ -227,11 +282,12 @@ export const classRoutes: readonly Route[] = [
       const { env, now } = context;
       const { organizationId } = await findClass(env.DB, userId, classId);
       const students = await visibleRoster(env.DB, userId, classId, now);
-      await logStatement(
-        env.DB,
-        { organizationId, classId, userId, action: "export", targetKind: "class", targetId: classId },
-        now,
-      ).run();
+      if (!context.adminRead)
+        await logStatement(
+          env.DB,
+          { organizationId, classId, userId, action: "export", targetKind: "class", targetId: classId },
+          now,
+        ).run();
       return new Response(classListCsv(students.map((s) => s.name)), {
         headers: {
           ...API_HEADERS,
@@ -242,22 +298,49 @@ export const classRoutes: readonly Route[] = [
     },
   },
   {
+    // Out of one's own space into a school one belongs to (classMove.ts). The school's license is what is needed.
+    method: "POST",
+    path: "/api/classes/:classId/move",
+    worksUnlicensed: true,
+    async handler(context) {
+      const userId = await requireUser(context);
+      const { organizationId } = parseClassMove(context.body);
+      const classId = context.params.classId!;
+      // Its teachers, ended or not; then only the teacher, and only from a space of their own.
+      await requireAccess(context, { action: "class.delete", classId });
+      const { env, now } = context;
+      const found = await findClass(env.DB, userId, classId);
+      const allowed = await env.DB.prepare(
+        `SELECT 1 AS found FROM organizations own, organizations school JOIN organization_members m
+           ON m.organization_id = school.id AND m.user_id = ?3 AND m.removed_at IS NULL
+         WHERE own.id = ?1 AND own.kind = 'individual' AND school.id = ?2 AND school.kind = 'school'`,
+      )
+        .bind(found.organizationId, organizationId, userId)
+        .first();
+      if (!allowed || found.role !== "teacher") throw new ApiError("not_found");
+      await requireLicense(env.DB, { organizationId }, now);
+      await moveClass(env.DB, classId, found.organizationId, organizationId, userId, now);
+      await disconnectClass(env, classId);
+      return json(await findClass(env.DB, userId, classId));
+    },
+  },
+  {
     // Asked before one student's record is put together on the teacher's device, so that the download is in the access
-    // log. Only for a student of this class, by those who may download the class.
+    // log. Only for a student of this class: by its teachers, their case manager, or an admin.
     method: "GET",
     path: "/api/classes/:classId/students/:studentId/export",
     async handler(context) {
       const userId = await requireUser(context);
       const { classId, studentId } = context.params as { classId: string; studentId: string };
-      await requireAccess(context, { action: "class.export", classId });
-      await requireAccess(context, { action: "work.see", classId, studentId });
+      await requireAccess(context, { action: "record.export", classId, studentId });
       const { env, now } = context;
       const { organizationId } = await findClass(env.DB, userId, classId);
-      await logStatement(
-        env.DB,
-        { organizationId, classId, userId, action: "export", targetKind: "student", targetId: studentId },
-        now,
-      ).run();
+      if (!context.adminRead)
+        await logStatement(
+          env.DB,
+          { organizationId, classId, userId, action: "export", targetKind: "student", targetId: studentId },
+          now,
+        ).run();
       return json({ status: "ok" });
     },
   },

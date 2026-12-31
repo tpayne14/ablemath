@@ -13,6 +13,7 @@ const facts = (now: number, organizationId: string, rest: Partial<Facts>): Facts
   approved: false,
   owner: false,
   membership: null,
+  district: null,
   self: null,
   student: null,
   board: null,
@@ -23,24 +24,45 @@ const facts = (now: number, organizationId: string, rest: Partial<Facts>): Facts
 const membership = (organizationId: string, admin: number | null) =>
   admin === null ? null : { organizationId, admin: admin === 1 };
 
-/** The ids of the classes this teacher, aide or case manager may see. */
+/**
+ * SQL: the columns `kind` and `district_admin` of the organization `organization` for user ?1, and the joins they need
+ * (they also give `m`, the direct membership).
+ */
+const PLACE = "o.kind AS kind, m.is_admin AS admin, dm.is_admin AS district_admin";
+const PLACE_JOINS = (organization: string) => `JOIN organizations o ON o.id = ${organization}
+  LEFT JOIN organization_members m ON m.organization_id = o.id AND m.user_id = ?1 AND m.removed_at IS NULL
+  LEFT JOIN organization_members dm ON dm.organization_id = o.district_id AND dm.user_id = ?1
+    AND dm.removed_at IS NULL`;
+
+interface Place {
+  kind: NonNullable<Facts["organizationKind"]>;
+  admin: number | null;
+  district_admin: number | null;
+}
+
+const place = (organizationId: string, row: Place): Partial<Facts> => ({
+  organizationKind: row.kind,
+  membership: membership(organizationId, row.admin),
+  district: row.district_admin === null ? null : { admin: row.district_admin === 1 },
+});
+
+/** The ids of the classes this teacher, co-teacher or case manager may see. An admin lists their school's elsewhere. */
 export async function visibleClassIds(db: D1Database, userId: string, now: number): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `SELECT ${CLASS_COLUMNS}, 0 AS enrolled, m.is_admin AS admin FROM classes c ${STAFF_JOIN}
-       LEFT JOIN organization_members m ON m.organization_id = c.organization_id AND m.user_id = ?1
-         AND m.removed_at IS NULL
+      `SELECT ${CLASS_COLUMNS}, 0 AS enrolled, ${PLACE} FROM classes c ${STAFF_JOIN}
+       ${PLACE_JOINS("c.organization_id")}
        WHERE c.id IN (
          SELECT class_id FROM class_staff WHERE user_id = ?1 AND removed_at IS NULL
-         UNION SELECT e.class_id FROM case_links l JOIN enrollments e ON e.student_id = l.student_id
+         UNION SELECT e.class_id FROM caseloads l JOIN enrollments e ON e.student_id = l.student_id
            WHERE l.user_id = ?1 AND e.removed_at IS NULL)`,
     )
     .bind(userId)
-    .all<ClassRow & { admin: number | null }>();
+    .all<ClassRow & Place>();
   return results
     .filter((row) => {
       const at = facts(now, row.organization_id, {
-        membership: membership(row.organization_id, row.admin),
+        ...place(row.organization_id, row),
         classes: [classFacts(row)],
       });
       return decide({ kind: "user", userId }, { action: "class.see", classId: row.id }, at).allowed;
@@ -58,16 +80,15 @@ export interface Listed {
 export async function visibleRoster(db: D1Database, userId: string, classId: string, now: number): Promise<Listed[]> {
   const row = await db
     .prepare(
-      `SELECT ${CLASS_COLUMNS}, 0 AS enrolled, m.is_admin AS admin FROM classes c ${STAFF_JOIN}
-       LEFT JOIN organization_members m ON m.organization_id = c.organization_id AND m.user_id = ?1
-         AND m.removed_at IS NULL WHERE c.id = ?2`,
+      `SELECT ${CLASS_COLUMNS}, 0 AS enrolled, ${PLACE} FROM classes c ${STAFF_JOIN}
+       ${PLACE_JOINS("c.organization_id")} WHERE c.id = ?2`,
     )
     .bind(userId, classId)
-    .first<ClassRow & { admin: number | null }>();
+    .first<ClassRow & Place>();
   if (!row) return [];
   const { results } = await db
     .prepare(
-      `SELECT s.id, s.display_name, s.version, EXISTS (SELECT 1 FROM case_links l
+      `SELECT s.id, s.display_name, s.version, EXISTS (SELECT 1 FROM caseloads l
          WHERE l.student_id = s.id AND l.user_id = ?1) AS linked
        FROM enrollments e JOIN students s ON s.id = e.student_id
        WHERE e.class_id = ?2 AND e.removed_at IS NULL ORDER BY s.display_name COLLATE NOCASE, s.id`,
@@ -78,7 +99,7 @@ export async function visibleRoster(db: D1Database, userId: string, classId: str
   return results
     .filter((s) => {
       const at = facts(now, organizationId, {
-        membership: membership(organizationId, row.admin),
+        ...place(organizationId, row),
         student: { studentId: s.id, organizationId, caseLinked: s.linked === 1 },
         classes: [{ ...classFacts(row), studentEnrolled: true }],
       });
@@ -98,24 +119,22 @@ export async function enrollableStudents(
   const { results } = await db
     .prepare(
       `SELECT ${CLASS_COLUMNS}, 1 AS enrolled, s.id AS student_id, s.display_name, s.version AS student_version,
-         m.is_admin AS admin
+         ${PLACE}
        FROM students s JOIN enrollments e ON e.student_id = s.id AND e.removed_at IS NULL
-       JOIN classes c ON c.id = e.class_id ${STAFF_JOIN}
-       LEFT JOIN organization_members m ON m.organization_id = s.organization_id AND m.user_id = ?1
-         AND m.removed_at IS NULL
+       JOIN classes c ON c.id = e.class_id ${STAFF_JOIN} ${PLACE_JOINS("s.organization_id")}
        WHERE s.organization_id = ?2 AND (?3 IS NULL OR s.id IN (SELECT value FROM json_each(?3)))
          AND (?3 IS NOT NULL OR s.id IN (SELECT oe.student_id FROM enrollments oe JOIN class_staff own
            ON own.class_id = oe.class_id WHERE own.user_id = ?1 AND own.removed_at IS NULL))`,
     )
     .bind(userId, organizationId, ids ? JSON.stringify(ids) : null)
-    .all<ClassRow & { student_id: string; display_name: string; student_version: number; admin: number | null }>();
-  const students = new Map<string, Listed & { admin: number | null; classes: ClassFacts[] }>();
+    .all<ClassRow & Place & { student_id: string; display_name: string; student_version: number }>();
+  const students = new Map<string, Listed & { at: Partial<Facts>; classes: ClassFacts[] }>();
   for (const row of results) {
     const student = students.get(row.student_id) ?? {
       id: row.student_id,
       name: row.display_name,
       version: row.student_version,
-      admin: row.admin,
+      at: place(organizationId, row),
       classes: [],
     };
     student.classes.push(classFacts(row));
@@ -124,7 +143,7 @@ export async function enrollableStudents(
   return [...students.values()]
     .filter((s) => {
       const at = facts(now, organizationId, {
-        membership: membership(organizationId, s.admin),
+        ...s.at,
         student: { studentId: s.id, organizationId, caseLinked: false },
         classes: s.classes,
       });

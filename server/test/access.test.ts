@@ -23,7 +23,6 @@ const EVERY_GRANT = [
   "user board.change",
   "user board.create",
   "user board.see",
-  "user caselinks.manage",
   "user class.change",
   "user class.create",
   "user class.delete",
@@ -53,17 +52,51 @@ const EVERY_GRANT = [
   "user teachers.manage",
   "user work.see",
   "user work.write",
-  "user work.write recorded",
-];
+  "user work.mark",
+  "user work.mark recorded",
+  "user work.manage",
+  "user record.export",
+  "user people.see",
+  "user caselinks.see",
+  "user caseload.ask",
+  "user student.change",
+  "user caselinks.manage",
+].concat(
+  [
+    "roster.see",
+    "work.see",
+    "answerkey.get",
+    "goals.see",
+    "profile.see",
+    "class.see",
+    "class.export",
+    "record.export",
+    "log.see",
+    "people.see",
+    "caselinks.see",
+  ].map((action) => `user ${action} admin`),
+);
 
 const decisionFor = (world: World, actor: Actor | null, request: AccessRequest) =>
   decide(actor, request, actor && factsFromWorld(world, actor, request));
 
-/** The organizations someone belongs to now. */
+/** The organizations someone belongs to now, and the schools of a district they belong to. */
 function homes(world: World, actor: Actor): string[] {
-  return actor.kind === "user"
-    ? world.members.filter((m) => m.user === actor.userId && !m.removed).map((m) => m.org)
-    : world.students.filter((s) => s.id === actor.studentId).map((s) => s.org);
+  if (actor.kind !== "user") return world.students.filter((s) => s.id === actor.studentId).map((s) => s.org);
+  const direct = world.members.filter((m) => m.user === actor.userId && !m.removed).map((m) => m.org);
+  return [...direct, ...world.orgs.filter((o) => direct.includes(world.under?.[o] ?? ""))];
+}
+
+/** An admin of the organization or of its district. */
+function adminOf(world: World, actor: Actor, org: string): boolean {
+  return world.members.some(
+    (m) =>
+      actor.kind === "user" &&
+      m.user === actor.userId &&
+      m.admin &&
+      !m.removed &&
+      (m.org === org || m.org === world.under?.[org]),
+  );
 }
 
 const describeFailure = (actor: Actor | null, request: AccessRequest) => JSON.stringify({ actor, request });
@@ -76,18 +109,21 @@ describe("access rules", () => {
         everything(world, (actor, request) => {
           const got = decisionFor(world, actor, request);
           const want = expected(world, actor, request);
-          if (got.allowed) granted.add(`${actor!.kind} ${request.action}${got.recorded ? " recorded" : ""}`);
+          if (got.allowed) {
+            const how = `${got.recorded ? " recorded" : ""}${got.admin ? " admin" : ""}`;
+            granted.add(`${actor!.kind} ${request.action}${how}`);
+          }
           if (JSON.stringify(got) !== JSON.stringify(want))
             throw new Error(`${describeFailure(actor, request)}: ${JSON.stringify(got)}`);
         });
       }),
-      { numRuns: 150 },
+      { numRuns: 250 },
     );
     // Agreeing means something only if every row of the table was let through somewhere.
-    expect([...granted].sort()).toEqual(EVERY_GRANT);
+    expect([...granted].sort()).toEqual([...EVERY_GRANT].sort());
   });
 
-  it("never crosses an organization, never lets a student reach another, and keeps admins out of work", () => {
+  it("never crosses an organization or district, and never lets a student reach another", () => {
     fc.assert(
       fc.property(worlds(size), (world) => {
         everything(world, (actor, request) => {
@@ -105,7 +141,11 @@ describe("access rules", () => {
           if (request.action === "invitations.manage") {
             const owner = actor.kind === "user" && world.owners.includes(actor.userId);
             const admin = world.members.some(
-              (m) => actor.kind === "user" && m.user === actor.userId && m.org === request.organizationId && m.admin,
+              (m) =>
+                actor.kind === "user" &&
+                m.user === actor.userId &&
+                (m.org === request.organizationId || m.org === world.under?.[request.organizationId!]) &&
+                m.admin,
             );
             if (!owner && !admin) fail("invited without being the owner or an admin");
             return;
@@ -128,16 +168,17 @@ describe("access rules", () => {
           }
           // The school's admin changes who teaches a class, and nothing else of it.
           if (request.action === "staff.assign") {
-            const admin = world.members.some(
-              (m) => actor.kind === "user" && m.user === actor.userId && m.org === touched[0] && m.admin && !m.removed,
-            );
+            const admin = adminOf(world, actor, touched[0]!);
             if (!admin) fail("assigned staff without being the admin");
             return;
           }
           if (actor.kind === "user" && !("organizationId" in request)) {
             const teaches = world.staff.some((s) => s.user === actor.userId && !s.removed);
             const links = world.links.some((l) => l.user === actor.userId);
-            if (!teaches && !links) fail("someone with no class and no linked student got in");
+            // Anyone of a school may ask for a student: it gives nothing until someone says yes.
+            if (request.action === "caseload.ask") return;
+            if (!teaches && !links && !adminOf(world, actor, touched[0]!))
+              fail("someone with no class, no caseload and no admin's reach got in");
           }
         });
       }),
@@ -151,7 +192,8 @@ describe("access rules", () => {
     const facts: Facts = {
       today: TODAY,
       organizationId: "o",
-      organizationKind: null,
+      organizationKind: "school",
+      district: null,
       approved: false,
       owner: false,
       membership: { organizationId: "o", admin: true },
@@ -192,59 +234,96 @@ describe("access rules", () => {
     expect(decide(actor, work, null)).toEqual({ allowed: false });
   });
 
-  // Cases the made-up schools only reach now and then, written out.
-  it("handles several roles, removal, ended classes and a case manager with no class", () => {
-    const [org, teacher, aide, manager, one, two] = ["o", "t", "a", "m", "s1", "s2"];
+  // Each role of docs/tiers-plan.md, section 1, written out.
+  it("gives each role what section 1 says and no more", () => {
+    const users = ["free", "educator", "cote", "manager", "idle", "schoolAdmin", "districtAdmin", "otherAdmin"];
+    const [free, educator, cote, manager, idle, schoolAdmin, districtAdmin, otherAdmin] = users as [
+      string,
+      ...string[],
+    ];
+    const orgs = ["district", "school", "other", "own"];
+    const member = (org: string, user: string, admin = false) => ({ org, user, admin, removed: false });
     const world: World = {
-      orgs: [org!],
-      users: [teacher!, aide!, manager!],
-      members: [teacher!, aide!, manager!].map((user) => ({
-        org: org!,
-        user,
-        admin: user === teacher,
-        removed: false,
-      })),
+      orgs,
+      users,
+      districts: ["district", "other"],
+      under: { school: "district" },
+      personal: ["own"],
+      members: [
+        member("own", educator!, true),
+        member("school", cote!),
+        member("school", manager!),
+        member("school", idle!),
+        member("school", schoolAdmin!, true),
+        member("district", districtAdmin!, true),
+        member("other", otherAdmin!, true),
+      ],
       classes: [
-        { id: "now", org: org!, status: "active", endsOn: null, deleteOn: "2027-08-31" },
-        { id: "done", org: org!, status: "ended", endsOn: null, deleteOn: "2027-08-31" },
+        { id: "class", org: "school", status: "active", endsOn: null, deleteOn: "2027-08-31" },
+        { id: "second", org: "school", status: "active", endsOn: null, deleteOn: "2027-08-31" },
+        { id: "mine", org: "own", status: "active", endsOn: null, deleteOn: "2027-08-31" },
       ],
       staff: [
-        { classId: "now", org: org!, user: teacher!, role: "teacher", removed: false },
-        { classId: "done", org: org!, user: teacher!, role: "teacher", removed: false },
-        { classId: "now", org: org!, user: aide!, role: "aide", removed: false },
-        { classId: "done", org: org!, user: aide!, role: "teacher", removed: true },
+        { classId: "class", org: "school", user: cote!, role: "co-teacher", removed: false },
+        { classId: "mine", org: "own", user: educator!, role: "teacher", removed: false },
       ],
-      students: [one!, two!].map((student) => ({ id: student, org: org! })),
+      students: [
+        { id: "kid", org: "school" },
+        { id: "peer", org: "school" },
+        { id: "pupil", org: "own" },
+      ],
       enrollments: [
-        { classId: "now", org: org!, student: one!, removed: false },
-        { classId: "done", org: org!, student: one!, removed: false },
+        { classId: "class", org: "school", student: "kid", removed: false },
+        { classId: "second", org: "school", student: "kid", removed: false },
+        { classId: "class", org: "school", student: "peer", removed: false },
+        { classId: "mine", org: "own", student: "pupil", removed: false },
       ],
-      links: [{ org: org!, user: manager!, student: two! }],
+      links: [{ org: "school", user: manager!, student: "kid" }],
       owners: [],
     };
-    const as = (userId: string, request: AccessRequest) =>
-      decisionFor(world, { kind: "user", userId }, request).allowed;
-    expect(as(teacher!, { action: "teachers.manage", organizationId: org! })).toBe(true);
-    expect(as(teacher!, { action: "class.change", classId: "now" })).toBe(true);
-    expect(as(teacher!, { action: "class.change", classId: "done" })).toBe(false);
-    expect(as(teacher!, { action: "work.see", classId: "done", studentId: one! })).toBe(true);
-    expect(as(aide!, { action: "work.see", classId: "done", studentId: one! })).toBe(false);
-    expect(
-      decisionFor(
-        world,
-        { kind: "user", userId: aide! },
-        {
-          action: "work.write",
-          classId: "now",
-          studentId: one!,
-        },
-      ),
-    ).toEqual({ allowed: true, recorded: true });
-    // The teacher isn't the second student's teacher, admin or not.
-    expect(as(teacher!, { action: "goals.see", studentId: two! })).toBe(false);
-    expect(as(manager!, { action: "goals.add", studentId: two! })).toBe(true);
-    expect(as(manager!, { action: "goals.see", studentId: one! })).toBe(false);
-    expect(as(manager!, { action: "answerkey.get", classId: "now" })).toBe(false);
+    const does = (userId: string, request: AccessRequest) => {
+      const got = decisionFor(world, { kind: "user", userId }, request);
+      return got.allowed ? (got.admin ? "reads" : "yes") : "no";
+    };
+    const kid = (classId = "class") => ({ classId, studentId: "kid" });
+    const requests: AccessRequest[] = [
+      { action: "work.see", ...kid() },
+      { action: "work.see", ...kid("second") },
+      { action: "work.see", classId: "class", studentId: "peer" },
+      { action: "goals.change", studentId: "kid" },
+      { action: "profile.change", studentId: "kid" },
+      { action: "class.change", classId: "class" },
+      { action: "student.change", studentId: "kid" },
+      { action: "caselinks.manage", studentId: "kid" },
+    ];
+    const all = (userId: string) => requests.map((request) => does(userId, request));
+    const nothing = requests.map(() => "no");
+    // In the order above: kid's work in two classes, a classmate's, goals, supports, the class, their name, case managers.
+    expect(all(free!)).toEqual(nothing);
+    expect(all(educator!)).toEqual(nothing);
+    expect(all(idle!)).toEqual(nothing);
+    expect(all(otherAdmin!)).toEqual(nothing);
+    expect(all(cote!)).toEqual(["yes", "no", "yes", "yes", "yes", "yes", "yes", "yes"]);
+    expect(all(manager!)).toEqual(["yes", "yes", "no", "yes", "yes", "no", "no", "no"]);
+    const reader = ["reads", "reads", "reads", "no", "no", "no", "no", "yes"];
+    expect(all(schoolAdmin!)).toEqual(reader);
+    expect(all(districtAdmin!)).toEqual(reader);
+    // The educator, in their own space, is its whole staff; no admin of a school or district reaches in.
+    const pupil: AccessRequest = { action: "work.see", classId: "mine", studentId: "pupil" };
+    expect(does(educator!, pupil)).toBe("yes");
+    for (const other of [free!, schoolAdmin!, districtAdmin!, otherAdmin!]) expect(does(other, pupil)).toBe("no");
+    // A case manager marks, and it is recorded as theirs; they don't do the work.
+    expect(does(manager!, { action: "work.write", ...kid() })).toBe("no");
+    expect(decisionFor(world, { kind: "user", userId: manager! }, { action: "work.mark", ...kid() })).toEqual({
+      allowed: true,
+      recorded: true,
+    });
+    expect(does(manager!, { action: "record.export", ...kid() })).toBe("yes");
+    expect(does(manager!, { action: "answerkey.get", classId: "second" })).toBe("yes");
+    expect(does(manager!, { action: "live.run", classId: "class" })).toBe("no");
+    expect(does(manager!, { action: "log.see", classId: "class" })).toBe("no");
+    expect(does(districtAdmin!, { action: "teachers.manage", organizationId: "school" })).toBe("yes");
+    expect(does(schoolAdmin!, { action: "teachers.manage", organizationId: "district" })).toBe("no");
   });
 
   it("counts the day in the westernmost US states", () => {
