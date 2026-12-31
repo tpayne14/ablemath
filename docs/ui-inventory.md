@@ -13,7 +13,7 @@
 - **The public site shows only the free app.** `src/classesOn.ts` (`VITE_CLASSES=on`) is the one switch. Batches 1 to 10 are on the public site and the preview; batches 11 to 21 are preview only unless an item says otherwise. `e2e/public-site.spec.ts` checks it.
 - **Names:** made-up names only, in tests, screenshots and examples. Never real student data.
 - **New look later (the owner, 24 December 2026):** function first; a new visual design comes later with Claude Design. These batches are for **fixing and improving UI and UX**. A new visual identity is a separate owner decision: don't start one. Ask before reopening any decision in `docs/roadmap.md`.
-- `docs/interface-inventory.md` (8 December 2026) is the older list of the move to the compact design. Its statuses are not maintained here.
+- The older 8 December 2026 list of the move to the compact design was deleted on 31 December 2026 at the owner's request. This file replaces it.
 
 ### How to pick up a batch and mark it done
 

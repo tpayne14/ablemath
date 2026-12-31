@@ -1,6 +1,6 @@
 # Dialogs in Direction C: Settings, Keyboard shortcuts, Add object, the error screens
 
-**Written:** 8 December 2026, at the owner's request ("write the plans for the dialogs"). This is step 1 of the order in [`interface-inventory.md`](interface-inventory.md).
+**Written:** 8 December 2026, at the owner's request ("write the plans for the dialogs"). This is step 1 of the order in the 8 December 2026 interface list (deleted on 31 December 2026, replaced by [`ui-inventory.md`](ui-inventory.md)).
 
 **Designs:** the design canvas, https://claude.ai/artifact/EmqLxKwq9AmfMbt83Ucsa8, page **Dialogs**: `Settings`, `Shortcuts`, `AddObject` and `ErrorScreen`. Read each one with the Artifact tool's `read` action (`path: "project/<Name>.dc.html"`) before building it. Each has a note beside it giving its reasons.
 

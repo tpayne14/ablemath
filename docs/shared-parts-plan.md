@@ -1,6 +1,6 @@
 # Shared parts: retire the old Button and size token, finish the modes' loose ends
 
-**Written:** 9 December 2026, at the owner's request. Step 8, the last, of the order in [`interface-inventory.md`](interface-inventory.md) (section 6, "Pieces to retire").
+**Written:** 9 December 2026, at the owner's request. Step 8, the last, of the order in the 8 December 2026 interface list (deleted on 31 December 2026, replaced by [`ui-inventory.md`](ui-inventory.md)) (section 6, "Pieces to retire").
 
 **Starting point (origin/redesign, 1def465):** dialogs, drawers, board items and the four modes are in Direction C. Left: the old `src/ui/Button.tsx` (13 files), the old `--mc-target` token (11 files), and the modes plan's unchecked items.
 
