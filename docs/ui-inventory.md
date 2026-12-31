@@ -54,7 +54,7 @@
 | 16      | Live class (teacher)                                               | 9       |
 | 17      | Student side                                                       | 22      |
 | 18      | Sign-in, accounts, plans and billing                               | 15      |
-| 19      | Admin, caseload and owner pages                                    | 15      |
+| 19      | Admin, caseload and owner pages                                    | 16      |
 | 20      | Goals, reports and exports                                         | 13      |
 | 21      | Demo, offline, public build and static pages                       | 10      |
 | **All** | **21 batches**                                                     | **378** |
@@ -583,6 +583,7 @@ Roles that look across classes, all list-and-search screens.
 - [ ] **Caseload student page (classes, work, goals, supports, download, take off)** · CM · `/class/caseload/:id` · `Caseload.tsx` (`CaseloadStudent`) · not on caseload, in no class, confirm
 - [ ] **Owner licenses page (find a school, switch on/change/end, tiers)** · O · `/class/licenses` · `keeping/Licenses.tsx` · first N of M, date order error, confirm end
 - [ ] **License form (tier, dates, note) and district picker / make a district** · O · · `keeping/Licenses.tsx` (`LicenseForm`, `DistrictOf`, `NewDistrict`)
+- [ ] **Invite an admin for a school or district, and its pending invitations (being built 31 Dec 2026)** · O · `/class/licenses`, each school and district · `keeping/Licenses.tsx` · empty, sent, withdrawn, bad email; also a district admin managing each school's People and invitations
 - [ ] **School license block on the school page** · SA · school page · `keeping/Licenses.tsx` (`SchoolLicense`)
 
 ## Batch 20: Goals, reports and exports
@@ -852,6 +853,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Outline (List tab) — 3
 - Outline row actions and "More" menu — 3
 - Owner licenses page (find a school, switch on/change/end, tiers) — 19
+- Invite an admin for a school or district, and its pending invitations — 19
 - Page bar and Pages menu — 2
 - Pause all screens dialog with message — 16
 - Paused screen ("Your teacher has paused the class") — 17
@@ -1027,7 +1029,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Batch 16 (Live class (teacher)): 9
 - Batch 17 (Student side): 22
 - Batch 18 (Sign-in, accounts, plans and billing): 15
-- Batch 19 (Admin, caseload and owner pages): 15
+- Batch 19 (Admin, caseload and owner pages): 16
 - Batch 20 (Goals, reports and exports): 13
 - Batch 21 (Demo, offline, public build and static pages): 10
-- **Total: 378 items in 21 batches**
+- **Total: 379 items in 21 batches**
