@@ -41,10 +41,11 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      # The whole suite takes under 2 minutes: a stuck test fails this step after 6, not the whole job after 15.
+      # The whole suite takes about 3 to 4 minutes on CI (31 December 2026): a stuck test fails this step after 8, not
+      # the whole job after 15.
       # hanging-process lists what keeps the run open if it's stuck after the tests finish.
       - run: npm test -- --reporter=default --reporter=hanging-process
-        timeout-minutes: 6
+        timeout-minutes: 8
 
   e2e-chromium:
     # Every test on AbleMath's own board in Chromium, in four parts side by side: in one, it took 26 to 40 minutes,
