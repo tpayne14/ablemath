@@ -13,6 +13,32 @@ import { comingDeletions } from "../src/yearEnd";
 
 const TEST_ONLY_MARKER = "ablemath-test-only";
 
+/**
+ * The database as it is, except that a query already made with the same values is answered from the first time. Most of
+ * what is asked differs only in the action, which no query carries, so `loadFacts` reads the same rows over and over.
+ * Nothing changes them in between: one of these serves one request, which only reads.
+ */
+function remembering(db: D1Database): D1Database {
+  const answers = new Map<string, Promise<unknown>>();
+  const once = (key: unknown[], ask: () => Promise<unknown>) => {
+    const name = JSON.stringify(key);
+    let answer = answers.get(name);
+    if (!answer) answers.set(name, (answer = ask()));
+    return answer;
+  };
+  return {
+    prepare: (sql: string) => ({
+      bind: (...values: unknown[]) => {
+        const statement = () => db.prepare(sql).bind(...values);
+        return {
+          first: () => once(["first", sql, values], () => statement().first()),
+          all: () => once(["all", sql, values], () => statement().all()),
+        };
+      },
+    }),
+  } as unknown as D1Database;
+}
+
 /** Outside the app's checks: the request is large, and from no one signed in. */
 async function askRules(request: Request, env: Env): Promise<Response> {
   const { now, owners, checks } = (await request.json()) as {
@@ -21,12 +47,11 @@ async function askRules(request: Request, env: Env): Promise<Response> {
     checks: [Actor | null, AccessRequest][];
   };
   // Reads only, so many at a time.
+  const db = remembering(env.DB);
   const decisions = [];
   for (let i = 0; i < checks.length; i += 32) {
     const some = checks.slice(i, i + 32);
-    decisions.push(
-      ...(await Promise.all(some.map(([actor, request]) => authorize(env.DB, actor, request, now, owners)))),
-    );
+    decisions.push(...(await Promise.all(some.map(([actor, request]) => authorize(db, actor, request, now, owners)))));
   }
   return json({ marker: TEST_ONLY_MARKER, decisions });
 }
