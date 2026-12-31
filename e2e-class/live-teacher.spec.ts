@@ -19,6 +19,7 @@ import {
   test,
   type,
 } from "./helpers";
+import { findLayoutProblems } from "../scripts/check-overlap.mjs";
 import { giveWithBoxes } from "./workHelpers";
 
 const SUM = [{ prompt: "What is two and three?", answer: "5" }];
@@ -226,6 +227,15 @@ test("opening a board and writing on it", async ({ page, browser, people }, test
   await expect(s.work.locator('.mc-objects > [data-object-type="shape"]')).toHaveCount(1, { timeout: 15_000 });
   // With something chosen, its style bar and handles are up too.
   await checkScreen(page, testInfo, "live-help-selected");
+  // A wider, shorter window too: there the banner and the bar over the selection once met whatever the fonts.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.locator("html").evaluate((el) => el.style.setProperty("--mc-text-scale", "2"));
+  await expect
+    .poll(() => findLayoutProblems(page), { message: "live-help-selected at 1024 wide, text 200%" })
+    .toEqual([]);
+  await page.locator("html").evaluate((el) => el.style.removeProperty("--mc-text-scale"));
+  await page.setViewportSize(size);
 
   // The wall shows it over their work.
   const roster = await api<Roster>(page, "GET", `classes/${cls.id}/students`);
@@ -441,6 +451,8 @@ test("help goes on the teacher's own layer, is seen at once, and the student can
   expect(await kept()).toHaveLength(1);
   await s.work.goto("/join");
   await press(s.work, button(s.work, "Sign out"));
-  await expect.poll(kept).toEqual([]);
+  // Signing out loads /join afresh: what the new page says shows it is there, so storage isn't read while it loads.
+  await expect(s.work.getByRole("note")).toContainText("You're signed out.");
+  expect(await kept()).toEqual([]);
   await s.context.close();
 });

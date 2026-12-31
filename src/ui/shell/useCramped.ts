@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import { BAR_MARGIN } from "./contextBarPlacement";
 
 /** A menu or field open in the top row (not the Board panel's button, which stays expanded while the panel is). */
 const OPEN_POPUP = '[aria-expanded="true"]:not([aria-controls="board-panel"], [aria-controls="class-panel"])';
@@ -69,7 +70,12 @@ function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel
   shell.setAttribute("data-cramped", "");
   // The room is shared: the Board panel's least height first (or a strip of board), then the two trays. The top
   // one may take two rows' worth, so Board panel and Settings stay in sight when they wrap below the command field.
-  const free = height - (panel ? panelMin : target) - 2 * rem;
+  // Under a keeper's banner the bar over a selection has nowhere else to go (it stays clear of the top tray, ContextBar),
+  // so it gets its whole height between the trays, with its margins.
+  const bar =
+    head.querySelector("[data-board-banner]") && shell.ownerDocument.querySelector("[data-testid=context-bar]");
+  const strip = bar ? bar.scrollHeight + 2 + 4 * BAR_MARGIN : 0;
+  const free = height - Math.max(panel ? panelMin : target, strip) - 2 * rem;
   const row = target + 1.5 * rem;
   shell.style.setProperty("--mc-top-max", "none");
   const wanted = head.scrollHeight + 2;

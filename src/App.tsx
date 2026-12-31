@@ -1925,7 +1925,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const topTray = useRef<HTMLDivElement>(null);
   const cramped = useCramped(shellArea, topTray, bottomBar, {
     panel: panelOpen || classOpen ? (phone ? "drawer" : "floating") : null,
-    redo: `${textScale} ${buttonSize} ${tool} ${placement ?? ""} ${covered} ${Boolean(keeper?.paused)}`,
+    redo: `${textScale} ${buttonSize} ${tool} ${placement ?? ""} ${covered} ${Boolean(keeper?.paused)} ${selection.join()}`,
   });
   const paused = Boolean(keeper?.paused);
   // A pause takes the keyboard to its words (unless a dialog, say Settings, has it), and gives it back after.
@@ -2065,7 +2065,10 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     <ReadingStrip />
                   </div>
                   {keeper?.banner ? (
-                    <div className="pointer-events-auto relative z-(--mc-z-top) mx-auto max-w-full">
+                    <div
+                      data-board-banner=""
+                      className="pointer-events-auto relative z-(--mc-z-top) mx-auto max-w-full"
+                    >
                       {keeper.banner}
                     </div>
                   ) : null}

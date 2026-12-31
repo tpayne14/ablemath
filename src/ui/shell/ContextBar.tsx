@@ -733,12 +733,20 @@ function boundsUnion(canvas: CanvasController | null, ids: readonly string[]) {
   return left === Infinity ? null : { left, top, width: right - left, height: bottom - top };
 }
 
+/**
+ * What floats at the top of the board and the bar stays clear of: the corner islands, a keeper's banner (a teacher
+ * writing on a student's board). With the rows in trays (useCramped), a banner may be scrolled out of sight in the top
+ * tray, so the whole tray that holds one counts instead.
+ */
+const TOP_ISLANDS =
+  "[data-canvas-bar=top], [data-shell]:not([data-cramped]) [data-board-banner], [data-shell][data-cramped] [data-tray=top]:has([data-board-banner])";
+
 /** The bottom edge of the lowest top-of-screen island the box would touch (none: null), not counting the bar itself. */
 function topBarsBottom(bar: HTMLElement, box: { left: number; top: number; width: number; height: number }) {
   const board = document.getElementById("canvas-region")?.getBoundingClientRect();
   if (!board) return null;
   let lowest: number | null = null;
-  for (const other of document.querySelectorAll<HTMLElement>("[data-canvas-bar=top]")) {
+  for (const other of document.querySelectorAll<HTMLElement>(TOP_ISLANDS)) {
     if (other === bar || bar.contains(other)) continue;
     const r = other.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0 || r.top > board.top + board.height / 2) continue;
@@ -784,7 +792,7 @@ function boardArea() {
   // the bar's space starts below them, so it is never under them or cut off (the owner, 17 December 2026, T47).
   let top = board.top;
   if (window.matchMedia("(width < 48rem)").matches) {
-    for (const bar of document.querySelectorAll<HTMLElement>("[data-canvas-bar=top]")) {
+    for (const bar of document.querySelectorAll<HTMLElement>(TOP_ISLANDS)) {
       const box = bar.getBoundingClientRect();
       if (box.height > 0 && box.top < board.top + board.height / 2) top = Math.max(top, box.bottom + 8);
     }
