@@ -1,5 +1,5 @@
 /*
- * MathCanvas design tokens (roadmap 0.2): the one place colors, type, sizes, shape, motion and layers
+ * AbleMath design tokens (roadmap 0.2): the one place colors, type, sizes, shape, motion and layers
  * are set. docs/design-system.md says what each is for and how to use it.
  *
  * src/design/tokens.test.ts checks them: every pairing of text or a control with its background meets
@@ -20,6 +20,8 @@
   --mc-line: #d3d8e0; /* dividers between areas (decoration) */
   --mc-gridline: #e6e9ef; /* the board's grid (decoration) */
   --mc-dot: #d9dde5; /* the board's dot grid (decoration) */
+  --mc-box-line: #8a8f9a; /* grid math's box lines (Track P): one faint line, 3:1 against the board, always lighter than the writing */
+  --mc-box-line-drawn: #8a8f9a; /* what the board's drawing layer paints to show --mc-box-line (the dark theme inverts that layer) */
   --mc-accent: #1d4ed8; /* the main action, links, and the selection's outline */
   --mc-accent-fg: #ffffff; /* text and icons on the accent */
   --mc-selected: #dbe7ff; /* the fill behind something selected or pressed; always with a border or a check too */
@@ -32,6 +34,9 @@
   --mc-warn-bg: #fcefd2;
   --mc-term-x: #1d4ed8; /* color-coded terms (2.19): letters, always with a solid underline too */
   --mc-term-c: #a2470a; /* color-coded terms: numbers, always with a dotted underline too */
+  --mc-term-y: #166534; /* color-coded terms: a third kind of term, always in a box too */
+  --mc-side-left: #e8f0ff; /* color-coded terms: the pale fill behind the left side of an equation */
+  --mc-side-right: #fdeedd; /* and behind the right side */
   --mc-toast-bg: #16181d; /* short messages that come and go */
   --mc-toast-fg: #ffffff;
   --mc-shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.12); /* things floating over the board */
@@ -52,8 +57,25 @@
   --mc-size-target: 2.5rem; /* 40px: the smallest thing anyone presses or types in */
   --mc-size-target-key: 2.75rem; /* 44px: Done, and the main action in a bar */
   --mc-size-gap: 0.25rem; /* 4px: the least space between two separate targets */
-  --mc-size-swatch: 1.75rem; /* 28px: a color swatch in a style bar */
+  --mc-size-swatch: var(--mc-size-target); /* a color swatch in a style bar: a target like any other button */
   --mc-size-icon: 1.35em; /* icons, beside or above their name */
+
+  /* Sticky notes (Phase 2, P9): each color's card and the ink on it. The board draws the light ones (palette.ts);
+     the dark and high-contrast sets are for the note-color swatches in those themes. Ink 4.5:1 (7:1 in high contrast). */
+  --mc-note-fg: #1e1e1e;
+  --mc-note-yellow: #fff2a8;
+  --mc-note-pink: #ffd1e3;
+  --mc-note-blue: #cfe6ff;
+  --mc-note-green: #d3f3d0;
+  --mc-note-orange: #ffd9b0;
+  --mc-note-purple: #e3d4ff;
+
+  /* Stickers (Phase 3, Q4c): the card, its ink, its edge and the icon's badge. The board draws these literally
+     (stickers.ts), so a printed or copied picture keeps them, and the dark board inverts them with the drawing. */
+  --mc-sticker-card: #ffffff;
+  --mc-sticker-ink: #16181d;
+  --mc-sticker-edge: #5f6675;
+  --mc-sticker-badge: #ffe8a3;
 
   /* Shape */
   --mc-radius-sm: 0.375rem; /* small marks: key hints, tags */
@@ -71,6 +93,7 @@
   --mc-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* Layers, lowest first */
+  --mc-z-hint: 1; /* the key hint: under every bar, menu and panel, so a context bar is never hard to read over it */
   --mc-z-dock: 5;
   --mc-z-bar: 20; /* the contextual bar */
   --mc-z-top: 35; /* the top bar: above the drawers, so the Aa panel and menus it opens are not covered by them */
@@ -93,6 +116,8 @@
   --mc-line: #343a46;
   --mc-gridline: #232832;
   --mc-dot: #2a2f3a;
+  --mc-box-line: #767676;
+  --mc-box-line-drawn: #8a8a8a; /* inverts to --mc-box-line */
   --mc-accent: #8ab4ff;
   --mc-accent-fg: #0b1220;
   --mc-selected: #213a63;
@@ -105,10 +130,24 @@
   --mc-warn-bg: #33290b;
   --mc-term-x: #8ab4ff;
   --mc-term-c: #fdba74;
+  --mc-term-y: #86efac;
+  --mc-side-left: #1f2d52;
+  --mc-side-right: #43301d;
   --mc-toast-bg: #f2f4f7;
   --mc-toast-fg: #111317;
+  --mc-note-fg: #f2f4f7;
+  --mc-note-yellow: #5c4f12;
+  --mc-note-pink: #5c2a41;
+  --mc-note-blue: #1f3f66;
+  --mc-note-green: #1f4a2b;
+  --mc-note-orange: #5c3510;
+  --mc-note-purple: #43306b;
   --mc-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.5);
   color-scheme: dark;
+  --mc-sticker-card: #ffffff;
+  --mc-sticker-ink: #16181d;
+  --mc-sticker-edge: #5f6675;
+  --mc-sticker-badge: #ffe8a3;
 }
 
 /* High contrast: white and yellow on black, 7:1 for all text, and solid edges instead of shadows. */
@@ -123,6 +162,8 @@
   --mc-line: #ffffff;
   --mc-gridline: #3a3a3a;
   --mc-dot: #333333;
+  --mc-box-line: #8c8c8c;
+  --mc-box-line-drawn: #717171; /* inverts to --mc-box-line (high contrast draws dark as the dark theme does) */
   --mc-accent: #ffff00;
   --mc-accent-fg: #000000;
   --mc-selected: #00307a;
@@ -135,11 +176,25 @@
   --mc-warn-bg: #000000;
   --mc-term-x: #ffff00;
   --mc-term-c: #7fffd4;
+  --mc-term-y: #ff9eff;
+  --mc-side-left: #0d0d4d;
+  --mc-side-right: #4d0d0d;
   --mc-toast-bg: #ffffff;
   --mc-toast-fg: #000000;
+  --mc-note-fg: #ffffff;
+  --mc-note-yellow: #4d4d00;
+  --mc-note-pink: #4d0033;
+  --mc-note-blue: #00264d;
+  --mc-note-green: #004d1a;
+  --mc-note-orange: #4d2600;
+  --mc-note-purple: #330066;
   --mc-shadow: none;
   --mc-focus-width: 4px;
   color-scheme: dark;
+  --mc-sticker-card: #ffffff;
+  --mc-sticker-ink: #16181d;
+  --mc-sticker-edge: #5f6675;
+  --mc-sticker-badge: #ffe8a3;
 }
 
 /* Aa → Accessible sizes (src/settings/settings.ts): 56px targets, 8px apart, with names under every tool.
@@ -148,14 +203,12 @@
   --mc-size-target: 3.5rem;
   --mc-size-target-key: 3.5rem;
   --mc-size-gap: 0.5rem;
-  --mc-size-swatch: 2.75rem;
 }
 
 :root[data-targets="largest"] {
   --mc-size-target: 4rem;
   --mc-size-target-key: 4rem;
   --mc-size-gap: 1rem;
-  --mc-size-swatch: 3.5rem;
 }
 
 :root[data-font="opendyslexic"] {

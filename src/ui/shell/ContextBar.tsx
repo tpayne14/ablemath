@@ -1,32 +1,42 @@
+import { SwapTableIcon } from "./SwapTableIcon";
+import { TextSizeIcon } from "./TextSizeIcon";
+import { DropFromFrameIcon } from "./DropFromFrameIcon";
+import { ColorButton, NoteColorChoices } from "./ColorButton";
+import { SWAP_LABEL, swapTooltip } from "../../doc/table";
 import {
+  Bold,
+  BookOpen,
+  Italic,
+  Underline,
   ArrowDown,
+  Cable,
+  Grid3x3,
+  GripVertical,
+  Lightbulb,
+  Plus,
+  ArrowLeft,
+  ArrowRight,
+  Maximize2,
+  Move,
+  Minimize2,
   ArrowUp,
-  ChevronsDown,
-  ChevronsUp,
   Headphones,
   AlignStartVertical,
-  ALargeSmall,
   FileText,
   ImagePlus,
   Table2,
   TextCursorInput,
-  ArrowDownToLine,
-  Frame,
   ListChecks,
   Square,
-  Copy,
-  Image as ImageIcon,
-  Link,
-  Lock,
-  LockOpen,
   MoreHorizontal,
   Palette,
-  PanelRight,
   Pencil,
   Trash2,
   Volume2,
 } from "lucide-react";
+import { openConnectDialog, useConnectMode } from "../connectMode";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -36,19 +46,28 @@ import {
   type RefObject,
 } from "react";
 import { useSettings } from "../../settings/settings";
+import { useHintsAllowed } from "../classRules";
 import { announce } from "../../a11y/announcer";
 import type { CanvasController } from "../../canvas";
-import { canLink } from "../../doc/links";
 import { typeName } from "../../doc/naming";
-import type { DocObject } from "../../doc/types";
+import type { DocObject, Note, Table, WorkspaceDocument } from "../../doc/types";
 import { Button } from "../base/Button";
 import { Menu, type MenuItem } from "../base/Menu";
-import type { BoardAction } from "../../canvas/svg/boardActions";
-import { placeBar } from "./contextBarPlacement";
+import { publishObjectMenu, selectionKey } from "./objectMenu";
+import { ObjectMenuButton } from "./ObjectMenu";
+import { objectMenu, type ObjectMenuHost } from "../objectMenu";
+import { useCopiedStyle } from "../../canvas/svg/copiedStyle";
+import { STEP_LABELS, type BoardAction, type StepAction } from "../../canvas/svg/boardActions";
+import { overlaps, placeBar } from "./contextBarPlacement";
 import { stepFontSize } from "./textSizes";
 import { ALIGNMENTS, type Align } from "./alignObjects";
 import { rememberTextSize, useMediaQuery } from "../../settings/settings";
-import { TextSizeChoice } from "./StyleControls";
+import { barActions, hasTextSize, showsMoveAndResize, type BarAction, type BarContext } from "./contextBarActions";
+import { isSquareGraph } from "../math/squareGraph";
+import { consumePointer } from "../floatingUi";
+
+/** The frame's button that takes everything out of it (the old "Empty frame"). */
+export const DROP_FROM_FRAME = "Drop objects from frame";
 
 /**
  * The bar that floats over the selected object (docs/design-system.md; the prototype's contextual bar): what
@@ -60,6 +79,7 @@ import { TextSizeChoice } from "./StyleControls";
  */
 export function ContextBar({
   objects,
+  doc,
   canvas,
   pinned,
   hidden,
@@ -72,13 +92,19 @@ export function ContextBar({
   onLink,
   onCommand,
   onFontSize,
-  onGroup,
+  onFontSizes,
+  frameHasContents,
   onAlign,
   onDescribe,
   onRename,
   onReplace,
+  linkedHere,
+  extraActions,
+  onUnlink,
 }: {
   objects: readonly DocObject[];
+  /** The board's document: the object menu reads frames and links from it. */
+  doc: WorkspaceDocument;
   canvas: RefObject<CanvasController | null>;
   /** Portrait phone: at the board's bottom edge. */
   pinned: boolean;
@@ -97,8 +123,10 @@ export function ContextBar({
   onCommand?(text: string): void;
   /** Sets a text or equation's size (Bigger and Smaller). */
   onFontSize?(id: string, size: number): void;
-  /** Puts the selected objects in a new frame (Group). */
-  onGroup?(ids: readonly string[]): void;
+  /** Sets several objects' sizes in one step (a multi-selection's Bigger and Smaller). */
+  onFontSizes?(sizes: readonly { id: string; size: number }[]): void;
+  /** For a selected frame: something is inside it (Drop objects from frame is offered only then). */
+  frameHasContents?: boolean;
   /** Lines the selected objects up (Align, for two or more). */
   onAlign?(how: Align): void;
   /** Describe: a picture's alt text field, or a graph said in words. */
@@ -107,6 +135,10 @@ export function ContextBar({
   onRename?(id: string): void;
   /** Replace: another picture file in the same place. */
   onReplace?(id: string, file: File): void;
+  /** For a selected graph: the tables and equations linked to it, each with an Unlink in More. */
+  linkedHere?: readonly { id: string; name: string }[];
+  extraActions?: ObjectMenuHost["extra"];
+  onUnlink?(id: string): void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -120,6 +152,7 @@ export function ContextBar({
   const floater = useRef<HTMLDivElement>(null);
   const styleButton = useRef<HTMLButtonElement>(null);
   const simple = useSettings((s) => s.view) === "simple";
+  const hintsAllowed = useHintsAllowed();
   // Accessible sizes (or Largest) put words on every action; Compact keeps them for the primary action only.
   const names = useSettings((s) => s.buttonSize) !== "compact";
   // On a phone the bar is one row that scrolls sideways, not several that cover the board (the owner's report).
@@ -130,7 +163,7 @@ export function ContextBar({
   const setStyleOpen = (open: boolean | ((o: boolean) => boolean)) =>
     setStyleOpenFor((was) => ((typeof open === "function" ? open(was === key) : open) ? key : null));
   const only = objects.length === 1 ? objects[0]! : null;
-  const allLocked = objects.length > 0 && objects.every((o) => o.locked);
+  // Teacher mode: move the selection onto the page's locked background, or off it (Track D, step D2).
   const label = only ? typeName(only) : objects.length ? `${objects.length} objects` : (title ?? "Drawing");
 
   // A press on the board hides it until the press ends: it would be in the way of a drag.
@@ -156,7 +189,10 @@ export function ContextBar({
 
   // Shift is how more objects are added to the selection: the bar steps aside so it doesn't cover them.
   useEffect(() => {
-    const on = (e: globalThis.KeyboardEvent) => setAdding(e.shiftKey);
+    // Holding Shift hides the bar, so it can't be in the way of adding to the selection. Not while the focus is in
+    // it: hiding the control that has the focus would drop the focus to the page, and Shift + Tab (Shift goes
+    // down a moment before Tab) would then start from nowhere instead of going back from the bar.
+    const on = (e: globalThis.KeyboardEvent) => setAdding(e.shiftKey && !bar.current?.contains(document.activeElement));
     const off = () => setAdding(false);
     window.addEventListener("keydown", on, true);
     window.addEventListener("keyup", on, true);
@@ -169,7 +205,10 @@ export function ContextBar({
   }, []);
 
   // Follows the selection, frame by frame (the board may pan, zoom or animate under it).
-  const visible = !hidden && !dragging && !adding && (objects.length > 0 || Boolean(style));
+  // While a wire is being made (one end chosen, by tapping or by dragging) the bar is out of the way: it would cover
+  // the points to join. It comes back when the connection is made or cancelled (the owner, 17 December 2026, T19).
+  const connecting = useConnectMode((s) => s.from !== null);
+  const visible = !hidden && !dragging && !adding && !connecting && (objects.length > 0 || Boolean(style));
   useLayoutEffect(() => {
     let frame = 0;
     const place = () => {
@@ -189,7 +228,27 @@ export function ContextBar({
         if (union && area) {
           // Never wider than the board it floats over (the drawers take the right of it): it wraps instead.
           el.style.maxWidth = `${Math.max(0, area.width - 16)}px`;
-          const at = placeBar(union, { width: el.offsetWidth, height: el.offsetHeight }, area, pinned);
+          // Measured at its full height: a shrunk bar (placeBar's `maxHeight`) scrolls instead of covering the object.
+          el.style.maxHeight = "";
+          const size = { width: el.offsetWidth, height: el.offsetHeight };
+          let at = placeBar(union, size, area, pinned);
+          // Never over the top bars (the menu and command box, the read-aloud island): where the bar would touch one,
+          // the space it may use starts below them (the owner, 17 December 2026, T47 and T48).
+          const lowest = topBarsBottom(el, {
+            left: at.left,
+            top: at.top,
+            width: size.width,
+            height: at.maxHeight ?? size.height,
+          });
+          if (lowest !== null && lowest + 8 > area.top)
+            at = placeBar(
+              union,
+              size,
+              { ...area, top: lowest + 8, height: Math.max(0, area.top + area.height - lowest - 8) },
+              pinned,
+            );
+          el.style.maxHeight = at.maxHeight ? `${at.maxHeight}px` : "";
+          el.style.overflowY = at.maxHeight ? "auto" : "";
           el.style.visibility = "visible";
           // left and top, not a transform: a transform would make the menus (fixed to the screen) follow the bar.
           el.style.left = `${Math.round(at.left)}px`;
@@ -267,29 +326,28 @@ export function ContextBar({
     announce(`Deleted ${label}. Press Ctrl + Z to undo.`, "polite");
   };
 
-  const more: MenuItem[] = [
-    {
-      label: "Duplicate",
-      icon: <Copy size={18} />,
-      onSelect: () => run("duplicate"),
-      shortcut: { label: "Ctrl + D", keys: "Control+D" },
-    },
-    {
-      label: allLocked ? "Unlock" : "Lock",
-      icon: allLocked ? <LockOpen size={18} /> : <Lock size={18} />,
-      onSelect: () => run("lock"),
-      shortcut: { label: "Ctrl + Shift + L", keys: "Control+Shift+L" },
-    },
-    ...(only && onLink && canLink(only)
-      ? [{ label: "Link", icon: <Link size={18} />, onSelect: () => onLink(only.id) }]
-      : []),
-    { label: "Copy as picture", icon: <ImageIcon size={18} />, onSelect: () => run("png"), groupStart: true },
-    { label: "Bring forward", icon: <ArrowUp size={18} />, onSelect: () => run("forward"), groupStart: true },
-    { label: "Send backward", icon: <ArrowDown size={18} />, onSelect: () => run("backward") },
-    { label: "Bring to front", icon: <ChevronsUp size={18} />, onSelect: () => run("front") },
-    { label: "Send to back", icon: <ChevronsDown size={18} />, onSelect: () => run("back") },
-    { label: "Details", icon: <PanelRight size={18} />, onSelect: onDetails, groupStart: true },
-  ];
+  const showingEquations = useConnectMode((s) => Boolean(only && s.equations.includes(only.id)));
+  const styleCopied = useCopiedStyle((s) => s.style !== null);
+  // The object menu (··· here, right-click on the board): one model, shown the same in both.
+  const menuModel = objectMenu(doc, ids, {
+    where: "bar",
+    run,
+    command: onCommand,
+    details: onDetails,
+    link: onLink,
+    connect: openConnectDialog,
+    linkedHere,
+    unlink: onUnlink,
+    showingEquations,
+    styleCopied,
+    ...(extraActions && { extra: extraActions }),
+  });
+
+  // The Board panel's list opens this same menu from a row's More button.
+  useEffect(() => {
+    publishObjectMenu({ key: selectionKey(ids), model: menuModel });
+  });
+  useEffect(() => () => publishObjectMenu(null), []);
 
   const tab = (i: number) => (active === i ? 0 : -1);
   let n = 0;
@@ -298,7 +356,7 @@ export function ContextBar({
     label: string,
     icon: ReactNode,
     onClick: () => void,
-    options: { primary?: boolean; danger?: boolean; shortcut?: string; key?: string } = {},
+    options: { primary?: boolean; danger?: boolean; shortcut?: string; key?: string; tooltip?: string } = {},
   ) => {
     const common = {
       "data-bar-item": "",
@@ -312,9 +370,42 @@ export function ContextBar({
         {label}
       </Button>
     ) : (
-      <Button key={options.key ?? label} {...common} iconOnly aria-label={label} shortcut={options.shortcut} />
+      <Button
+        key={options.key ?? label}
+        {...common}
+        iconOnly
+        aria-label={label}
+        shortcut={options.shortcut}
+        tooltip={options.tooltip}
+      />
     );
   };
+  // Moving and resizing without a drag: taps, for a student who can't aim (roadmap 2.5). Its own short menu, before
+  // More, so More stays short enough to open whole on a phone.
+  const stepItems: MenuItem[] = (
+    [
+      ["moveLeft", <ArrowLeft key="l" size={18} />],
+      ["moveRight", <ArrowRight key="r" size={18} />],
+      ["moveUp", <ArrowUp key="u" size={18} />],
+      ["moveDown", <ArrowDown key="d" size={18} />],
+      ["bigger", <Maximize2 key="b" size={18} />],
+      ["smaller", <Minimize2 key="s" size={18} />],
+    ] as [StepAction, ReactNode][]
+  ).map(([step, icon]) => ({
+    label: STEP_LABELS[step].menu,
+    icon,
+    onSelect: () => run(step),
+    groupStart: step === "bigger",
+  }));
+  const stepMenu = () => (
+    <Menu
+      data-bar-item=""
+      tabIndex={tab(n++)}
+      icon={<Move size={18} />}
+      items={stepItems}
+      {...(names ? { children: "Move" } : { iconOnly: true, "aria-label": "Move and resize" })}
+    />
+  );
   const alignMenu = () =>
     objects.length > 1 && onAlign ? (
       <Menu
@@ -326,16 +417,236 @@ export function ContextBar({
       />
     ) : null;
   const moreMenu = () => (
-    <Menu
+    <ObjectMenuButton
       data-bar-item=""
       tabIndex={tab(n++)}
-      align="end"
       icon={<MoreHorizontal size={18} />}
-      items={more}
+      model={menuModel}
+      objectBox={() => {
+        const box = ids.length ? (editorBox(ids) ?? boundsUnion(canvas.current, ids)) : null;
+        return box ? { top: box.top, height: box.height } : null;
+      }}
       {...(names ? { children: "More" } : { iconOnly: true, "aria-label": "More" })}
     />
   );
-  const editsWithWord = only?.type === "equation" ? false : true;
+  // The X-box's boxes one more or one less, for a switch or dwell user who can't type a number (the details panel is
+  // beyond the screen's edge for someone who can't scroll). Each item runs "x box top add 1" and the like.
+  const boxMenu = () => (
+    <Menu
+      key="x-box-change"
+      data-bar-item=""
+      tabIndex={tab(n++)}
+      icon={<Plus size={18} />}
+      items={(["top", "bottom", "left", "right"] as const).flatMap((name, i): MenuItem[] => [
+        {
+          label: `Add 1 to the ${name} box`,
+          onSelect: () => onCommand?.(`x box ${name} add 1`),
+          groupStart: i > 0,
+        },
+        { label: `Take 1 from the ${name} box`, onSelect: () => onCommand?.(`x box ${name} take away 1`) },
+      ])}
+      children="Change a box"
+    />
+  );
+  // A sticky note's color: one Note color button (a note-shaped swatch) with the six colors in a flyout, each said by
+  // name and the note's own marked. The note's writing color is a different button (T37).
+  const noteColorMenu = () => {
+    const current = objects.every((o) => o.type === "note" && o.color === (objects[0] as Note).color)
+      ? (objects[0] as Note).color
+      : null;
+    return (
+      <ColorButton
+        key="note-color"
+        kind="note"
+        swatch={current ? `var(--mc-note-${current})` : null}
+        valueName={current ?? "mixed"}
+      >
+        <NoteColorChoices
+          value={current}
+          onPick={(color) => {
+            onCommand?.(`make the note ${color}`);
+          }}
+        />
+      </ColorButton>
+    );
+  };
+  // A glossary card's writing: Bold, Italic and Underline, each a toggle that says whether it is on (and by its
+  // letter and its style too, so never by color alone). They run the same words as voice does.
+  const formatButtons = () => (
+    <div
+      key="textFormat"
+      role="group"
+      aria-label="Text style"
+      className="flex flex-nowrap items-center gap-(--mc-size-gap)"
+    >
+      {(["bold", "italic", "underline"] as const).map((f) => {
+        const on = objects.every((o) => o.type === "glossaryCard" && Boolean(o[f]));
+        const word = `${f[0]!.toUpperCase()}${f.slice(1)}`;
+        return (
+          <Button
+            key={f}
+            data-bar-item=""
+            tabIndex={tab(n++)}
+            aria-pressed={on}
+            title={word}
+            aria-label={word}
+            className={`px-2 ${on ? "bg-selected shadow-[inset_0_0_0_2px_var(--mc-accent)]" : ""}`}
+            onClick={() => onCommand?.(`make the glossary card ${f}`)}
+          >
+            {f === "bold" ? <Bold size={18} /> : f === "italic" ? <Italic size={18} /> : <Underline size={18} />}
+          </Button>
+        );
+      })}
+    </div>
+  );
+  const textStep = () =>
+    (only ? onFontSize : onFontSizes) && objects.length && objects.every(hasTextSize)
+      ? ([1, -1] as const).map((d) => {
+          const tip = d === 1 ? "Make text bigger" : "Make text smaller";
+          const name = d === 1 ? "Bigger text" : "Smaller text";
+          return (
+            <Button
+              key={d === 1 ? "bigger" : "smaller"}
+              data-bar-item=""
+              tabIndex={tab(n++)}
+              title={tip}
+              aria-label={name}
+              className="px-2"
+              onClick={() => {
+                const sizes = objects.map((o) => ({
+                  id: o.id,
+                  size: stepFontSize(
+                    (o.type === "text" ||
+                    o.type === "note" ||
+                    o.type === "glossaryCard" ||
+                    o.type === "equation" ||
+                    o.type === "system" ||
+                    o.type === "shape"
+                      ? o.fontSize
+                      : 20) ?? 20,
+                    d,
+                  ),
+                }));
+                if (only) {
+                  if (only.type !== "shape" && only.type !== "note" && only.type !== "glossaryCard")
+                    rememberTextSize(
+                      only.type === "system" ? "equation" : (only.type as "text" | "equation"),
+                      sizes[0]!.size,
+                    );
+                  onFontSize!(only.id, sizes[0]!.size);
+                } else onFontSizes!(sizes);
+                announce(only ? `Text size ${sizes[0]!.size}` : `Text size changed for ${objects.length} objects`);
+              }}
+            >
+              <TextSizeIcon bigger={d === 1} />
+            </Button>
+          );
+        })
+      : null;
+  // Each action of the bar, drawn: barActions (contextBarActions.ts) says which, and in what order.
+  const render: Partial<Record<BarAction, () => ReactNode>> = {
+    edit: () =>
+      action(
+        only!.type === "geometry" ? "Edit shape" : only!.type === "tiles" ? "Edit tiles" : "Edit",
+        <Pencil size={18} />,
+        () => onEdit!(only!.id),
+        {
+          primary: only!.type !== "equation" && only!.type !== "system",
+        },
+      ),
+    solve: () => action("Step by step", <ListChecks size={18} />, () => onCommand!("solve"), { primary: true }),
+    linkSystem: () => action("Link to graph", <Cable size={18} />, () => openConnectDialog(only!.id, "connect")),
+    listen: () => action("Listen", <Headphones size={18} />, () => onCommand!("play")),
+    makeSquare: () => action("Make square", <Square size={18} />, () => onCommand!("make square")),
+    editText: () => action("Edit", <Pencil size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
+    noteColor: () => noteColorMenu(),
+    changeWord: () =>
+      action("Change word", <BookOpen size={18} />, () => onCommand!("change the word"), { primary: true }),
+    textFormat: () => formatButtons(),
+    fillBoxes: () => action("Fill in the boxes", <Pencil size={18} />, onDetails, { primary: true }),
+    boxMenu: () => boxMenu(),
+    boxHint: () => action("Hint", <Lightbulb size={18} />, () => onCommand!("x box hint")),
+    factoredForm: () =>
+      action("Write factored form", <Pencil size={18} />, () => onCommand!("write the factored form")),
+    editTable: () =>
+      action("Edit table", <Table2 size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
+    openQuestion: () =>
+      action(
+        "Open question",
+        <Pencil size={18} />,
+        () =>
+          document
+            .querySelector<HTMLElement>(`.mc-question[data-object-id="${CSS.escape(only!.id)}"] [data-question-open]`)
+            ?.click(),
+        { primary: true },
+      ),
+    editGridMath: () =>
+      action("Write in boxes", <Grid3x3 size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
+    moveGridTerm: () => action("Move a term", <GripVertical size={18} />, () => canvas.current?.moveTerm(only!.id)),
+    swapTable: () =>
+      action(SWAP_LABEL, <SwapTableIcon />, () => onCommand!("swap rows and columns"), {
+        tooltip: swapTooltip(only as Table),
+      }),
+    describe: () =>
+      action("Describe", <FileText size={18} />, () => onDescribe!(only!), { primary: only!.type === "image" }),
+    replace: () => (
+      <Fragment key="replace">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Choose a picture to put here"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) onReplace!(only!.id, file);
+          }}
+        />
+        {/* The click handler reads the ref only when pressed, never while rendering. */}
+        {action("Replace", <ImagePlus size={18} />, () => fileInput.current?.click())}
+      </Fragment>
+    ),
+    rename: () => action("Rename", <TextCursorInput size={18} />, () => onRename!(only!.id), { primary: true }),
+    align: () => alignMenu(),
+    editShapeText: () =>
+      action("Edit text", <Pencil size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
+    textSize: () => <Fragment key="textSize">{textStep()}</Fragment>,
+    emptyFrame: () =>
+      action(
+        DROP_FROM_FRAME,
+        <DropFromFrameIcon />,
+        () => {
+          run("emptyFrame");
+          announce("Took everything out of the frame. It stays on the board. Press Ctrl + Z to undo.", "polite");
+        },
+        { tooltip: "Take every object out of the frame. The frame stays" },
+      ),
+    readAloud: () => action("Read aloud", <Volume2 size={18} />, () => onRead!(objects)),
+    move: () => stepMenu(),
+    more: () => moreMenu(),
+    delete: () => action("Delete", <Trash2 size={18} />, remove, { danger: true, shortcut: "Delete" }),
+  };
+  const moveShown = useSettings((s) => showsMoveAndResize(s));
+  const barContext: BarContext = {
+    objects,
+    hintsOff: !hintsAllowed,
+    simple,
+    can: {
+      edit: Boolean(onEdit),
+      command: Boolean(onCommand),
+      describe: Boolean(onDescribe),
+      replace: Boolean(onReplace),
+      rename: Boolean(onRename),
+      fontSize: Boolean(only ? onFontSize : onFontSizes),
+      align: Boolean(onAlign),
+      read: Boolean(onRead),
+    },
+    moveAndResize: moveShown,
+    squareGraph: only?.type === "graph" ? isSquareGraph(only) : false,
+    frameHasContents: Boolean(frameHasContents),
+  };
   return (
     <div
       ref={bar}
@@ -345,6 +656,7 @@ export function ContextBar({
       data-floating-bar=""
       inert={inert}
       onKeyDown={onKeyDown}
+      {...consumePointer}
       className={`fixed top-0 left-0 z-(--mc-z-bar) flex w-max items-center gap-(--mc-size-gap) rounded-[14px] border border-line bg-bg p-1.5 shadow-(--mc-shadow) [&_[data-testid=style-bar]]:rounded-none [&_[data-testid=style-bar]]:border-0 [&_[data-testid=style-bar]]:p-0 [&_[data-testid=style-bar]]:shadow-none ${
         phone ? "flex-nowrap" : "flex-wrap justify-center"
       }`}
@@ -374,88 +686,9 @@ export function ContextBar({
         ) : (
           style
         )}
-        {objects.length ? (
-          <>
-            {only && onEdit && (only.type === "equation" || only.type === "graph" || only.type === "geometry")
-              ? action(only.type === "geometry" ? "Edit shape" : "Edit", <Pencil size={18} />, () => onEdit(only.id), {
-                  primary: editsWithWord,
-                })
-              : null}
-            {only?.type === "equation" && onCommand
-              ? action("Solve", <ListChecks size={18} />, () => onCommand("solve"), { primary: true })
-              : null}
-            {only?.type === "graph" && onCommand
-              ? action("Listen", <Headphones size={18} />, () => onCommand("play"))
-              : null}
-            {!simple && only?.type === "graph" && only.display !== "numberLine" && onCommand
-              ? action("Make square", <Square size={18} />, () => onCommand("make square"))
-              : null}
-            {only?.type === "table"
-              ? action("Edit table", <Table2 size={18} />, () => canvas.current?.edit(only.id), { primary: true })
-              : null}
-            {only && (only.type === "image" || only.type === "graph") && onDescribe
-              ? action("Describe", <FileText size={18} />, () => onDescribe(only), { primary: only.type === "image" })
-              : null}
-            {only?.type === "image" && onReplace ? (
-              <>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  tabIndex={-1}
-                  aria-label="Choose a picture to put here"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) onReplace(only.id, file);
-                  }}
-                />
-                {/* The click handler reads the ref only when pressed, never while rendering. */}
-                {/* eslint-disable-next-line react-hooks/refs */}
-                {action("Replace", <ImagePlus size={18} />, () => fileInput.current?.click())}
-              </>
-            ) : null}
-            {only?.type === "frame" && onRename
-              ? action("Rename", <TextCursorInput size={18} />, () => onRename(only.id), { primary: true })
-              : null}
-            {alignMenu()}
-            {only && onFontSize && only.type === "text" ? (
-              <TextSizeChoice
-                size={only.fontSize}
-                onPick={(size) => {
-                  rememberTextSize("text", size);
-                  onFontSize(only.id, size);
-                  announce(`Text size ${size}`);
-                }}
-              />
-            ) : null}
-            {only && onFontSize && only.type === "equation"
-              ? ([1, -1] as const).map((d) =>
-                  action(
-                    d === 1 ? "Bigger" : "Smaller",
-                    <ALargeSmall size={18} />,
-                    () => {
-                      const size = stepFontSize(only.fontSize, d);
-                      rememberTextSize("equation", size);
-                      onFontSize(only.id, size);
-                      announce(`Text size ${size}`);
-                    },
-                    { key: d === 1 ? "bigger" : "smaller" },
-                  ),
-                )
-              : null}
-            {only?.type === "frame"
-              ? action("Empty frame", <ArrowDownToLine size={18} />, () => run("emptyFrame"))
-              : null}
-            {!simple && objects.length > 0 && !objects.some((o) => o.type === "frame") && onGroup
-              ? action("Put in a frame", <Frame size={18} />, () => onGroup(ids))
-              : null}
-            {onRead ? action("Read aloud", <Volume2 size={18} />, () => onRead(objects)) : null}
-            {moreMenu()}
-            {action("Delete", <Trash2 size={18} />, remove, { danger: true, shortcut: "Delete" })}
-          </>
-        ) : null}
+        {/* The renderers read refs only in click handlers, never while rendering. */}
+        {/* eslint-disable-next-line react-hooks/refs */}
+        {objects.length ? <>{barActions(barContext).map((id) => render[id]?.())}</> : null}
       </div>
       {phone && style && styleOpen ? (
         <div
@@ -501,6 +734,29 @@ function boundsUnion(canvas: CanvasController | null, ids: readonly string[]) {
 }
 
 /**
+ * What floats at the top of the board and the bar stays clear of: the corner islands, a keeper's banner (a teacher
+ * writing on a student's board). With the rows in trays (useCramped), a banner may be scrolled out of sight in the top
+ * tray, so the whole tray that holds one counts instead.
+ */
+const TOP_ISLANDS =
+  "[data-canvas-bar=top], [data-shell]:not([data-cramped]) [data-board-banner], [data-shell][data-cramped] [data-tray=top]:has([data-board-banner])";
+
+/** The bottom edge of the lowest top-of-screen island the box would touch (none: null), not counting the bar itself. */
+function topBarsBottom(bar: HTMLElement, box: { left: number; top: number; width: number; height: number }) {
+  const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+  if (!board) return null;
+  let lowest: number | null = null;
+  for (const other of document.querySelectorAll<HTMLElement>(TOP_ISLANDS)) {
+    if (other === bar || bar.contains(other)) continue;
+    const r = other.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0 || r.top > board.top + board.height / 2) continue;
+    if (overlaps(box, { left: r.left, top: r.top, width: r.width, height: r.height }))
+      lowest = Math.max(lowest ?? 0, r.bottom);
+  }
+  return lowest;
+}
+
+/**
  * The board's visible area: its box, less the List and Details drawers when they're open over its right edge,
  * and less the dock and corners along its bottom (the bar never covers them).
  */
@@ -508,12 +764,39 @@ function boardArea() {
   const board = document.getElementById("canvas-region")?.getBoundingClientRect();
   if (!board) return undefined;
   let right = board.right;
-  for (const drawer of document.querySelectorAll<HTMLElement>("aside[id$=-drawer]")) {
+  for (const drawer of document.querySelectorAll<HTMLElement>("aside#board-panel")) {
     const box = drawer.getBoundingClientRect();
     if (box.width > 0 && box.left < right && box.right > board.left) right = Math.max(board.left, box.left);
+  }
+  let left = board.left;
+  // The zoom buttons and the undo buttons float down the board's left and right edges: the bar's room is between
+  // them, so it never covers them (T48). Not on a phone, where the bar is one scrolling row.
+  if (!window.matchMedia("(width < 48rem)").matches) {
+    const third = board.width / 3;
+    for (const control of document.querySelectorAll<HTMLElement>("[data-canvas-bar=bottom] *")) {
+      if (getComputedStyle(control).pointerEvents !== "auto") continue;
+      if (control.parentElement && getComputedStyle(control.parentElement).pointerEvents === "auto") continue;
+      const box = control.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) continue;
+      if (box.right <= board.left + third) left = Math.max(left, box.right + 8);
+      else if (box.left >= board.right - third) right = Math.min(right, box.left - 8);
+    }
   }
   let bottom = board.bottom;
   const below = document.querySelector<HTMLElement>("[data-canvas-bar=bottom]")?.getBoundingClientRect();
   if (below && below.height > 0 && below.top > board.top) bottom = Math.min(bottom, below.top - 8);
-  return { left: board.left, top: board.top, width: right - board.left, height: Math.max(0, bottom - board.top) };
+  // The on-screen keyboard (a phone) covers the bottom of the page: the bar stays above it.
+  const viewport = window.visualViewport;
+  if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - 8);
+  // On a phone the top bars (the menu, the command box, the read-aloud island) take the whole top of the board:
+  // the bar's space starts below them, so it is never under them or cut off (the owner, 17 December 2026, T47).
+  let top = board.top;
+  if (window.matchMedia("(width < 48rem)").matches) {
+    for (const bar of document.querySelectorAll<HTMLElement>(TOP_ISLANDS)) {
+      const box = bar.getBoundingClientRect();
+      if (box.height > 0 && box.top < board.top + board.height / 2) top = Math.max(top, box.bottom + 8);
+    }
+    top = Math.min(top, bottom);
+  }
+  return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }

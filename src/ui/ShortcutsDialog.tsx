@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSettings } from "../settings/settings";
 import { VOICE_COMMANDS } from "../voice/commands";
-import { Dialog, SegmentedControl } from "./base";
+import { Dialog, SegmentedControl, Tooltip } from "./base";
 import { EDITOR_HINTS, EDITORS, type EditorKind } from "./hints";
 import { TOOL_INFO, TOOLS } from "./tools";
 
@@ -26,7 +26,7 @@ interface Shortcut {
 // `detail`, read by screen readers and shown on hover, and found by the search.
 const EVERYWHERE: Shortcut[] = [
   {
-    what: "What do you want to do?",
+    what: "What would you like to do?",
     keys: ["/"],
     detail: "Type a command, an equation or a tool. Ctrl + K works too, away from the canvas and outline.",
   },
@@ -36,11 +36,23 @@ const EVERYWHERE: Shortcut[] = [
   {
     what: "Next area",
     keys: ["F6"],
-    detail: "Jumps between the toolbar, canvas, outline and details. Shift + F6 goes back.",
+    detail:
+      "Moves the focus between the board, the tool dock, the command box, the top bar and the open panels. Shift + F6 goes back. Say “go to the toolbar” to jump to one.",
   },
-  { what: "Move around the board", keys: ["Arrows"], detail: "With nothing selected. Add Shift to move further." },
+  {
+    what: "Move around the board",
+    keys: ["Arrows"],
+    detail:
+      "With nothing selected. Add Shift to move further. With something selected the arrows nudge it instead: press Escape first to move around again.",
+  },
   { what: "Straight, or at 45°", keys: ["Shift + drag"], detail: "With a shape or line tool." },
+  {
+    what: "Next or previous page",
+    keys: ["Alt + Page Down", "Alt + Page Up"],
+    detail: "On a board with more than one page. Each page is read out as you arrive. The page bar's menu adds pages.",
+  },
   { what: "Show or hide the grid", keys: ["Ctrl + '"] },
+  { what: "Turn off snapping to the grid for one drag", keys: ["Alt + drag"] },
   { what: "This list", keys: ["?"] },
 ];
 
@@ -59,7 +71,11 @@ const SELECTED: Shortcut[] = [
     detail: "An equation or graph edits on the board; a geometry opens in Geometry mode. Double-click does the same.",
   },
   { what: "Delete it", keys: ["Delete"] },
-  { what: "Nudge it", keys: ["Arrows"] },
+  {
+    what: "Nudge it",
+    keys: ["Arrows"],
+    detail: "Add Shift to nudge it further. Each press is said aloud, and a run of presses is one undo step.",
+  },
   { what: "Duplicate", keys: ["Ctrl + D"] },
   { what: "Lock or unlock", keys: ["Ctrl + Shift + L"], detail: "Locked objects stay put and clicks go through them." },
   { what: "Bring forward", keys: ["Ctrl + ]"], detail: "Add Shift to bring it to the front." },
@@ -70,6 +86,12 @@ const SELECTED: Shortcut[] = [
     what: "Link it",
     keys: ["Ctrl + K"],
     detail: "To a web address. Ctrl + click on the canvas opens a link.",
+  },
+  {
+    what: "Jump to a special point",
+    keys: ["]", "["],
+    detail:
+      "On a selected graph's sound slider in Details: the next or previous intercept or turning point. The arrow keys step along the curve from there.",
   },
   { what: "Its menu", keys: ["Shift + F10"], detail: "Or right-click, or the Menu key: everything you can do to it." },
   {
@@ -83,9 +105,19 @@ const SELECTED: Shortcut[] = [
 
 const EDITOR_NAMES: Record<EditorKind, string> = {
   text: "Editing text",
+  note: "Editing a sticky note",
+  glossaryCard: "Glossary card",
   formula: "Editing a formula",
+  system: "Editing a system",
   table: "Editing a table",
+  gridMath: "Writing grid math",
+  gridMove: "Moving a grid math term",
   graph: "Editing a graph",
+  tiles: "Algebra tiles",
+  xbox: "X-box",
+  calculator: "Calculator",
+  question: "A question box",
+  sticker: "A sticker",
 };
 
 /** The modes' own keys, as paragraphs. */
@@ -149,10 +181,12 @@ function Rows({ rows }: { rows: readonly Shortcut[] }) {
       {rows.map((r) => (
         // Each row its own grid, so a long key in one row doesn't squeeze every other row's words.
         <div key={r.what + r.keys.join()} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
-          <dt title={r.detail}>
-            {r.what}
-            {r.detail ? <span className="sr-only">. {r.detail}</span> : null}
-          </dt>
+          <Tooltip label={r.detail}>
+            <dt>
+              {r.what}
+              {r.detail ? <span className="sr-only">. {r.detail}</span> : null}
+            </dt>
+          </Tooltip>
           <dd className="m-0">{r.keys.length ? <Keys keys={r.keys} /> : null}</dd>
         </div>
       ))}

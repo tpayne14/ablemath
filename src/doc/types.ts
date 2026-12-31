@@ -4,6 +4,8 @@
  * these plain, serializable objects, and every change goes through a Command.
  */
 
+import type { StickerKind } from "./stickers";
+
 export type ObjectId = string;
 
 export interface Point {
@@ -56,6 +58,29 @@ interface ObjectBase {
    * Shift + L). Keyboard users still reach it, to unlock it. Missing: not locked.
    */
   readonly locked?: true;
+  /**
+   * On its page's locked background layer (Phase 2, step D2, roadmap 2.13): drawn under everything else on the
+   * page, and out of reach of a student: the pointer goes through it, and Tab, scanning, the reading order, the
+   * outline, Select all and the voice commands that find objects skip it. A teacher changes it only with
+   * "Edit the background" on. Missing: an ordinary object.
+   */
+  readonly onBackground?: true;
+  /**
+   * Added in Student mode (Track E, step E3): a print-friendly worksheet leaves it out, so a teacher prints blank
+   * copies of what they built. Missing: the teacher's (every board saved before this, and what Teacher mode adds).
+   */
+  readonly byStudent?: true;
+  /**
+   * Set by a teacher on an assignment's board: students can move and change this, though the teacher put it there
+   * (teacherLock.ts). Missing: the teacher's stays put. Never on a question box.
+   */
+  readonly studentsMayChange?: true;
+  /**
+   * The page this object is on (Phase 2, Track D; see `pagesOf`). Missing: on the default page, which is the
+   * only page of a board saved before pages. One that names no page (another device deleted it) is shown on the
+   * first page. Set when the object is added, to the page being looked at.
+   */
+  readonly page?: ObjectId;
 }
 
 export interface TextBlock extends ObjectBase {
@@ -68,6 +93,52 @@ export interface TextBlock extends ObjectBase {
    */
   readonly width?: number;
   /** Its whole text bold, in italics or underlined (Ctrl + B, I, U). Missing: not. */
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+  readonly underline?: boolean;
+}
+
+/** The colors of a sticky note, by id (their hex values and spoken names are in palette.ts). */
+export const NOTE_COLORS = ["yellow", "pink", "blue", "green", "orange", "purple"] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+
+/** A new sticky note's size, and the least one can be made, in board units. */
+export const NOTE_DEFAULT_SIZE = 200;
+export const NOTE_MIN_SIZE = 96;
+
+/**
+ * A sticky note (Phase 2, P9; the owner's request, 16 December 2026): a colored card with text on it, placed
+ * anywhere on the board. `size` is its least size: its text wraps inside it and the card grows downward as more
+ * is written (see `localBox`). The ink is `style.stroke`; the card's color is `color`.
+ */
+export interface Note extends ObjectBase {
+  readonly type: "note";
+  readonly text: string;
+  readonly fontSize: number;
+  readonly size: Size;
+  readonly color: NoteColor;
+}
+
+/** A glossary card's width when made, and the least and most it can be, in board units. */
+export const GLOSSARY_CARD_DEFAULT_WIDTH = 360;
+export const GLOSSARY_CARD_MIN_WIDTH = 240;
+export const GLOSSARY_CARD_MAX_WIDTH = 900;
+export const GLOSSARY_CARD_DEFAULT_FONT_SIZE = 20;
+export const GLOSSARY_CARD_MIN_FONT_SIZE = 14;
+
+/**
+ * A glossary card (Phase 2, P14; the owner's request, 16 December 2026): a glossary word shown as a clean card with
+ * its meaning, an example and its picture. It keeps the word's id (the glossary's `word`), not a copy of the text,
+ * so it follows the glossary; a word the glossary no longer has shows "This word isn't in the glossary any more".
+ * Its height follows its content. Text options as a text box has them: `fontSize`, the ink in `style.stroke`, and
+ * bold, italic and underline for the writing (the heading is always bold).
+ */
+export interface GlossaryCard extends ObjectBase {
+  readonly type: "glossaryCard";
+  /** The glossary entry, by its `word` ("slope", "like terms"). */
+  readonly term: string;
+  readonly width: number;
+  readonly fontSize: number;
   readonly bold?: boolean;
   readonly italic?: boolean;
   readonly underline?: boolean;
@@ -88,6 +159,8 @@ export interface Shape extends ObjectBase {
   readonly points: readonly Point[];
   /** Text written inside the shape (or on the arrow). Empty for none. */
   readonly text: string;
+  /** The size of that text, in board units (the context bar's A+ and A−). Missing: the standard label size (20). */
+  readonly fontSize?: number;
   /**
    * Lines and arrows only: the object their first point is joined to, kept on its edge when it moves, is
    * resized or goes (the owner's decision of 27 November 2026; src/doc/bindings.ts). Missing: not joined.
@@ -124,6 +197,41 @@ export interface Equation extends ObjectBase {
   readonly fontSize: number;
   /** The steps written solving it step by step, shown under it. Missing: none yet. */
   readonly solving?: Solving;
+  /**
+   * The graph this equation is linked to (Phase 2, step G1): the graph that follows it. Set and cleared only by
+   * the `linkGraph` and `unlinkGraph` commands; missing: not linked. Dropped on load if the graph isn't there.
+   */
+  readonly graphLink?: ObjectId;
+}
+
+/** One function of a system: its own id (stable as others are added and removed) and its LaTeX. */
+export interface SystemFunction {
+  readonly id: string;
+  readonly latex: string;
+}
+
+/** The most functions a system holds, and the fewest (it always has one). */
+export const SYSTEM_FUNCTIONS_MAX = 12;
+
+/**
+ * A system (Phase 2, P6): several functions (its `rows`) on the board, stacked under a left brace. Linked to a graph (by a
+ * `links` entry, like an equation) it puts all its functions on that graph. Each function is a LaTeX string with a
+ * stable id, so a graph's linked function for it keeps its color as others are added or taken away.
+ */
+export interface System extends ObjectBase {
+  readonly type: "system";
+  readonly rows: readonly SystemFunction[];
+  readonly fontSize: number;
+  /**
+   * The steps written solving it step by step (by substitution or elimination), shown under it as an equation's are.
+   * Missing: none yet.
+   */
+  readonly solving?: Solving;
+  /**
+   * The graph this system is linked to by the older way (a system converted from the cases-equation it replaced
+   * keeps the graph its equation was linked to). New links are stored `links`; this is read like an equation's.
+   */
+  readonly graphLink?: ObjectId;
 }
 
 /** One step written while solving an equation: the whole equation as it stands after it, as LaTeX. */
@@ -141,7 +249,12 @@ export interface Solving {
   /** The letter being solved for. */
   readonly variable: string;
   readonly steps: readonly SolveStep[];
+  /** How many hints were asked for while solving this (roadmap 2.20, Track K step K1). Missing: none. */
+  readonly hintsUsed?: number;
 }
+
+/** The most hints counted; a board with more than this is damaged. */
+export const MAX_HINTS_USED = 999;
 
 /** One curve on a graph, e.g. "y=2x+1" or "f(x)=mx+b", as LaTeX. */
 export interface GraphFunction {
@@ -250,6 +363,15 @@ export interface Viewport {
  */
 export type GraphDisplay = "plane" | "numberLine";
 
+/** The sides of a graph a function's label can sit on ("Show equations"). */
+export type GraphLabelSide = "top" | "right" | "bottom" | "left";
+
+/** Where a function's label sits: a side and how far along it, from 0 (top or left end) to 1. */
+export interface GraphLabelPlace {
+  readonly side: GraphLabelSide;
+  readonly t: number;
+}
+
 export interface Graph extends ObjectBase {
   readonly type: "graph";
   /** Size of the graph box on the board (top-left at `position`). */
@@ -274,6 +396,8 @@ export interface Graph extends ObjectBase {
   readonly lineWidth?: number;
   /** How big its numbers are, in board units. Missing: the default. */
   readonly textSize?: number;
+  /** Where each function's label sits when the graph shows its equations, by function id. Missing: the default column on the right. */
+  readonly labelPlaces?: Readonly<Record<string, GraphLabelPlace>>;
 }
 
 /** What's drawn behind a geometry object's shapes: nothing, a dot at each whole unit, or unit gridlines. */
@@ -582,20 +706,320 @@ export interface Table extends ObjectBase {
   readonly cells: readonly (readonly string[])[];
   /** How big its writing is, in board units. */
   readonly fontSize: number;
+  /**
+   * The graph this table is linked to (Phase 2, step G1): its rows are plotted there. Set and cleared only by
+   * the `linkGraph` and `unlinkGraph` commands; missing: not linked. Dropped on load if the graph isn't there.
+   */
+  readonly graphLink?: ObjectId;
+  /**
+   * Its y column is worked out from the linked graph's function (Phase 2, step G3): each x typed gets its y, and
+   * it changes with the function. True only with a `graphLink`; missing: y is typed.
+   */
+  readonly fillY?: true;
+  /**
+   * Which way the variables run (the owner's item 57). Missing: the usual layout, each variable a column headed at
+   * the top, its values going down. `"across"`: each variable a row headed at the left, its values going across.
+   * `cells` is stored the same either way (first row the headings, each column one variable), so links, ports,
+   * plotting and fill keep working; only how the table is drawn, edited and read changes. `size` is the box as shown.
+   */
+  readonly layout?: "across";
 }
 
 /** How many rows and columns a table can have. */
 export const TABLE_MAX_ROWS = 50;
 export const TABLE_MAX_COLUMNS = 12;
 
-export type DocObject = TextBlock | Shape | Freehand | Equation | Graph | Geometry | Picture | Frame | Table;
+/** The three kinds of algebra tile: a unit square (1), a long bar (x) and a big square (x squared). */
+export const TILE_KINDS = ["one", "x", "xx"] as const;
+export type TileKind = (typeof TILE_KINDS)[number];
+/** How many of each kind and sign are on the mat: whole numbers from 0 to TILES_MAX. */
+export interface TileCounts {
+  readonly one: number;
+  readonly negOne: number;
+  readonly x: number;
+  readonly negX: number;
+  readonly xx: number;
+  readonly negXx: number;
+}
+/** The most of one kind and sign on a set of tiles (past that the set would fill the board). */
+export const TILES_MAX = 20;
+export const NO_TILES: TileCounts = { one: 0, negOne: 0, x: 0, negX: 0, xx: 0, negXx: 0 };
+
+/** A tile's sign. */
+export type TileSign = "positive" | "negative";
+
+/**
+ * One tile on a mat (roadmap 2.26, Track O): its kind and sign, its top left corner in tile units from the mat's
+ * top left, and whether it lies turned a quarter (an x tile up and down instead of across).
+ */
+export interface TilePiece {
+  readonly kind: TileKind;
+  readonly sign: TileSign;
+  readonly x: number;
+  readonly y: number;
+  readonly turned: boolean;
+}
+/** The most tiles a mat holds in all (past that it would be unreadable); more that arrive from elsewhere are dropped on load. */
+export const TILE_PIECES_MAX = 240;
+/** How a mat is used: a plain work area, an equation (two zones split by an = line) or an area-model frame. */
+export const TILE_LAYOUTS = ["plain", "equation", "area"] as const;
+export type TileLayout = (typeof TILE_LAYOUTS)[number];
+
+/**
+ * A mat of algebra tiles (roadmap 2.26, Track O): a work area that moves and resizes on the board, with tiles
+ * each in a place of their own. The expression is what is on the mat; the counts are worked out from the pieces
+ * (`tileCountsOf` in src/doc/tilePieces.ts). `pieces` maps a tile's id to the tile, and is stored one key for each
+ * tile (src/doc/ydoc.ts), so two people moving different tiles at once both keep their move. `unit` is the side of
+ * the 1 tile in board units; `size` is the mat's area, in board units.
+ */
+export interface Tiles extends ObjectBase {
+  readonly type: "tiles";
+  readonly pieces: Readonly<Record<string, TilePiece>>;
+  readonly matLayout: TileLayout;
+  /** The one letter the tiles stand for (x unless it was linked to an equation in another letter). */
+  readonly variable?: string;
+  readonly unit: number;
+  readonly size: Size;
+  /** An equation mat: where its = line is, in tile units from the mat's left. A tile whose middle is left of it is on the left side. */
+  readonly equalsX?: number;
+  /** An area frame: where the inside begins, in tile units from the mat's top left (the factors lie along the top and left edges). */
+  readonly frameAt?: { readonly x: number; readonly y: number };
+  /**
+   * An equation mat kept equal to an equation: the equation (LaTeX) the two sides must stay equivalent to, which
+   * moves on each time they do. When they stop being equivalent the mat shows ≠.
+   */
+  readonly balancedFrom?: string;
+  /** Before Track O: the equation this mat was made from or written to. It is now a link (`connections.ts`); this is only read from old boards. */
+  readonly equation?: ObjectId;
+}
+
+/** What a student has put in the X-box's four boxes (a missing one is empty). */
+export interface XBoxEntries {
+  /** The top box: the product of the number in front of x² and the number on its own. */
+  readonly top?: number;
+  /** The bottom box: the number in front of x. */
+  readonly bottom?: number;
+  /** The left and right boxes: two numbers that multiply to the top and add to the bottom. */
+  readonly left?: number;
+  readonly right?: number;
+}
+/** The biggest number a box holds. */
+export const XBOX_MAX = 9999;
+
+/**
+ * A guided X-box for factoring a x² + b x + c (roadmap 2.10, Track B step B3): the four boxes are filled in by the
+ * student, each checked against the quadratic (src/doc/xbox.ts, with the solver confirming the factored form).
+ * `unit` is the size of one box side in board units.
+ */
+export interface XBox extends ObjectBase {
+  readonly type: "xbox";
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+  readonly entries: XBoxEntries;
+  readonly unit: number;
+  /** The equation it was made from or written to (a soft link: if that equation is gone it just isn't linked). */
+  readonly equation?: ObjectId;
+}
+
+/** One finished line of a calculator: what was typed and its result as shown ("1.5e12"). */
+export interface CalculatorLine {
+  readonly expr: string;
+  readonly result: string;
+}
+
+/**
+ * A scientific calculator (roadmap 2.15, Track F): a short history of lines and the line being typed, worked out by
+ * src/math/calculate.ts. `unit` is the height of one line of its display in board units.
+ */
+export interface Calculator extends ObjectBase {
+  readonly type: "calculator";
+  readonly angle: "degrees" | "radians";
+  readonly lines: readonly CalculatorLine[];
+  readonly input: string;
+  readonly unit: number;
+}
+
+/** The three kinds of box a grid math cell is: math (LaTeX), a sign (+ − = × ÷ and the like) or a short word. */
+export const GRID_CELL_KINDS = ["math", "sign", "text"] as const;
+export type GridCellKind = (typeof GRID_CELL_KINDS)[number];
+
+/** The signs that have a box to themselves (grid math, decision 1). Stored as these characters. */
+export const GRID_SIGNS = ["+", "\u2212", "=", "\u00d7", "\u00f7", "<", ">", "\u2264", "\u2265", "\u2260"] as const;
+
+/** Limits that keep a grid math block a sensible size (and a file from elsewhere from making a huge one). */
+export const GRID_MATH_MAX_ROWS = 60;
+export const GRID_MATH_MAX_CELLS = 40;
+export const GRID_MATH_MAX_SPAN = 8;
+export const GRID_MATH_MAX_CONTENT = 400;
+
+/** One box of grid math, or the run of boxes (`span`, at least 1) a term too wide for one box takes. */
+export interface GridCell {
+  /** Stable, so a cell keeps its identity as boxes before it are added or taken away. */
+  readonly id: string;
+  readonly kind: GridCellKind;
+  /** LaTeX for math, the sign for a sign, the words for text. Empty: a box with nothing in it yet. */
+  readonly content: string;
+  /** How many boxes wide, 1 to GRID_MATH_MAX_SPAN. */
+  readonly span: number;
+}
+
+/**
+ * One row of boxes. `key` is a fractional index (as an object's `z` is): rows sort by it, so two people adding a row
+ * at once both keep theirs and neither disturbs the other's. A row's height is worked out from its tallest box.
+ */
+export interface GridRow {
+  readonly id: string;
+  readonly key: string;
+  readonly cells: readonly GridCell[];
+}
+
+/**
+ * Grid math (Track P, roadmap 2.27; the owner's wish from ModMath): math written one term and one sign to a box of the
+ * board's grid, so it is easier to read and stays lined up. `position` is a corner of the box grid (a multiple of
+ * `box`); `box` is the width and height of one box in board units, fixed when the block is made from the text size
+ * then in use, so it looks the same to everyone sharing the board. Its size is worked out from its rows (see
+ * src/doc/gridMath.ts), so it is never stored.
+ */
+export interface GridMath extends ObjectBase {
+  readonly type: "gridMath";
+  readonly box: Size;
+  /** Named `gridRows`, not `rows`, because a system already has `rows` and the two would clash in `ObjectPatch`. */
+  readonly gridRows: readonly GridRow[];
+}
+
+/** A new question box's size, and the least one can be made, in board units. */
+export const QUESTION_DEFAULT_SIZE: Size = { width: 440, height: 380 };
+export const QUESTION_MIN_SIZE: Size = { width: 240, height: 160 };
+
+/**
+ * A question box (Phase 3, C1): a frame for one question of a class assignment, holding its place, size and page and
+ * the question's id, and nothing else. No words, choices, settings, answers or key are ever in the board: the numbers
+ * differ between students, and a key must never reach one. What shows in it comes from outside (questionSlot.ts).
+ * It is never turned, and its name is the app's own ("Question 2").
+ */
+export interface QuestionBox extends ObjectBase {
+  readonly type: "question";
+  readonly questionId: string;
+  readonly size: Size;
+}
+
+/**
+ * A sticker (Phase 3, Q4c): one of a few fixed things a teacher says about a piece of work (stickers.ts). It holds
+ * which, and its frame: no words of its own, and it is never turned.
+ */
+export interface Sticker extends ObjectBase {
+  readonly type: "sticker";
+  /** Named `sticker`, not `kind`, because a shape already has `kind` and the two would clash in `ObjectPatch`. */
+  readonly sticker: StickerKind;
+  readonly size: Size;
+}
+
+export type DocObject =
+  | TextBlock
+  | Note
+  | GlossaryCard
+  | Shape
+  | Freehand
+  | Equation
+  | System
+  | Graph
+  | Geometry
+  | Picture
+  | Frame
+  | Table
+  | Tiles
+  | XBox
+  | Calculator
+  | GridMath
+  | QuestionBox
+  | Sticker;
 export type ObjectType = DocObject["type"];
+
+/** One page of a board (roadmap 2.12): a lesson is a set of them. */
+export interface Page {
+  readonly id: ObjectId;
+  /** What it's called ("Warm-up"). Empty means "name it from its place": Page 2. */
+  readonly name: string;
+}
+
+/** The only page of a board with no `pages`, and where an object with no `page` is. */
+export const DEFAULT_PAGE_ID = "page-1";
+/** The longest a page's name is. */
+export const PAGE_NAME_MAX = 80;
+/** The most pages a board has (past that a board is too much to switch between by listening). */
+export const PAGES_MAX = 100;
+
+/**
+ * One end of a link (Track N, roadmap 2.22): an object, and for a graph's function its id, or for a table's
+ * column its number (0 is the first, the x column; the first row holds the headings).
+ */
+export interface Port {
+  readonly object: ObjectId;
+  /** A graph's function: the id in its `functions`. */
+  readonly function?: string;
+  /** A table's column, counted from 0. */
+  readonly column?: number;
+}
+
+/**
+ * A link joins two ports, one of only three kinds (see `connections.ts`): an equation to a graph, a graph's function
+ * to a table column (which it fills), a table column to a graph (which plots its rows). Set and cleared only by the
+ * `connect` and `disconnect` commands.
+ */
+export interface Link {
+  readonly from: Port;
+  readonly to: Port;
+}
+
+/** How many links a board can have. */
+export const LINKS_MAX = 500;
 
 export interface WorkspaceDocument {
   readonly schemaVersion: 1;
   readonly objects: Readonly<Record<ObjectId, DocObject>>;
   /** Stacking order, bottom first. Also the reading order in the outline. */
   readonly order: readonly ObjectId[];
+  /**
+   * The pages, in order. Missing: one page, the default (a board saved before pages, or with one unnamed page);
+   * a board with one page is always saved without the list (see `withPages`).
+   */
+  readonly pages?: readonly Page[];
+  /**
+   * The links (Track N), keyed by `linkKey`, so two devices making the same link make one. Missing: none. A link
+   * whose either end is gone is dropped (`dropBrokenLinks`).
+   */
+  readonly links?: Readonly<Record<string, Link>>;
+}
+
+const DEFAULT_PAGES: readonly Page[] = [{ id: DEFAULT_PAGE_ID, name: "" }];
+
+/** The board's pages, always at least one: a board with no `pages` has the default page. */
+export function pagesOf(doc: Pick<WorkspaceDocument, "pages">): readonly Page[] {
+  return doc.pages && doc.pages.length > 0 ? doc.pages : DEFAULT_PAGES;
+}
+
+/** The document with these pages: none stored when they are just the default page (the form old boards have). */
+export function withPages(doc: WorkspaceDocument, pages: readonly Page[]): WorkspaceDocument {
+  const { pages: _was, ...rest } = doc;
+  const plain = pages.length === 0 || (pages.length === 1 && pages[0]!.id === DEFAULT_PAGE_ID && pages[0]!.name === "");
+  return plain ? rest : { ...rest, pages };
+}
+
+/** The page an object is shown on: its own if the board has it, else the first. */
+export function pageOf(doc: Pick<WorkspaceDocument, "pages">, obj: Pick<DocObject, "page">): ObjectId {
+  const pages = pagesOf(doc);
+  const wanted = obj.page ?? DEFAULT_PAGE_ID;
+  return pages.some((p) => p.id === wanted) ? wanted : pages[0]!.id;
+}
+
+/** What a page is called aloud: its name, or "Page 2" (its place) when it has none. */
+export function pageName(doc: Pick<WorkspaceDocument, "pages">, id: ObjectId): string {
+  const pages = pagesOf(doc);
+  const at = pages.findIndex((p) => p.id === id);
+  if (at < 0) return "Page";
+  const name = pages[at]!.name.trim();
+  return name || `Page ${at + 1}`;
 }
 
 type Editable<T> = Partial<Omit<T, "id" | "type">>;
@@ -606,16 +1030,29 @@ type Editable<T> = Partial<Omit<T, "id" | "type">>;
  */
 export type ObjectPatch = Omit<
   Editable<TextBlock> &
+    Editable<Note> &
+    Editable<GlossaryCard> &
     Editable<Shape> &
     Editable<Freehand> &
     Editable<Equation> &
+    Editable<System> &
     Editable<Graph> &
     Editable<Geometry> &
     Editable<Picture> &
     Editable<Frame> &
-    Editable<Table>,
-  "frameId" | "link" | "locked"
-> & { readonly frameId?: ObjectId | null; readonly link?: string | null; readonly locked?: true | null };
+    Editable<Table> &
+    Editable<Tiles> &
+    Editable<XBox> &
+    Editable<Calculator> &
+    Editable<GridMath> &
+    Editable<QuestionBox>,
+  "frameId" | "link" | "locked" | "onBackground"
+> & {
+  readonly frameId?: ObjectId | null;
+  readonly link?: string | null;
+  readonly locked?: true | null;
+  readonly onBackground?: true | null;
+};
 
 export function isBoxKind(kind: ShapeKind): kind is BoxKind {
   return (BOX_KINDS as readonly string[]).includes(kind);
@@ -623,6 +1060,14 @@ export function isBoxKind(kind: ShapeKind): kind is BoxKind {
 
 export function isLineKind(kind: ShapeKind): kind is LineKind {
   return (LINE_KINDS as readonly string[]).includes(kind);
+}
+
+/** A table or equation without its graph link (and a table's fill, which only means something with one). */
+export function withoutGraphLink(obj: DocObject): DocObject {
+  if (obj.type !== "table" && obj.type !== "equation" && obj.type !== "system") return obj;
+  const { graphLink: _link, ...rest } = obj as DocObject & { graphLink?: ObjectId; fillY?: true };
+  const { fillY: _fill, ...bare } = rest as typeof rest & { fillY?: true };
+  return bare as DocObject;
 }
 
 export function emptyDocument(): WorkspaceDocument {

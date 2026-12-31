@@ -1,28 +1,50 @@
 import type { WorkspaceActions } from "../../doc/actions";
-import { cellName, sizeFor, tableShape, withCell, withShape, type Cells } from "../../doc/table";
+import {
+  shownCells,
+  SWAP_LABEL,
+  sizeFor,
+  storedCells,
+  swapTooltip,
+  tableShape,
+  withShape,
+  type Cells,
+} from "../../doc/table";
+import { SwapTableIcon } from "../shell/SwapTableIcon";
+import { Button } from "../base/Button";
 import { TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, type Table } from "../../doc/types";
 import { NumberField } from "../fields";
-import { rememberTextSize } from "../../settings/settings";
+import { Table2 } from "lucide-react";
 
 /**
- * A table of values' details (the owner's request, 30 November 2026): how many rows and columns, the size
- * of its writing, and every cell as a field in a real table, so a screen reader can go round it as one.
- * Each change is one undo step. The board edits the same cells in place (double-click or Enter).
+ * A table of values' details: Edit table (the cells are edited in place on the board, with double-click or Enter), how
+ * many rows and columns, and swapping them. Each change is one undo step. The size of its writing is in Look.
  */
 export function TableDetails({
   table,
   actions,
   registerFirstField,
+  onEdit,
 }: {
   table: Table;
   actions: WorkspaceActions;
   registerFirstField(el: HTMLElement | null): void;
+  /** Edits the cells in place on the board (Edit table). */
+  onEdit?(): void;
 }) {
-  const { rows, columns } = tableShape(table.cells);
-  const change = (cells: Cells) =>
-    actions.update(table.id, { cells: cells.map((r) => [...r]), size: sizeFor(table, cells) });
+  // Everything here is as the table is shown: for variables across, rows are the variables and the cells turn round.
+  const cells = shownCells(table);
+  const { rows, columns } = tableShape(cells);
+  const change = (next: Cells) => {
+    const stored = storedCells(table, next);
+    actions.update(table.id, { cells: stored, size: sizeFor(table, stored) });
+  };
   return (
     <div className="flex flex-col gap-3" data-testid="table-details">
+      {onEdit ? (
+        <Button variant="primary" icon={<Table2 size={20} />} onClick={onEdit} className="self-start">
+          Edit table
+        </Button>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
         <NumberField
           label="Rows"
@@ -30,7 +52,8 @@ export function TableDetails({
           min={1}
           max={TABLE_MAX_ROWS}
           inputMode="numeric"
-          onCommit={(n) => change(withShape(table.cells, n, columns))}
+          inputRef={registerFirstField}
+          onCommit={(n) => change(withShape(cells, n, columns))}
         />
         <NumberField
           label="Columns"
@@ -38,75 +61,17 @@ export function TableDetails({
           min={1}
           max={TABLE_MAX_COLUMNS}
           inputMode="numeric"
-          onCommit={(n) => change(withShape(table.cells, rows, n))}
+          onCommit={(n) => change(withShape(cells, rows, n))}
         />
       </div>
-      <NumberField
-        label="Text size"
-        value={table.fontSize}
-        min={8}
-        max={200}
-        onCommit={(n) => {
-          if (!(n >= 8 && n <= 200)) return;
-          rememberTextSize("table", n);
-          actions.update(table.id, { fontSize: n });
-        }}
-      />
-      <div className="overflow-x-auto">
-        <table className="border-collapse">
-          <caption className="text-start font-semibold">Cells (the first row holds the headings)</caption>
-          <tbody>
-            {table.cells.map((row, r) => (
-              <tr key={r}>
-                {row.map((value, c) => (
-                  <td key={c} className="p-0.5">
-                    <CellField
-                      // Re-made when the cell changes elsewhere (the board), so it shows what's there.
-                      key={value}
-                      value={value}
-                      name={cellName(table.cells, r, c)}
-                      heading={r === 0}
-                      register={r === 0 && c === 0 ? registerFirstField : undefined}
-                      onCommit={(v) => v !== value && change(withCell(table.cells, r, c, v))}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Button
+        icon={<SwapTableIcon />}
+        tooltip={swapTooltip(table)}
+        onClick={() => actions.swapTable(table.id)}
+        className="self-start"
+      >
+        {SWAP_LABEL}
+      </Button>
     </div>
-  );
-}
-
-function CellField({
-  value,
-  name,
-  heading,
-  register,
-  onCommit,
-}: {
-  value: string;
-  name: string;
-  heading: boolean;
-  register?: (el: HTMLElement | null) => void;
-  onCommit(value: string): void;
-}) {
-  return (
-    <input
-      ref={register}
-      aria-label={name}
-      defaultValue={value}
-      onBlur={(e) => onCommit(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") onCommit(e.currentTarget.value);
-      }}
-      className={[
-        "min-h-(--mc-size-target) w-20 rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-2 text-center text-(length:--mc-text-base) text-fg",
-        "focus-visible:outline-(length:--mc-focus-width) focus-visible:outline-focus focus-visible:outline-solid",
-        heading ? "font-bold" : "",
-      ].join(" ")}
-    />
   );
 }

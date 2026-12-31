@@ -8,7 +8,7 @@ import { Canvas } from "./index";
 vi.mock("../math/mathlive-setup", () => ({ plainLetters: () => {} }));
 
 describe("the canvas", () => {
-  it("draws MathCanvas's own board", async () => {
+  it("draws AbleMath's own board", async () => {
     const onReady = vi.fn();
     render(
       <Suspense fallback={<p>Loading</p>}>

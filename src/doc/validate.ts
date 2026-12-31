@@ -1,4 +1,21 @@
-import { DEFAULT_EQUATION_FONT_SIZE, DEFAULT_FONT_SIZE, DEFAULT_STYLE, DEFAULT_TABLE_FONT_SIZE } from "./factories";
+import { isStickerKind, STICKER_MAX_SIZE, STICKER_MIN_SIZE } from "./stickers";
+import { isClientId } from "../../shared/boards";
+import { withValidLinks } from "./connections";
+import { isSystemLatex, rowsOf } from "../math/systemRows";
+import { DEFAULT_TILE_UNIT } from "./tiles";
+import { defaultMatSize, migrateTiles } from "./tilePieces";
+import { DEFAULT_CALCULATOR_UNIT, CALCULATOR_MAX_LINES } from "./calculator";
+import { CALCULATOR_MAX_INPUT } from "../math/calculate";
+import { DEFAULT_XBOX_UNIT } from "./xbox";
+import { boxFor, DEFAULT_GRID_MATH_FONT_SIZE } from "./gridMath";
+import { generateKeyBetween } from "fractional-indexing";
+import {
+  DEFAULT_EQUATION_FONT_SIZE,
+  DEFAULT_FONT_SIZE,
+  DEFAULT_NOTE_FONT_SIZE,
+  DEFAULT_STYLE,
+  DEFAULT_TABLE_FONT_SIZE,
+} from "./factories";
 import { sizeOfPoints } from "./geometry";
 import {
   BOX_KINDS,
@@ -22,6 +39,8 @@ import {
   type TriangleCenter,
   TRIANGLE_CENTERS,
   type GeoBackground,
+  type GraphLabelPlace,
+  type GraphLabelSide,
   type GeoPoint,
   type GraphDisplay,
   type GraphLine,
@@ -29,6 +48,9 @@ import {
   type GraphRegion,
   type NumberLinePiece,
   type ObjectStyle,
+  type Page,
+  PAGE_NAME_MAX,
+  PAGES_MAX,
   type Point,
   type ShapeKind,
   type Size,
@@ -36,7 +58,31 @@ import {
   type Viewport,
   type WorkspaceDocument,
   TABLE_MAX_COLUMNS,
+  TILES_MAX,
+  TILE_KINDS,
+  TILE_PIECES_MAX,
+  type TilePiece,
+  XBOX_MAX,
+  withoutGraphLink,
+  withPages,
   TABLE_MAX_ROWS,
+  MAX_HINTS_USED,
+  SYSTEM_FUNCTIONS_MAX,
+  NOTE_COLORS,
+  NOTE_DEFAULT_SIZE,
+  GLOSSARY_CARD_DEFAULT_FONT_SIZE,
+  GLOSSARY_CARD_DEFAULT_WIDTH,
+  GLOSSARY_CARD_MAX_WIDTH,
+  GLOSSARY_CARD_MIN_WIDTH,
+  type NoteColor,
+  GRID_CELL_KINDS,
+  GRID_MATH_MAX_CELLS,
+  GRID_MATH_MAX_CONTENT,
+  GRID_MATH_MAX_ROWS,
+  GRID_MATH_MAX_SPAN,
+  type GridCell,
+  type GridRow,
+  QUESTION_MIN_SIZE,
 } from "./types";
 import { canLink, webLink } from "./links";
 import { constraintFits, isConstraintKind } from "../math/geoConstraints";
@@ -106,13 +152,18 @@ function list<T>(value: unknown, path: string, item: (value: unknown, path: stri
 function solving(value: unknown, path: string): Solving {
   const v = record(value, path);
   const variable = string(v.variable, `${path}.variable`);
-  if (!/^[a-zA-Z]$/.test(variable)) fail(`${path}.variable`, "should be one letter.");
+  // One letter, or "system": a system of two equations is solved for both.
+  if (!/^(?:[a-zA-Z]|system)$/.test(variable)) fail(`${path}.variable`, "should be one letter.");
+  const hintsUsed = v.hintsUsed === undefined ? undefined : finite(v.hintsUsed, `${path}.hintsUsed`);
+  if (hintsUsed !== undefined && (!Number.isInteger(hintsUsed) || hintsUsed < 0 || hintsUsed > MAX_HINTS_USED))
+    fail(`${path}.hintsUsed`, `should be a whole number from 0 to ${MAX_HINTS_USED}.`);
   return {
     variable,
     steps: list(v.steps, `${path}.steps`, (s, p) => {
       const step = record(s, p);
       return { id: string(step.id, `${p}.id`), latex: string(step.latex, `${p}.latex`) };
     }),
+    ...(hintsUsed ? { hintsUsed } : {}),
   };
 }
 
@@ -185,6 +236,20 @@ function plotLine(value: unknown, p: string): GraphLine {
 function shadedRegion(value: unknown, p: string): GraphRegion {
   const r = record(value, p);
   return { id: string(r.id, `${p}.id`), at: point(r.at, `${p}.at`), color: color(r.color, `${p}.color`) };
+}
+
+function labelPlaces(value: unknown, path: string): Record<string, GraphLabelPlace> {
+  const places: Record<string, GraphLabelPlace> = {};
+  for (const [id, raw] of Object.entries(record(value, path))) {
+    const place = record(raw, `${path}.${id}`);
+    const side = place.side;
+    if (side !== "top" && side !== "right" && side !== "bottom" && side !== "left")
+      fail(`${path}.${id}.side`, 'should be "top", "right", "bottom" or "left".');
+    const t = finite(place.t, `${path}.${id}.t`);
+    if (t < 0 || t > 1) fail(`${path}.${id}.t`, "should be from 0 to 1.");
+    places[id] = { side: side as GraphLabelSide, t };
+  }
+  return places;
 }
 
 function numberLinePiece(value: unknown, p: string): NumberLinePiece {
@@ -501,6 +566,11 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
     ...(o.frameId === undefined || o.frameId === null ? {} : { frameId: string(o.frameId, `${path}.frameId`) }),
     ...linkField(o, path),
     ...(o.locked === true ? { locked: true as const } : {}),
+    ...(o.onBackground === true ? { onBackground: true as const } : {}),
+    ...(o.byStudent === true ? { byStudent: true as const } : {}),
+    ...(o.studentsMayChange === true && o.type !== "question" ? { studentsMayChange: true as const } : {}),
+    // Not checked against the pages: one that names no page is shown on the first page (see pageOf).
+    ...(o.page === undefined || o.page === null || o.page === "" ? {} : { page: string(o.page, `${path}.page`) }),
   };
   switch (o.type) {
     case "text":
@@ -514,6 +584,34 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
         ...(o.italic === true ? { italic: true } : {}),
         ...(o.underline === true ? { underline: true } : {}),
       };
+    case "note": {
+      const color = string(o.color, `${path}.color`) as NoteColor;
+      if (!NOTE_COLORS.includes(color)) fail(`${path}.color`, `"${color}" is not a note color we know.`);
+      const noteSize =
+        o.size === undefined ? { width: NOTE_DEFAULT_SIZE, height: NOTE_DEFAULT_SIZE } : size(o.size, `${path}.size`);
+      return {
+        ...base,
+        type: "note",
+        text: string(o.text, `${path}.text`),
+        fontSize: o.fontSize === undefined ? DEFAULT_NOTE_FONT_SIZE : finite(o.fontSize, `${path}.fontSize`),
+        size: noteSize,
+        color,
+      };
+    }
+    case "glossaryCard": {
+      // The term is kept as it is: a word the glossary doesn't have is shown as such, not refused.
+      const width = o.width === undefined ? GLOSSARY_CARD_DEFAULT_WIDTH : finite(o.width, `${path}.width`);
+      return {
+        ...base,
+        type: "glossaryCard",
+        term: string(o.term, `${path}.term`),
+        width: Math.min(GLOSSARY_CARD_MAX_WIDTH, Math.max(GLOSSARY_CARD_MIN_WIDTH, width)),
+        fontSize: o.fontSize === undefined ? GLOSSARY_CARD_DEFAULT_FONT_SIZE : finite(o.fontSize, `${path}.fontSize`),
+        ...(o.bold === true ? { bold: true } : {}),
+        ...(o.italic === true ? { italic: true } : {}),
+        ...(o.underline === true ? { underline: true } : {}),
+      };
+    }
     case "shape": {
       const kind = string(o.kind, `${path}.kind`) as ShapeKind;
       if (![...BOX_KINDS, ...LINE_KINDS].includes(kind)) fail(`${path}.kind`, `"${kind}" is not a shape we know.`);
@@ -527,6 +625,7 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
         size: isLine ? sizeOfPoints(pts) : size(o.size, `${path}.size`),
         points: pts,
         text: o.text === undefined ? "" : string(o.text, `${path}.text`),
+        ...(o.fontSize === undefined ? {} : { fontSize: positive(o.fontSize, `${path}.fontSize`) }),
         // What a line's ends are joined to, checked against the other objects once they're all read.
         ...(isLine && typeof o.from === "string" ? { from: o.from } : {}),
         ...(isLine && typeof o.to === "string" ? { to: o.to } : {}),
@@ -548,14 +647,48 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
         ...(o.highlighter === true ? { highlighter: true as const } : {}),
       };
     }
-    case "equation":
+    case "equation": {
+      const latex = string(o.latex, `${path}.latex`);
+      // An equation written as a system (the old way, a `cases` environment) is a system of equations now: the same
+      // id, place, size, steps and link, one function for each row. A row's id is its number, so two copies of the
+      // board converting it make the same rows, and a graph's label for a row keeps its place.
+      const rows = isSystemLatex(latex) ? rowsOf(latex) : [];
+      if (rows.length >= 2 && rows.length <= SYSTEM_FUNCTIONS_MAX)
+        return {
+          ...base,
+          type: "system",
+          rows: rows.map((row, i) => ({ id: String(i + 1), latex: row })),
+          fontSize: o.fontSize === undefined ? DEFAULT_EQUATION_FONT_SIZE : finite(o.fontSize, `${path}.fontSize`),
+          ...(o.solving === undefined ? {} : { solving: solving(o.solving, `${path}.solving`) }),
+          ...(o.graphLink === undefined ? {} : { graphLink: string(o.graphLink, `${path}.graphLink`) }),
+        };
       return {
         ...base,
         type: "equation",
-        latex: string(o.latex, `${path}.latex`),
+        latex,
         fontSize: o.fontSize === undefined ? DEFAULT_EQUATION_FONT_SIZE : finite(o.fontSize, `${path}.fontSize`),
         ...(o.solving === undefined ? {} : { solving: solving(o.solving, `${path}.solving`) }),
+        ...(o.graphLink === undefined ? {} : { graphLink: string(o.graphLink, `${path}.graphLink`) }),
       };
+    }
+    case "system": {
+      const rows = list(o.rows, `${path}.rows`, (r, p) => {
+        const row = record(r, p);
+        return { id: string(row.id, `${p}.id`), latex: string(row.latex, `${p}.latex`) };
+      });
+      if (rows.length < 1 || rows.length > SYSTEM_FUNCTIONS_MAX)
+        fail(`${path}.rows`, `should hold 1 to ${SYSTEM_FUNCTIONS_MAX} functions.`);
+      if (new Set(rows.map((r) => r.id)).size !== rows.length)
+        fail(`${path}.rows`, "has two functions with the same id.");
+      return {
+        ...base,
+        type: "system",
+        rows,
+        fontSize: o.fontSize === undefined ? DEFAULT_EQUATION_FONT_SIZE : finite(o.fontSize, `${path}.fontSize`),
+        ...(o.solving === undefined ? {} : { solving: solving(o.solving, `${path}.solving`) }),
+        ...(o.graphLink === undefined ? {} : { graphLink: string(o.graphLink, `${path}.graphLink`) }),
+      };
+    }
     case "graph":
       return {
         ...base,
@@ -565,6 +698,7 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
         ...(o.display === undefined ? {} : { display: graphDisplay(o.display, `${path}.display`) }),
         ...(o.lineWidth === undefined ? {} : { lineWidth: positive(o.lineWidth, `${path}.lineWidth`) }),
         ...(o.textSize === undefined ? {} : { textSize: positive(o.textSize, `${path}.textSize`) }),
+        ...(o.labelPlaces === undefined ? {} : { labelPlaces: labelPlaces(o.labelPlaces, `${path}.labelPlaces`) }),
         functions: list(o.functions, `${path}.functions`, (f, p) => {
           const fn = record(f, p);
           return {
@@ -649,6 +783,263 @@ function object(value: unknown, path: string, expectedId: string): DocObject {
         size: size(o.size, `${path}.size`),
         cells,
         fontSize: o.fontSize === undefined ? DEFAULT_TABLE_FONT_SIZE : positive(o.fontSize, `${path}.fontSize`),
+        ...(o.graphLink === undefined ? {} : { graphLink: string(o.graphLink, `${path}.graphLink`) }),
+        ...(o.graphLink !== undefined && o.fillY === true ? { fillY: true as const } : {}),
+        ...(o.layout === "across" ? { layout: "across" as const } : {}),
+      };
+    }
+    case "tiles": {
+      const unit = o.unit === undefined ? DEFAULT_TILE_UNIT : positive(o.unit, `${path}.unit`);
+      // A mat saved before Track O has counts (and a right side) and no pieces: it becomes a mat with the same tiles
+      // laid out in tidy rows as they looked (decision 18), the same way on every device that opens it.
+      const counts = (value: Json, at: string) => {
+        const count = (key: string) => {
+          const v = value[key];
+          if (v === undefined) return 0;
+          if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > TILES_MAX)
+            fail(`${at}.${key}`, `should be a whole number from 0 to ${TILES_MAX}.`);
+          return v;
+        };
+        return {
+          one: count("one"),
+          negOne: count("negOne"),
+          x: count("x"),
+          negX: count("negX"),
+          xx: count("xx"),
+          negXx: count("negXx"),
+        };
+      };
+      const equation = o.equation !== undefined ? { equation: string(o.equation, `${path}.equation`) } : {};
+      const old =
+        o.pieces === undefined && (o.counts !== undefined || o.right !== undefined || o.matLayout === undefined);
+      if (old) {
+        const migrated = migrateTiles({
+          counts: counts(o.counts === undefined ? {} : record(o.counts, `${path}.counts`), `${path}.counts`),
+          ...(o.right === undefined ? {} : { right: counts(record(o.right, `${path}.right`), `${path}.right`) }),
+          unit,
+        });
+        const empty = Object.keys(migrated.pieces).length === 0;
+        return {
+          ...base,
+          type: "tiles",
+          ...migrated,
+          // An empty old set takes the size a new mat has, so it can be found and used.
+          size: empty ? defaultMatSize(unit, migrated.matLayout) : migrated.size,
+          unit,
+          ...(o.right !== undefined && o.equation !== undefined ? equation : {}),
+        };
+      }
+      const matLayout = o.matLayout === undefined ? "plain" : o.matLayout;
+      if (matLayout !== "plain" && matLayout !== "equation" && matLayout !== "area")
+        fail(`${path}.matLayout`, 'should be "plain", "equation" or "area".');
+      const rawPieces = o.pieces === undefined ? {} : record(o.pieces, `${path}.pieces`);
+      const pieces: Record<string, TilePiece> = {};
+      // Past the most a mat holds, the rest are left out (the first by id are kept), so two people adding at once never make the mat invalid.
+      for (const id of Object.keys(rawPieces).sort().slice(0, TILE_PIECES_MAX)) {
+        const p = record(rawPieces[id], `${path}.pieces.${id}`);
+        const at = `${path}.pieces.${id}`;
+        if (typeof p.kind !== "string" || !(TILE_KINDS as readonly string[]).includes(p.kind))
+          fail(`${at}.kind`, 'should be "one", "x" or "xx".');
+        if (p.sign !== "positive" && p.sign !== "negative") fail(`${at}.sign`, 'should be "positive" or "negative".');
+        const coord = (v: unknown, name: string) => {
+          if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 100000)
+            fail(`${at}.${name}`, "should be a number.");
+          return v as number;
+        };
+        pieces[id] = {
+          kind: p.kind as TilePiece["kind"],
+          sign: p.sign as TilePiece["sign"],
+          x: coord(p.x, "x"),
+          y: coord(p.y, "y"),
+          turned: p.turned === true,
+        };
+      }
+      let variable: string | undefined;
+      if (o.variable !== undefined) {
+        variable = string(o.variable, `${path}.variable`);
+        if (!/^\p{L}$/u.test(variable)) fail(`${path}.variable`, "should be one letter.");
+      }
+      return {
+        ...base,
+        type: "tiles",
+        pieces,
+        matLayout,
+        ...(variable && variable !== "x" ? { variable } : {}),
+        unit,
+        size: o.size === undefined ? defaultMatSize(unit, matLayout) : size(o.size, `${path}.size`),
+        ...(matLayout === "equation"
+          ? {
+              equalsX:
+                o.equalsX === undefined
+                  ? (o.size === undefined
+                      ? defaultMatSize(unit, matLayout).width
+                      : size(o.size, `${path}.size`).width) /
+                    unit /
+                    2
+                  : finite(o.equalsX, `${path}.equalsX`),
+            }
+          : {}),
+        ...(matLayout === "area"
+          ? {
+              frameAt:
+                o.frameAt === undefined
+                  ? { x: 5, y: 5 }
+                  : {
+                      x: finite(record(o.frameAt, `${path}.frameAt`).x, `${path}.frameAt.x`),
+                      y: finite(record(o.frameAt, `${path}.frameAt`).y, `${path}.frameAt.y`),
+                    },
+            }
+          : {}),
+        ...(typeof o.balancedFrom === "string" && o.balancedFrom.length <= 500 ? { balancedFrom: o.balancedFrom } : {}),
+        ...equation,
+      };
+    }
+    case "xbox": {
+      const whole = (v: unknown, at: string, max: number) => {
+        if (typeof v !== "number" || !Number.isInteger(v) || Math.abs(v) > max)
+          fail(at, `should be a whole number from -${max} to ${max}.`);
+        return v;
+      };
+      const e = o.entries === undefined ? {} : record(o.entries, `${path}.entries`);
+      const entry = (key: string) =>
+        e[key] === undefined || e[key] === null ? {} : { [key]: whole(e[key], `${path}.entries.${key}`, XBOX_MAX) };
+      const a = whole(o.a, `${path}.a`, XBOX_MAX);
+      if (a === 0) fail(`${path}.a`, "can't be 0: it is the number in front of x².");
+      return {
+        ...base,
+        type: "xbox",
+        a,
+        b: whole(o.b, `${path}.b`, XBOX_MAX),
+        c: whole(o.c, `${path}.c`, XBOX_MAX),
+        entries: { ...entry("top"), ...entry("bottom"), ...entry("left"), ...entry("right") },
+        unit: o.unit === undefined ? DEFAULT_XBOX_UNIT : positive(o.unit, `${path}.unit`),
+        ...(o.equation === undefined ? {} : { equation: string(o.equation, `${path}.equation`) }),
+      };
+    }
+    case "calculator": {
+      const lines =
+        o.lines === undefined
+          ? []
+          : list(o.lines, `${path}.lines`, (l, at) => {
+              const line = record(l, at);
+              return {
+                expr: string(line.expr, `${at}.expr`).slice(0, CALCULATOR_MAX_INPUT),
+                result: string(line.result, `${at}.result`).slice(0, 40),
+              };
+            });
+      if (lines.length > CALCULATOR_MAX_LINES) fail(`${path}.lines`, `can hold at most ${CALCULATOR_MAX_LINES} lines.`);
+      const angle = o.angle === undefined ? "degrees" : o.angle;
+      if (angle !== "degrees" && angle !== "radians") fail(`${path}.angle`, 'should be "degrees" or "radians".');
+      return {
+        ...base,
+        type: "calculator",
+        angle,
+        lines,
+        input: o.input === undefined ? "" : string(o.input, `${path}.input`).slice(0, CALCULATOR_MAX_INPUT),
+        unit: o.unit === undefined ? DEFAULT_CALCULATOR_UNIT : positive(o.unit, `${path}.unit`),
+      };
+    }
+    case "gridMath": {
+      const box = o.box === undefined ? boxFor(DEFAULT_GRID_MATH_FONT_SIZE) : size(o.box, `${path}.box`);
+      if (box.width < 8 || box.height < 8) fail(`${path}.box`, "should be at least 8 by 8.");
+      const rowsIn = Array.isArray(o.gridRows) ? o.gridRows : fail(`${path}.gridRows`, "should be a list of rows.");
+      if (!rowsIn.length || rowsIn.length > GRID_MATH_MAX_ROWS)
+        fail(`${path}.gridRows`, `should have 1 to ${GRID_MATH_MAX_ROWS} rows.`);
+      const seenRows = new Set<string>();
+      const read: { row: GridRow; at: number }[] = [];
+      rowsIn.forEach((r: unknown, at: number) => {
+        const row = record(r, `${path}.gridRows[${at}]`);
+        const rowId = string(row.id, `${path}.gridRows[${at}].id`);
+        if (seenRows.has(rowId)) return;
+        seenRows.add(rowId);
+        const cellsIn = Array.isArray(row.cells) ? row.cells : [];
+        const seenCells = new Set<string>();
+        const cells: GridCell[] = cellsIn.slice(0, GRID_MATH_MAX_CELLS).map((c: unknown, i: number) => {
+          const cell = record(c, `${path}.gridRows[${at}].cells[${i}]`);
+          let cellId = string(cell.id, `${path}.gridRows[${at}].cells[${i}].id`);
+          while (seenCells.has(cellId)) cellId += "-";
+          seenCells.add(cellId);
+          const kind = cell.kind === undefined ? "math" : cell.kind;
+          if (typeof kind !== "string" || !(GRID_CELL_KINDS as readonly string[]).includes(kind))
+            fail(`${path}.gridRows[${at}].cells[${i}].kind`, 'should be "math", "sign" or "text".');
+          const span = cell.span === undefined ? 1 : cell.span;
+          if (typeof span !== "number" || !Number.isInteger(span) || span < 1 || span > GRID_MATH_MAX_SPAN)
+            fail(
+              `${path}.gridRows[${at}].cells[${i}].span`,
+              `should be a whole number from 1 to ${GRID_MATH_MAX_SPAN}.`,
+            );
+          return {
+            id: cellId,
+            kind: kind as GridCell["kind"],
+            content:
+              cell.content === undefined
+                ? ""
+                : string(cell.content, `${path}.gridRows[${at}].cells[${i}].content`).slice(0, GRID_MATH_MAX_CONTENT),
+            span,
+          };
+        });
+        let key: string | null = typeof row.key === "string" ? row.key : null;
+        try {
+          if (key !== null) generateKeyBetween(key, null);
+        } catch {
+          key = null;
+        }
+        read.push({ row: { id: rowId, key: key ?? "", cells }, at });
+      });
+      // Rows by their key (a missing or malformed one last, by where it was), then by id, as objects are by `z`.
+      read.sort((a, b) => {
+        if (a.row.key !== b.row.key) {
+          if (!a.row.key) return 1;
+          if (!b.row.key) return -1;
+          return a.row.key < b.row.key ? -1 : 1;
+        }
+        if (!a.row.key) return a.at - b.at;
+        return a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0;
+      });
+      // Every row gets a key of its own that sorts where it is: a row with none (a hand-made file) is given one.
+      const gridRows: GridRow[] = [];
+      for (const { row } of read) {
+        let key = row.key;
+        const before = gridRows.at(-1)?.key ?? null;
+        if (!key || (before !== null && key <= before)) key = generateKeyBetween(before, null);
+        gridRows.push(key === row.key ? row : { ...row, key });
+      }
+      return { ...base, type: "gridMath", box, gridRows };
+    }
+    case "question": {
+      // The frame and the question's id, and nothing else: whatever else a file or another device carries is left
+      // behind. Its name is only ever the app's own, so no words travel in it either.
+      const questionId = string(o.questionId, `${path}.questionId`);
+      if (!isClientId(questionId)) fail(`${path}.questionId`, "should be a question's id.");
+      const box = size(o.size, `${path}.size`);
+      const { link: _link, ...plain } = base;
+      return {
+        ...plain,
+        rotation: 0,
+        label: /^Question [1-9]\d{0,3}$/.test(base.label) ? base.label : "",
+        type: "question",
+        questionId,
+        size: {
+          width: Math.min(4000, Math.max(QUESTION_MIN_SIZE.width, box.width)),
+          height: Math.min(4000, Math.max(QUESTION_MIN_SIZE.height, box.height)),
+        },
+      };
+    }
+    case "sticker": {
+      // Which sticker and its frame, and nothing else: it has no words of its own and isn't turned.
+      if (!isStickerKind(o.sticker)) fail(`${path}.sticker`, `${shown(o.sticker)} is not a sticker we know.`);
+      const box = size(o.size, `${path}.size`);
+      const { link: _link, studentsMayChange: _may, ...plain } = base;
+      return {
+        ...plain,
+        rotation: 0,
+        label: "",
+        type: "sticker",
+        sticker: o.sticker,
+        size: {
+          width: Math.min(STICKER_MAX_SIZE.width, Math.max(STICKER_MIN_SIZE.width, box.width)),
+          height: Math.min(STICKER_MAX_SIZE.height, Math.max(STICKER_MIN_SIZE.height, box.height)),
+        },
       };
     }
     case "frame": {
@@ -709,12 +1100,47 @@ export function keepBindingsThatExist(objects: Map<string, DocObject>) {
   }
 }
 
+/**
+ * A table or equation stays linked to a graph only if that graph is in the document (Phase 2, step G1). One
+ * whose graph is missing, or isn't a graph, is simply not linked: nothing else about it is wrong, so the file
+ * still opens. Changes `objects` in place.
+ */
+export function keepGraphLinksThatExist(objects: Map<string, DocObject>) {
+  for (const [id, obj] of objects) {
+    if ((obj.type !== "table" && obj.type !== "equation" && obj.type !== "system") || obj.graphLink === undefined)
+      continue;
+    if (objects.get(obj.graphLink)?.type === "graph") continue;
+    objects.set(id, withoutGraphLink(obj));
+  }
+}
+
 /** An attachment point read from a file: fractions of a box from 0 to 1, or undefined if it isn't one. */
 function anchorOf(value: unknown): { x: number; y: number } | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { x, y } = value as Record<string, unknown>;
   const fraction = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
   return fraction(x) && fraction(y) ? { x, y } : undefined;
+}
+
+/**
+ * A board's pages as read from a file or storage: a list of `{ id, name }` with distinct ids, as many as a
+ * board has at most. A board with none (every board saved before pages) has just the default page.
+ */
+export function validatePages(value: unknown, path = "The document's pages"): Page[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value)) fail(path, "should be a list.");
+  if (value.length > PAGES_MAX) fail(path, `has more than ${PAGES_MAX} pages.`);
+  const seen = new Set<string>();
+  return value.map((item, i): Page => {
+    const page = record(item, `${path}[${i}]`);
+    const id = string(page.id, `${path}[${i}].id`);
+    if (id === "") fail(`${path}[${i}].id`, "should not be empty.");
+    if (seen.has(id)) fail(path, `lists page "${id}" twice.`);
+    seen.add(id);
+    // A name too long is cut, not refused: the file still opens.
+    const name = page.name === undefined ? "" : string(page.name, `${path}[${i}].name`);
+    return { id, name: name.slice(0, PAGE_NAME_MAX) };
+  });
 }
 
 /**
@@ -741,5 +1167,17 @@ export function validateDocument(value: unknown): WorkspaceDocument {
   if (extra) fail(`objects["${extra}"]`, "is not listed in the order.");
   keepFramesThatExist(objects);
   keepBindingsThatExist(objects);
-  return { schemaVersion: 1, objects: Object.fromEntries(objects), order };
+  keepGraphLinksThatExist(objects);
+  const paged = withPages(
+    { schemaVersion: 1, objects: Object.fromEntries(objects), order },
+    validatePages(doc.pages) ?? [],
+  );
+  // Links: a list (or the saved record) of them; the ones that don't hold are left out, never an error.
+  const saved = doc.links;
+  const candidates = Array.isArray(saved)
+    ? saved
+    : typeof saved === "object" && saved !== null
+      ? Object.values(saved as Record<string, unknown>)
+      : [];
+  return candidates.length ? withValidLinks(paged, candidates) : paged;
 }

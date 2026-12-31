@@ -15,9 +15,9 @@ async function openSaved(page: Page, objects: readonly ({ id: string } & Record<
     order: objects.map((o) => o.id),
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "text.mathcanvas.json",
+    name: "text.ablemath.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ format: "mathcanvas", schemaVersion: 1, document })),
+    buffer: Buffer.from(JSON.stringify({ format: "ablemath", schemaVersion: 1, document })),
   });
   await expect(page.locator(".mc-objects > [data-object-id]")).toHaveCount(objects.length);
 }
@@ -25,7 +25,7 @@ async function openSaved(page: Page, objects: readonly ({ id: string } & Record<
 const object = (page: Page, id: string) =>
   page.evaluate((id) => {
     type State = { doc: { objects: Record<string, Record<string, unknown>> } };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     return hook.workspace.store.getState().doc.objects[id]!;
   }, id);
 

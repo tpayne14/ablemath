@@ -6,7 +6,20 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-e2e", "public/excalidraw-assets", "playwright-report", "test-results", "coverage"] },
+  {
+    ignores: [
+      "dist",
+      "dist-e2e",
+      "dist-class",
+      "dist-offline",
+      "dist-public",
+      "public/excalidraw-assets",
+      "playwright-report",
+      "test-results",
+      "coverage",
+      "**/.wrangler",
+    ],
+  },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -24,7 +37,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["e2e/**/*.ts", "*.config.ts", "scripts/**/*.{ts,mjs}"],
+    files: ["e2e/**/*.ts", "e2e-class/**/*.ts", "*.config.ts", "scripts/**/*.{ts,mjs}", "server/scripts/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
 );

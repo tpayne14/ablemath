@@ -12,7 +12,7 @@ import {
 import { useSettings } from "../settings/settings";
 import { speechInputSupported } from "../voice/recognition";
 import { micLevel, startVoice, stopVoice, toggleVoice, useVoice, type VoiceResult } from "../voice/voice";
-import { Button as BaseButton } from "./base";
+import { Button as BaseButton, Tooltip } from "./base";
 import { EquationView } from "./math/EquationView";
 import { MicMeter } from "./MicMeter";
 
@@ -194,8 +194,15 @@ function VoicePill({
       el.removeEventListener("focusout", blur);
     };
   }, []);
+  // A problem with what was said or typed in the command field gets its own panel just under the field, sliding
+  // in from the left (no slide with Reduce motion), as wide as the field at most, the words wrapping.
+  const panel = field && kind === "error";
   return (
-    <div className={`pointer-events-none flex ${field ? "" : "justify-center px-2"} ${className}`}>
+    <div
+      className={`pointer-events-none flex ${field ? "" : "justify-center px-2"} ${
+        panel ? "absolute start-0 top-full z-(--mc-z-top) mt-2 w-full" : className
+      }`}
+    >
       <section
         ref={pill}
         aria-label="Voice input"
@@ -204,15 +211,17 @@ function VoicePill({
         data-kind={kind}
         data-fading={fading ? "" : undefined}
         className={
-          field
-            ? `mc-voice-pill pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-[10px] bg-bg ps-2.5 pe-1 text-(length:--mc-text-base) text-fg ${
-                kind === "error"
-                  ? "shadow-[inset_0_0_0_2px_var(--mc-danger)]"
-                  : "shadow-[inset_0_0_0_2px_var(--mc-accent)]"
-              } [&_p]:truncate`
-            : `mc-voice-pill pointer-events-auto flex max-w-xl min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border bg-bg/90 px-3 py-1 text-sm text-fg shadow-md backdrop-blur-sm ${
-                kind === "error" ? "border-danger/60" : "border-border/40"
-              }`
+          panel
+            ? "mc-voice-pill mc-slide-in-left pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-start gap-2 rounded-[10px] border border-solid border-danger bg-bg py-2 ps-2.5 pe-1 text-(length:--mc-text-base) text-fg shadow-(--mc-shadow)"
+            : field
+              ? `mc-voice-pill pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-[10px] bg-bg ps-2.5 pe-1 text-(length:--mc-text-base) text-fg ${
+                  kind === "error"
+                    ? "shadow-[inset_0_0_0_2px_var(--mc-danger)]"
+                    : "shadow-[inset_0_0_0_2px_var(--mc-accent)]"
+                } [&_p]:truncate`
+              : `mc-voice-pill pointer-events-auto flex max-w-xl min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border bg-bg/90 px-3 py-1 text-sm text-fg shadow-md backdrop-blur-sm ${
+                  kind === "error" ? "border-danger/60" : "border-border/40"
+                }`
         }
         style={{ opacity: fading ? 0 : 1, transition: `opacity ${FADE_MS}ms ease-in` }}
       >
@@ -340,15 +349,16 @@ export function VoiceStrip({
           )}
         </p>
       )}
-      <button
-        type="button"
-        title="Dismiss"
-        onClick={() => setHidden(r)}
-        className="-mr-1.5 ml-auto inline-flex size-[calc(var(--mc-size-target)_-_0.5rem)] shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-fg"
-      >
-        <X size={16} aria-hidden="true" />
-        <span className="sr-only">Dismiss</span>
-      </button>
+      <Tooltip label={"Dismiss"}>
+        <button
+          type="button"
+          onClick={() => setHidden(r)}
+          className="-mr-1.5 ml-auto inline-flex size-[calc(var(--mc-size-target)_-_0.5rem)] shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-fg"
+        >
+          <X size={16} aria-hidden="true" />
+          <span className="sr-only">Dismiss</span>
+        </button>
+      </Tooltip>
     </VoicePill>
   );
 }

@@ -14,7 +14,7 @@ import { createPortal } from "react-dom";
 
 export type TooltipProps = {
   /** The control's name, as in its aria-label ("Pen"). */
-  label: string;
+  label: string | undefined;
   /** Its key, if it has one ("P", "Ctrl + Z"), shown after the name. */
   shortcut?: string;
   /** Where it appears: above (for the dock at the bottom) or below the control. */
@@ -36,7 +36,12 @@ const EDGE = 8;
  * or focused. `role="tooltip"` and `aria-describedby` link it to its control. It floats on `--mc-z-toast`,
  * in the page's body so a scrolling dock doesn't clip it, and its fade stops with Reduce motion.
  */
-export function Tooltip({ label, shortcut, placement = "top", children }: TooltipProps) {
+export function Tooltip(props: TooltipProps) {
+  // No words, no tooltip: a control whose hint is sometimes empty (a menu item that is only sometimes unavailable).
+  return props.label ? <TooltipWithWords {...props} label={props.label} /> : props.children;
+}
+
+function TooltipWithWords({ label, shortcut, placement = "top", children }: TooltipProps & { label: string }) {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
@@ -52,6 +57,9 @@ export function Tooltip({ label, shortcut, placement = "top", children }: Toolti
   }, []);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // A control whose menu is open (aria-expanded) has no tooltip: it would cover the menu's items.
+  const expanded = children.props["aria-expanded"] === true || children.props["aria-expanded"] === "true";
+
   // Escape hides it, wherever the focus is (without stopping what Escape does elsewhere).
   useEffect(() => {
     if (!anchor) return;
@@ -62,16 +70,37 @@ export function Tooltip({ label, shortcut, placement = "top", children }: Toolti
     return () => document.removeEventListener("keydown", onKey);
   }, [anchor, hide]);
 
-  // Placed centered on its control, flipped to the other side when there's no room, and kept on the screen.
+  // Shown in the browser's top layer, so a tooltip for a control in a modal dialog isn't hidden behind it.
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!anchor || !el || typeof el.showPopover !== "function") return;
+    try {
+      el.popover = "manual";
+      el.showPopover();
+    } catch {
+      // A browser without the Popover API: it stays a plain fixed layer.
+    }
+  }, [anchor]);
+
+  // Placed centered on its control, flipped to the other side when there's no room, and kept on the screen. It
+  // follows its control while shown: a focused one can move (the window turned, the text size changed).
   useLayoutEffect(() => {
     if (!anchor || !tip.current) return;
-    const a = anchor.getBoundingClientRect();
-    const t = tip.current.getBoundingClientRect();
-    const fitsAbove = a.top - GAP - t.height >= EDGE;
-    const fitsBelow = a.bottom + GAP + t.height <= window.innerHeight - EDGE;
-    const above = placement === "top" ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
-    const left = Math.min(Math.max(a.left + a.width / 2 - t.width / 2, EDGE), window.innerWidth - t.width - EDGE);
-    setSpot({ left, top: above ? a.top - GAP - t.height : a.bottom + GAP });
+    let frame = 0;
+    const place = () => {
+      if (!tip.current) return;
+      const a = anchor.getBoundingClientRect();
+      const t = tip.current.getBoundingClientRect();
+      const fitsAbove = a.top - GAP - t.height >= EDGE;
+      const fitsBelow = a.bottom + GAP + t.height <= window.innerHeight - EDGE;
+      const above = placement === "top" ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
+      const left = Math.min(Math.max(a.left + a.width / 2 - t.width / 2, EDGE), window.innerWidth - t.width - EDGE);
+      const top = above ? a.top - GAP - t.height : a.bottom + GAP;
+      setSpot((was) => (was && was.left === left && was.top === top ? was : { left, top }));
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
   }, [anchor, placement, label, shortcut]);
 
   const child = children.props;
@@ -81,6 +110,7 @@ export function Tooltip({ label, shortcut, placement = "top", children }: Toolti
 
   const show = (el: HTMLElement, delay: number) => {
     window.clearTimeout(timer.current);
+    if (expanded) return;
     if (delay <= 0) setAnchor(el);
     else timer.current = window.setTimeout(() => setAnchor(el), delay);
   };
@@ -131,14 +161,14 @@ export function Tooltip({ label, shortcut, placement = "top", children }: Toolti
   return (
     <>
       {trigger}
-      {anchor
+      {anchor && !expanded
         ? createPortal(
             <div
               ref={tip}
               id={id}
               role="tooltip"
               style={{ left: spot?.left ?? 0, top: spot?.top ?? 0, opacity: spot ? 1 : 0 }}
-              className="pointer-events-none fixed z-(--mc-z-toast) flex max-w-[min(24rem,calc(100vw-1rem))] items-center gap-2 rounded-(--mc-radius) bg-toast-bg px-3 py-1.5 font-sans text-(length:--mc-text-sm) leading-tight text-toast-fg shadow-(--mc-shadow) transition-opacity duration-(--mc-duration-fast) ease-(--mc-ease)"
+              className="pointer-events-none fixed inset-auto z-(--mc-z-toast) m-0 flex overflow-visible border-0 max-w-[min(24rem,calc(100vw-1rem))] items-center gap-2 rounded-(--mc-radius) bg-toast-bg px-3 py-1.5 font-sans text-(length:--mc-text-sm) leading-tight text-toast-fg shadow-(--mc-shadow) transition-opacity duration-(--mc-duration-fast) ease-(--mc-ease)"
             >
               <span>{label}</span>
               {shortcut ? (

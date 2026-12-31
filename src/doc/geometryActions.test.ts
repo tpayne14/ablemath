@@ -66,3 +66,70 @@ describe("geometry actions and kept shapes", () => {
     expect("axesBold" in get()).toBe(false);
   });
 });
+
+describe("a geometry object's color (item 17 follow-up, 17 December 2026)", () => {
+  it("colors every shape in one undo step, and shows the common color", async () => {
+    const { actions, geo, get, store } = setup();
+    const { styleParts, shownStyleOf } = await import("./style");
+    expect(styleParts(get()).stroke).toBe(true);
+    expect(shownStyleOf([get()]).stroke).toBe("#1971c2");
+    expect(actions.restyle([geo.id], { stroke: "#e03131" })).toBe(true);
+    expect(store.getState().lastEvent?.label).toBe("Colored Geometry 1 red");
+    expect(get().figures.every((f) => f.style.color === "#e03131")).toBe(true);
+    expect(shownStyleOf([get()]).stroke).toBe("#e03131");
+    expect(actions.restyle([geo.id], { stroke: "#e03131" })).toBe(false);
+    actions.undo();
+    expect(get().figures.every((f) => f.style.color === "#1971c2")).toBe(true);
+  });
+
+  it("has no color control while it has no shapes", async () => {
+    const store = createWorkspaceStore();
+    const actions = createActions(store);
+    const geo = actions.addGeometry({ position: { x: 0, y: 0 } });
+    const { styleParts } = await import("./style");
+    expect(styleParts(geo).stroke).toBe(false);
+    expect(actions.restyle([geo.id], { stroke: "#e03131" })).toBe(false);
+  });
+});
+
+describe("a spoken color name (owner follow-up, 17 December 2026)", () => {
+  it("finds a hue's stroke shade, a shade by its name, and refuses what isn't a color", async () => {
+    const { colorByName } = await import("./palette");
+    expect(colorByName("red")?.value).toBe("#e03131");
+    expect(colorByName("Blue")?.value).toBe("#1971c2");
+    expect(colorByName("black")?.value).toBe("#1e1e1e");
+    expect(colorByName("light blue")?.value).toBe("#a5d8ff");
+    expect(colorByName("grey")?.value).toBe("#343a40");
+    expect(colorByName("dark green")?.value).toBe("#2f9e44");
+    expect(colorByName("dark orange")?.value).toBe("#e8590c");
+    expect(colorByName("banana")).toBeNull();
+    expect(colorByName("square")).toBeNull();
+  });
+});
+
+describe("coloring one shape of a geometry", () => {
+  it("sets only that shape's color, in one undo step", async () => {
+    const { actions, geo, get, store } = setup();
+    const { restyleFigures } = await import("../math/geoEdits");
+    const second = addPolygon(
+      get(),
+      [
+        { x: 10, y: 0 },
+        { x: 14, y: 0 },
+        { x: 12, y: 3 },
+      ],
+      style,
+      (() => {
+        let k = 0;
+        return () => `q${k++}`;
+      })(),
+    );
+    actions.setGeometryContent(geo.id, second.content, "Added a triangle");
+    const [first, other] = get().figures;
+    actions.setGeometryContent(geo.id, restyleFigures(get(), [other!.id], { color: "#e03131" }), "Made it red");
+    expect(get().figures.map((f) => f.style.color)).toEqual([first!.style.color, "#e03131"]);
+    expect(store.getState().lastEvent?.label).toBe("Made it red");
+    actions.undo();
+    expect(get().figures.map((f) => f.style.color)).toEqual([first!.style.color, first!.style.color]);
+  });
+});

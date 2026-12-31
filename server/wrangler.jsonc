@@ -1,0 +1,90 @@
+// The AbleMath API Worker (docs/phase3-plan.md, section 2). Nothing is deployed yet: B9 does that, with the owner.
+//
+// Data location: the D1 databases, the Durable Objects and the R2 buckets are all created with the `us`
+// jurisdiction, and a jurisdiction can't be changed or added later. When the owner creates them:
+//   wrangler d1 create ablemath --jurisdiction us
+//   wrangler d1 create ablemath-preview --jurisdiction us
+//   wrangler r2 bucket create <name> --jurisdiction us      (B5 and later)
+// Durable Objects (B5) get it in code: env.ROOMS.jurisdiction("us").
+// The database_id values below are placeholders; the real ids are filled in at deploy time (B9). No account ids or
+// secrets belong in this file.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ablemath-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Variables set in the dashboard are kept when the Worker is deployed.
+  "keep_vars": true,
+  // Reached only through the Pages service binding: no public address of its own.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Our own log lines hold no names, codes, cookies or content (src/app.ts). Cloudflare's per-request logs would
+  // hold addresses and headers, so they are off.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // Sign-in needs, set when deploying (B9) and never written here: the vars GOOGLE_CLIENT_ID and OWNER_EMAILS, and the
+  // secret GOOGLE_CLIENT_SECRET (`wrangler secret put GOOGLE_CLIENT_SECRET`). Without the Google pair nobody can sign in.
+  // Per minute: sign-in starts and callbacks, 30 from one address; students joining, 120 from one address (a whole
+  // school may share it); asking to join by class code, 60 for one class. namespace_id is any number unused in the
+  // account.
+  "ratelimits": [
+    { "name": "SIGN_IN_LIMIT", "namespace_id": "4301", "simple": { "limit": 30, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "4303", "simple": { "limit": 120, "period": 60 } },
+    { "name": "CLASS_JOIN_LIMIT", "namespace_id": "4304", "simple": { "limit": 60, "period": 60 } },
+  ],
+  // One room per board (its content is in the room's own SQLite) and one per class (its live screens). Rooms are made in
+  // the `us` jurisdiction (src/rooms.ts). The preview part inherits `migrations`, not the bindings.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "BoardRoom" },
+      { "name": "CLASS_ROOMS", "class_name": "ClassRoom" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BoardRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["ClassRoom"] },
+  ],
+  // Boards' pictures. Private: read only through the Worker.
+  "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "ablemath-pictures", "jurisdiction": "us" }],
+  // The daily run that clears away what is past its time.
+  "triggers": { "crons": ["23 9 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ablemath",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "env": {
+    // For Pages preview deployments, with storage of its own.
+    "preview": {
+      "name": "ablemath-api-preview",
+      "workers_dev": false,
+      "preview_urls": false,
+      // A test site, for made-up students only: its approval step and pages say so (server/src/env.ts). Anyone 13 or
+      // older may make a free account there; elsewhere (the default) only the invited and students of a class.
+      "vars": { "TEST_SITE": "on", "SIGN_UP": "open" },
+      "ratelimits": [
+        { "name": "SIGN_IN_LIMIT", "namespace_id": "4302", "simple": { "limit": 30, "period": 60 } },
+        { "name": "JOIN_LIMIT", "namespace_id": "4305", "simple": { "limit": 120, "period": 60 } },
+        { "name": "CLASS_JOIN_LIMIT", "namespace_id": "4306", "simple": { "limit": 60, "period": 60 } },
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOMS", "class_name": "BoardRoom" },
+          { "name": "CLASS_ROOMS", "class_name": "ClassRoom" },
+        ],
+      },
+      "r2_buckets": [{ "binding": "PICTURES", "bucket_name": "ablemath-pictures-preview", "jurisdiction": "us" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ablemath-preview",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
+}

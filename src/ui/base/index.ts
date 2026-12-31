@@ -10,3 +10,8 @@ export { Menu, type MenuItem, type MenuProps } from "./Menu";
 export { Dialog, type DialogProps } from "./Dialog";
 export { Drawer, type DrawerProps } from "./Drawer";
 export { Tooltip, TOOLTIP_DELAY_MS, type TooltipProps } from "./Tooltip";
+export { CloseButton, type CloseButtonProps } from "./CloseButton";
+export { Tabs, type TabOption, type TabsProps } from "./Tabs";
+export { tabId, tabPanelId } from "./tabIds";
+export { Section, type SectionProps } from "./Section";
+export { SearchMenu, type SearchMenuGroup, type SearchMenuOption, type SearchMenuProps } from "./SearchMenu";

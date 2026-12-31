@@ -9,6 +9,9 @@
  * - a new object gets a new Y.Map, a deleted one's Y.Map is removed;
  * - a changed object gets only its changed top-level keys set or deleted
  *   (`geoPoints` and `figures` are one key, `geoContent`; a shape's `kind` and `points`, `shapeContent`);
+ * - pages (`pages`, a Y.Map of small Y.Maps, one per page): a new page gets a Y.Map, a deleted one's goes, a
+ *   renamed one's `name` is set, and a moved one gets a new `z` between its neighbours' (see orderKeys). The
+ *   default page of a board with no `pages` has no Y.Map, so adding a second page writes both;
  * - stacking order: objects keep their `z` unless their place changed. The
  *   objects outside a longest run whose `z` keys are already in the new order
  *   get new keys between their neighbours' (see orderKeys), so moving one
@@ -17,8 +20,19 @@
 import { generateNKeysBetween } from "fractional-indexing";
 import * as Y from "yjs";
 import { deepEqual } from "./equality";
-import { type DocObject, type ObjectId, objectOf, type WorkspaceDocument } from "./types";
-import { isOrderKey, objectEntries, objectsOf, SHAPE_CONTENT_FIELDS, wellFormedText, Z_KEY } from "./ydoc";
+import { type DocObject, type ObjectId, objectOf, pagesOf, type WorkspaceDocument } from "./types";
+import {
+  isOrderKey,
+  objectEntries,
+  objectsOf,
+  pageEntries,
+  linksMapOf,
+  pagesMapOf,
+  SHAPE_CONTENT_FIELDS,
+  wellFormed,
+  wellFormedText,
+  Z_KEY,
+} from "./ydoc";
 
 /** `objects[id]`, only if it's the record's own entry (so "constructor" is only ever an id). */
 function own(objects: Readonly<Record<ObjectId, DocObject>>, id: ObjectId): DocObject | undefined {
@@ -82,6 +96,17 @@ export function orderKeys(current: readonly (string | null)[]): (string | null)[
 
 /** Sets or deletes the keys of `ymap` that differ between the two forms of one object. */
 function writeChangedFields(ymap: Y.Map<unknown>, before: DocObject, after: DocObject) {
+  // An object stored as another type than it reads as (an equation written as a system, which reads as a system of
+  // equations: validate.ts) is brought up to date against what is stored: its type and rows are written and its
+  // old latex goes, and nothing else is touched, so a change made to another of its fields meanwhile isn't undone.
+  // Its function ids are its row numbers, so two copies doing this write the same thing.
+  if (ymap.has("type") && ymap.get("type") !== after.type) {
+    const next = objectEntries(after);
+    const kept = new Set(next.map(([key]) => key));
+    for (const key of [...ymap.keys()]) if (key !== Z_KEY && !kept.has(key)) ymap.delete(key);
+    for (const [key, value] of next) if (!ymap.has(key) || !deepEqual(ymap.get(key), value)) ymap.set(key, value);
+    return;
+  }
   const old = new Map(objectEntries(before));
   const next = objectEntries(after);
   for (const [key, value] of next) {
@@ -93,6 +118,59 @@ function writeChangedFields(ymap: Y.Map<unknown>, before: DocObject, after: DocO
   for (const key of old.keys()) ymap.delete(key);
   // A board saved before shapeContent: its old keys go once the pair is written together.
   if (after.type === "shape") for (const key of SHAPE_CONTENT_FIELDS) if (ymap.has(key)) ymap.delete(key);
+}
+
+/**
+ * What writing the pages' difference does, or null if the pages are the same. Keys are worked out from the
+ * keys in `ydoc` before anything is written, as objects' are.
+ */
+function writePagesDiff(ydoc: Y.Doc, before: WorkspaceDocument, after: WorkspaceDocument): (() => void) | null {
+  if (before.pages === after.pages) return null;
+  const pages = pagesMapOf(ydoc);
+  const was = pagesOf(before);
+  const now = pagesOf(after);
+  if (was === now || deepEqual(was, now)) {
+    // Same pages, though one form is the default's and the other holds it: nothing stored changes.
+    return null;
+  }
+  const stored = (id: string) => {
+    const value = pages.get(wellFormedText(id));
+    return value instanceof Y.Map ? (value as Y.Map<unknown>) : undefined;
+  };
+  // A board whose only page is the default has nothing stored, so every page of the new list needs an entry.
+  const current = now.map((p) => {
+    const z = stored(p.id)?.get(Z_KEY);
+    return isOrderKey(z) ? z : null;
+  });
+  const keys = orderKeys(current);
+  return () => {
+    for (const id of [...pages.keys()]) if (!now.some((p) => wellFormedText(p.id) === id)) pages.delete(id);
+    now.forEach((page, i) => {
+      const ymap = stored(page.id);
+      if (!ymap) {
+        pages.set(wellFormedText(page.id), new Y.Map<unknown>(pageEntries(page, keys[i] ?? current[i]!)));
+        return;
+      }
+      const name = wellFormedText(page.name);
+      if (ymap.get("name") !== name) ymap.set("name", name);
+      if (keys[i] !== null && keys[i] !== undefined) ymap.set(Z_KEY, keys[i]!);
+    });
+  };
+}
+
+/** What writing the links' difference does, or null if the links are the same. */
+function writeLinksDiff(ydoc: Y.Doc, before: WorkspaceDocument, after: WorkspaceDocument): (() => void) | null {
+  if (before.links === after.links) return null;
+  const was = before.links ?? {};
+  const now = after.links ?? {};
+  const links = linksMapOf(ydoc);
+  const added = Object.keys(now).filter((key) => !deepEqual(was[key], now[key]) || !links.has(wellFormedText(key)));
+  const removed = [...links.keys()].filter((key) => !Object.hasOwn(now, key));
+  if (added.length === 0 && removed.length === 0) return null;
+  return () => {
+    for (const key of removed) links.delete(key);
+    for (const key of added) links.set(wellFormedText(key), wellFormed(now[key]!));
+  };
 }
 
 /**
@@ -136,8 +214,20 @@ export function writeDiff(ydoc: Y.Doc, before: WorkspaceDocument, after: Workspa
     });
   }
 
-  if (created.size === 0 && changed.length === 0 && deleted.length === 0 && zFor.size === 0) return;
+  const writePages = writePagesDiff(ydoc, before, after);
+  const writeLinks = writeLinksDiff(ydoc, before, after);
+  if (
+    created.size === 0 &&
+    changed.length === 0 &&
+    deleted.length === 0 &&
+    zFor.size === 0 &&
+    !writePages &&
+    !writeLinks
+  )
+    return;
   ydoc.transact(() => {
+    writePages?.();
+    writeLinks?.();
     for (const id of deleted) objects.delete(wellFormedText(id));
     for (const [id, was, obj] of changed) writeChangedFields(mapOf(id)!, was, obj);
     for (const id of created) {

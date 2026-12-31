@@ -13,26 +13,38 @@
  * fits one of the patterns in commands.ts; it's checked for first, unless
  * Settings turns voice commands off.
  */
-import type { MathfieldElement } from "mathlive";
+import type { MathfieldElement, Selector } from "mathlive";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { announce } from "../a11y/announcer";
 import { speak, stopSpeaking } from "../audio/speech";
 import { speakLatex } from "../math/speech";
+import { chooseSuggestion } from "../ui/math/prediction";
 import { useSettings } from "../settings/settings";
 import type { BoardOutcome } from "./boardCommands";
-import { boardCommand, fieldCommand, withoutMathVerb, type BoardCommand, type FieldCommand } from "./commands";
+import {
+  boardCommand,
+  fieldCommand,
+  withoutMathVerb,
+  type BoardCommand,
+  type CursorMove,
+  type FieldCommand,
+} from "./commands";
+import { nextTermStop, previousTermStop } from "./cursor";
+import { whereAmI } from "../ui/math/whereAmI";
+import { withSpokenPunctuation } from "./punctuation";
 import { microphoneSupported, openMicrophone, QUIET_LEVEL, quietAdvice, type Microphone } from "./microphone";
 import {
-  createListener,
+  createRecognizer,
   recognitionErrorMessage,
   recognizerTakesTrack,
   speechInputSupported,
   stopHandingTrack,
-  type Listener,
+  type SpeechRecognizer,
 } from "./recognition";
-import { isHintRequest, isWholeStep, SOLVE_HINT_EVENT } from "./solvingCommands";
+import { isCloseRequest, isHintRequest, isWholeStep, SOLVE_CLOSE_EVENT, SOLVE_HINT_EVENT } from "./solvingCommands";
 import { bestSpokenMath, spokenToLatex } from "./spokenMath";
+import { runGridVoice } from "./gridVoice";
 
 export type VoiceStatus = "idle" | "starting" | "listening" | "finishing";
 
@@ -54,10 +66,10 @@ export interface VoiceState {
   readonly heard: string;
   /** What the last turn did, shown until the next one. */
   readonly result: VoiceResult | null;
-  /** MathCanvas opened the microphone itself, so how loud it is can be shown (`micLevel`). */
+  /** AbleMath opened the microphone itself, so how loud it is can be shown (`micLevel`). */
   readonly metered: boolean;
   /**
-   * Whether the browser takes the microphone MathCanvas opens, so Settings'
+   * Whether the browser takes the microphone AbleMath opens, so Settings'
    * microphone and sensitivity apply. Null until the mic is first used.
    */
   readonly tunedMic: boolean | null;
@@ -97,9 +109,27 @@ export function setBoardCommands(handler: BoardCommands | null) {
 export function runTypedCommand(text: string, command?: BoardCommand): boolean {
   if (!boardCommands) return false;
   let chosen = command;
+  // Something covers the board (solving a line at a time): what's typed is its command first, as when said. A
+  // board command typed meanwhile still works, so its failure is only told when the board has no such command.
+  const modeOutcome = !chosen && modeCommands ? modeCommands([text]) : null;
+  if (modeOutcome?.ok) {
+    if (modeOutcome.announce) announce(modeOutcome.message);
+    return true;
+  }
   if (!chosen) {
+    // Grid math's own phrases ("swap 2x and 7", "new line" while writing in a block) before the board's.
+    const grid = runGridVoice([text], "typed");
+    if (grid) {
+      if (!grid.ok) fail(grid.heard ?? text, grid.message);
+      else announce(grid.message);
+      return true;
+    }
     const parsed = boardCommand([text]);
-    if (!parsed) return false;
+    if (!parsed) {
+      if (!modeOutcome) return false;
+      fail(text, modeOutcome.message);
+      return true;
+    }
     if (parsed.kind === "error") {
       fail(parsed.heard, parsed.message);
       return true;
@@ -123,10 +153,16 @@ export function runTypedCommand(text: string, command?: BoardCommand): boolean {
  */
 export type ModeCommands = (alternatives: readonly string[]) => (BoardOutcome & { heard?: string }) | null;
 let modeCommands: ModeCommands | null = null;
+let modeFallsBack = false;
 
-/** Interactive graphing takes what's said while it's open, and gives it back when it closes. */
-export function setModeCommands(handler: ModeCommands | null) {
+/**
+ * Interactive graphing takes what's said while it's open, and gives it back when it closes. With `fallsBack`, what
+ * the mode doesn't know goes to the board's commands, as typed commands do (the tile mode: its tile commands, and
+ * "select equation 1" to leave it).
+ */
+export function setModeCommands(handler: ModeCommands | null, fallsBack = false) {
   modeCommands = handler;
+  modeFallsBack = Boolean(handler) && fallsBack;
 }
 
 type Target =
@@ -137,8 +173,13 @@ type Target =
 
 const TEXT_INPUTS = new Set(["text", "search", ""]);
 
-function currentTarget(): Target {
+/**
+ * Where the words go. The command box is not a place for words: it is the other way of giving a command, so
+ * said from inside it they are run as commands, the same as with the voice shortcut from the board.
+ */
+export function currentTarget(): Target {
   const el = document.activeElement;
+  if (el instanceof HTMLElement && el.closest("[data-command-input]")) return { kind: "board" };
   if (el?.tagName === "MATH-FIELD") return { kind: "math", el: el as MathfieldElement };
   if (el instanceof HTMLTextAreaElement && !el.readOnly && !el.disabled) return { kind: "text", el };
   if (el instanceof HTMLInputElement && !el.readOnly && !el.disabled) {
@@ -159,12 +200,13 @@ export function capitalize(words: string): string {
  * sentence.
  */
 export function wordsToInsert(before: string, words: string): string {
-  const startsSentence = before.trim() === "" || /[.!?]\s*$/.test(before);
+  const startsSentence = before.trim() === "" || /[.!?]\s*$/.test(before) || /\n\s*$/.test(before);
   const text = startsSentence ? capitalize(words) : words;
-  return before && !/\s$/.test(before) ? ` ${text}` : text;
+  // A spoken mark ("comma") is joined to the word before it.
+  return before && !/\s$/.test(before) && !/^[.,?!\n]/.test(text) ? ` ${text}` : text;
 }
 
-/** Tells the page a field changed, as typing would (React, Excalidraw and MathCanvas listen for this). */
+/** Tells the page a field changed, as typing would (React, Excalidraw and AbleMath listen for this). */
 function signalInput(el: Element) {
   el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
 }
@@ -173,7 +215,7 @@ function signalInput(el: Element) {
  * Graph editors listen for this to add a function as a new row (detail: its
  * LaTeX), for "plot …" said while one is open.
  */
-export const ADD_FUNCTION_EVENT = "mathcanvas:add-function";
+export const ADD_FUNCTION_EVENT = "ablemath:add-function";
 
 /**
  * Math a voice command put in a field as it opened ("plot y equals x squared"),
@@ -259,7 +301,57 @@ function runMathFieldCommand(el: MathfieldElement, command: FieldCommand): { ok:
     case "stopReading":
       stopSpeaking();
       return { ok: true, message: "Stopped reading" };
+    case "whereAmI": {
+      const where = whereAmI(el);
+      readAloud(where);
+      return { ok: true, message: where };
+    }
+    case "move":
+      return moveCursor(el, command.how);
+    case "choose": {
+      const done = chooseSuggestion(command.n, el);
+      if (done.ok) signalInput(el);
+      return done;
+    }
   }
+}
+
+/** What each way of moving the cursor does in MathLive, and what it says. */
+const CURSOR_MOVES: Record<CursorMove, { command?: Selector; message: string }> = {
+  left: { command: "moveToPreviousChar", message: "Moved left" },
+  right: { command: "moveToNextChar", message: "Moved right" },
+  nextTerm: { message: "Moved to the next term" },
+  previousTerm: { message: "Moved to the previous term" },
+  outOfParent: { command: "moveAfterParent", message: "Moved out" },
+  start: { command: "moveToMathfieldStart", message: "Moved to the start" },
+  end: { command: "moveToMathfieldEnd", message: "Moved to the end" },
+};
+
+/** Moves the cursor in a math field. The cursor only moves, so nothing is changed or typed. */
+function moveCursor(el: MathfieldElement, how: CursorMove): { ok: boolean; message: string } {
+  if (how === "nextTerm" || how === "previousTerm") {
+    const atoms = Array.from({ length: el.lastOffset + 1 }, (_, i) => (i === 0 ? "" : el.getValue(i - 1, i, "latex")));
+    const stop = (how === "nextTerm" ? nextTermStop : previousTermStop)(atoms, el.position);
+    if (stop === null) {
+      return { ok: false, message: how === "nextTerm" ? "The cursor is at the end." : "The cursor is at the start." };
+    }
+    el.position = stop;
+    return { ok: true, message: CURSOR_MOVES[how].message };
+  }
+  const { command, message } = CURSOR_MOVES[how];
+  const before = `${el.position}|${el.selection.ranges.map((r) => r.join(",")).join(";")}`;
+  el.executeCommand(command!);
+  const after = `${el.position}|${el.selection.ranges.map((r) => r.join(",")).join(";")}`;
+  if (before === after) {
+    return {
+      ok: false,
+      message:
+        how === "outOfParent"
+          ? "The cursor isn't inside a fraction, exponent or root."
+          : "The cursor can't go further.",
+    };
+  }
+  return { ok: true, message };
 }
 
 /** A command said in a text box: take back the words just said, or stop reading. */
@@ -282,14 +374,14 @@ function runTextFieldCommand(
 }
 
 interface Session {
-  listener: Listener;
+  listener: SpeechRecognizer;
   target: Target;
   phrases: (readonly string[])[];
   error: string | null;
   stopped: boolean;
   /** The recognizer has been started (it may still be waiting for the microphone). */
   started: boolean;
-  /** The microphone MathCanvas opened and handed to the recognizer, if any. */
+  /** The microphone AbleMath opened and handed to the recognizer, if any. */
   mic: Microphone | null;
   /** When the recognizer said to speak. */
   listeningSince: number | null;
@@ -333,6 +425,20 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
       if (hint) {
         target.el.dispatchEvent(new CustomEvent(SOLVE_HINT_EVENT));
         show({ kind: "command", heard: hint, message: "Hint" });
+        return;
+      }
+      const close = commands && target.el.closest("[data-solve-steps]") ? isCloseRequest(alternatives) : null;
+      if (close) {
+        target.el.dispatchEvent(new CustomEvent(SOLVE_CLOSE_EVENT));
+        show({ kind: "command", heard: close, message: "Stopped solving" });
+        return;
+      }
+      // Writing in a block of grid math: its own commands ("new line", "move 3 to the end") first.
+      const grid = commands && target.el.closest(".mc-grid-editor") ? runGridVoice(alternatives, "math") : null;
+      if (grid) {
+        if (!grid.ok) return fail(grid.heard ?? words, grid.message);
+        show({ kind: "command", heard: grid.heard ?? words, message: grid.message });
+        announce(grid.message);
         return;
       }
       const command = commands ? fieldCommand(alternatives, "math") : null;
@@ -382,7 +488,9 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
         announce(done.message);
         return;
       }
-      typeWords(target.el, words);
+      // "comma", "period", "question mark" and "new line" are typed as the marks (one-line boxes get a space for a new line).
+      const typed = commands ? withSpokenPunctuation(words, target.el instanceof HTMLTextAreaElement) : words;
+      typeWords(target.el, typed);
       show({ kind: "text", heard: words, message: "Typed into the text box" });
       announce(`Typed ${words}`);
       return;
@@ -399,10 +507,12 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
       return;
     }
     case "board": {
-      if (modeCommands) {
+      // A mode that lets the board's commands through (the tile mode) is tried first, then the board.
+      const modeOutcome = modeCommands && commands ? modeCommands(alternatives) : null;
+      if (modeCommands && !(modeFallsBack && !modeOutcome)) {
         if (!commands)
           return fail(words, "Voice commands are turned off in Settings, so there's nowhere to put words.");
-        const outcome = modeCommands(alternatives);
+        const outcome = modeOutcome;
         if (!outcome)
           return fail(
             words,
@@ -413,6 +523,15 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
         lastCommandMath = null;
         show({ kind: "command", heard, message: outcome.message });
         if (outcome.announce) announce(outcome.message);
+        return;
+      }
+      // A block of grid math being written in, picked up from or selected, or the Grid math tool: it takes its own
+      // commands and a dictated sum (and opens or continues its block), as the tile mode takes its own.
+      const grid = commands ? runGridVoice(alternatives, "board") : null;
+      if (grid) {
+        if (!grid.ok) return fail(grid.heard ?? words, grid.message);
+        show({ kind: "command", heard: grid.heard ?? words, message: grid.message });
+        announce(grid.message);
         return;
       }
       const command = commands && boardCommands ? boardCommand(alternatives) : null;
@@ -429,7 +548,8 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
       if (document.querySelector("dialog[open]"))
         return fail(words, "Close the open dialog first, or click into one of its boxes to type there.");
       if (!board) return fail(words, "There's nowhere to put the words yet.");
-      show({ kind: "text", heard: words, message: board(words) });
+      // Spoken marks ("comma", "period", "new line") are typed as the marks, in the selected text or a new one.
+      show({ kind: "text", heard: words, message: board(commands ? withSpokenPunctuation(words) : words) });
       return;
     }
   }
@@ -457,9 +577,9 @@ export function startVoice() {
     mic: null,
     listeningSince: null,
     listenedFor: null,
-    listener: null as unknown as Listener,
+    listener: null as unknown as SpeechRecognizer,
   };
-  const listener = createListener({
+  const listener = createRecognizer({
     onStart: () => {
       if (session !== current) return;
       current.listeningSince = performance.now();
@@ -469,8 +589,8 @@ export function startVoice() {
     onHeard: (heard) => {
       if (session === current) useVoice.setState({ heard });
     },
-    onPhrase: (alternatives) => {
-      if (alternatives.length) current.phrases.push(alternatives);
+    onResult: (alternatives) => {
+      if (alternatives.length) current.phrases.push(alternatives.map((a) => a.transcript));
     },
     onError: (code) => {
       current.error ??= code;
@@ -563,7 +683,7 @@ export function stopVoice() {
   if (session.started) session.listener.stop();
 }
 
-/** How loud the student is coming through, 0 to 1 (0 unless MathCanvas opened the microphone). */
+/** How loud the student is coming through, 0 to 1 (0 unless AbleMath opened the microphone). */
 export function micLevel(): number {
   return session?.mic?.level() ?? 0;
 }

@@ -1,6 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { boardKind, lastAnnouncement, openApp, outlineItems, outlineName } from "./helpers";
+import {
+  addWithFile,
+  boardKind,
+  lastAnnouncement,
+  openApp,
+  openDetails,
+  openList,
+  outlineItems,
+  outlineName,
+  selectedIds,
+} from "./helpers";
 
 function details(page: Page) {
   return page.getByTestId("details-description");
@@ -84,6 +94,7 @@ test.describe("pictures", () => {
       await expect(details(page)).toContainText("not described yet");
 
       const description = page.getByRole("textbox", { name: "Description (alt text)" });
+      await openDetails(page);
       await description.fill("An orange rectangle");
       await description.press("Tab");
       await expect(details(page)).toContainText("showing “An orange rectangle”");
@@ -91,6 +102,7 @@ test.describe("pictures", () => {
       // After a reload it's still there, drawn from the saved board.
       await page.waitForTimeout(800);
       await openApp(page);
+      await openList(page);
       await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("Picture 1, Picture"));
       await expect.poll(() => pictureFiles(page)).toEqual(["data:image/png"]);
     });
@@ -115,6 +127,7 @@ test.describe("pictures", () => {
       canvas.getContext("2d")!.fillRect(0, 0, 50, 50);
       return canvas.toDataURL("image/jpeg").split(",")[1]!;
     });
+    await openList(page);
     await outlineItems(page).first().click();
     await bar.getByLabel("Choose a picture to put here").setInputFiles({
       name: "black.jpg",
@@ -123,25 +136,30 @@ test.describe("pictures", () => {
     });
     await expect.poll(() => pictureFiles(page)).toEqual(["data:image/jpe"]);
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^Replaced the picture/);
+    await openDetails(page);
     await expect(details(page)).toContainText("showing “An orange rectangle”");
   });
 
-  test("Add object adds a picture from a file, with its description, sized to fit", async ({ page }) => {
+  test("Add → Picture adds a picture from a file, selected and sized to fit, and its description is added in Details", async ({
+    page,
+  }) => {
     await openApp(page);
     const base64 = await pngBase64(page);
-    await page.getByRole("button", { name: "Add object" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add object" });
-    await dialog.getByRole("radio", { name: "Picture", exact: true }).check();
-    await dialog.getByLabel("Picture file").setInputFiles({
+    await addWithFile(page, "Picture", {
       name: "orange.png",
       mimeType: "image/png",
       buffer: Buffer.from(base64, "base64"),
     });
-    await expect(dialog.locator("img")).toBeVisible();
-    await dialog.getByRole("textbox", { name: "Description (alt text)" }).fill("An orange rectangle");
-    await dialog.getByRole("button", { name: /^Add the / }).click();
-    await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("Picture 1, Picture"));
+    await expect
+      .poll(() => lastAnnouncement(page))
+      .toBe("Added Picture 1. Describe it in the details panel so it can be read aloud");
+    await expect.poll(() => selectedIds(page)).toHaveLength(1);
+    await openDetails(page);
+    await page.getByRole("textbox", { name: "Description (alt text)" }).fill("An orange rectangle");
+    await page.getByRole("textbox", { name: "Description (alt text)" }).press("Tab");
     await expect(details(page)).toContainText("Picture 200 wide by 120 tall");
+    await openList(page);
+    await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("Picture 1, Picture"));
     await expect(details(page)).toContainText("showing “An orange rectangle”");
     await expect.poll(() => pictureFiles(page)).toEqual(["data:image/png"]);
   });

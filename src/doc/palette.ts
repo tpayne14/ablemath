@@ -5,6 +5,8 @@
  * The palette is Excalidraw's: black and white, then twelve hues in five shades
  * (open-color shades 0, 2, 4, 6 and 8, and Radix bronze for brown).
  */
+import type { NoteColor } from "./types";
+
 export interface NamedColor {
   readonly name: string;
   readonly value: string;
@@ -103,6 +105,32 @@ export const ALL_COLORS: readonly NamedColor[] = [BLACK, WHITE, ...HUES.flatMap(
 
 const BY_VALUE = new Map(ALL_COLORS.map((c) => [c.value.toLowerCase(), c.name] as const));
 
+/**
+ * A color said aloud (owner follow-up, 17 December 2026): "red", "dark green", "light blue", "charcoal", "tan",
+ * "black". A shade's own name is found first; a bare hue name (red, blue, green...) is that hue's darkest shade,
+ * the one strokes and text use (yellow's is its bright shade, since the darkest "yellow" is the orange). Null when
+ * the words name no color.
+ */
+export function colorByName(said: string): NamedColor | null {
+  const words = said
+    .toLowerCase()
+    .replace(/\bcolou?r\b/g, "")
+    .replace(/\bgrey\b/g, "gray")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!words) return null;
+  const hue = HUES.find((h) => h.name === words);
+  if (hue) return hue.name === "yellow" ? hue.shades[3]! : hue.shades[4]!;
+  const exact = ALL_COLORS.find((c) => c.name === words);
+  if (exact) return exact;
+  // "dark green" is the hue's darkest shade, the same as "green".
+  const dark = /^dark (\w+)$/.exec(words);
+  return dark ? colorByName(dark[1]!) : null;
+}
+
+/** The names a person can say, for the help and the polite answer to a color the app doesn't know. */
+export const SPOKEN_COLOR_EXAMPLES = "black, red, orange, yellow, green, blue, purple, pink, brown or gray";
+
 /** A speakable name for a color, e.g. "blue" or "a custom color". */
 export function colorName(value: string): string {
   return BY_VALUE.get(value.toLowerCase()) ?? "a custom color";
@@ -113,14 +141,41 @@ export interface NamedWidth {
   readonly value: number;
 }
 
-/** Line widths, as in Excalidraw (thin, bold, extra bold), with plainer names. */
+/**
+ * Line widths, with plain names. The pen draws 4.25 times these across (0.75 is about 3 board units, 1.5 about 6,
+ * 3 about 13). They stepped down from 1, 2 and 4 on 17 December 2026 (owner item 60); strokes drawn at the old
+ * widths keep them, so a width not in this list is still drawn as stored.
+ */
 export const STROKE_WIDTHS: readonly NamedWidth[] = [
-  { name: "thin", value: 1 },
-  { name: "medium", value: 2 },
-  { name: "thick", value: 4 },
+  { name: "thin", value: 0.75 },
+  { name: "medium", value: 1.5 },
+  { name: "thick", value: 3 },
 ];
 
 /** A speakable name for a line width, e.g. "thick" or "3 wide". */
 export function widthName(value: number): string {
   return STROKE_WIDTHS.find((w) => w.value === value)?.name ?? `${value} wide`;
+}
+
+export interface NamedNoteColor {
+  readonly id: NoteColor;
+  /** What is said and shown for it: "yellow". */
+  readonly name: string;
+  /** The card's fill. Light shades, so the dark ink (BLACK) reads on every one; the same as `--mc-note-<id>` in tokens.css. */
+  readonly value: string;
+}
+
+/** The colors of a sticky note, in the order they are offered (the first is a new note's). */
+export const NOTE_COLOR_INFO: readonly NamedNoteColor[] = [
+  { id: "yellow", name: "yellow", value: "#fff2a8" },
+  { id: "pink", name: "pink", value: "#ffd1e3" },
+  { id: "blue", name: "blue", value: "#cfe6ff" },
+  { id: "green", name: "green", value: "#d3f3d0" },
+  { id: "orange", name: "orange", value: "#ffd9b0" },
+  { id: "purple", name: "purple", value: "#e3d4ff" },
+];
+
+/** A sticky note color's fill and spoken name. */
+export function noteColor(id: NoteColor): NamedNoteColor {
+  return NOTE_COLOR_INFO.find((c) => c.id === id) ?? NOTE_COLOR_INFO[0]!;
 }

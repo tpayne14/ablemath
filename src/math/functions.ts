@@ -31,15 +31,32 @@ interface Graphable {
    * the inequality sign, is what `kind` and `evaluate` describe. Null for an equation.
    */
   readonly inequality: Inequality | null;
+  /**
+   * Set when the side solved for y (or x) is a piecewise function, from cases: its pieces, each an expression
+   * and the condition it holds on (as LaTeX; "otherwise" for the rest), so they can be told one by one and their
+   * ends marked. A piecewise function nested inside something else has no `pieces` listed. Null otherwise.
+   */
+  readonly piecewise: Piecewise | null;
+}
+
+export interface Piece {
+  readonly expression: string;
+  readonly condition: string;
+}
+
+export interface Piecewise {
+  readonly pieces: readonly Piece[];
 }
 
 export interface Inequality {
-  readonly sign: 1 | -1;
+  /** Which side of the edge it holds on: 1 above 0, −1 below, or 0 for ≠ (both sides, never the edge itself). */
+  readonly sign: 1 | -1 | 0;
   readonly strict: boolean;
 }
 
 /** Whether an inequality holds at a point, given its level there. */
 export function holds(inequality: Inequality, level: number): boolean {
+  if (inequality.sign === 0) return Number.isFinite(level) && level !== 0;
   const side = inequality.sign * level;
   return inequality.strict ? side > 0 : side >= 0;
 }
@@ -59,7 +76,7 @@ export type ParsedFunction =
   | (Graphable & { readonly kind: "implicit" })
   | { readonly ok: false; readonly error: string };
 
-const HINT = "Try something like y = 2x + 1, x^2 + y^2 = 25 or y < x^2.";
+const HINT = "Try something like y = 2x + 1, x^2 + y^2 = 25, y < x^2 or y ≠ x.";
 
 function fail(error: string): ParsedFunction {
   return { ok: false, error };
@@ -73,6 +90,8 @@ const INEQUALITIES: Readonly<Record<string, Inequality>> = {
   LessEqual: { sign: -1, strict: false },
   Greater: { sign: 1, strict: true },
   GreaterEqual: { sign: 1, strict: false },
+  /** ≠: everywhere but on the edge, so the edge is left out. */
+  NotEqual: { sign: 0, strict: true },
 };
 
 /**
@@ -140,13 +159,40 @@ function parseUncached(latex: string): ParsedFunction {
   try {
     expr = ce.parse(normalize(latex));
   } catch {
-    return fail(`MathCanvas couldn't read this. ${HINT}`);
+    return fail(`AbleMath couldn't read this. ${HINT}`);
   }
-  if (!expr.isValid) return fail(`MathCanvas couldn't read this. ${HINT}`);
+  if (!expr.isValid) return fail(`AbleMath couldn't read this. ${HINT}`);
 
-  const json = expr.json as MathJson;
+  return readJson(expr.json as MathJson);
+}
+
+/** The pieces of a function made of cases, if that is what `side` is (or holds one somewhere inside it). */
+function piecewiseOf(side: MathJson): Piecewise | null {
+  if (!JSON.stringify(side).includes('"Which"')) return null;
+  if (!Array.isArray(side) || side[0] !== "Which") return { pieces: [] };
+  const latexOf = (node: MathJson) => {
+    try {
+      return ((ce.box(node as never).latex as string) ?? "")
+        .replace(/\\lt(?![a-zA-Z])/g, "<")
+        .replace(/\\gt(?![a-zA-Z])/g, ">");
+    } catch {
+      return "";
+    }
+  };
+  const pieces: Piece[] = [];
+  for (let i = 1; i + 1 < side.length; i += 2) {
+    const condition = side[i] as MathJson;
+    pieces.push({
+      expression: latexOf(side[i + 1] as MathJson),
+      condition: condition === "True" ? "otherwise" : latexOf(condition),
+    });
+  }
+  return { pieces };
+}
+
+/** One equation or inequality, as MathJSON. */
+function readJson(json: MathJson): ParsedFunction {
   const head = Array.isArray(json) ? json[0] : null;
-  if (head === "NotEqual") return fail(`"Not equal to" can't be graphed. ${HINT}`);
   const inequality = typeof head === "string" ? (INEQUALITIES[head] ?? null) : null;
 
   // Without an equals sign, an expression in x is the right side of y = ….
@@ -155,7 +201,7 @@ function parseUncached(latex: string): ParsedFunction {
   if (head === "Equal" || inequality) {
     const [, l, r, more] = json as [string, MathJson, MathJson, MathJson?];
     if (more !== undefined) return fail("Graph one inequality at a time, like y < 2x, or add one for each side.");
-    if (l === undefined || r === undefined) return fail(`MathCanvas couldn't read this. ${HINT}`);
+    if (l === undefined || r === undefined) return fail(`AbleMath couldn't read this. ${HINT}`);
     left = l;
     right = r;
   } else if (unknownsOf(json).includes("y")) {
@@ -170,7 +216,7 @@ function parseUncached(latex: string): ParsedFunction {
 
   // The whole equation as left − right, for every kind.
   const difference = compiled(ce.box(["Subtract", left, right] as never));
-  if (!difference) return fail(`MathCanvas can't graph this yet. ${HINT}`);
+  if (!difference) return fail(`AbleMath can't graph this yet. ${HINT}`);
   const level = (values: ParameterValues) => {
     const args: Record<string, number> = { ...values, x: 0, y: 0 };
     return (x: number, y: number) => {
@@ -190,7 +236,7 @@ function parseUncached(latex: string): ParsedFunction {
     const side = solvedFor(kind);
     if (side === null) continue;
     const run = compiled(ce.box(side as never));
-    if (!run) return fail(`MathCanvas can't graph this yet. ${HINT}`);
+    if (!run) return fail(`AbleMath can't graph this yet. ${HINT}`);
     const other = kind === "y" ? "x" : "y";
     return {
       ok: true,
@@ -198,10 +244,11 @@ function parseUncached(latex: string): ParsedFunction {
       parameters,
       level,
       inequality,
+      piecewise: piecewiseOf(side),
       evaluate: (at, values) => run({ ...values, [other]: at }),
     };
   }
-  return { ok: true, kind: "implicit", parameters, level, inequality };
+  return { ok: true, kind: "implicit", parameters, level, inequality, piecewise: null };
 }
 
 const cache = new Map<string, ParsedFunction>();
@@ -215,4 +262,104 @@ export function parseFunction(latex: string): ParsedFunction {
   if (cache.size > 500) cache.clear();
   cache.set(key, parsed);
   return parsed;
+}
+
+type Readable = Extract<ParsedFunction, { ok: true }>;
+
+/**
+ * What a function on the plane is made of: one equation or inequality, or inequalities joined by "and" (a chain
+ * like 0 < y < x, or `y > 1 and y < 3`: where all of them hold) or by "or" (`x < −1 or x > 3`: where any does).
+ * Each part has its own boundary, drawn and described on its own, and its own letters for sliders.
+ */
+export type Shape =
+  | {
+      readonly ok: true;
+      readonly mode: "single" | "and" | "or";
+      readonly parts: readonly Readable[];
+      readonly parameters: readonly string[];
+    }
+  | { readonly ok: false; readonly error: string };
+
+const JOINED = "Join inequalities with and, or or, like y > 1 and y < 3, or chain them, like 1 < y < 3.";
+
+const shapeCache = new Map<string, Shape>();
+
+/** Reads a function as typed: a single equation or inequality, or a compound one (see `Shape`). Cached. */
+export function parseShape(latex: string): Shape {
+  const key = latex.trim();
+  const hit = shapeCache.get(key);
+  if (hit) return hit;
+  const shape = shapeUncached(key);
+  if (shapeCache.size > 500) shapeCache.clear();
+  shapeCache.set(key, shape);
+  return shape;
+}
+
+function shapeUncached(latex: string): Shape {
+  const single = parseFunction(latex);
+  if (single.ok) return { ok: true, mode: "single", parts: [single], parameters: single.parameters };
+  const json = latex ? readMath(latex) : null;
+  const head = Array.isArray(json) ? json[0] : null;
+  const chained =
+    typeof head === "string" && head in INEQUALITIES && (json as unknown[]).length > 3
+      ? ((json as unknown[]).slice(1) as MathJson[])
+      : null;
+  if (head !== "And" && head !== "Or" && !chained) return single;
+
+  const mode = head === "Or" ? "or" : "and";
+  const relations: MathJson[] = [];
+  const collect = (node: MathJson): string | null => {
+    const h = Array.isArray(node) ? node[0] : null;
+    if (h === "And" || h === "Or") {
+      if (h !== (mode === "or" ? "Or" : "And")) return `Use only and, or only or in one function. ${JOINED}`;
+      for (const arg of (node as unknown[]).slice(1)) {
+        const problem = collect(arg as MathJson);
+        if (problem) return problem;
+      }
+      return null;
+    }
+    if (typeof h === "string" && h in INEQUALITIES && (node as unknown[]).length > 3) {
+      // A chain inside: each neighboring pair.
+      const operands = (node as unknown[]).slice(1);
+      for (let i = 0; i + 1 < operands.length; i++) relations.push([h, operands[i], operands[i + 1]]);
+      return null;
+    }
+    relations.push(node);
+    return null;
+  };
+  const problem = chained
+    ? (chained.forEach((_, i) => {
+        if (i + 1 < chained.length) relations.push([head, chained[i], chained[i + 1]]);
+      }),
+      null)
+    : collect(json);
+  if (problem) return { ok: false, error: problem };
+
+  const parts: Readable[] = [];
+  for (const relation of relations) {
+    const part = readJson(relation);
+    if (!part.ok) return part;
+    if (!part.inequality)
+      return {
+        ok: false,
+        error: `Each part of ${mode === "or" ? "an or" : "an and"} must be an inequality. ${JOINED}`,
+      };
+    parts.push(part);
+  }
+  const parameters = [...new Set(parts.flatMap((p) => p.parameters))].sort();
+  return { ok: true, mode, parts, parameters };
+}
+
+/** Whether a point is in the shaded region of a function: all of an "and"'s parts, any of an "or"'s, the inequality of a single one. */
+export function shapeHolds(
+  shape: Extract<Shape, { ok: true }>,
+  values: ParameterValues,
+): (x: number, y: number) => boolean {
+  const checks = shape.parts.map((part) => {
+    const level = part.level(values);
+    const inequality = part.inequality;
+    return (x: number, y: number) => inequality !== null && holds(inequality, level(x, y));
+  });
+  if (shape.mode === "or") return (x, y) => checks.some((check) => check(x, y));
+  return (x, y) => checks.every((check) => check(x, y));
 }

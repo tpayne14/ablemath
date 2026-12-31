@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createActions } from "./actions";
+import { createGraph, createShape, createText } from "./factories";
 import { ALL_COLORS, colorName, FILL_COLORS, STROKE_COLORS, widthName } from "./palette";
 import { createWorkspaceStore } from "./store";
-import { shownStyleOf, styleParts } from "./style";
+import { commonParts, NO_STYLE, shownStyleOf, styleParts } from "./style";
 
 function setup() {
   const store = createWorkspaceStore();
@@ -28,7 +29,7 @@ describe("palette", () => {
   });
 
   it("names line widths", () => {
-    expect([1, 2, 4, 3].map(widthName)).toEqual(["thin", "medium", "thick", "3 wide"]);
+    expect([0.75, 1.5, 3, 5].map(widthName)).toEqual(["thin", "medium", "thick", "5 wide"]);
   });
 });
 
@@ -49,7 +50,7 @@ describe("restyling from the style toolbar", () => {
     actions.restyle([box.id, text.id], { fill: "#a5d8ff" });
     expect(state().lastEvent?.label).toBe("Filled Rectangle 1 light blue");
     expect(state().doc.objects[text.id]!.style.fill).toBeNull();
-    actions.restyle([box.id, text.id], { strokeWidth: 4 });
+    actions.restyle([box.id, text.id], { strokeWidth: 3 });
     expect(state().lastEvent?.label).toBe("Made the lines of Rectangle 1 thick");
     actions.restyle([box.id], { fill: null });
     expect(state().lastEvent?.label).toBe("Removed the fill from Rectangle 1");
@@ -83,5 +84,25 @@ describe("restyling from the style toolbar", () => {
     // The line has no fill, so the two boxes agree on light blue.
     expect(shownStyleOf(objects())).toEqual({ stroke: "#1e1e1e", fill: "#a5d8ff", strokeWidth: 4 });
     expect(styleParts(state().doc.objects[line.id]!)).toEqual({ stroke: true, fill: false, width: true });
+  });
+});
+
+describe("the style controls of a multi-selection", () => {
+  const at = { position: { x: 0, y: 0 } };
+  const shape = createShape({ id: "s", kind: "rectangle", ...at });
+  const line = createShape({ id: "l", kind: "line", ...at });
+  const text = createText({ id: "t", text: "hi", ...at });
+  const graph = createGraph({ id: "g", ...at });
+
+  it("shows only the controls every object has", () => {
+    expect(commonParts([shape, shape])).toEqual({ stroke: true, fill: true, width: true });
+    expect(commonParts([shape, line])).toEqual({ stroke: true, fill: false, width: true });
+    // Text has a color only, so shape + text offers color and no fill or width.
+    expect(commonParts([shape, text])).toEqual({ stroke: true, fill: false, width: false });
+  });
+
+  it("shows none when one of them has no style (a graph)", () => {
+    expect(commonParts([shape, graph])).toEqual(NO_STYLE);
+    expect(commonParts([])).toEqual(NO_STYLE);
   });
 });

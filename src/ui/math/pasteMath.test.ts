@@ -23,11 +23,11 @@ describe("copiedMath", () => {
 
   it("has nothing for text that wasn't copied from the board", () => {
     expect(copiedMath("y=2x+1")).toEqual([]);
-    expect(copiedMath('{"type":"mathcanvas/clipboard",')).toEqual([]);
+    expect(copiedMath('{"type":"ablemath/clipboard",')).toEqual([]);
     expect(copiedMath(JSON.stringify({ type: "something else", objects: [equation("y=1")] }))).toEqual([]);
   });
 
-  it("finds the math in what MathCanvas's own board copied, in order", () => {
+  it("finds the math in what AbleMath's own board copied, in order", () => {
     const text = clipboardText([
       createEquation({ id: "e", latex: "y=2x+1", position: { x: 0, y: 0 } }),
       createShape({ id: "s", kind: "rectangle", position: { x: 0, y: 0 } }),

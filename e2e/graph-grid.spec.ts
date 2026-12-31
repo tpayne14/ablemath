@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { addWithKeyboard, mathOnBoard, openApp } from "./helpers";
+import { addWithKeyboard, mathOnBoard, openApp, openDetails, openDetailsSection } from "./helpers";
 
 /**
  * The gaps between neighboring vertical gridlines in a graph, in pixels on
@@ -107,7 +107,8 @@ test.describe("graph gridlines", () => {
     const graph = await newGraph(page);
     await expect.poll(async () => (await grid(graph)).lines).toBeGreaterThan(15);
     const onBoard = await grid(graph);
-    await page.locator("#details-region").getByRole("button", { name: "Interactive graphing" }).click();
+    await openDetails(page);
+    await page.locator("#details-region").getByRole("button", { name: "Move points" }).click();
     const plot = page.getByTestId("graphing-plot");
     await expect(plot).toBeVisible();
     // Enlarged to fill the screen: the same gridlines, at every whole number.
@@ -135,6 +136,8 @@ test.describe("graph gridlines", () => {
     for (const side of ["180", "120"]) {
       for (const name of ["Width", "Height"]) {
         const field = details.getByRole("spinbutton", { name, exact: true });
+        await openDetails(page);
+        await openDetailsSection(page, "Position");
         await field.fill(side);
         await field.press("Enter");
       }
@@ -154,6 +157,7 @@ test.describe("graph gridlines", () => {
     const details = page.locator("#details-region");
     const view = async (name: string, value: string) => {
       const field = details.getByRole("spinbutton", { name, exact: true });
+      await openDetails(page);
       await field.fill(value);
       await field.press("Enter");
     };

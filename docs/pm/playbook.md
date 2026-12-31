@@ -1,6 +1,6 @@
 # Project manager playbook
 
-MathCanvas has a project manager: a Claude session called **MathCanvas project manager**, which a scheduled task checks in on every hour. At each check-in it does what this playbook says. Its job is to keep development moving at all times and to tell the owner only two kinds of thing:
+AbleMath has a project manager: a Claude session called **AbleMath project manager**, which a scheduled task checks in on every hour. At each check-in it does what this playbook says. Its job is to keep development moving at all times and to tell the owner only two kinds of thing:
 
 - **A decision** that only the owner can make.
 - **A blocker:** something stopping development that only the owner can clear.
@@ -17,7 +17,7 @@ Everything else it handles itself, and records on [the board](board.md). The boa
 4. **Check nobody else is on it.** "In progress" can hold work claimed by other sessions, the owner's included. Leave anything claimed in the last 6 hours alone and pick something that doesn't overlap. A claim older than that, with no commits since, can be taken over: say so on the board.
 5. **Pick the work:** the first item in "Up next" that isn't waiting on the owner. If fewer than three items are left, refill the list from the roadmap first: the current phase's items, in the roadmap's order, split into steps of about one to two hours that each leave the branch working. Going past the roadmap's order, for example starting a later phase early, is a decision for the owner.
 6. **Claim it.** Move it to "In progress" with the date and this session's link, then commit and push the board, so other sessions see it.
-7. **Do it,** to the standard in `CLAUDE.md`, [`design-system.md`](../design-system.md) and the rules below. Do the work yourself, one item at a time: no subagents (the owner's instruction, 27 November 2026). Finish, check, commit and push an item before starting the next, and keep going from item to item until the work is finished, blocked or waiting on a decision.
+7. **Do it,** to the standard in `CLAUDE.md`, [`design-system.md`](../design-system.md) and the rules below. From 22 December 2026 (the owner's decision, replacing the single Sonnet session of 12 December), an Opus session plans and Sonnet subagents build: simple tasks go straight to a Sonnet subagent, and for complex ones the Opus session writes a full plan and hands it to a Sonnet subagent. The building follows [`sonnet-handoff.md`](sonnet-handoff.md): one step at a time, and it keeps the roadmap, teacher page and prototype current itself. Finish, check, commit and push an item before starting the next, and keep going from item to item until the work is finished, blocked or waiting on a decision.
 8. **Finish it properly.**
    - Run `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm test`, and `npm run test:e2e` when what the app does or shows changes. All must pass.
    - Keep the roadmap current as `CLAUDE.md` says: the item's status and "Last updated" in `docs/roadmap.md`, the teacher page to match, the prototype if the design changes, and republish each one you change to its link. This conversation hasn't published them, so read each one first with the Artifact tool's `read` action, then publish the repository file to the same URL.
@@ -62,7 +62,7 @@ Use the PushNotification tool, and only:
 - once, when every remaining item is waiting on the owner and development has stopped;
 - as a reminder, when an item that's holding up work has waited 3 days, and at most once a week per item.
 
-Never for progress, finished work, a fixed build, or a check-in where nothing new needs the owner. One notification per check-in at most, covering everything new. Keep it under 200 characters on one line, leading with what the owner has to do, for example: "MathCanvas: 1 decision needed: start the new canvas before prototype tests? Reply in the project manager session." Write the date in the item's "Notified" line, so it isn't sent twice.
+Never for progress, finished work, a fixed build, or a check-in where nothing new needs the owner. One notification per check-in at most, covering everything new. Keep it under 200 characters on one line, leading with what the owner has to do, for example: "AbleMath: 1 decision needed: start the new canvas before prototype tests? Reply in the project manager session." Write the date in the item's "Notified" line, so it isn't sent twice.
 
 **End every turn with one line:** either "Nothing needs you." and a sentence on what was done, or "Needs you:" followed by each question written out in full, so the owner can answer right there.
 
@@ -82,7 +82,7 @@ Never for progress, finished work, a fixed build, or a check-in where nothing ne
 
 ## For the owner
 
-- **Answering:** reply in the **MathCanvas project manager** session in the Claude app. You can also edit "Waiting on the owner" on the board, or tell any Claude session working on `redesign`.
+- **Answering:** reply in the **AbleMath project manager** session in the Claude app. You can also edit "Waiting on the owner" on the board, or tell any Claude session working on `redesign`.
 - **Steering:** reorder or add to "Up next" on the board, or tell the project manager.
-- **Pausing or changing the pace:** the check-ins are the scheduled task **MathCanvas PM check-in**. Turn it off to pause, or change its schedule to check in less often. Any Claude session can do this for you.
+- **Pausing or changing the pace:** the check-ins are the scheduled task **AbleMath PM check-in**. Turn it off to pause, or change its schedule to check in less often. Any Claude session can do this for you.
 - **Changing the rules:** edit this playbook, or ask the project manager to.

@@ -1,9 +1,18 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { expectAccessible, focusBoard, lastAnnouncement, openDrawers, selectedIds, chooseShape } from "./helpers";
+import {
+  chooseTableBarItem,
+  expectAccessible,
+  focusBoard,
+  lastAnnouncement,
+  openDrawers,
+  selectedIds,
+  chooseShape,
+  openDetails,
+} from "./helpers";
 
 /**
- * MathCanvas's own board (docs/canvas-plan.md), opened with ?canvas=svg. Step 1: the empty board, pan and
+ * AbleMath's own board (docs/canvas-plan.md), opened with ?canvas=svg. Step 1: the empty board, pan and
  * zoom. Step 4: a saved board's objects drawn on it. Step 5: equations, graphs and geometry on it.
  */
 
@@ -141,9 +150,9 @@ async function openSaved(page: Page, objects: readonly { id: string }[]) {
     order: objects.map((o) => o.id),
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "every-type.mathcanvas.json",
+    name: "every-type.ablemath.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ format: "mathcanvas", schemaVersion: 1, document })),
+    buffer: Buffer.from(JSON.stringify({ format: "ablemath", schemaVersion: 1, document })),
   });
   await expect(page.locator(".mc-objects > [data-object-id]")).toHaveCount(objects.length);
 }
@@ -180,27 +189,32 @@ test.describe("the SVG board", () => {
     await page.keyboard.press("Shift+F10");
     const menu = page.getByRole("menu", { name: "Board" });
     await expect(menu).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Cut" })).toBeFocused();
-    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menuitem", { name: "Copy to clipboard as PNG" })).toBeFocused();
+    // The tile row first (Left and Right move along it), then Down goes to the list.
+    await expect(page.getByRole("menuitem", { name: "Duplicate", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("menuitem", { name: "Lock", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("menuitem", { name: "Copy as picture", exact: true })).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menuitem", { name: "Copy to clipboard as SVG" })).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: "Cut", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: "Copy", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("menuitem", { name: "Duplicate", exact: true })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(rect).toBeFocused();
-    // Chosen with Enter: the selection is copied as SVG code, said aloud and shown for a moment.
+    // Chosen with Enter: the selection is copied as a picture, said aloud and shown for a moment.
     await page.keyboard.press("Shift+F10");
-    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+    for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(rect).toBeFocused();
     if (!clipboard) return;
-    await expect(page.getByTestId("board-notice")).toHaveText("Copied selection to clipboard as SVG");
-    await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied selection to clipboard as SVG/);
-    const svg = await page.evaluate(() => navigator.clipboard.readText());
-    expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
-    // The rectangle as drawn, without the board's hit area, names or test marks.
-    expect(svg).toContain("<rect");
-    expect(svg).not.toMatch(/data-part|aria-|tabindex/);
+    await expect(page.getByTestId("board-notice")).toHaveText("Copied selection to clipboard as PNG");
+    await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied selection to clipboard as PNG/);
+    const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => item.types));
+    expect(types).toContain("image/png");
   });
 
   test("Ctrl + C and Ctrl + V copy and paste the selection, a little way off; Ctrl + X cuts it", async ({
@@ -220,7 +234,7 @@ test.describe("the SVG board", () => {
     const groups = page.locator(".mc-objects > [data-object-id]");
     await groups.first().focus();
     await page.keyboard.press("ControlOrMeta+C");
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("mathcanvas/clipboard");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("ablemath/clipboard");
     await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied 1 object/);
     await page.keyboard.press("ControlOrMeta+V");
     await expect(groups).toHaveCount(2);
@@ -259,7 +273,7 @@ test.describe("the SVG board", () => {
     await page.keyboard.up("Shift");
     await expect(page.locator("#canvas-region .mc-selection-outline")).toHaveCount(2);
     await page.mouse.click(box.x + 260, box.y + 240, { button: "right" });
-    await page.getByRole("menuitem", { name: "Wrap selection in frame" }).click();
+    await page.getByRole("menuitem", { name: "Put in a new frame" }).click();
     await expect(page.getByTestId("announcer-polite")).toHaveText(/^Put 2 objects in a new frame, Frame 1/);
     const frame = page.locator('.mc-objects > [data-object-type="frame"]');
     await expect(frame).toHaveCount(1);
@@ -267,7 +281,7 @@ test.describe("the SVG board", () => {
     // The new frame is what's selected: its menu takes both out again, and one undo puts them back.
     await frame.focus();
     await page.keyboard.press("Shift+F10");
-    await page.getByRole("menuitem", { name: "Remove all elements from frame" }).click();
+    await page.getByRole("menuitem", { name: "Take everything out of the frame" }).click();
     await expect(page.getByTestId("announcer-polite")).toHaveText(/^Took 2 objects out of Frame 1/);
     await expect(frame).toHaveAccessibleDescription(/Nothing in it yet/);
   });
@@ -296,8 +310,8 @@ test.describe("the SVG board", () => {
     await expect(highlight).toHaveAttribute("fill", "#ffd43b");
     await expect(highlight).toHaveAttribute("fill-opacity", "0.4");
     expect(await highlight.evaluate((el) => getComputedStyle(el).mixBlendMode)).toBe("multiply");
-    // Wide: medium is 20 units across (the pen's 8.5).
-    expect((await highlight.boundingBox())!.height).toBeGreaterThan(18);
+    // Wide: medium is 15 units across (the pen's 6.4).
+    expect((await highlight.boundingBox())!.height).toBeGreaterThan(13);
     await expect(page.locator("#outline-region [role=option]").first()).toHaveAccessibleName(/^Highlight 1/);
 
     // The pen keeps its own color: black.
@@ -306,12 +320,12 @@ test.describe("the SVG board", () => {
       "aria-pressed",
       "true",
     );
-    // The Eraser takes highlights, by their width: 18 above its middle line reaches its edge (10 from the
-    // line) with the ring (10), where a pen stroke's (4.25) would be out of reach.
+    // The Eraser takes highlights, by their width: 16 above its middle line reaches its edge (7.5 from the
+    // line) with the ring (10), where a pen stroke's (3.2) would be out of reach.
     await page.getByRole("button", { name: "Eraser" }).click();
-    await page.mouse.move(box.x + 350, box.y + 300 - 18);
+    await page.mouse.move(box.x + 350, box.y + 300 - 16);
     await page.mouse.down();
-    await page.mouse.move(box.x + 360, box.y + 300 - 18, { steps: 3 });
+    await page.mouse.move(box.x + 360, box.y + 300 - 16, { steps: 3 });
     await page.mouse.up();
     await expect(highlight).toHaveCount(0);
   });
@@ -419,10 +433,10 @@ test.describe("the SVG board", () => {
     await page.mouse.click(box.x + 300, box.y + 300);
     await expect(board).toBeFocused();
     expect(await outline()).toBe("none");
-    // Reached with F6 (from the toolbar), it shows where the keyboard is.
+    // Reached with Shift + F6 (back from the toolbar), it shows where the keyboard is.
     await page.getByRole("button", { name: "Select", exact: true }).first().focus();
     await expect(async () => {
-      await page.keyboard.press("F6");
+      await page.keyboard.press("Shift+F6");
       await expect(board).toBeFocused({ timeout: 500 });
     }).toPass();
     await expect.poll(outline).toBe("solid");
@@ -461,8 +475,8 @@ test.describe("the SVG board", () => {
       .poll(async () =>
         page.evaluate(() => {
           type Doc = { order: string[]; objects: Record<string, { text?: string }> };
-          const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: Doc } } } } })
-            .__mathcanvas;
+          const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: Doc } } } } })
+            .__ablemath;
           const { doc } = hook.workspace.store.getState();
           return doc.objects[doc.order[0]!]?.text;
         }),
@@ -486,8 +500,8 @@ test.describe("the SVG board", () => {
     const docText = () =>
       page.evaluate(() => {
         type Doc = { order: string[]; objects: Record<string, { text?: string }> };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): { doc: Doc } } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): { doc: Doc } } } } })
+          .__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.objects[doc.order[0]!]?.text;
       });
@@ -516,12 +530,40 @@ test.describe("the SVG board", () => {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.locator(".mc-objects > [data-object-type=text]").focus();
       await page.keyboard.press("Shift+F10");
-      await page.getByRole("menuitem", { name: "Copy to clipboard as SVG" }).click();
-      await expect(page.getByTestId("board-notice")).toHaveText(/Copied selection to clipboard as SVG/);
-      const svg = await page.evaluate(() => navigator.clipboard.readText());
-      expect(svg).toContain(">Area is </text>");
-      expect(svg).toMatch(/<image [^>]*href="data:image\/svg\+xml/);
+      await page.getByRole("menuitem", { name: "Copy as picture" }).click();
+      await expect(page.getByTestId("board-notice")).toHaveText(/Copied selection to clipboard as PNG/);
+      const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => item.types));
+      expect(types).toContain("image/png");
     }
+  });
+
+  test("a click inside a formula in text puts the cursor where it was clicked", async ({ page }) => {
+    await openBoard(page);
+    await page.getByRole("button", { name: "Text", exact: true }).click();
+    const box = (await page.locator(".mc-board").boundingBox())!;
+    await page.mouse.click(box.x + 200, box.y + 300);
+    await page.keyboard.type("Sum ");
+    await page.keyboard.press("Alt+Equal");
+    const formula = page.locator(".mc-rich-text-editor math-field");
+    await expect(formula).toBeFocused();
+    await page.keyboard.type("1+2+3+4+5+6");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(formula).not.toBeFocused();
+    // The key hint names the key that started the formula.
+    await expect(page.getByTestId("key-hint")).toContainText("Alt+=");
+    const f = (await formula.boundingBox())!;
+    const value = () => formula.evaluate((el) => (el as unknown as { value: string }).value);
+    // Near the start, then near the end: the character typed next goes there, not always at the end.
+    await page.mouse.click(f.x + f.width * 0.1, f.y + f.height / 2);
+    await expect(formula).toBeFocused();
+    await page.keyboard.type("A");
+    expect((await value()).indexOf("A")).toBeLessThanOrEqual(2);
+    await page.mouse.click(f.x + f.width * 0.9, f.y + f.height / 2);
+    await page.keyboard.type("B");
+    const typed = await value();
+    expect(typed.indexOf("B")).toBeGreaterThan(typed.indexOf("A") + 6);
+    expect(typed.indexOf("B")).toBeLessThan(typed.length - 2);
   });
 
   test("a click on the selected object picks the one behind it there; a double-click still edits the front one", async ({
@@ -543,8 +585,8 @@ test.describe("the SVG board", () => {
     const selected = () =>
       page.evaluate(() => {
         const hook = (
-          window as unknown as { __mathcanvas: { workspace: { store: { getState(): { selection: string[] } } } } }
-        ).__mathcanvas;
+          window as unknown as { __ablemath: { workspace: { store: { getState(): { selection: string[] } } } } }
+        ).__ablemath;
         return hook.workspace.store.getState().selection;
       });
     // Where they overlap: inside both.
@@ -638,8 +680,7 @@ test.describe("the SVG board", () => {
     const position = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, { position: { x: number; y: number } }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!.position;
       }, id);
     const guides = page.locator(".mc-align-guide");
@@ -698,8 +739,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { position: { x: number; y: number }; viewport?: { xMin: number } };
         type State = { doc: { objects: Record<string, O> }; selection: string[] };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc, selection } = hook.workspace.store.getState();
         return { pen: doc.objects.pen!.position, xMin: doc.objects.graph!.viewport!.xMin, selection };
       });
@@ -769,10 +809,10 @@ test.describe("the SVG board", () => {
     await expect.poll(() => view(page)).toEqual({ tx: 80, ty: 40, s: 1 });
   });
 
-  test("F6 reaches the board, and arrow keys pan it", async ({ page }) => {
+  test("Shift + F6 from the toolbar reaches the board, and arrow keys pan it", async ({ page }) => {
     await openBoard(page);
-    await page.locator("header button").first().focus();
-    await page.keyboard.press("F6");
+    await page.getByRole("navigation", { name: "Tools" }).getByRole("button").first().focus();
+    await page.keyboard.press("Shift+F6");
     await expect(page.locator(".mc-board")).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Shift+ArrowDown");
@@ -1013,8 +1053,7 @@ test.describe("the SVG board", () => {
     const position = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, { position: { x: number; y: number } }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!.position;
       }, id);
 
@@ -1033,12 +1072,12 @@ test.describe("the SVG board", () => {
     await page.keyboard.press("ControlOrMeta+Z");
     await expect.poll(() => position("oval")).toEqual({ x: 360, y: 60 });
 
-    // Arrow keys move the focused object: 10 units, 1 with Shift, one undo step for the run.
+    // Arrow keys move the focused object: 10 units, 50 with Shift, one undo step for the run.
     await page.locator('.mc-objects > [data-object-id="pic"]').focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Shift+ArrowDown");
-    await expect.poll(() => position("pic")).toEqual({ x: 620, y: 201 });
+    await expect.poll(() => position("pic")).toEqual({ x: 620, y: 250 });
     expect(await lastAnnouncement(page)).toMatch(/^Moved /);
     await expect(page.locator('.mc-objects > [data-object-id="pic"]')).toBeFocused();
     await page.keyboard.press("ControlOrMeta+Z");
@@ -1054,8 +1093,7 @@ test.describe("the SVG board", () => {
       page.evaluate((id) => {
         type O = { position: { x: number; y: number }; size?: { width: number; height: number }; rotation: number };
         type State = { doc: { objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!;
       }, id);
     await page.locator('.mc-objects > [data-object-id="oval"]').focus();
@@ -1173,8 +1211,7 @@ test.describe("the SVG board", () => {
     const obj = (id: string) =>
       page.evaluate((id) => {
         type State = { doc: { objects: Record<string, Record<string, unknown>> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState().doc.objects[id]!;
       }, id);
     const middleOf = async (selector: string) => {
@@ -1256,8 +1293,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { kind?: string; size?: { width: number; height: number }; points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -1325,8 +1361,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { locked?: boolean; position: { x: number; y: number }; frameId?: string; type: string };
         type State = { doc: { order: string[]; objects: Record<string, O> }; selection: string[] };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         return hook.workspace.store.getState();
       });
     const group = (id: string) => page.locator(`.mc-objects > [data-object-id="${id}"]`);
@@ -1346,24 +1381,30 @@ test.describe("the SVG board", () => {
       "Cut",
       "Copy",
       "Paste",
-      "Copy to clipboard as PNG",
-      "Copy to clipboard as SVG",
-      "Copy styles",
-      "Paste styles",
-      "Add link",
-      "Wrap selection in frame",
-      "Send backward",
-      "Bring forward",
-      "Send to back",
-      "Bring to front",
+      "Copy as picture",
+      "Copy style",
+      "Paste style",
+      "Add link…",
+      "Put in a new frame",
+      "Arrange",
       "Flip horizontal",
       "Flip vertical",
       "Duplicate",
       "Lock",
+      "Details",
       "Delete",
     ])
       await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
+    await expect(page.getByRole("menuitem", { name: "Copy to clipboard as SVG" })).toHaveCount(0);
     await expect(page.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute("aria-keyshortcuts", "Control+D");
+    // Arrange opens a submenu with the order's four moves, with their keys.
+    await page.getByRole("menuitem", { name: "Arrange", exact: true }).click();
+    for (const name of ["Bring to front", "Bring forward", "Send backward", "Send to back"])
+      await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
+    await expect(page.getByRole("menuitem", { name: "Bring to front" })).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Control+Shift+]",
+    );
     await page.getByRole("menuitem", { name: "Bring to front" }).click();
     await expect.poll(async () => (await state()).doc.order.at(-1)).toBe("a");
     await menuOn("a");
@@ -1391,7 +1432,11 @@ test.describe("the SVG board", () => {
     expect((await state()).selection).not.toContain("a");
     // Its menu offers Unlock, which unlocks it.
     await menuOn("a");
-    await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
+    // A locked object's menu leaves out everything that would change it: no Delete, Arrange or Flip.
+    for (const name of ["Delete", "Arrange", "Flip horizontal", "Duplicate", "Cut"])
+      await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(0);
+    for (const name of ["Copy", "Copy as picture", "Details"])
+      await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
     await page.getByRole("menuitem", { name: "Unlock" }).click();
     await expect.poll(async () => (await state()).doc.objects.a!.locked).toBeUndefined();
 
@@ -1409,7 +1454,7 @@ test.describe("the SVG board", () => {
     await page.mouse.click(m.x + 400, m.y + 400);
     await expect.poll(async () => (await state()).selection).toEqual([]);
     await page.mouse.click(m.x + 400, m.y + 400, { button: "right" });
-    for (const name of ["Paste", "Copy to clipboard as PNG", "Select all", "Unlock all"])
+    for (const name of ["Paste", "Copy the board as a picture", "Select all", "Unlock all"])
       await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
     await page.getByRole("menuitem", { name: "Unlock all" }).click();
     await expect.poll(async () => (await state()).doc.objects.a!.locked).toBeUndefined();
@@ -1444,7 +1489,7 @@ test.describe("the SVG board", () => {
     await page.locator(".mc-board").focus();
     await page.keyboard.press("ControlOrMeta+a");
     await menuOn("geo");
-    await page.getByRole("menuitem", { name: "Wrap selection in frame" }).click();
+    await page.getByRole("menuitem", { name: "Put in a new frame" }).click();
     await expect.poll(async () => (await state()).doc.objects.geo!.frameId).toBeTruthy();
     const frameId = (await state()).doc.objects.geo!.frameId!;
     const frame = (await state()).doc.objects[frameId]!;
@@ -1461,8 +1506,7 @@ test.describe("the SVG board", () => {
     const cells = () =>
       page.evaluate(() => {
         type State = { doc: { order: string[]; objects: Record<string, { type: string; cells?: string[][] }> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!).find((o) => o.type === "table")?.cells;
       });
@@ -1478,7 +1522,7 @@ test.describe("the SVG board", () => {
     // Enter goes down the column; past the bottom, a new row.
     for (let i = 0; i < 4; i++) await page.keyboard.press("Enter");
     await expect(editor.getByRole("textbox", { name: "y, row 5" })).toBeFocused();
-    await editor.getByRole("button", { name: "Insert column right" }).click();
+    await chooseTableBarItem(editor, "Column", "Add a column to the right");
     await page.keyboard.press("Escape");
     await expect.poll(cells).toEqual([
       ["x", "y", ""],
@@ -1506,7 +1550,7 @@ test.describe("the SVG board", () => {
     // Delete row takes the row the caret is in, and Ctrl + Z while still editing puts it back.
     await table.dblclick();
     await expect(editor.getByRole("textbox", { name: "x, row 1" })).toBeFocused();
-    await editor.getByRole("button", { name: "Delete row" }).click();
+    await chooseTableBarItem(editor, "Row", "Delete this row");
     await expect.poll(async () => (await cells())?.length).toBe(5);
     expect((await cells())?.[1]).toEqual(["", "", ""]);
     await page.keyboard.press("ControlOrMeta+z");
@@ -1515,12 +1559,12 @@ test.describe("the SVG board", () => {
     // With the caret in the bottom row, removing it keeps the table open, the caret in the row above (the
     // owner's report); so does removing the right column with the caret in it.
     await editor.getByRole("textbox", { name: "x, row 5" }).click();
-    await editor.getByRole("button", { name: "Delete row" }).click();
+    await chooseTableBarItem(editor, "Row", "Delete this row");
     await expect.poll(async () => (await cells())?.length).toBe(5);
     await expect(editor).toBeVisible();
     await expect(editor.getByRole("textbox", { name: "x, row 4" })).toBeFocused();
     await editor.getByRole("textbox", { name: "Heading of column 3" }).click();
-    await editor.getByRole("button", { name: "Delete column" }).click();
+    await chooseTableBarItem(editor, "Column", "Delete this column");
     await expect.poll(async () => (await cells())?.[0]).toEqual(["x", "y"]);
     await expect(editor.getByRole("textbox", { name: "Heading of column 2" })).toBeFocused();
     await page.keyboard.press("ControlOrMeta+z");
@@ -1528,14 +1572,20 @@ test.describe("the SVG board", () => {
     await expect.poll(async () => (await cells())?.length).toBe(6);
     await page.keyboard.press("Escape");
 
-    // Its details: rows and columns, and every cell.
+    // Its details: rows and columns, and Edit table.
     await table.focus();
     const details = page.getByTestId("table-details");
+    await openDetails(page);
     await details.getByRole("spinbutton", { name: "Rows" }).fill("3");
     await details.getByRole("spinbutton", { name: "Rows" }).press("Enter");
     await expect.poll(async () => (await cells())?.length).toBe(3);
-    await details.getByRole("textbox", { name: "x, row 2" }).fill("0");
-    await details.getByRole("textbox", { name: "x, row 2" }).press("Enter");
+    // The cells are edited on the board: Edit table opens the editor there (the details no longer copy them).
+    await expect(details.getByRole("textbox")).toHaveCount(0);
+    await details.getByRole("button", { name: "Edit table" }).click();
+    await expect(editor.getByRole("textbox", { name: "x, row 2" })).toBeVisible();
+    await editor.getByRole("textbox", { name: "x, row 2" }).fill("0");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
     await expect.poll(async () => (await cells())?.[2]?.[0]).toBe("0");
     await expectAccessible(page, testInfo, "table");
   });
@@ -1548,8 +1598,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type T = { type: string; text: string; width?: number; bold?: boolean; italic?: boolean; underline?: boolean };
         type State = { doc: { order: string[]; objects: Record<string, T> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!).filter((o) => o.type === "text");
       });
@@ -1639,8 +1688,7 @@ test.describe("the SVG board", () => {
     // The rectangle went with the view: further along the board than the pointer moved on screen.
     const x = await page.evaluate(() => {
       type State = { doc: { objects: Record<string, { position: { x: number } }> } };
-      const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-        .__mathcanvas;
+      const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
       return hook.workspace.store.getState().doc.objects.r!.position.x;
     });
     expect(x - 200).toBeGreaterThan(box.x + box.width - 4 - from.x + 40);
@@ -1665,8 +1713,7 @@ test.describe("the SVG board", () => {
         type O = { type: string; kind?: string; to?: string; from?: string; position: { x: number; y: number } };
         type O2 = O & { points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O2> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => ({ id, ...doc.objects[id]! }));
       });
@@ -1732,8 +1779,7 @@ test.describe("the SVG board", () => {
       page.evaluate(() => {
         type O = { kind?: string; points?: { x: number; y: number }[] };
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -1866,8 +1912,7 @@ test.describe("the SVG board", () => {
     const objects = () =>
       page.evaluate(() => {
         type State = { doc: { order: string[]; objects: Record<string, O> } };
-        const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } })
-          .__mathcanvas;
+        const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
         const { doc } = hook.workspace.store.getState();
         return doc.order.map((id) => doc.objects[id]!);
       });
@@ -2005,8 +2050,8 @@ test.describe("the SVG board", () => {
     const ring = page.locator(".mc-focus-ring");
     await expect(ring).toBeHidden();
 
-    await page.locator("header button").first().focus();
-    await page.keyboard.press("F6");
+    await page.getByRole("navigation", { name: "Tools" }).getByRole("button").first().focus();
+    await page.keyboard.press("Shift+F6");
     await expect(page.locator(".mc-board")).toBeFocused();
     const seen: (string | null)[] = [];
     for (const id of READING) {
@@ -2087,7 +2132,7 @@ test.describe("the SVG board", () => {
     const animating = await page.evaluate(() =>
       document
         .getAnimations()
-        // The app's Reduce motion rule leaves only 0.01 ms transitions, which are instant.
+        // The app's Reduce motion rule leaves only 0.01 ms animations (and no transitions), which are instant.
         .filter((a) => Number(a.effect?.getTiming().duration) > 1)
         .filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.(".mc-board"))
         .map((a) => {
@@ -2102,7 +2147,7 @@ test.describe("the SVG board", () => {
     test(`axe: an object focused on the board, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await openEveryType(page);
       await page.locator('.mc-objects > [data-object-id="frame"]').focus();
@@ -2132,7 +2177,7 @@ test.describe("the SVG board", () => {
     test(`axe: the board with every drawn type, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await openEveryType(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -2142,7 +2187,7 @@ test.describe("the SVG board", () => {
     test(`axe: the empty board, ${theme} theme`, async ({ page }, testInfo) => {
       await page.goto("/?canvas=svg");
       await page.evaluate((t) => {
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t, canvas: "svg" }, version: 3 }));
       }, theme);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

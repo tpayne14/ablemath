@@ -11,6 +11,8 @@ import {
   Pencil,
   Radical,
   Square,
+  StickyNote,
+  Grid3x3,
   Table as TableIcon,
   Triangle,
   Type,
@@ -22,11 +24,11 @@ import type { StyleParts } from "../doc/style";
 const ICON = 20;
 
 /**
- * A toolbar tool: one of the canvas's own drawing tools, or one MathCanvas
+ * A toolbar tool: one of the canvas's own drawing tools, or one AbleMath
  * handles itself by placing an equation, graph or geometry where the student clicks.
  */
 export type AppTool = CanvasTool | PlacementTool;
-export type PlacementTool = "formula" | "graph" | "numberLine" | "geometry";
+export type PlacementTool = "note" | "formula" | "graph" | "numberLine" | "geometry";
 
 /** What the style toolbar offers while a drawing tool is in hand (none for the others). */
 export const TOOL_STYLE: Partial<Record<CanvasTool, StyleParts>> = {
@@ -41,7 +43,7 @@ export const TOOL_STYLE: Partial<Record<CanvasTool, StyleParts>> = {
 };
 
 export function isPlacementTool(tool: AppTool): tool is PlacementTool {
-  return tool === "formula" || tool === "graph" || tool === "numberLine" || tool === "geometry";
+  return tool === "note" || tool === "formula" || tool === "graph" || tool === "numberLine" || tool === "geometry";
 }
 
 export interface ToolInfo {
@@ -87,6 +89,8 @@ export const TOOL_INFO: Record<AppTool, ToolInfo> = {
     key: "H",
   },
   text: { label: "Text", hint: "Type text on the board", icon: <Type size={ICON} />, key: "T" },
+  // The owner's request, 16 December 2026 (item 19). N is Number line's, so Note takes the K of sticky.
+  note: { label: "Note", hint: "Click to place a sticky note", icon: <StickyNote size={ICON} />, key: "K" },
   formula: { label: "Formula", hint: "Click and type math", icon: <Radical size={ICON} />, key: "F" },
   graph: { label: "Graph", hint: "Draw a box, then type a function", icon: <ChartSpline size={ICON} />, key: "G" },
   // Its own tool, beside Graph (the owner's request, 1 December 2026; the prototype's Number line).
@@ -105,6 +109,13 @@ export const TOOL_INFO: Record<AppTool, ToolInfo> = {
   },
   // T is Text's, so Table takes the letter it's said with.
   table: { label: "Table", hint: "Click to place a table of values", icon: <TableIcon size={ICON} />, key: "B" },
+  // The owner's wish from ModMath, 18 December 2026 (Track P). T, G, B, M, O and the rest are taken: X, as in boXes.
+  gridMath: {
+    label: "Grid math",
+    hint: "Write math one term to a box of the grid",
+    icon: <Grid3x3 size={ICON} />,
+    key: "X",
+  },
   eraser: { label: "Eraser", hint: "Erase pen drawings you touch", icon: <Eraser size={ICON} />, key: "E" },
 };
 

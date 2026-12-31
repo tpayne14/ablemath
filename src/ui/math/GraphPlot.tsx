@@ -1,6 +1,6 @@
 import { memo, useId, useMemo } from "react";
 import type { GraphFunction, GraphParameter, Viewport } from "../../doc/types";
-import { parseFunction } from "../../math/functions";
+import { parseShape } from "../../math/functions";
 import { parameterValues } from "../../math/graph";
 import { traceImplicit } from "../../math/implicit";
 import { plotX, plotY, runsFromLists, type Runs } from "../../math/plot";
@@ -8,7 +8,7 @@ import { arrowheads, type ScreenPoint } from "./arrowheads";
 import { axisSteps, gridLines } from "./gridSteps";
 
 /**
- * A graph's plane drawn as SVG (docs/canvas-plan.md, section 4, step 15), for MathCanvas's own board: the
+ * A graph's plane drawn as SVG (docs/canvas-plan.md, section 4, step 15), for AbleMath's own board: the
  * gridlines (at gridSteps' steps, numbered ones darker), the axes with an arrow at both ends, each function's
  * curve (sampled once per pixel, split at jumps and gaps: src/math/plot.ts), dashed for a strict
  * inequality, and arrowheads where a curve runs off the edge. It draws what the JSXGraph plot draws, in
@@ -86,32 +86,35 @@ export const GraphPlot = memo(function GraphPlot({
     if (!(width > 0 && height > 0)) return [];
     const values = parameterValues(parameters);
     return functions.flatMap((fn) => {
-      const parsed = parseFunction(fn.latex);
-      if (!parsed.ok) return [];
-      let runs: Runs;
-      if (parsed.kind === "y") runs = plotY((x) => parsed.evaluate(x, values), view, width);
-      else if (parsed.kind === "x") runs = plotX((y) => parsed.evaluate(y, values), view, height);
-      else {
-        const found = traceImplicit(parsed.level(values), view, width / TRACE_CELL, height / TRACE_CELL);
-        runs = runsFromLists(found.xs, found.ys);
-      }
-      const screen = runs.map((r) => r.map(toScreen));
-      const flat: ScreenPoint[] = [];
-      screen.forEach((r, i) => {
-        if (i) flat.push({ x: Number.NaN, y: Number.NaN });
-        flat.push(...r);
+      const shape = parseShape(fn.latex);
+      if (!shape.ok) return [];
+      // Each part of a compound function has its own boundary: the first keeps the function's id.
+      return shape.parts.flatMap((parsed, index) => {
+        let runs: Runs;
+        if (parsed.kind === "y") runs = plotY((x) => parsed.evaluate(x, values), view, width);
+        else if (parsed.kind === "x") runs = plotX((y) => parsed.evaluate(y, values), view, height);
+        else {
+          const found = traceImplicit(parsed.level(values), view, width / TRACE_CELL, height / TRACE_CELL);
+          runs = runsFromLists(found.xs, found.ys);
+        }
+        const screen = runs.map((r) => r.map(toScreen));
+        const flat: ScreenPoint[] = [];
+        screen.forEach((r, i) => {
+          if (i) flat.push({ x: Number.NaN, y: Number.NaN });
+          flat.push(...r);
+        });
+        // An equation's curve that carries on past the edge gets arrows there (not an inequality's boundary).
+        const heads = parsed.inequality ? [] : arrowheads(flat, width, height, Math.max(1, lineWidth / 3));
+        return [
+          {
+            id: index ? `${fn.id}-${index + 1}` : fn.id,
+            color: fn.color,
+            d: pathOf(screen),
+            dashed: Boolean(fn.dash || parsed.inequality?.strict),
+            arrows: heads.map((t) => `M ${t.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`).join(" "),
+          },
+        ];
       });
-      // An equation's curve that carries on past the edge gets arrows there (not an inequality's boundary).
-      const heads = parsed.inequality ? [] : arrowheads(flat, width, height, Math.max(1, lineWidth / 3));
-      return [
-        {
-          id: fn.id,
-          color: fn.color,
-          d: pathOf(screen),
-          dashed: Boolean(fn.dash || parsed.inequality?.strict),
-          arrows: heads.map((t) => `M ${t.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`).join(" "),
-        },
-      ];
     });
     // toScreen depends only on view, width and height.
     // eslint-disable-next-line react-hooks/exhaustive-deps

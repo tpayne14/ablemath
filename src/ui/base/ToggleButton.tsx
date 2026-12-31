@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from "react";
 import { checkIconOnlyLabel, guardedClick, isUnavailable, type Labelled } from "./behaviour";
-import { ButtonContent } from "./ButtonContent";
+import { BoldReserve, ButtonContent } from "./ButtonContent";
 import { Tooltip } from "./Tooltip";
 import { BUTTON_BASE, TARGET, HOVER, PRESSED } from "./styles";
 
@@ -61,16 +61,17 @@ export function ToggleButton(props: ToggleButtonProps) {
       className={`${BUTTON_BASE} ${TARGET} gap-2 text-(length:--mc-text-base) ${iconOnly ? "px-0" : "px-4"} ${VARIANTS[variant]} ${HOVER} ${PRESSED} ${className}`}
       aria-pressed={mixed ? "mixed" : pressed}
       aria-disabled={unavailable || undefined}
-      title={title}
       onClick={guardedClick(unavailable, onClick, () => onPressedChange(!pressed))}
       {...rest}
     >
-      <ButtonContent icon={icon}>{iconOnly ? null : children}</ButtonContent>
+      <ButtonContent icon={icon}>{iconOnly ? null : <BoldReserve>{children}</BoldReserve>}</ButtonContent>
     </button>
   );
   // An icon-only button names itself in a tooltip, on hover and on keyboard focus (Compact UI, Step 2).
-  return iconOnly && label && !title ? (
-    <Tooltip label={tooltip ?? label} shortcut={shortcut}>
+  // `title` is the tooltip's words, never the browser's own `title` tooltip.
+  const words = title ?? (iconOnly && label ? (tooltip ?? label) : undefined);
+  return words ? (
+    <Tooltip label={words} shortcut={shortcut}>
       {button}
     </Tooltip>
   ) : (

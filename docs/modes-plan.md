@@ -1,6 +1,6 @@
 # The modes in Direction C: solving, the graph edit panel, Interactive graphing, Geometry
 
-**Written:** 8 December 2026, at the owner's request ("make a plan for the modes to pass to sonnet"). Steps 5 to 7 of the order in [`interface-inventory.md`](interface-inventory.md). The dialogs, drawers and board items are already done in Direction C.
+**Written:** 8 December 2026, at the owner's request ("make a plan for the modes to pass to sonnet"). Steps 5 to 7 of the order in the 8 December 2026 interface list (deleted on 31 December 2026, replaced by [`ui-inventory.md`](ui-inventory.md)). The dialogs, drawers and board items are already done in Direction C.
 
 The four modes still use the old `src/ui/Button.tsx` and `src/ui/Island.tsx`, and look nothing like the designs.
 
@@ -23,7 +23,7 @@ The four modes still use the old `src/ui/Button.tsx` and `src/ui/Island.tsx`, an
 - **Keep every behaviour unless this plan says otherwise** (keys, voice, drag a tool onto the graph, drag a piece back to remove it, undo, read aloud, all geometry features). A control missing from an artboard moves to the place named here; it is not deleted.
 - Keep test ids and accessible names where specs use them; update a spec in the same commit when one must change, and say so in Progress.
 - Every mode and tool state keeps a hint through `KeyHint`; static wordings go in `MODE_HINTS` in `src/ui/hints.ts`.
-- With each step: roadmap item and date; teacher page ("What MathCanvas can do today"), republished; `docs/prototype/ui-prototype.html` where it shows the mode, republished; `interface-inventory.md` row to Done.
+- With each step: roadmap item and date; teacher page ("What MathCanvas can do today"), republished; `docs/prototype/ui-prototype.html` where it shows the mode, republished; the interface list's row to Done (that list was deleted on 31 December 2026, replaced by [`ui-inventory.md`](ui-inventory.md)).
 - Before marking a step done: `npm test`, `npx tsc --noEmit`, lint, and e2e for the touched specs in Chromium and WebKit. The full suite at the end. The skip-link test `keyboard.spec.ts:107` already fails (not from this work).
 
 ## Step 1. Shared pieces

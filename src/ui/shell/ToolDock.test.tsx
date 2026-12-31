@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS, useSettings } from "../../settings/settings";
 import { axeViolations } from "../../test/axe";
+import type { AddItem } from "../addObject";
 import type { AppTool } from "../tools";
 import { ToolDock } from "./ToolDock";
 
@@ -10,7 +11,7 @@ beforeEach(() => {
   useSettings.setState({ ...DEFAULT_SETTINGS });
 });
 
-function dock(tool: AppTool = "select", handlers: { onTool?(t: AppTool): void; onAdd?(): void } = {}) {
+function dock(tool: AppTool = "select", handlers: { onTool?(t: AppTool): void; onAdd?(item: AddItem): void } = {}) {
   return render(
     <ToolDock tool={tool} onTool={handlers.onTool ?? (() => {})} onAdd={handlers.onAdd ?? (() => {})} canvasReady />,
   );
@@ -22,7 +23,7 @@ const names = () =>
     .map((b) => b.textContent);
 
 describe("ToolDock", () => {
-  it("lists the tools in groups, with Shapes standing for the five shapes", () => {
+  it("lists the tools in groups, with Shapes in the drawing group (after Pen, Highlighter and Eraser) standing for the five shapes", () => {
     dock();
     expect(names()).toEqual([
       "Select",
@@ -30,13 +31,14 @@ describe("ToolDock", () => {
       "Pen",
       "Highlighter",
       "Eraser",
+      "Shapes",
       "Text",
       "Formula",
       "Graph",
       "Number line",
       "Geometry",
       "Table",
-      "Shapes",
+      "Grid math",
       "Add object",
     ]);
   });
@@ -84,6 +86,7 @@ describe("ToolDock", () => {
       "Graph",
       "Table",
       "Number line",
+      "Grid math",
       "Add object",
     ]);
     expect(screen.getByText("Algebra")).toBeInTheDocument();
@@ -98,15 +101,15 @@ describe("ToolDock", () => {
       "Pen",
       "Highlighter",
       "Eraser",
+      "Shapes",
       "Text",
       "Formula",
       "Geometry",
-      "Shapes",
       "Add object",
     ]);
   });
 
-  it("chooses a tool and opens Add object, and gives each tool's key to its tooltip and aria-keyshortcuts", async () => {
+  it("chooses a tool and opens the Add menu, and gives each tool's key to its tooltip and aria-keyshortcuts", async () => {
     const user = userEvent.setup();
     const onTool = vi.fn();
     const onAdd = vi.fn();
@@ -115,9 +118,14 @@ describe("ToolDock", () => {
     expect(onTool).toHaveBeenCalledWith("freehand");
     expect(screen.getByRole("button", { name: "Pen" })).toHaveAttribute("aria-keyshortcuts", "P");
     await user.click(screen.getByRole("button", { name: "Add object" }));
-    expect(onAdd).toHaveBeenCalled();
+    // + opens the searchable Add menu; choosing a row adds that kind and gives focus back to +.
+    expect(screen.getByRole("combobox", { name: "Search what to add" })).toHaveFocus();
+    await user.click(screen.getByRole("option", { name: "Graph" }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ kind: "graph" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add object" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Add object" })).not.toHaveAttribute("aria-pressed");
-    await user.tab();
+    await user.tab({ shift: true });
     expect(screen.getAllByRole("tooltip").at(-1)).toBeInTheDocument();
   });
 

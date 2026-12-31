@@ -1,9 +1,11 @@
-import { List, Minus, PanelRight, Plus, Users } from "lucide-react";
+import { Minus, PanelRight, Plus, Settings, Users } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { CLASSES_ON } from "../../classesOn";
 import { useSettings, type ThemeSetting } from "../../settings/settings";
 import { announce } from "../../a11y/announcer";
 import { Button, SegmentedControl, Switch, ToolButton } from "../base";
 import { ModeControl } from "./ModeControl";
+import { ProfileSelect } from "./ProfileSelect";
 import { stepScale } from "./textScale";
 import { WorkspaceSelect } from "./WorkspaceSelect";
 
@@ -11,15 +13,15 @@ import { WorkspaceSelect } from "./WorkspaceSelect";
 export const WRAPPING_CHOICES = "w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!";
 
 export interface AaMenuProps {
-  /** A portrait phone: List, Details and Class are in the panel, not at the top. */
+  /** A portrait phone: the Board panel and Class are in the panel, not at the top. */
   phone?: boolean;
-  listRef?: RefObject<HTMLButtonElement | null>;
-  detailsRef?: RefObject<HTMLButtonElement | null>;
-  listOpen?: boolean;
-  detailsOpen?: boolean;
-  onToggleList?(): void;
-  onToggleDetails?(): void;
+  panelRef?: RefObject<HTMLButtonElement | null>;
+  panelOpen?: boolean;
+  onTogglePanel?(): void;
   onClass?(): void;
+  /** Teacher mode: the page's locked background is unlocked for editing, and the switch for it. */
+  backgroundEditing?: boolean;
+  onBackgroundEditing?(on: boolean): void;
 }
 
 const THEMES: { value: ThemeSetting; label: string }[] = [
@@ -38,13 +40,12 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
  */
 export function AaMenu({
   phone = false,
-  listRef,
-  detailsRef,
-  listOpen,
-  detailsOpen,
-  onToggleList,
-  onToggleDetails,
+  panelRef,
+  panelOpen,
+  onTogglePanel,
   onClass,
+  backgroundEditing,
+  onBackgroundEditing,
 }: AaMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -128,19 +129,12 @@ export function AaMenu({
       <ToolButton
         ref={(el) => {
           button.current = el;
-          // On a phone List and Details are inside this panel, so closing a drawer returns focus to this button.
-          if (phone) {
-            if (listRef) listRef.current = el;
-            if (detailsRef) detailsRef.current = el;
-          }
+          // On a phone the Board panel's button is inside this panel, so closing it returns focus to this button.
+          if (phone && panelRef) panelRef.current = el;
         }}
         nameBySize
-        label="Display"
-        icon={
-          <span aria-hidden="true" className="text-(length:--mc-text-base) leading-none font-bold">
-            Aa
-          </span>
-        }
+        label="Settings"
+        icon={<Settings size={20} />}
         pressed={null}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -154,8 +148,10 @@ export function AaMenu({
           ref={panel}
           role="group"
           aria-label="Text, buttons and view"
-          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-3 rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 shadow-lg"
+          data-aa-panel=""
+          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-3 *:shrink-0 rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 shadow-lg"
         >
+          <ProfileSelect className="flex-wrap justify-between" />
           <SegmentedControl<ThemeSetting>
             label="Theme"
             className={WRAPPING_CHOICES}
@@ -204,35 +200,34 @@ export function AaMenu({
             }}
           />
           <ModeControl className={WRAPPING_CHOICES} />
+          {mode === "teacher" && onBackgroundEditing ? (
+            <Switch
+              label="Edit the background"
+              description="Unlock the worksheet or template behind this page, to select, move or delete it"
+              checked={Boolean(backgroundEditing)}
+              onCheckedChange={(on) => {
+                onBackgroundEditing(on);
+                announce(on ? "Background unlocked" : "Background locked");
+              }}
+            />
+          ) : null}
           <WorkspaceSelect className="flex-wrap" />
           {phone ? (
             <div role="group" aria-label="Panels" className="flex flex-wrap gap-(--mc-size-gap)">
               <Button
-                icon={<List size={20} />}
-                aria-expanded={listOpen}
-                aria-controls="list-drawer"
-                onClick={() => {
-                  setOpen(false);
-                  onToggleList?.();
-                }}
-              >
-                List
-              </Button>
-              <Button
                 icon={<PanelRight size={20} />}
-                aria-expanded={detailsOpen}
-                aria-controls="details-drawer"
+                aria-expanded={panelOpen}
+                aria-controls="board-panel"
                 onClick={() => {
                   setOpen(false);
-                  onToggleDetails?.();
+                  onTogglePanel?.();
                 }}
               >
-                Details
+                Board panel
               </Button>
-              {mode === "teacher" ? (
+              {CLASSES_ON && mode === "teacher" ? (
                 <Button
                   icon={<Users size={20} />}
-                  aria-haspopup="dialog"
                   onClick={() => {
                     setOpen(false);
                     onClass?.();

@@ -1,9 +1,23 @@
+import { calculatorSize } from "../../doc/calculator";
+import { xboxSize } from "../../doc/xbox";
+import { gridMathSize } from "../../doc/gridMath";
 import { layoutText } from "./textLayout";
 import { hasInlineMath } from "../../doc/inlineMath";
 import { getStroke } from "perfect-freehand";
 import { estimatedBounds } from "../../doc/frameActions";
 import { boundsOfPoints, type Bounds } from "../../doc/geometry";
-import type { DocObject, Equation, Freehand, Point, WorkspaceDocument } from "../../doc/types";
+import { systemDrawnLatex } from "../../doc/system";
+import type {
+  DocObject,
+  Equation,
+  Freehand,
+  GlossaryCard,
+  Note,
+  Point,
+  System,
+  WorkspaceDocument,
+} from "../../doc/types";
+import { glossaryEntry, type GlossaryEntry } from "../../math/glossary";
 import { workedLatex } from "../../math/solving";
 import { toExcalidrawWidth } from "./strokeWidths";
 
@@ -139,8 +153,8 @@ function textMathSize(obj: { text: string; fontSize: number }): { width: number;
  * board measures it (`measureEquation`), so its glyphs, focus ring and bounds agree on both boards. Kept
  * per LaTeX and size, since measuring lays the markup out in the page.
  */
-export function equationSize(obj: Equation): { width: number; height: number } {
-  const latex = workedLatex(obj.latex, obj.solving);
+export function equationSize(obj: Equation | System): { width: number; height: number } {
+  const latex = obj.type === "system" ? systemDrawnLatex(obj) : workedLatex(obj.latex, obj.solving);
   const key = `${obj.fontSize}|${latex}`;
   let size = equationSizes.get(key);
   if (!size) {
@@ -154,10 +168,92 @@ export function equationSize(obj: Equation): { width: number; height: number } {
   return size;
 }
 
+/** The room round a sticky note's writing, for its font size. */
+export const notePadding = (fontSize: number) => Math.round(Math.max(10, fontSize * 0.6));
+
+/**
+ * A sticky note's card: its size, or taller when its writing needs more room (it grows downward as text is
+ * added), and the lines of its text wrapped inside the padding.
+ */
+export function noteLayout(obj: Note): { width: number; height: number; lines: string[]; padding: number } {
+  const padding = notePadding(obj.fontSize);
+  const width = Math.max(1, obj.size.width);
+  const laid = layoutText(
+    { text: obj.text, fontSize: obj.fontSize, width: Math.max(1, width - padding * 2) },
+    LINE_HEIGHT,
+  );
+  return { width, height: Math.max(obj.size.height, laid.height + padding * 2), lines: laid.lines, padding };
+}
+
+/** The size a glossary picture is drawn at (src/ui/glossary/GlossaryPicture.tsx), and the line height on a card. */
+export const GLOSSARY_PICTURE_SIZE = { width: 280, height: 170 };
+export const GLOSSARY_LINE_HEIGHT = 1.4;
+
+/** One run of lines on a glossary card, from `y` down. */
+export interface CardBlock {
+  readonly kind: "heading" | "body" | "label" | "missing";
+  readonly lines: string[];
+  readonly size: number;
+  readonly y: number;
+}
+
+/**
+ * A glossary card laid out: the word as a heading, its meaning, an "Example" label and the example in a sentence,
+ * then the picture, in one column with room round everything. Its height follows its content. A word the glossary
+ * no longer has gets a message instead (and the card stays editable).
+ */
+export function glossaryCardLayout(obj: GlossaryCard): {
+  width: number;
+  height: number;
+  padding: number;
+  entry: GlossaryEntry | undefined;
+  blocks: CardBlock[];
+  picture: { x: number; y: number; width: number; height: number } | null;
+} {
+  const entry = glossaryEntry(obj.term);
+  const padding = Math.round(Math.max(16, obj.fontSize * 1.1));
+  const gap = Math.round(obj.fontSize * 0.7);
+  const width = Math.max(1, obj.width);
+  const inner = Math.max(1, width - padding * 2);
+  const blocks: CardBlock[] = [];
+  let y = padding;
+  const add = (kind: CardBlock["kind"], text: string, size: number, bold: boolean, after = gap) => {
+    const laid = layoutText({ text, fontSize: size, width: inner, bold }, GLOSSARY_LINE_HEIGHT);
+    blocks.push({ kind, lines: laid.lines, size, y });
+    y += laid.height + after;
+  };
+  const headSize = Math.round(obj.fontSize * 1.4 * 10) / 10;
+  if (!entry) {
+    add("heading", obj.term || "Glossary card", headSize, true);
+    add(
+      "missing",
+      "This word isn't in the glossary any more. Use Change word to pick another.",
+      obj.fontSize,
+      false,
+      0,
+    );
+    return { width, height: y + padding, padding, entry, blocks, picture: null };
+  }
+  // The rule under the heading takes a little room of its own.
+  add("heading", entry.word, headSize, true, gap + 6);
+  add("body", entry.definition, obj.fontSize, Boolean(obj.bold));
+  add("label", "Example", Math.max(14, Math.round(obj.fontSize * 0.85)), true, Math.round(gap / 3));
+  add("body", entry.example.says, obj.fontSize, Boolean(obj.bold));
+  const scale = Math.min(1, inner / GLOSSARY_PICTURE_SIZE.width);
+  const picture = {
+    x: padding,
+    y,
+    width: GLOSSARY_PICTURE_SIZE.width * scale,
+    height: GLOSSARY_PICTURE_SIZE.height * scale,
+  };
+  return { width, height: y + picture.height + padding, padding, entry, blocks, picture };
+}
+
 /** An object's box before rotation, relative to its `position`. Text is estimated until step 13. */
 export function localBox(obj: DocObject): Bounds {
   switch (obj.type) {
-    case "equation": {
+    case "equation":
+    case "system": {
       const { width, height } = equationSize(obj);
       return { minX: 0, minY: 0, maxX: width, maxY: height };
     }
@@ -172,6 +268,28 @@ export function localBox(obj: DocObject): Bounds {
       if (measured) return { minX: 0, minY: 0, maxX: measured.width, maxY: measured.height };
       const b = estimatedBounds([obj])!;
       return { minX: 0, minY: 0, maxX: b.maxX - obj.position.x, maxY: b.maxY - obj.position.y };
+    }
+    case "note": {
+      const { width, height } = noteLayout(obj);
+      return { minX: 0, minY: 0, maxX: width, maxY: height };
+    }
+    case "glossaryCard": {
+      const { width, height } = glossaryCardLayout(obj);
+      return { minX: 0, minY: 0, maxX: width, maxY: height };
+    }
+    case "xbox": {
+      const { width, height } = xboxSize(obj.unit);
+      return { minX: 0, minY: 0, maxX: width, maxY: height };
+    }
+    case "calculator": {
+      const { width, height } = calculatorSize(obj.unit);
+      return { minX: 0, minY: 0, maxX: width, maxY: height };
+    }
+    case "tiles":
+      return { minX: 0, minY: 0, maxX: obj.size.width, maxY: obj.size.height };
+    case "gridMath": {
+      const { width, height } = gridMathSize(obj);
+      return { minX: 0, minY: 0, maxX: width, maxY: height };
     }
     case "freehand":
     case "shape":

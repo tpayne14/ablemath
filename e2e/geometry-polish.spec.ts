@@ -8,9 +8,14 @@ import {
   say,
   openMoreShapes,
   openFlyout,
-  openMoreOptions,
+  chooseShapeColor,
+  chooseShapeItem,
+  openExact,
+  openShapeMenu,
   openSnapPanel,
   zoomSettled,
+  chooseBarColor,
+  openDetails,
 } from "./helpers";
 
 const mode = (page: Page) => page.getByTestId("geometry-mode");
@@ -27,11 +32,11 @@ async function geometries(page: Page) {
   return page.evaluate(() => {
     type Geo = { type: string; unit: number; center: { x: number; y: number }; textSize?: number; figures: unknown[] };
     const w = window as unknown as {
-      __mathcanvas: {
+      __ablemath: {
         workspace: { store: { getState(): { doc: { objects: Record<string, Geo> }; past: unknown[] } } };
       };
     };
-    const state = w.__mathcanvas.workspace.store.getState();
+    const state = w.__ablemath.workspace.store.getState();
     return {
       geometries: Object.values(state.doc.objects).filter((o) => o.type === "geometry"),
       history: state.past.length,
@@ -100,10 +105,11 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
     // Plain corners: no dot on any of them, but still their letters and measurements.
     await expect(onBoard(page).locator("circle")).toHaveCount(0);
     await expect(onBoard(page).locator("text", { hasText: /^[ABC]$/ })).toHaveCount(3);
+    await openDetails(page);
     await expect(onBoard(page).getByTestId("side-length")).toHaveCount(3);
 
     // Emptied in Geometry mode and left, it's removed, as an undo step of its own.
-    await page.getByRole("button", { name: "Geometry mode" }).click();
+    await page.getByRole("button", { name: "Open geometry" }).click();
     await expect(mode(page)).toBeVisible();
     await expect(mode(page).locator("[data-zooming]")).toHaveCount(0);
     await handle(page, /^Triangle ABC, the whole shape/).focus();
@@ -148,9 +154,7 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
 
     await handle(page, /^Triangle ABC, the whole shape/).focus();
     await page.keyboard.press("Enter");
-    await openMoreOptions(menu(page));
-    const section = menu(page).getByTestId("hand-marks-section");
-    await section.locator("summary").click();
+    const section = (await openExact(menu(page))).getByTestId("hand-marks-section");
     await section.getByLabel("Angle B", { exact: true }).selectOption({ label: "None" });
     await expect.poll(() => lastAnnouncement(page)).toBe("Took the arcs off angle B of Triangle ABC");
     await expect(arcs).toHaveCount(1);
@@ -218,9 +222,9 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
     // Scaled down by a hundred, it's zoomed in by as much.
     await handle(page, /^Triangle ABC, the whole shape/).focus();
     await page.keyboard.press("Enter");
-    await openMoreOptions(menu(page));
-    await menu(page).getByLabel("Scale by").fill("1/100");
-    await menu(page).getByRole("button", { name: "Scale", exact: true }).click();
+    const exact = await openExact(menu(page));
+    await exact.getByLabel("Scale by").fill("1/100");
+    await exact.getByRole("button", { name: "Scale", exact: true }).click();
     await expect.poll(async () => (await geometries(page)).geometries[0]!.unit).toBeCloseTo(was!.unit * 10);
     await page.keyboard.press("Escape");
     await expect.poll(across).toBeCloseTo(before, -1);
@@ -244,7 +248,7 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
     expect(b.x - a.x).toBeLessThan(box.width * 0.6);
   });
 
-  test("the text size is chosen in Geometry mode, in the details and by voice", async ({ page }) => {
+  test("the text size is chosen in Geometry mode, in the details and by voice", async ({ page }, testInfo) => {
     await fakeRecognition(page);
     await openApp(page);
     await newGeometry(page);
@@ -255,21 +259,27 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
     await expect(length).toHaveAttribute("font-size", "16");
 
     await openSnapPanel(page);
-    await page.getByTestId("geometry-text-size").selectOption({ label: "Largest" });
+    await expect(page.getByTestId("snap-panel").locator("select")).toHaveCount(0);
+    await expectAccessible(page, testInfo, "snap and labels panel");
+    await page.getByTestId("geometry-text-size").getByRole("radio", { name: "Largest", exact: true }).click();
     await expect.poll(() => lastAnnouncement(page)).toBe("Set the text size of Geometry 1 to Largest");
     await expect(letter).toHaveAttribute("font-size", "32");
     expect(Number(await length.getAttribute("font-size"))).toBeCloseTo((16 * 32) / 18);
 
     await talk(page, "smaller text");
-    await expect(page.getByTestId("geometry-text-size")).toHaveValue("24");
+    await expect(
+      page.getByTestId("geometry-text-size").getByRole("radio", { name: "Large", exact: true }),
+    ).toBeChecked();
     await expect(letter).toHaveAttribute("font-size", "24");
 
     // On the board, and in its details.
     await page.getByRole("button", { name: "Done" }).click();
     await expect(onBoard(page).locator("text", { hasText: /^A$/ })).toHaveAttribute("font-size", "24");
-    const details = page.getByRole("combobox", { name: "Text size" });
-    await expect(details).toHaveValue("24");
-    await details.selectOption({ label: "Small" });
+    await openDetails(page);
+    await expect(page.getByTestId("text-size-value")).toHaveText("Large");
+    await page.getByRole("button", { name: "Smaller text size" }).click();
+    await page.getByRole("button", { name: "Smaller text size" }).click();
+    await expect(page.getByTestId("text-size-value")).toHaveText("Small");
     await expect(onBoard(page).locator("text", { hasText: /^A$/ })).toHaveAttribute("font-size", "14");
   });
 
@@ -310,10 +320,12 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await expect(page.locator('[data-geometry-tool="select"]')).toHaveAttribute("aria-pressed", "true");
     // With a list of choices focused, a letter is still a tool's shortcut, not a jump to a choice.
     await openSnapPanel(page);
-    await page.getByTestId("geometry-text-size").focus();
+    await page.getByTestId("geometry-text-size").getByRole("radio", { name: "Medium", exact: true }).focus();
     await page.keyboard.press("m");
     await expect(page.locator('[data-geometry-tool="pan"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("geometry-text-size")).toHaveValue("18");
+    await expect(
+      page.getByTestId("geometry-text-size").getByRole("radio", { name: "Medium", exact: true }),
+    ).toBeChecked();
     // The enlarged geometry itself has no focus ring.
     await expect(plot(page)).not.toHaveClass(/focus-visible:ring/);
   });
@@ -327,8 +339,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await expect(badge).toHaveText("right triangle");
     await handle(page, /^Triangle ABC, the whole shape/).focus();
     await page.keyboard.press("Enter");
-    await openMoreOptions(menu(page));
-    await menu(page).getByRole("button", { name: "Free this shape" }).click();
+    await chooseShapeItem(menu(page), "Reset", /^Free this shape/);
     await expect(badge).toHaveCount(0);
     // Not on the board.
     await page.keyboard.press("ControlOrMeta+Z");
@@ -364,10 +375,11 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     // A line: its color and solid or dashed, but no fill or snapping.
     await handle(page, /^Parallel to AB through C, the whole line/).focus();
     await page.keyboard.press("Enter");
-    await openMoreOptions(menu(page));
-    await expect(menu(page).getByRole("group", { name: "Line" })).toBeVisible();
-    await expect(menu(page).getByRole("group", { name: "Fill" })).toHaveCount(0);
-    await expect(menu(page).getByRole("button", { name: "Whole sides" })).toHaveCount(0);
+    const style = await openShapeMenu(menu(page), "Style");
+    await expect(style.getByRole("menuitemradio", { name: "Dashed line" })).toBeVisible();
+    await expect(style.getByRole("menuitemradio", { name: "Filled" })).toHaveCount(0);
+    await expect(menu(page).getByTestId("figure-reset")).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
     // A point: its color, but no fill, line, snapping, or turning and flipping.
@@ -375,10 +387,10 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
       .first()
       .focus();
     await page.keyboard.press("Enter");
-    await expect(menu(page).getByRole("group", { name: "Color" })).toBeVisible();
-    for (const name of ["Fill", "Line"]) await expect(menu(page).getByRole("group", { name })).toHaveCount(0);
-    await expect(menu(page).getByTestId("transform-section")).toHaveCount(0);
-    await expect(menu(page).getByRole("button", { name: "Whole sides" })).toHaveCount(0);
+    await expect(menu(page).getByTestId("figure-color")).toBeVisible();
+    for (const which of ["style", "reset", "show"])
+      await expect(menu(page).getByTestId(`figure-${which}`)).toHaveCount(0);
+    await expect((await openExact(menu(page))).getByTestId("transform-section")).toHaveCount(0);
   });
 
   test("an angle bisector shows the two angles it makes, and its options hide them", async ({ page }) => {
@@ -393,12 +405,12 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await expect(halves).toHaveText(["18.43°", "18.43°"]);
     await handle(page, /^Bisector of angle ABC, the whole line/).focus();
     await page.keyboard.press("Enter");
-    await openMoreOptions(menu(page));
-    const toggle = menu(page).getByTestId("show-halves");
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const list = await openShapeMenu(menu(page), "Show");
+    const toggle = list.getByRole("menuitemcheckbox", { name: "The two angles" });
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
     await toggle.click();
     await expect(halves).toHaveCount(0);
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
   });
 
   test("a parallel line can go through any spot: a new point is made there", async ({ page }) => {
@@ -426,5 +438,100 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await expect
       .poll(() => lastAnnouncement(page))
       .toBe("Added point F at (4, -3), and a line through F perpendicular to AB");
+  });
+
+  test("a geometry on the board has color options in its context bar, and they color every shape", async ({ page }) => {
+    await openApp(page);
+    await newGeometry(page);
+    await addTriangle(page);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(mode(page)).toBeHidden();
+    await onBoard(page).click({ force: true });
+    const bar = page.getByRole("group", { name: "Style of Geometry 1" });
+    await expect(bar).toBeVisible();
+    await chooseBarColor(bar, "Red");
+    await expect.poll(() => lastAnnouncement(page)).toBe("Colored Geometry 1 red");
+    const colors = () =>
+      page.evaluate(() => {
+        const w = window as unknown as {
+          __ablemath: {
+            workspace: {
+              store: {
+                getState(): {
+                  doc: { objects: Record<string, { type: string; figures?: { style: { color: string } }[] }> };
+                };
+              };
+            };
+          };
+        };
+        const geo = Object.values(w.__ablemath.workspace.store.getState().doc.objects).find(
+          (o) => o.type === "geometry",
+        );
+        return geo?.figures?.map((f) => f.style.color) ?? [];
+      });
+    expect((await colors()).every((c) => c.toLowerCase() === "#e03131")).toBe(true);
+    // The letters are still written: color is never the only cue.
+    await expect(onBoard(page).locator("text", { hasText: /^[ABC]$/ })).toHaveCount(3);
+    await page.keyboard.press("Control+z");
+    expect((await colors()).some((c) => c.toLowerCase() === "#e03131")).toBe(false);
+  });
+});
+
+test.describe("Geometry: color one shape at a time, and by voice (owner follow-up, 17 December 2026)", () => {
+  const figureColors = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as {
+        __ablemath: {
+          workspace: {
+            store: {
+              getState(): {
+                doc: { objects: Record<string, { type: string; figures?: { style: { color: string } }[] }> };
+              };
+            };
+          };
+        };
+      };
+      const geo = Object.values(w.__ablemath.workspace.store.getState().doc.objects).find((o) => o.type === "geometry");
+      return geo?.figures?.map((f) => f.style.color.toLowerCase()) ?? [];
+    });
+
+  test("the options of one selected shape color only that shape, by keyboard, with one undo; voice does the same", async ({
+    page,
+  }) => {
+    await fakeRecognition(page);
+    await openApp(page);
+    await newGeometry(page);
+    await addTriangle(page);
+    await talk(page, "add a square");
+    const wholes = page.locator("[data-handle]").and(page.getByRole("button", { name: /, the whole shape/ }));
+    await expect(wholes).toHaveCount(2);
+    const before = await figureColors(page);
+    expect(before).toHaveLength(2);
+
+    // The keyboard: focus the triangle, Enter opens its options, a color applies to it alone.
+    await handle(page, /^Triangle ABC, the whole shape/).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page)).toBeVisible();
+    await chooseShapeColor(menu(page), "red");
+    await expect.poll(() => lastAnnouncement(page)).toBe("Made Triangle ABC red");
+    const after = await figureColors(page);
+    expect(after[0]).toBe("#e03131");
+    expect(after[1]).toBe(before[1]);
+    // Color is never the only cue: the shape still has its letters.
+    await expect(plot(page).locator("text", { hasText: /^[ABC]$/ })).toHaveCount(3);
+    await page.keyboard.press("Control+z");
+    expect(await figureColors(page)).toEqual(before);
+
+    // Voice: with the square selected, "make it green" colors only the square.
+    await wholes.nth(1).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page)).toBeVisible();
+    await talk(page, "make it green");
+    await expect.poll(() => lastAnnouncement(page)).toMatch(/^Made .* green$/);
+    const voiced = await figureColors(page);
+    expect(voiced[1]).toBe("#2f9e44");
+    expect(voiced[0]).toBe(before[0]);
+    await talk(page, "color it banana");
+    await expect(page.getByTestId("voice-strip").last()).toContainText("I don't know the color");
   });
 });

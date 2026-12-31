@@ -3,9 +3,18 @@
  * samples), and a fast-check arbitrary of random valid documents.
  */
 import fc from "fast-check";
+import { generateNKeysBetween } from "fractional-indexing";
+import { boxFor, createGridMath, spanFor } from "../doc/gridMath";
 import {
   createEquation,
+  createNote,
+  createGlossaryCard,
+  createSystem,
   createFrame,
+  createTable,
+  createTiles,
+  createXBox,
+  createCalculator,
   createFreehand,
   createGeometry,
   createGraph,
@@ -21,9 +30,11 @@ import type {
   Graph,
   NumberLinePiece,
   ObjectStyle,
+  Page,
   Point,
   WorkspaceDocument,
 } from "../doc/types";
+import { NOTE_COLORS } from "../doc/types";
 import { validateDocument } from "../doc/validate";
 
 /** One valid object of every type. */
@@ -216,10 +227,18 @@ const KIND_TYPES: readonly DocObject["type"][] = [
   "shape",
   "freehand",
   "equation",
+  "system",
+  "note",
+  "glossaryCard",
   "graph",
   "geometry",
   "image",
   "frame",
+  "table",
+  "tiles",
+  "xbox",
+  "calculator",
+  "gridMath",
 ];
 
 /** Random objects with this id, one arbitrary per kind (frameId set later). */
@@ -243,10 +262,33 @@ function objectKinds(id: string): fc.Arbitrary<DocObject>[] {
     fc
       .tuple(common, pointList(1))
       .map(([c, points]) => withCommon(createFreehand({ id, position: c.position, points, label: c.label }), c)),
-    fc.tuple(common, latex, fc.boolean()).map(([c, l, solving]) => ({
+    fc.tuple(common, latex, fc.boolean(), fc.integer({ min: 0, max: 5 })).map(([c, l, solving, hintsUsed]) => ({
       ...withCommon(createEquation({ id, latex: l, position: c.position, label: c.label }), c),
-      ...(solving ? { solving: { variable: "x", steps: [{ id: "s1", latex: "2x=4" }] } } : {}),
+      ...(solving
+        ? { solving: { variable: "x", steps: [{ id: "s1", latex: "2x=4" }], ...(hintsUsed ? { hintsUsed } : {}) } }
+        : {}),
     })),
+    fc
+      .tuple(common, fc.array(latex, { minLength: 1, maxLength: 4 }), fc.constantFrom(20, 28, 40))
+      .map(([c, rows, fontSize]) => ({
+        ...withCommon(createSystem({ id, functions: rows, position: c.position, label: c.label, fontSize }), c),
+        // Ids from the position, so a run's systems are always the same.
+        rows: rows.map((l, i) => ({ id: `r${i}`, latex: l })),
+      })),
+    fc
+      .tuple(common, text, size, fc.constantFrom(...NOTE_COLORS))
+      .map(([c, t, s, noteColor]) =>
+        withCommon(createNote({ id, text: t, position: c.position, label: c.label, size: s, color: noteColor }), c),
+      ),
+    fc
+      .tuple(
+        common,
+        fc.constantFrom("slope", "like terms", "vertex", "not in the glossary"),
+        fc.integer({ min: 14, max: 48 }),
+      )
+      .map(([c, term, fontSize]) =>
+        withCommon(createGlossaryCard({ id, term, position: c.position, label: c.label, fontSize }), c),
+      ),
     fc
       .tuple(common, fc.subarray(["y=2x+1", "y=x^2", "y=mx+b", "x>3"], { maxLength: 3 }), graphExtras)
       .map(([c, functions, extras]) => {
@@ -269,6 +311,110 @@ function objectKinds(id: string): fc.Arbitrary<DocObject>[] {
       ...withCommon(createFrame({ id, position: c.position, size: s, label: c.label }), c),
       rotation: 0,
     })),
+    fc
+      .tuple(
+        common,
+        fc.integer({ min: 1, max: 4 }),
+        fc.integer({ min: 1, max: 3 }),
+        fc.array(text, { maxLength: 12 }),
+        fc.boolean(),
+      )
+      .map(([c, rows, columns, words, across]) => {
+        const cells = Array.from({ length: rows }, (_, r) =>
+          Array.from({ length: columns }, (_, col) => words[r * columns + col] ?? ""),
+        );
+        const table = withCommon(createTable({ id, position: c.position, cells, label: c.label }), c);
+        // Some tables have their variables across (item 57): the document must keep and converge on that.
+        return across && table.type === "table" ? { ...table, layout: "across" as const } : table;
+      }),
+    fc
+      .tuple(
+        common,
+        fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 6, maxLength: 6 }),
+        fc.constantFrom(20, 28, 40),
+        fc.option(fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 6, maxLength: 6 }), { nil: undefined }),
+        fc.boolean(),
+      )
+      .map(([c, [one, negOne, x, negX, xx, negXx], unit, right, linked]) =>
+        withCommon(
+          createTiles({
+            id,
+            position: c.position,
+            label: c.label,
+            unit,
+            counts: { one, negOne, x, negX, xx, negXx },
+            ...(right
+              ? {
+                  right: {
+                    one: right[0],
+                    negOne: right[1],
+                    x: right[2],
+                    negX: right[3],
+                    xx: right[4],
+                    negXx: right[5],
+                  },
+                  ...(linked ? { equation: "some-equation" } : {}),
+                }
+              : {}),
+          }),
+          c,
+        ),
+      ),
+    fc
+      .tuple(
+        common,
+        fc.integer({ min: 1, max: 9 }),
+        fc.integer({ min: -9, max: 9 }),
+        fc.integer({ min: -9, max: 9 }),
+        fc.record(
+          { top: fc.integer({ min: -50, max: 50 }), left: fc.integer({ min: -9, max: 9 }) },
+          { requiredKeys: [] },
+        ),
+      )
+      .map(([c, a, b, cc, entries]) =>
+        withCommon(createXBox({ id, position: c.position, label: c.label, a, b, c: cc, entries }), c),
+      ),
+    fc
+      .tuple(
+        common,
+        fc.constantFrom<"degrees" | "radians">("degrees", "radians"),
+        fc.array(fc.record({ expr: fc.string({ maxLength: 20 }), result: fc.string({ maxLength: 12 }) }), {
+          maxLength: 6,
+        }),
+        fc.string({ maxLength: 30 }),
+      )
+      .map(([c, angle, lines, input]) =>
+        withCommon(createCalculator({ id, position: c.position, label: c.label, angle, lines, input }), c),
+      ),
+    // Grid math: rows and boxes with ids from their places, so a run's blocks are always the same.
+    fc
+      .tuple(
+        common,
+        fc.constantFrom(20, 28, 36),
+        fc.array(
+          fc.array(
+            fc.tuple(
+              fc.constantFrom("math" as const, "sign" as const, "text" as const),
+              fc.constantFrom("2x", "+", "-125x^2", "\\frac{1}{2}", "check", ""),
+            ),
+            { minLength: 1, maxLength: 5 },
+          ),
+          { minLength: 1, maxLength: 4 },
+        ),
+      )
+      .map(([c, fontSize, rows]) => {
+        const box = boxFor(fontSize);
+        const keys = generateNKeysBetween(null, null, rows.length);
+        const gridRows = rows.map((cells, r) => ({
+          id: `row${r}`,
+          key: keys[r]!,
+          cells: cells.map(([kind, content], i) => {
+            const cell = { id: `r${r}c${i}`, kind, content, span: 1 };
+            return { ...cell, span: spanFor(cell, box) };
+          }),
+        }));
+        return withCommon(createGridMath({ id, position: c.position, label: c.label, box, rows: gridRows }), c);
+      }),
   ];
 }
 
@@ -287,6 +433,21 @@ export function anyObject(id: string, type?: DocObject["type"]): fc.Arbitrary<Do
  * styles and order, objects in frames (some of them missing). Each is what
  * validateDocument makes of it, so it's in the clean form the app holds.
  */
+/** Page ids the generated boards use (and an id no board has, "ghost", for an object whose page is gone). */
+const PAGE_IDS = ["page-1", "pa", "pb", "pc"] as const;
+
+/** A board's pages: none (the default page), or one to three of PAGE_IDS in some order, some named. */
+export function somePages(): fc.Arbitrary<Page[] | undefined> {
+  return fc.option(
+    fc
+      .uniqueArray(fc.constantFrom(...PAGE_IDS), { minLength: 1, maxLength: 3 })
+      .chain((ids) =>
+        fc.tuple(...ids.map((id) => fc.stringMatching(/^[A-Za-z0-9 ]{0,12}$/).map((name): Page => ({ id, name })))),
+      ),
+    { nil: undefined },
+  );
+}
+
 export function validDocument(maxObjects = 12): fc.Arbitrary<WorkspaceDocument> {
   return fc
     .uniqueArray(pieceId, { maxLength: maxObjects })
@@ -295,9 +456,11 @@ export function validDocument(maxObjects = 12): fc.Arbitrary<WorkspaceDocument> 
         fc.tuple(...ids.map((id) => anyObject(id))),
         fc.array(fc.nat(), { minLength: ids.length, maxLength: ids.length }),
         fc.shuffledSubarray(ids, { minLength: ids.length, maxLength: ids.length }),
+        fc.array(fc.nat(), { minLength: ids.length, maxLength: ids.length }),
+        somePages(),
       ),
     )
-    .map(([objects, frameChoice, order]) => {
+    .map(([objects, frameChoice, order, pageChoice, pages]) => {
       const frames = objects.filter((o) => o.type === "frame").map((o) => o.id);
       const choices = [...frames, "no-such-frame"];
       const placed = objects.map((o, i) => {
@@ -305,6 +468,11 @@ export function validDocument(maxObjects = 12): fc.Arbitrary<WorkspaceDocument> 
         if (o.type === "frame" || pick === choices.length) return o;
         return { ...o, frameId: choices[pick]! };
       });
-      return validateDocument({ ...documentOf(placed), order });
+      // Each object on one of the pages, on none (the default page), or on one no board has.
+      const paged = placed.map((o, i) => {
+        const at = pageChoice[i]! % (PAGE_IDS.length + 2);
+        return at === PAGE_IDS.length ? o : { ...o, page: at === PAGE_IDS.length + 1 ? "ghost" : PAGE_IDS[at]! };
+      });
+      return validateDocument({ ...documentOf(paged), order, ...(pages ? { pages } : {}) });
     });
 }

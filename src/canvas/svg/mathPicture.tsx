@@ -1,6 +1,6 @@
 /**
  * Draws an equation or a graph as a picture of exactly what its box shows on
- * the board: a standalone SVG, for "Copy to clipboard as PNG" (and as SVG).
+ * the board: a standalone SVG, for "Copy to clipboard as PNG".
  *
  * On the board they're live DOM (MathLive markup; a JSXGraph board with its
  * shading on a canvas under it, the placed points, lines and shading over it and
@@ -42,7 +42,7 @@ export type PictureContent = Pick<Equation, "type" | "latex" | "fontSize" | "sty
 
 /**
  * The picture of an equation, graph or geometry `width` × `height` board units big, as an SVG data: URL
- * (null for an empty box). `svgPlot` draws a graph's plot with MathCanvas's own SVG (as the new board does)
+ * (null for an empty box). `svgPlot` draws a graph's plot with AbleMath's own SVG (as the new board does)
  * rather than JSXGraph.
  */
 export async function contentPicture(

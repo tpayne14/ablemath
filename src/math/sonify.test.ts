@@ -143,6 +143,33 @@ describe("exploring point by point", () => {
     expect(describePoint(trace(latex), at)).toBe(words);
   });
 
+  it.each([
+    ["y\\ne x", 2, "x is 2, y is 2, on the boundary, which is not included"],
+    ["x^2+y^2\\ne 25", 3, "x is 3, y is -4 or 4, on the boundary, which is not included"],
+    ["x\\ne 3", 3, "y is 3, x is 3, on the boundary, which is not included"],
+    ["y=|x-2|", 4, "x is 4, y is 2"],
+    ["y=|x-2|", 2, "x is 2, y is 0, on the x-axis"],
+  ])("%s at %s: %s", (latex, at, words) => {
+    expect(describePoint(trace(latex), at)).toBe(words);
+  });
+
+  it.each([
+    ["1<y<3", 0, "x is 0, y is 1 or 3"],
+    ["y<-3\\lor y>1", 2, "x is 2, y is -3 or 1"],
+    ["y>x\\land y<-x", 0, "x is 0, y is 0 or 0"],
+    ["x^2+y^2>4\\land y<x", 1, "x is 1, y is -1.73, 1 or 1.73"],
+  ])("a compound %s at %s plays every boundary: %s", (latex, at, words) => {
+    expect(describePoint(trace(latex), at)).toBe(words);
+  });
+
+  it("can't play a compound whose boundaries run in different directions", () => {
+    const t = traceFunction("x>1\\land y<2", { viewport: VIEW, parameters: [] });
+    expect("error" in t && t.error).toMatch(/different directions/);
+    const sideways = trace("x<-1\\lor x>3");
+    expect(sideways.along).toBe("y");
+    expect(describePoint(sideways, 0)).toBe("y is 0, x is -1 or 3");
+  });
+
   it("says when it's on a segment's open end, which is left out", () => {
     const segment: GraphLine = {
       id: "s",
@@ -180,5 +207,78 @@ describe("exploring point by point", () => {
     expect(exploreStops({ from: -10, to: 10 })).toEqual({ min: -10, max: 10, step: 1, start: 0 });
     expect(exploreStops({ from: -3.3, to: 7.7 })).toEqual({ min: -3, max: 7.5, step: 0.5, start: 0 });
     expect(exploreStops({ from: 2.2, to: 3.1 })).toEqual({ min: 2.2, max: 3.1, step: 0.05, start: 2.2 });
+  });
+});
+
+import { SPECIAL_POINTS_MAX, specialPoints } from "./sonify";
+
+describe("special points of a curve", () => {
+  const words = (latex: string, viewport: Viewport = VIEW) => specialPoints(trace(latex, viewport)).map((p) => p.words);
+
+  it("finds the roots, the y-intercept and the vertex of a parabola, in order along it", () => {
+    expect(words("y=x^2-4x+3")).toEqual([
+      "y-intercept at (0, 3)",
+      "x-intercept at (1, 0)",
+      "minimum at (2, -1)",
+      "x-intercept at (3, 0)",
+    ]);
+  });
+
+  it("says a point that is more than one thing once", () => {
+    expect(words("y=x^2")).toEqual(["x-intercept, y-intercept and minimum at (0, 0)"]);
+    expect(words("y=x^2+1")).toEqual(["y-intercept and minimum at (0, 1)"]);
+    expect(words("y=-x^2+4")).toEqual([
+      "x-intercept at (-2, 0)",
+      "y-intercept and maximum at (0, 4)",
+      "x-intercept at (2, 0)",
+    ]);
+  });
+
+  it("finds both turning points of a cubic", () => {
+    expect(words("y=x^3-3x")).toEqual([
+      "x-intercept at (-1.73, 0)",
+      "maximum at (-1, 2)",
+      "x-intercept and y-intercept at (0, 0)",
+      "minimum at (1, -2)",
+      "x-intercept at (1.73, 0)",
+    ]);
+  });
+
+  it("gives a line its two intercepts and no turning point, and a flat line only its y-intercept", () => {
+    expect(words("y=2x+1")).toEqual(["x-intercept at (-0.5, 0)", "y-intercept at (0, 1)"]);
+    expect(words("y=5")).toEqual(["y-intercept at (0, 5)"]);
+  });
+
+  it("gives the corner of an absolute value as a minimum", () => {
+    expect(words("y=|x|")).toEqual(["x-intercept, y-intercept and minimum at (0, 0)"]);
+  });
+
+  it("has none where there is nothing to find, and leaves out the places the curve is not defined", () => {
+    expect(words("y=1/x")).toEqual([]);
+    // The view holds only the right of the vertex, so only the rising part: no turning point, one root.
+    expect(words("y=x^2-4x+3", { xMin: 2.5, xMax: 6, yMin: -10, yMax: 10 })).toEqual(["x-intercept at (3, 0)"]);
+  });
+
+  it("follows x = g(y) up the y-axis, with its own words", () => {
+    expect(words("x=y^2-1")).toEqual([
+      "y-intercept at (0, -1)",
+      "x-intercept and leftmost point at (-1, 0)",
+      "y-intercept at (0, 1)",
+    ]);
+  });
+
+  it("gives a circle its crossings only: it has two values at a place", () => {
+    expect(words("x^2+y^2=25")).toEqual(["x-intercept at (-5, 0)", "x-intercept at (5, 0)"]);
+  });
+
+  it("keeps no more than the limit, in order from the left", () => {
+    const all = specialPoints(trace("y=\\sin(x)"));
+    expect(all).toHaveLength(SPECIAL_POINTS_MAX);
+    expect(all.map((p) => p.at)).toEqual([...all.map((p) => p.at)].sort((a, b) => a - b));
+  });
+
+  it("rounds off what narrowing down leaves behind", () => {
+    const vertex = specialPoints(trace("y=x^2-4x+3")).find((p) => p.kinds.includes("minimum"))!;
+    expect(vertex).toMatchObject({ at: 2, x: 2, y: -1 });
   });
 });

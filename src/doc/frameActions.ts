@@ -1,3 +1,6 @@
+import { calculatorSize } from "./calculator";
+import { xboxSize } from "./xbox";
+import { gridMathSize } from "./gridMath";
 import { hasInlineMath, splitInlineMath } from "./inlineMath";
 import type { ObjectChange } from "./actions";
 import type { Command } from "./commands";
@@ -111,12 +114,37 @@ export function estimatedBounds(objects: readonly DocObject[]): Bounds | null {
         const tall = lines.length * o.fontSize * (hasInlineMath(o.text) ? 1.6 : 1.25);
         return [o.position, { x: x + longest * o.fontSize * 0.6, y: y + tall }];
       }
+      case "note":
+        return [o.position, { x: x + o.size.width, y: y + o.size.height }];
+      case "glossaryCard":
+        return [o.position, { x: x + o.width, y: y + o.fontSize * 16 }];
       case "equation":
         return [o.position, { x: x + Math.max(1, o.latex.length) * o.fontSize * 0.5, y: y + o.fontSize * 1.5 }];
+      case "system": {
+        const longest = Math.max(1, ...o.rows.map((r) => r.latex.length));
+        return [
+          o.position,
+          { x: x + longest * o.fontSize * 0.5 + o.fontSize, y: y + o.rows.length * o.fontSize * 1.6 },
+        ];
+      }
       case "freehand":
       case "shape":
         if (o.points.length) return o.points.map((p) => ({ x: x + p.x, y: y + p.y }));
         return [o.position, { x: x + o.size.width, y: y + o.size.height }];
+      case "xbox": {
+        const { width, height } = xboxSize(o.unit);
+        return [o.position, { x: x + width, y: y + height }];
+      }
+      case "calculator": {
+        const { width, height } = calculatorSize(o.unit);
+        return [o.position, { x: x + width, y: y + height }];
+      }
+      case "tiles":
+        return [o.position, { x: x + o.size.width, y: y + o.size.height }];
+      case "gridMath": {
+        const { width, height } = gridMathSize(o);
+        return [o.position, { x: x + width, y: y + height }];
+      }
       default:
         return [o.position, { x: x + o.size.width, y: y + o.size.height }];
     }

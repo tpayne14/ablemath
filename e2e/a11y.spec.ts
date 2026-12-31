@@ -1,10 +1,12 @@
 import { expect, test } from "./test";
 import {
   addWithKeyboard,
+  boardPanelButton,
   chooseFromMenu,
   expectAccessible,
   mathOnBoard,
   openApp,
+  openDetails,
   outlineItems,
   openSettings,
 } from "./helpers";
@@ -13,7 +15,7 @@ const THEMES = ["light", "dark", "high-contrast"] as const;
 
 async function setTheme(page: import("@playwright/test").Page, theme: (typeof THEMES)[number]) {
   await page.evaluate((t) => {
-    localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
+    localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: t }, version: 1 }));
   }, theme);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -37,6 +39,7 @@ test.describe("axe: no serious or critical violations", () => {
       await addWithKeyboard(page, { kind: "Arrow" });
       await expect(outlineItems(page)).toHaveCount(3);
       await outlineItems(page).nth(1).click();
+      await openDetails(page);
       await expect(page.getByRole("heading", { name: /^Details: Rectangle 1/ })).toBeVisible();
       await expectAccessible(page, testInfo, `objects-${theme}`);
     });
@@ -46,12 +49,56 @@ test.describe("axe: no serious or critical violations", () => {
       await setTheme(page, theme);
       await openApp(page);
       await addWithKeyboard(page, { kind: "Formula", latex: "x^2+3x=10", x: 0, y: 0 });
+      await openDetails(page);
       await expect(page.locator("#details-region math-field")).toBeVisible();
       await expectAccessible(page, testInfo, `equation-${theme}`);
       await addWithKeyboard(page, { kind: "Graph", latex: "y=mx+b", x: 300, y: 0 });
       await page.getByRole("button", { name: "Add point" }).click();
       await expect(page.getByRole("slider", { name: /^m =/ })).toBeVisible();
       await expectAccessible(page, testInfo, `graph-${theme}`);
+    });
+
+    test(`a linked table and a linked equation on a graph, ${theme} theme`, async ({ page }, testInfo) => {
+      await openApp(page);
+      await setTheme(page, theme);
+      await openApp(page);
+      await addWithKeyboard(page, { kind: "Graph", latex: "y=x", x: 500, y: 100 });
+      await addWithKeyboard(page, { kind: "Formula", latex: "y=2x+1", x: 30, y: 400 });
+      await addWithKeyboard(page, { kind: "Table", x: 30, y: 120 });
+      // Link both to the graph (as the menus do), with a table row that isn't numbers so its mark shows.
+      await page.evaluate(() => {
+        type Obj = { id: string; type: string };
+        type Hook = {
+          workspace: {
+            store: { getState(): { doc: { order: string[]; objects: Record<string, Obj> } } };
+            actions: {
+              update(id: string, patch: unknown): boolean;
+              linkGraph(source: string, graph: string, fill?: boolean): boolean;
+            };
+          };
+        };
+        const { workspace } = (window as unknown as { __ablemath: Hook }).__ablemath;
+        const { doc } = workspace.store.getState();
+        const of = (type: string) => doc.objects[doc.order.find((id) => doc.objects[id]!.type === type)!]!;
+        const cells = [
+          ["x", "y"],
+          ["1", "2"],
+          ["three", "4"],
+          ["5", ""],
+          ["", ""],
+        ];
+        workspace.actions.update(of("table").id, { cells });
+        workspace.actions.linkGraph(of("table").id, of("graph").id);
+        workspace.actions.linkGraph(of("equation").id, of("graph").id);
+      });
+      await expect(page.locator('[data-math="graph"] [data-function^="equation:"]')).toHaveCount(1);
+      await expect(page.locator('[data-testid="graph-pieces"] [data-point^="table:"]')).toHaveCount(1);
+      await expect(page.locator('[data-part="skipped"]')).toHaveCount(2);
+      // The graph selected, then the table: each with its bar and Details saying what it is linked to.
+      await outlineItems(page).first().click();
+      await expectAccessible(page, testInfo, `linked-graph-${theme}`);
+      await outlineItems(page).nth(2).click();
+      await expectAccessible(page, testInfo, `linked-table-${theme}`);
     });
 
     test(`editing a graph on the board, and the style toolbar, ${theme} theme`, async ({ page }, testInfo) => {
@@ -73,21 +120,23 @@ test.describe("axe: no serious or critical violations", () => {
     });
   }
 
-  test("math keyboard open in the Add dialog", async ({ page }, testInfo) => {
+  test("math keyboard open under a formula's field in Details", async ({ page }, testInfo) => {
     await openApp(page);
-    await page.getByRole("button", { name: "Add object" }).click();
-    await page.getByRole("radio", { name: "Formula" }).check();
-    await page.getByRole("button", { name: "Math keyboard for Formula" }).click();
-    await expect(page.locator("dialog .ML__keyboard .MLK__plate")).toBeVisible();
+    await addWithKeyboard(page, { kind: "Formula", latex: "x+1" });
+    await openDetails(page);
+    await page.getByRole("button", { name: "Math keyboard for Equation" }).click();
+    await expect(page.locator(".ML__keyboard .MLK__plate")).toBeVisible();
     await expectAccessible(page, testInfo, "math-keyboard");
   });
 
-  test("Add object dialog", async ({ page }, testInfo) => {
+  test("Add menu", async ({ page }, testInfo) => {
     await openApp(page);
     await page.getByRole("button", { name: "Add object" }).click();
-    await expect(page.getByRole("dialog", { name: "Add object" })).toBeVisible();
-    await page.getByRole("radio", { name: "Arrow" }).check();
-    await expectAccessible(page, testInfo, "add-dialog");
+    await expect(page.getByRole("combobox", { name: "Search what to add" })).toBeFocused();
+    await expectAccessible(page, testInfo, "add-menu");
+    await page.keyboard.type("arrow");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expectAccessible(page, testInfo, "add-menu-found");
   });
 
   test("Settings dialog", async ({ page }, testInfo) => {
@@ -104,10 +153,9 @@ test.describe("axe: no serious or critical violations", () => {
     await expectAccessible(page, testInfo, "shortcuts-dialog");
   });
 
-  test("menu open, drawers closed", async ({ page }, testInfo) => {
+  test("menu open, Board panel closed", async ({ page }, testInfo) => {
     await openApp(page);
-    await page.getByRole("button", { name: "List", exact: true }).click();
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await boardPanelButton(page).click();
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await expect(page.getByRole("button", { name: "Save file" })).toBeVisible();
     await expectAccessible(page, testInfo, "menu-folded");
@@ -118,15 +166,21 @@ test.describe("axe: no serious or critical violations", () => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Oval" });
     await expectAccessible(page, testInfo, "phone");
-    // On a phone the drawers start closed and one covers the board when opened.
-    // On a phone List and Details are in the Display panel.
-    await page.getByRole("button", { name: "Display", exact: true }).click();
-    const list = page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "List", exact: true });
+    // On a phone the Board panel starts closed and covers the board when opened.
+    // On a phone its button is in the Display panel.
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const list = page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Board panel", exact: true });
+    // The panel is over the floating zoom buttons: nothing of them is on top of its buttons.
+    const topmost = await list.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    expect(topmost, "the Board panel button is covered").toBe(true);
     await list.click();
     await expect(outlineItems(page)).toHaveCount(1);
     await expectAccessible(page, testInfo, "phone-outline");
-    await page.locator("#list-drawer").getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("button", { name: "Display", exact: true })).toBeFocused();
+    await page.locator("#board-panel").getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeFocused();
   });
 });
 
@@ -137,20 +191,16 @@ test.describe("axe: the Phase 1 shell", () => {
       await openApp(page);
       await setTheme(page, theme);
       await openApp(page);
-      await page.getByRole("button", { name: "Display", exact: true }).click();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("radio", { name: "Teacher" }).click();
       await expect(page.getByRole("radio", { name: "Teacher" })).toBeChecked();
       await expectAccessible(page, testInfo, `aa-panel-${theme}`);
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Display", exact: true }).click();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("combobox", { name: "Workspace" }).selectOption("algebra");
       await page.keyboard.press("Escape");
       await expectAccessible(page, testInfo, `workspace-${theme}`);
-      await page.getByRole("button", { name: "Class", exact: true }).click();
-      await expect(page.getByRole("dialog", { name: "Classes" })).toBeVisible();
-      await expectAccessible(page, testInfo, `class-${theme}`);
-      await page.keyboard.press("Escape");
-      await page.getByRole("combobox", { name: "What do you want to do?" }).click();
+      await page.getByRole("combobox", { name: "What would you like to do?" }).click();
       await page.keyboard.type("graph y = 3x");
       await expect(page.getByRole("listbox", { name: "Things to do" }).getByRole("option").first()).toBeVisible();
       // The box fades in: its colors are measured once it has (mid-fade, axe sometimes read the muted text as too faint).
@@ -185,8 +235,12 @@ test.describe("axe: the Phase 1 shell", () => {
       await page.getByRole("button", { name: "Done", exact: true }).click();
 
       await addWithKeyboard(page, { kind: "Formula", latex: "2x+3=7", x: 200, y: 20 });
-      await page.locator("#details-region").getByRole("button", { name: "Solve", exact: true }).click();
+      await openDetails(page);
+      await page.locator("#details-region").getByRole("button", { name: "Start step by step", exact: true }).click();
       await expect(page.getByTestId("solve-steps")).toBeVisible();
+      // The board's handles and ports are hidden while the steps are open (they'd cross the step boxes as the view pans).
+      await expect(page.locator("#canvas-region")).toHaveAttribute("data-object-mode", "");
+      await expect(page.locator("#canvas-region button[data-port]:visible")).toHaveCount(0);
       await expectAccessible(page, testInfo, `solving-in-place-${theme}`);
     });
   }
@@ -201,7 +255,7 @@ test.describe("layout and targets", () => {
     test(`every visible button and option is at least ${size} by ${size} pixels (${setting})`, async ({ page }) => {
       await page.addInitScript(
         (buttonSize) =>
-          localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { buttonSize }, version: 3 })),
+          localStorage.setItem("ablemath-settings", JSON.stringify({ state: { buttonSize }, version: 3 })),
         setting,
       );
       await openApp(page);
@@ -230,7 +284,7 @@ test.describe("layout and targets", () => {
     page,
   }) => {
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { largeTargets: true }, version: 2 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { largeTargets: true }, version: 2 })),
     );
     await openApp(page);
     await expect(page.locator("html")).toHaveAttribute("data-targets", "compact");
@@ -244,7 +298,7 @@ test.describe("layout and targets", () => {
   test("the largest buttons fit a phone-sized screen without sideways scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { buttonSize: "largest" }, version: 3 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { buttonSize: "largest" }, version: 3 })),
     );
     await openApp(page);
     await addWithKeyboard(page, { kind: "Rectangle", text: "A long label to wrap" });
@@ -259,7 +313,7 @@ test.describe("layout and targets", () => {
       await page.setViewportSize({ width, height: 800 });
       await openApp(page);
       await page.evaluate(() =>
-        localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { textScale: 2 }, version: 1 })),
+        localStorage.setItem("ablemath-settings", JSON.stringify({ state: { textScale: 2 }, version: 1 })),
       );
       await page.reload();
       await expect(page.locator("html")).toHaveCSS("font-size", "32px");
@@ -283,13 +337,11 @@ test.describe("layout and targets", () => {
     expect(tools.y).toBeGreaterThan(canvas.y + view.height / 2);
   });
 
-  test("the List and Details drawers close, stay closed, and open from their buttons, F6 and the skip link", async ({
-    page,
-  }) => {
+  test("the Board panel closes, stays closed, and opens from its button and the skip link", async ({ page }) => {
     await openApp(page);
-    const list = page.getByRole("button", { name: "List", exact: true });
+    const list = boardPanelButton(page);
     await expect(list).toHaveAttribute("aria-expanded", "true");
-    await page.locator("#list-drawer").getByRole("button", { name: "Close" }).click();
+    await page.locator("#board-panel").getByRole("button", { name: "Close" }).click();
     await expect(page.locator("#outline-region")).toHaveCount(0);
     await expect(list).toBeFocused();
     await expect(list).toHaveAttribute("aria-expanded", "false");
@@ -300,13 +352,13 @@ test.describe("layout and targets", () => {
     // The List button opens it again and moves focus in.
     await list.click();
     await expect(page.locator("#outline-region")).toBeVisible();
-    await page.locator("#list-drawer").getByRole("button", { name: "Close" }).click();
+    await page.locator("#board-panel").getByRole("button", { name: "Close" }).click();
 
     // The skip link opens it too.
     await page.getByRole("link", { name: "Skip to outline" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#outline-region")).toBeFocused();
-    // Escape inside a drawer closes it.
+    // Escape inside the panel closes it.
     await page.keyboard.press("Escape");
     await expect(page.locator("#outline-region")).toHaveCount(0);
   });
@@ -318,6 +370,7 @@ test.describe("layout and targets", () => {
     await addWithKeyboard(page, { kind: "Text", text: "A sentence much too long to fit on one line of the outline" });
     await addWithKeyboard(page, { kind: "Graph", latex: "y=ax^2+bx+c" });
     await outlineItems(page).last().click();
+    await page.getByRole("tab", { name: "Details" }).click();
     await expect(page.locator("#details-region")).toContainText("Graph 1");
 
     /** How far the page reaches past the window, and anything around the canvas scrolled away from 0. */
@@ -331,7 +384,7 @@ test.describe("layout and targets", () => {
         return { right: html.scrollWidth - html.clientWidth, below: html.scrollHeight - html.clientHeight, scrolled };
       });
     const still = { right: 0, below: 0, scrolled: [] };
-    const sidebar = page.locator("#details-drawer > div").last();
+    const sidebar = page.locator("#details-region");
     const scrollsInside = () =>
       sidebar.evaluate((el) => ({
         down: el.scrollHeight > el.clientHeight,
@@ -341,14 +394,15 @@ test.describe("layout and targets", () => {
     expect(await shift()).toEqual(still);
     expect(await scrollsInside()).toEqual({ down: true, sideways: false });
 
-    // Closed and opened again with its button.
-    await page.getByRole("button", { name: "List", exact: true }).click();
-    await page.getByRole("button", { name: "List", exact: true }).click();
+    // Closed and opened again with its button, on the tab it was on.
+    await boardPanelButton(page).click();
+    await boardPanelButton(page).click();
+    await page.getByRole("tab", { name: /^List/ }).click();
     await expect(page.locator("#outline-region")).toBeVisible();
     expect(await shift()).toEqual(still);
 
     // With the skip link, which moves focus into it.
-    await page.getByRole("button", { name: "List", exact: true }).click();
+    await boardPanelButton(page).click();
     await page.getByRole("link", { name: "Skip to outline" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#outline-region")).toBeFocused();
@@ -357,6 +411,9 @@ test.describe("layout and targets", () => {
     // Moving through the outline and the details scrolls only the sidebar.
     await outlineItems(page).first().focus();
     await page.keyboard.press("End");
+    // The List and Details are two tabs: Details hides the List.
+    await page.getByRole("tab", { name: "Details" }).click();
+    await expect(page.locator("#outline-region")).toBeHidden();
     await page.locator("#details-region math-field").first().focus();
     expect(await shift()).toEqual(still);
     expect(await scrollsInside()).toEqual({ down: true, sideways: false });

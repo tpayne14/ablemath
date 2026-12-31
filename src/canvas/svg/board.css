@@ -1,4 +1,4 @@
-/* MathCanvas's own board (docs/canvas-plan.md, section 2). Tokens only (src/design/tokens.css). */
+/* AbleMath's own board (docs/canvas-plan.md, section 2). Tokens only (src/design/tokens.css). */
 
 .mc-board {
   position: relative;
@@ -52,7 +52,8 @@
 }
 
 /* Equation glyphs and graph sliders (step 5), placed with the same transform as the drawing. */
-.mc-board-html {
+.mc-board-html,
+.mc-board-wires {
   position: absolute;
   left: 0;
   top: 0;
@@ -143,6 +144,19 @@
   background-color: transparent;
 }
 
+/* With the board's grid on, a graph is opaque (the board's color), so the board's grid lines don't mix into its own
+   (the owner, 17 December 2026, T39). Strokes under it are covered then; with the grid off it stays see-through. */
+.mc-board[data-grid] .mc-board-math[data-math="graph"],
+.mc-board[data-grid] .mc-board-plot .mc-graph.jxgbox {
+  background-color: var(--mc-bg);
+}
+
+/* The dark theme inverts the graph's layer (above), so its opaque back is the light that inverts to the board's dark. */
+.mc-board[data-theme="dark"][data-grid] .mc-board-math[data-math="graph"],
+.mc-board[data-theme="dark"][data-grid] .mc-board-plot .mc-graph.jxgbox {
+  background-color: #fff;
+}
+
 .mc-board-graph .mc-graph-sliders input {
   pointer-events: auto;
 }
@@ -162,6 +176,17 @@
   pointer-events: none;
 }
 
+/* The one box round a multi-selection (T41): dashed and thicker, so it differs from each object's own solid outline
+   by more than color. */
+.mc-selection-group {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: calc(var(--mc-border-width) + 0.5px);
+  stroke-dasharray: 8 5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .mc-select-box {
   fill: color-mix(in srgb, var(--mc-accent) 8%, transparent);
   stroke: var(--mc-accent);
@@ -172,6 +197,7 @@
 
 @media (forced-colors: active) {
   .mc-selection-outline,
+  .mc-selection-group,
   .mc-select-box {
     stroke: Highlight;
   }
@@ -220,6 +246,8 @@ rect.mc-handle-dot {
   pointer-events: none;
 }
 
+[data-tile-mode] .mc-handles,
+[data-object-mode] .mc-handles,
 .mc-board:not([data-tool="select"]) .mc-handles,
 .mc-board[data-moving] .mc-handles {
   visibility: hidden;
@@ -357,13 +385,24 @@ rect.mc-handle-dot {
   caret-color: currentColor;
 }
 
-.mc-text-editor[data-kind="label"] {
+.mc-text-editor[data-kind="label"],
+.mc-text-editor[data-kind="note"] {
   white-space: pre-wrap;
 }
 
 .mc-text-editor:focus-visible {
   outline: var(--mc-focus-width) solid var(--mc-focus);
   outline-offset: var(--mc-focus-offset);
+}
+
+/* A sticky note's soft shadow; the high-contrast theme draws solid edges instead of shadows. */
+.mc-note-shadow {
+  fill: rgb(0 0 0 / 0.16);
+  pointer-events: none;
+}
+
+:root[data-theme="high-contrast"] .mc-note-shadow {
+  display: none;
 }
 
 .mc-objects > [data-editing] .mc-text {
@@ -473,6 +512,10 @@ rect.mc-handle-dot {
   color: inherit;
   font-size: inherit;
   --contains-highlight-background-color: transparent;
+  /* The board doesn't select text, but a click in the field puts its cursor there: MathLive ignores a press in a
+     field whose user-select is none. */
+  user-select: text;
+  -webkit-user-select: text;
 }
 .mc-inline-math-editor math-field::part(menu-toggle),
 .mc-inline-math-editor math-field::part(virtual-keyboard-toggle) {
@@ -557,17 +600,17 @@ rect.mc-handle-dot {
   border-radius: 8px;
   background: var(--mc-surface-2);
   color: var(--mc-fg);
-  min-width: 24px;
-  min-height: 24px;
+  min-width: 28px;
+  min-height: 28px;
 }
 .mc-table-grip-column .mc-table-grip-button {
-  width: min(100%, 48px);
-  height: 24px;
+  width: max(var(--mc-size-target), min(100%, 48px));
+  height: 28px;
   margin-bottom: 4px;
 }
 .mc-table-grip-row .mc-table-grip-button {
-  width: 24px;
-  height: min(100%, 48px);
+  width: 28px;
+  height: max(var(--mc-size-target), min(100%, 48px));
   margin-right: 4px;
 }
 .mc-table-grip-button:hover {
@@ -596,4 +639,544 @@ rect.mc-handle-dot {
 .mc-board:has(.mc-board-html .mc-embed-live) .mc-board-top .mc-objects * {
   /* Their hit areas set their own, so every part, not only each object's group. */
   pointer-events: none !important;
+}
+
+/* The locked background (Track D, step D2): drawn under the student's work, and the pointer goes through every
+   part of it, sliders and handles included. */
+.mc-inert,
+.mc-inert * {
+  pointer-events: none !important;
+}
+
+/* Focus mode (Track I, step I2): what isn't in focus is still there, only fainter. */
+.mc-dim {
+  opacity: 0.25;
+}
+@media (forced-colors: active) {
+  .mc-dim {
+    opacity: 0.4;
+  }
+}
+
+/* Attachment points (Track N, step N2): real buttons in the HTML layer, the same size on screen at any zoom
+   (--mc-zoom is the board's scale). Offered ends have a solid ring and a "+", the start a filled dot, the ones
+   that can't be joined a dashed ring: never color alone. */
+.mc-connect-points {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Not in the tile mode: the mat's ports aren't offered there (as with its handles). */
+[data-tile-mode] .mc-connect-points,
+[data-object-mode] .mc-connect-points {
+  display: none;
+}
+
+.mc-connect-point {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(calc(1 / var(--mc-zoom, 1)));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.mc-connect-point button {
+  position: absolute;
+  left: calc(var(--mc-size-target) / -2);
+  top: calc(var(--mc-size-target) / -2);
+  width: var(--mc-size-target);
+  height: var(--mc-size-target);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: var(--mc-border-width) solid var(--mc-accent);
+  border-radius: 50%;
+  background: var(--mc-bg);
+  color: var(--mc-accent);
+  font: 700 18px/1 var(--mc-font);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.mc-connect-point button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: var(--mc-border-width) solid var(--mc-accent);
+  background: var(--mc-bg);
+  grid-area: 1 / 1;
+}
+
+.mc-connect-point[data-joined] button::before {
+  background: var(--mc-accent);
+}
+
+.mc-connect-mark {
+  grid-area: 1 / 1;
+  position: relative;
+}
+
+.mc-connect-point[data-state="start"] button,
+.mc-connect-point[data-state="start"] button::before {
+  background: var(--mc-accent);
+  color: var(--mc-accent-fg);
+}
+
+.mc-connect-point[data-state="offered"] button {
+  outline: calc(var(--mc-border-width) * 2) solid var(--mc-accent);
+  outline-offset: 3px;
+}
+
+.mc-connect-point[data-state="offered"] button::before {
+  display: none;
+}
+
+.mc-connect-point[data-state="refused"] button {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+.mc-connect-point button:focus-visible {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+
+/* Compact (the default): a small dot, like a node editor's socket, about 10 px across (T5, T22). It sits on the object's
+   edge where the wire ends; the button around it keeps the target size but is moved outward (--out-x, --out-y is the
+   way out) so it never covers the function's text. Accessible sizes and Largest keep the big round buttons above. */
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point {
+  --shift: calc(var(--mc-size-target) / 2 - 6px);
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point button {
+  left: calc(var(--mc-size-target) / -2 + var(--out-x, 0) * var(--shift));
+  top: calc(var(--mc-size-target) / -2 + var(--out-y, 0) * var(--shift));
+  border: none;
+  background: transparent;
+  font-size: var(--mc-text-sm);
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point button::before {
+  width: 10px;
+  height: 10px;
+  transform: translate(calc(var(--out-x, 0) * var(--shift) * -1), calc(var(--out-y, 0) * var(--shift) * -1));
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-mark {
+  transform: translate(calc(var(--out-x, 0) * var(--shift) * -1), calc(var(--out-y, 0) * var(--shift) * -1));
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point button:focus-visible {
+  outline: none;
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point button:focus-visible::before {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+
+/* Starting a connection: a bigger filled dot with a ring. Offered ends: a ring with a "+". Refused: dashed. */
+:root:not([data-targets="accessible"]):not([data-targets="largest"])
+  .mc-connect-point[data-state="start"]
+  button::before {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 3px var(--mc-bg);
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"])
+  .mc-connect-point[data-state="start"]
+  .mc-connect-mark {
+  display: none;
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point[data-state="offered"] button {
+  outline: none;
+}
+
+:root:not([data-targets="accessible"]):not([data-targets="largest"])
+  .mc-connect-point[data-state="offered"]
+  button::before {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-width: calc(var(--mc-border-width) * 2);
+}
+
+/* The live wire while one is dragged: the same dashed curve, drawn above the objects. */
+.mc-wire-live {
+  z-index: 1;
+}
+
+/* A function's label beside a graph ("Show equations"): typeset, dragged along the graph's sides. The box sits against the graph's edge and
+   reaches outward; its connection point is past the box's outer end (T18). */
+.mc-function-label {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(calc(1 / var(--mc-zoom, 1)));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.mc-function-label-body {
+  position: absolute;
+  min-width: var(--mc-size-target);
+  min-height: var(--mc-size-target);
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: var(--mc-border-width) solid var(--mc-accent);
+  border-radius: 6px;
+  background: var(--mc-bg);
+  color: var(--mc-fg);
+  font: 14px/1.3 var(--mc-font);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mc-function-label[data-dragging] .mc-function-label-body {
+  cursor: grabbing;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+.mc-function-label-body:focus-visible {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+
+.mc-function-label[data-side="right"] .mc-function-label-body {
+  left: 0;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.mc-function-label[data-side="left"] .mc-function-label-body {
+  right: 0;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.mc-function-label[data-side="top"] .mc-function-label-body {
+  bottom: 0;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.mc-function-label[data-side="bottom"] .mc-function-label-body {
+  top: 0;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+/* Wires (Track N, step N3): a dashed curve for each link, the dash and the letter at both ends the cue, never
+   color alone. They never take the pointer; the points do. */
+.mc-wires {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mc-wire {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: 2.5px;
+  stroke-dasharray: 9 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.mc-wire-tag {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(calc(1 / var(--mc-zoom, 1)));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.mc-wire-tag span {
+  position: absolute;
+  left: calc(var(--mc-size-target) / 2);
+  top: calc(var(--mc-size-target) / -2 - 4px);
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  /* A bare letter, no box: a halo in the board's color keeps it readable over a wire or an object. */
+  color: var(--mc-fg);
+  font: 700 16px/1 var(--mc-font);
+  paint-order: stroke fill;
+  text-shadow:
+    -2px 0 var(--mc-bg),
+    2px 0 var(--mc-bg),
+    0 -2px var(--mc-bg),
+    0 2px var(--mc-bg),
+    -2px -2px var(--mc-bg),
+    2px -2px var(--mc-bg),
+    -2px 2px var(--mc-bg),
+    2px 2px var(--mc-bg);
+}
+
+@media (forced-colors: active) {
+  .mc-wire {
+    stroke: Highlight;
+  }
+}
+
+/* A glossary card is drawn with the theme's tokens. The dark board is the light drawing inverted (above), so inside
+   a card the tokens take their light-theme values and come out dark with the rest of the drawing. These are the
+   light theme's values in tokens.css. */
+.mc-board[data-theme="dark"] .mc-glossary-card {
+  --mc-bg: #ffffff;
+  --mc-surface: #f6f7f9;
+  --mc-fg: #16181d;
+  --mc-muted: #474d5c;
+  --mc-border: #5f6675;
+  --mc-accent: #1d4ed8;
+  --mc-ok: #166534;
+  --mc-warn: #7a4300;
+}
+
+/* A calculator's history is typeset in the HTML layer (T45): its rows sit where the SVG draws the same sums as plain
+   text, which is hidden here (it stays in the object's drawing for pictures). */
+.mc-board .mc-objects [data-part="calculator-line"] {
+  visibility: hidden;
+}
+
+.mc-calculator-history {
+  pointer-events: none;
+}
+
+.mc-calculator-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* Grid math (Track P): a block's boxes. The faint lines are drawn in the board's SVG in the block's ink; what is
+   written in each box is in the HTML layer, centered in its box; the row being worked on and the current box are
+   in the chrome layer, which the dark theme leaves alone, so they use the theme's tokens. */
+.mc-grid-math {
+  pointer-events: none;
+}
+/* Every box line is the same faint line (Track P, decision 13), from a token. The dark theme inverts the drawing layer,
+   so the layer paints the token's pre-inverted twin. */
+[data-part="boxes"] [data-part="cell"] {
+  stroke: var(--mc-box-line-drawn);
+}
+.mc-grid-cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+/* The shade behind the writing: the row being worked on, and the box being read. The HTML layer is inverted in the dark
+   theme, so inside a block the two tokens take their light-theme values and come out dark with the rest. */
+.mc-grid-shade {
+  position: absolute;
+  background: var(--mc-math-highlight);
+  /* Partly clear, so the box lines drawn under it stay in view. */
+  opacity: 0.7;
+  pointer-events: none;
+}
+.mc-grid-shade[data-shade="reading"] {
+  background: var(--mc-selected);
+}
+.mc-board[data-theme="dark"] .mc-grid-math {
+  --mc-math-highlight: #e3eeff;
+  --mc-selected: #dbe7ff;
+}
+.mc-grid-current {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mc-grid-reading {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+/* Moving a term (Track P, P4): where it would go is a thick bar with a marker (between boxes) or a thick dashed
+   outline (on a box), and the term itself is outlined with a dashed line where it is: never color alone. */
+.mc-grid-spot-insert {
+  stroke: var(--mc-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mc-grid-spot-marker {
+  fill: var(--mc-accent);
+}
+.mc-grid-spot-swap {
+  fill: var(--mc-selected);
+  fill-opacity: 0.55;
+  stroke: var(--mc-accent);
+  stroke-width: 4;
+  stroke-dasharray: 10 5;
+  vector-effect: non-scaling-stroke;
+}
+.mc-grid-source {
+  fill: var(--mc-selected);
+  fill-opacity: 0.4;
+  stroke: var(--mc-fg);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+/* The term following the pointer while it is dragged. */
+.mc-grid-ghost {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: var(--mc-bg);
+  color: var(--mc-fg);
+  border: 2px solid var(--mc-accent);
+  border-radius: var(--mc-radius-sm);
+  box-shadow: var(--mc-shadow);
+  opacity: 0.92;
+}
+/* The bar under a block: Move term and Delete box while writing, and the buttons that do what a drag does with no
+   pointer. Counter-scaled so its buttons are one size on the screen at any zoom. */
+.mc-grid-tools {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--mc-zoom, 1)));
+  padding-top: 0.5rem;
+  pointer-events: auto;
+  width: max-content;
+  max-width: 26rem;
+  z-index: 2;
+}
+.mc-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: max(var(--mc-size-gap), 0.5rem);
+  padding: 0.25rem;
+  background: var(--mc-bg);
+  color: var(--mc-fg);
+  border: var(--mc-border-width) solid var(--mc-border);
+  border-radius: var(--mc-radius);
+  box-shadow: var(--mc-shadow);
+}
+.mc-grid-status {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: var(--mc-text-base);
+  font-weight: 700;
+  flex-basis: 100%;
+}
+.mc-grid-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--mc-size-target);
+  min-width: var(--mc-size-target);
+  padding: 0 0.75rem;
+  background: var(--mc-surface);
+  color: var(--mc-fg);
+  border: var(--mc-border-width) solid var(--mc-border);
+  border-radius: var(--mc-radius);
+  font: inherit;
+  font-size: var(--mc-text-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mc-grid-tool[data-primary] {
+  background: var(--mc-accent);
+  color: var(--mc-accent-fg);
+  border-color: var(--mc-accent);
+}
+.mc-grid-tool[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+  color: var(--mc-muted);
+}
+.mc-grid-tool:hover:not([aria-disabled="true"]):not([data-primary]) {
+  background: var(--mc-surface-2);
+}
+.mc-grid-tool:focus-visible {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+/* The box-sized board grid while writing in boxes (Track P, decision 5): the same grid lines, box-sized. */
+.mc-board[data-tool="gridMath"] {
+  cursor: cell;
+}
+
+/* The field over the box being written in (GridMathEditor): the box's own size, on the board's colors (this layer is
+   not inverted in the dark theme), the term centered, no toggles of its own (the math keyboard is in the bar). */
+.mc-grid-editor {
+  pointer-events: auto;
+}
+.mc-grid-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: var(--mc-bg);
+  color: var(--mc-fg);
+  outline: none;
+  --contains-highlight-background-color: transparent;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mc-grid-field::part(menu-toggle),
+.mc-grid-field::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+/* A question box (Phase 3): what fills it sits at its own size. In a state where it is answered or looked at it takes
+   the pointer (.mc-question-live); while it is made, only its buttons do, so the box can be dragged by its body. With a
+   drawing tool in hand everything goes through it, so writing over it works. The board never scrolls to a field. */
+.mc-board:has(.mc-question) {
+  overflow: clip;
+}
+.mc-question {
+  position: absolute;
+  pointer-events: none;
+}
+.mc-question-live,
+.mc-question button {
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.mc-question-live {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mc-board:not([data-tool="select"]) .mc-question * {
+  pointer-events: none !important;
+}
+/* The card covers the box's own drawing; its words would otherwise show through at the edges. */
+.mc-board:has(.mc-question) .mc-objects [data-part="question-words"] {
+  visibility: hidden;
 }

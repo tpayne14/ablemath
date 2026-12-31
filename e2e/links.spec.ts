@@ -10,8 +10,11 @@ import {
   focusBoard,
   lastAnnouncement,
   openApp,
+  openDetails,
+  openList,
   outlineItems,
   sceneElements,
+  openDetailsSection,
 } from "./helpers";
 
 test.describe("links", () => {
@@ -61,6 +64,7 @@ test.describe("links", () => {
     await expect(open).toHaveAttribute("href", "https://example.com/math");
     await expect(open).toHaveAttribute("target", "_blank");
     await expect(open).toHaveAttribute("rel", "noopener noreferrer");
+    await openList(page);
     await expect(outlineItems(page).first()).toContainText("Links to example.com/math");
     await expectAccessible(page, testInfo, "details of a linked rectangle");
 
@@ -76,6 +80,8 @@ test.describe("links", () => {
     // Kept after a reload, and Remove link takes it away.
     await page.reload();
     await outlineItems(page).first().click();
+    await openDetails(page);
+    await openDetailsSection(page, "Links");
     await expect(page.getByTestId("open-link")).toHaveAttribute("href", "https://example.com/math");
     await page.locator("#details-region").getByRole("button", { name: "Remove link" }).click();
     await expect.poll(() => lastAnnouncement(page)).toBe("Removed the link from Rectangle 1");

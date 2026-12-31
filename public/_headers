@@ -8,14 +8,26 @@
   # data: fonts are small math fonts built into the stylesheet (no request is made for them).
   # data: and blob: images are pictures on the board, kept inside the board itself and read in this page (never fetched).
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-  # The microphone is for voice input, on this site only, and only while the student holds the mic.
+  # The microphone is for voice input, on this site only, and only while voice input or a mic test is on.
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
+  # HTTPS only, for a year, on this address and any under it (OWASP ASVS 3.4.1). Browsers ignore it over plain http.
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin
   # Test links stay out of search results. Remove this for a public launch.
   X-Robots-Tag: noindex
+
+# Students scan their card with the camera, on the joining page only (the frames are read in the page and kept nowhere).
+# "!" takes off the rule above first: without it Cloudflare would send both, joined.
+/join*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()
+
+# The service worker must be asked about every time, or a new version would not be noticed.
+/sw.js
+  Cache-Control: no-cache
 
 # Vite puts a content hash in these file names, so they never change.
 /assets/*

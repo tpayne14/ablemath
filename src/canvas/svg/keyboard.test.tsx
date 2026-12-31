@@ -3,14 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ObjectChange } from "../../doc/actions";
+import { useAnnouncements } from "../../a11y/announcer";
 import { describeInDocument } from "../../doc/describe";
-import { createEquation, createFrame, createShape, createText } from "../../doc/factories";
+import { createEquation, createFrame, createFreehand, createShape, createText } from "../../doc/factories";
 import { emptyDocument, type DocObject, type ObjectId, type WorkspaceDocument } from "../../doc/types";
 import { axeViolations } from "../../test/axe";
 import type { CanvasController, CanvasViewProps } from "../types";
 import { focusRingCorners } from "./focus";
 import { readingOrder } from "./readingOrder";
 import SvgCanvas from "./SvgCanvas";
+import { setStrokeGroupOpen } from "./strokeGroupState";
 
 // MathLive's element setup needs a real browser; the math layer only uses its markup.
 vi.mock("../../math/mathlive-setup", () => ({ plainLetters: () => {} }));
@@ -48,11 +50,15 @@ function renderBoard(doc: WorkspaceDocument = board(), overrides: Partial<Canvas
   const onSelectionChange = vi.fn();
   const onChanges = vi.fn();
   const onEditRequest = vi.fn();
-  const state = { selection: [] as readonly ObjectId[] };
+  const state = {
+    selection: [] as readonly ObjectId[],
+    setSelection: undefined as ((ids: readonly ObjectId[]) => void) | undefined,
+  };
   function Harness() {
     const [current, setCurrent] = useState(doc);
     const [selection, setSelection] = useState<readonly ObjectId[]>([]);
     state.selection = selection;
+    state.setSelection = setSelection;
     return (
       <>
         <button type="button">Before</button>
@@ -195,8 +201,8 @@ describe("the board's keyboard model", () => {
     await user.tab();
     expect(onSelectionChange).toHaveBeenLastCalledWith(["rect"], undefined);
     expect(ring).toHaveAttribute("visibility", "visible");
-    // 3 px wide, 2 px outside, around the rectangle with its 8-unit outline (Medium) at 100%.
-    expect(ring.getAttribute("points")).toBe("12.5,22.5 127.5,22.5 127.5,77.5 12.5,77.5");
+    // 3 px wide, 2 px outside, around the rectangle with its 5.25-unit outline (Medium) at 100%.
+    expect(ring.getAttribute("points")).toBe("13.9,23.9 126.1,23.9 126.1,76.1 13.9,76.1");
     onSelectionChange.mockClear();
     act(() => group("oval").blur());
     act(() => group("rect").focus());
@@ -270,6 +276,48 @@ describe("the board's keyboard model", () => {
   });
 });
 
+describe("arrow keys on the board itself", () => {
+  it("nudge what is selected, Shift further, one undo step per run, and say so; they pan with nothing selected", async () => {
+    const { user, boardEl, state, onChanges, controller } = renderBoard();
+    // Nothing selected: the arrows pan the view, as before.
+    act(() => boardEl.focus());
+    const before = controller().toClient({ x: 0, y: 0 });
+    await user.keyboard("{ArrowRight}");
+    expect(onChanges).not.toHaveBeenCalled();
+    expect(controller().toClient({ x: 0, y: 0 })).not.toEqual(before);
+
+    // Selected (the board keeps the focus): they nudge it and leave the view alone.
+    act(() => state.setSelection?.(["rect"]));
+    const panned = controller().toClient({ x: 0, y: 0 });
+    await user.keyboard("{ArrowRight}");
+    expect(onChanges).toHaveBeenLastCalledWith(
+      [{ kind: "update", id: "rect", patch: { position: { x: 30, y: 30 } } }],
+      { coalesce: "arrow-move:rect" },
+    );
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(onChanges).toHaveBeenLastCalledWith(
+      [{ kind: "update", id: "rect", patch: { position: { x: 20, y: 80 } } }],
+      { coalesce: "arrow-move:rect" },
+    );
+    expect(controller().toClient({ x: 0, y: 0 })).toEqual(panned);
+    expect(useAnnouncements.getState().polite.text).toBe("Moved down");
+  });
+
+  it("leave the keys to switch scanning when they are its switch keys", async () => {
+    const { useSettings } = await import("../../settings/settings");
+    useSettings.setState({ scanning: "two", scanKeyNext: "ArrowRight", scanKeySelect: "Enter" });
+    try {
+      const { user, boardEl, state, onChanges } = renderBoard();
+      act(() => boardEl.focus());
+      act(() => state.setSelection?.(["rect"]));
+      await user.keyboard("{ArrowRight}");
+      expect(onChanges).not.toHaveBeenCalled();
+    } finally {
+      useSettings.setState({ scanning: "off" });
+    }
+  });
+});
+
 describe("the focus ring", () => {
   it("keeps its gap on screen at every zoom and turns with the object", () => {
     const square = createShape({
@@ -278,14 +326,14 @@ describe("the focus ring", () => {
       position: { x: 0, y: 0 },
       size: { width: 100, height: 100 },
     });
-    // Medium is drawn 8 thick: 4 outside the box, scaled with the board; then 3.5 screen pixels.
+    // Medium is drawn 5.25 thick: 2.625 outside the box, scaled with the board; then 3.5 screen pixels.
     const at2 = focusRingCorners(square, { tx: 10, ty: 20, s: 2 }, 3.5);
-    expect(at2[0]).toEqual({ x: 10 - 8 - 3.5, y: 20 - 8 - 3.5 });
-    expect(at2[2]).toEqual({ x: 10 + 200 + 8 + 3.5, y: 20 + 200 + 8 + 3.5 });
+    expect(at2[0]).toEqual({ x: 10 - 5.25 - 3.5, y: 20 - 5.25 - 3.5 });
+    expect(at2[2]).toEqual({ x: 10 + 200 + 5.25 + 3.5, y: 20 + 200 + 5.25 + 3.5 });
     const turned = focusRingCorners({ ...square, rotation: 45 }, { tx: 0, ty: 0, s: 1 }, 0);
-    // A square turned 45° about its middle: its first corner is straight above the middle.
+    // A square turned 45° about its middle: its first corner is straight above the middle (half the box, plus 2.625 outline).
     expect(turned[0]!.x).toBeCloseTo(50);
-    expect(turned[0]!.y).toBeCloseTo(50 - 54 * Math.SQRT2);
+    expect(turned[0]!.y).toBeCloseTo(50 - 52.625 * Math.SQRT2);
   });
 });
 
@@ -455,7 +503,7 @@ describe("moving (step 9)", () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith([], undefined);
   });
 
-  it("arrow keys move the focused object 10 units, Shift 1, coalesced into one step per run", async () => {
+  it("arrow keys move the focused object 10 units, Shift 50, coalesced into one step per run", async () => {
     const { user, group, onChanges } = renderBoard();
     act(() => group("rect").focus());
     await user.keyboard("{ArrowRight}");
@@ -465,7 +513,7 @@ describe("moving (step 9)", () => {
     );
     await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
     expect(onChanges).toHaveBeenLastCalledWith(
-      [{ kind: "update", id: "rect", patch: { position: { x: 20, y: 29 } } }],
+      [{ kind: "update", id: "rect", patch: { position: { x: 20, y: -20 } } }],
       { coalesce: "arrow-move:rect" },
     );
   });
@@ -490,7 +538,7 @@ describe("resizing and rotating (step 10)", () => {
     // The rectangle is only 40 high: still its corners (the owner's request).
     select(group("rect").querySelector("rect")!, 50, 50);
     expect(handles()).toEqual(["0", "1", "2", "3", "rotate"]);
-    // A frame doesn't turn; none with two selected.
+    // A frame doesn't turn.
     select(group("frame").querySelector("[data-part=hit]")!, 400, 400);
     // A frame doesn't turn; it's big enough for a handle on each side, to resize it one way.
     expect(handles()).toEqual(["0", "1", "2", "3", "n", "e", "s", "w"]);
@@ -502,7 +550,14 @@ describe("resizing and rotating (step 10)", () => {
       clientY: 50,
       shiftKey: true,
     });
-    expect(handles()).toEqual([]);
+    // Two selected (the frame and the oval): one box round both, with its four corners only (resized together,
+    // owner list item 33), not the object's own handles, sides or turning.
+    expect(handles()).toEqual(["0", "1", "2", "3"]);
+    expect(
+      [...container.querySelectorAll<SVGGElement>(".mc-handles [data-board-handle]")].every(
+        (h) => h.dataset.objectHandle === "selection",
+      ),
+    ).toBe(true);
   });
 
   it("dragging a corner draws the new size live, then reports it once", () => {
@@ -727,5 +782,81 @@ describe("text (step 13)", () => {
     await user.clear(field);
     await user.keyboard("{Escape}");
     expect(onChanges).toHaveBeenCalledWith([{ kind: "delete", id: "note" }]);
+  });
+});
+
+describe("pen strokes written together (owner list item 32)", () => {
+  const stroke = (id: string, x: number, y = 0): DocObject =>
+    createFreehand({
+      id,
+      position: { x, y },
+      points: [
+        { x: 0, y: 0 },
+        { x: 20, y: 40 },
+      ],
+    });
+  /** A written word of four strokes at the top, then a rectangle below it. */
+  function written(): WorkspaceDocument {
+    const objects = [
+      stroke("w1", 20),
+      stroke("w2", 45),
+      stroke("w3", 70),
+      stroke("w4", 95),
+      createShape({ id: "box", kind: "rectangle", position: { x: 20, y: 300 }, size: { width: 100, height: 40 } }),
+    ];
+    return {
+      ...emptyDocument(),
+      objects: Object.fromEntries(objects.map((o) => [o.id, o])),
+      order: objects.map((o) => o.id),
+    };
+  }
+
+  it("is one Tab stop with one name and description, the other strokes hidden from screen readers", async () => {
+    setStrokeGroupOpen("w1", false);
+    const { group, user, button, focusedId } = renderBoard(written());
+    expect(group("w1")).toHaveAccessibleName("Pen writing, 4 strokes, black");
+    expect(group("w1")).toHaveAttribute("aria-roledescription", "pen strokes");
+    expect(group("w1")).toHaveAccessibleDescription(/4 strokes written together\. Press Enter/);
+    for (const id of ["w2", "w3", "w4"]) {
+      expect(group(id)).toHaveAttribute("aria-hidden", "true");
+      expect(group(id)).not.toHaveAttribute("tabindex");
+    }
+    button("Before").focus();
+    await user.tab();
+    expect(focusedId()).toBe("w1");
+    await user.tab();
+    expect(focusedId()).toBe("box");
+    await user.tab();
+    expect(button("After")).toHaveFocus();
+  });
+
+  it("selects all its strokes when its stop is focused", async () => {
+    setStrokeGroupOpen("w1", false);
+    const { user, button, onSelectionChange } = renderBoard(written());
+    button("Before").focus();
+    await user.tab();
+    expect(onSelectionChange).toHaveBeenLastCalledWith(["w1", "w2", "w3", "w4"], undefined);
+  });
+
+  it("opens with Enter so each stroke is a Tab stop, and closes with Escape", async () => {
+    setStrokeGroupOpen("w1", false);
+    const { user, button, focusedId, group } = renderBoard(written());
+    button("Before").focus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(group("w2")).toHaveAttribute("tabindex", "0");
+    const seen: (string | null)[] = [focusedId()];
+    for (let i = 0; i < 4; i++) {
+      await user.tab();
+      seen.push(focusedId());
+    }
+    expect(seen).toEqual(["w1", "w2", "w3", "w4", "box"]);
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(focusedId()).toBe("w3");
+    await user.keyboard("{Escape}");
+    await vi.waitFor(() => expect(focusedId()).toBe("w1"));
+    expect(group("w3")).toHaveAttribute("aria-hidden", "true");
+    setStrokeGroupOpen("w1", false);
   });
 });

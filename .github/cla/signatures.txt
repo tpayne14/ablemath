@@ -1,4 +1,4 @@
-# People who have signed the MathCanvas Contributor License Agreement (CLA.md).
+# People who have signed the AbleMath Contributor License Agreement (CLA.md).
 #
 # To sign, add ONE line at the end, in a pull request that only you author, in this form:
 #

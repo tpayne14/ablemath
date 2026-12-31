@@ -3,6 +3,7 @@ import type { DocObject, ObjectId, WorkspaceDocument } from "../../doc/types";
 import { arrowheadPoints, drawnStrokeWidth, localBox, freehandSize, rotatePoint, rotationCenter } from "./drawing";
 import { FRAME_NAME_GAP, FRAME_NAME_SIZE } from "./objects";
 import { readingOrder } from "./readingOrder";
+import { useOpenStrokeGroups } from "./strokeGroupState";
 import { toScreen, type ScreenPoint, type Viewport } from "./viewport";
 
 /**
@@ -65,6 +66,30 @@ export function isTabbable(el: Element): el is HTMLElement | SVGElement {
   return typeof el.checkVisibility === "function" ? el.checkVisibility() : true;
 }
 
+/**
+ * Puts the focus on a stop at once. A math field's own `focus()` moves it only a moment later, so a Tab pressed before
+ * then started again from where the last one did: held down, or from switch scanning, the key got nowhere. Its typing
+ * target (inside the field) takes the focus straight away, and the field notices it as it does a click.
+ * `preventScroll` keeps the page and the board still; a question box's own scrolling part still brings the control
+ * into its view.
+ */
+export function focusStop(el: HTMLElement | SVGElement, options?: FocusOptions): void {
+  const typing = el.matches("math-field") ? el.shadowRoot?.querySelector<HTMLElement>(".ML__keyboard-sink") : null;
+  (typing ?? el).focus(options);
+  const scroller = el.parentElement?.closest<HTMLElement>(".mc-question-scroll");
+  if (scroller) scrollWithin(scroller, el);
+}
+
+/** Scrolls `scroller`, and nothing round it, just far enough to show `el` (its top, when it is the taller). */
+function scrollWithin(scroller: HTMLElement, el: Element): void {
+  const outer = scroller.getBoundingClientRect();
+  const inner = el.getBoundingClientRect();
+  // The board scales what is on it: rectangles are screen pixels, `scrollTop` the box's own.
+  const scale = scroller.offsetHeight ? outer.height / scroller.offsetHeight : 1;
+  const past = Math.min(inner.top - outer.top, Math.max(0, inner.bottom - outer.bottom));
+  if (past) scroller.scrollTop += past / scale;
+}
+
 const objectSelector = (id: ObjectId) => `[data-object-id="${CSS.escape(id)}"]`;
 
 /** One Tab stop on the board, and the object it belongs to. */
@@ -73,16 +98,17 @@ export interface Stop {
   readonly id: ObjectId;
 }
 
-const orders = new WeakMap<WorkspaceDocument, ObjectId[]>();
+const orders = new WeakMap<WorkspaceDocument, { opened: ReadonlySet<ObjectId>; order: ObjectId[] }>();
 
-/** The document's reading order, worked out once per document. */
+/** The document's reading order, worked out once per document and set of opened pen-stroke groups. */
 export function cachedReadingOrder(doc: WorkspaceDocument): ObjectId[] {
-  let order = orders.get(doc);
-  if (!order) {
-    order = readingOrder(doc);
-    orders.set(doc, order);
+  const opened = useOpenStrokeGroups.getState().open;
+  let found = orders.get(doc);
+  if (!found || found.opened !== opened) {
+    found = { opened, order: readingOrder(doc, opened) };
+    orders.set(doc, found);
   }
-  return order;
+  return found.order;
 }
 
 /**
@@ -106,13 +132,14 @@ export function boardStops(board: Element, doc: WorkspaceDocument): Stop[] {
 
 /**
  * The last thing Tab reaches before the board (`after` false) or the first after it (`after` true),
- * outside the board, in the page's own order.
+ * outside the board, in the page's own order. `round`: either side will do, for when there's nothing
+ * on that one and the focus goes on from the page's other end.
  */
-export function besideBoard(board: Element, after: boolean): HTMLElement | SVGElement | undefined {
+export function besideBoard(board: Element, after: boolean, round = false): HTMLElement | SVGElement | undefined {
   const side = after ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING;
   const all = [...document.querySelectorAll(TABBABLE)].filter(
     (el): el is HTMLElement | SVGElement =>
-      !board.contains(el) && Boolean(board.compareDocumentPosition(el) & side) && isTabbable(el),
+      !board.contains(el) && (round || Boolean(board.compareDocumentPosition(el) & side)) && isTabbable(el),
   );
   return after ? all[0] : all[all.length - 1];
 }

@@ -9,6 +9,7 @@ import {
   outlineItems,
   outlineName,
   openSettings,
+  openDetails,
 } from "./helpers";
 
 test.describe("saving, export and import", () => {
@@ -56,11 +57,11 @@ test.describe("saving, export and import", () => {
     const downloadPromise = page.waitForEvent("download");
     await chooseFromMenu(page, "Save file");
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^mathcanvas-.*\.mathcanvas\.json$/);
-    const path = testInfo.outputPath("board.mathcanvas.json");
+    expect(download.suggestedFilename()).toMatch(/^ablemath-.*\.ablemath\.json$/);
+    const path = testInfo.outputPath("board.ablemath.json");
     await download.saveAs(path);
     const saved = JSON.parse(await readFile(path, "utf8"));
-    expect(saved.format).toBe("mathcanvas");
+    expect(saved.format).toBe("ablemath");
     expect(saved.document.order).toHaveLength(2);
 
     await chooseFromMenu(page, "New board");
@@ -93,7 +94,7 @@ test.describe("saving, export and import", () => {
       page.evaluate(
         () =>
           new Promise<number>((resolve, reject) => {
-            const open = indexedDB.open("mathcanvas");
+            const open = indexedDB.open("ablemath");
             open.onerror = () => reject(open.error);
             open.onsuccess = () => {
               const count = open.result.transaction("updates").objectStore("updates").count();
@@ -105,14 +106,14 @@ test.describe("saving, export and import", () => {
     await expect.poll(rows).toBe(1);
   });
 
-  test("a file that isn't a MathCanvas board shows a clear error", async ({ page }) => {
+  test("a file that isn't an AbleMath board shows a clear error", async ({ page }) => {
     await openApp(page);
     await page.locator('input[type="file"]').setInputFiles({
       name: "notes.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ hello: "world" })),
     });
-    await expect(page.getByRole("alert")).toHaveText("Couldn't open notes.json. This file isn't a MathCanvas file.");
+    await expect(page.getByRole("alert")).toHaveText("Couldn't open notes.json. This file isn't an AbleMath file.");
   });
 
   test("nothing is requested from other servers", async ({ page }) => {
@@ -135,6 +136,7 @@ test.describe("saving, export and import", () => {
     await addWithKeyboard(page, { kind: "Text", text: "fonts load locally" });
     // Math fonts, the Compute Engine and the math keyboard must all be self-hosted too.
     await addWithKeyboard(page, { kind: "Formula", latex: "\\sqrt{x}+\\frac{1}{2}" });
+    await openDetails(page);
     await page.getByRole("button", { name: "Math keyboard for Equation" }).click();
     await addWithKeyboard(page, { kind: "Graph", latex: "y=mx+b" });
     await expect(mathOnBoard(page).locator(".ML__latex").first()).toBeVisible();

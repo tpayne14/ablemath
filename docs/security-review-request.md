@@ -45,7 +45,7 @@ Replace the parts in [brackets]. It's short on purpose: the attachments carry th
 >
 > Hello [name],
 >
-> I'm building MathCanvas, an accessible math whiteboard for students who find it hard to write, draw or read math. It's licensed AGPL-3.0-or-later and will be open source. We're planning classes, where a student's work is shared only with their teachers, and we've designed it so the server never sees content: each student's work is an MLS group (RFC 9420) using OpenMLS compiled to WebAssembly, devices are vouched for by other devices rather than the server, and printed QR cards let students join and recover.
+> I'm building AbleMath, an accessible math whiteboard for students who find it hard to write, draw or read math. It's licensed AGPL-3.0-or-later and will be open source. We're planning classes, where a student's work is shared only with their teachers, and we've designed it so the server never sees content: each student's work is an MLS group (RFC 9420) using OpenMLS compiled to WebAssembly, devices are vouched for by other devices rather than the server, and printed QR cards let students join and recover.
 >
 > Before we write any code that handles keys, we'd like an independent cryptographer to review the design. It's a design review, not a code audit. The design is attached; the parts to review are sections 4 to 7 and six specific questions in section 10, including a card-based join using an HMAC, a code join using SPAKE2 (RFC 9382), re-wrapping record keys with MLS's exporter, and external commits for recovery.
 >

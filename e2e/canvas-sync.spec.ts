@@ -12,6 +12,8 @@ import {
   outlineItems,
   outlineName,
   chooseShape,
+  openDetails,
+  openDetailsSection,
 } from "./helpers";
 
 test.describe("canvas and outline stay in sync", () => {
@@ -84,6 +86,8 @@ test.describe("canvas and outline stay in sync", () => {
   test("changing size in the details panel resizes the shape on the canvas", async ({ page }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Rectangle" });
+    await openDetails(page);
+    await openDetailsSection(page, "Position");
     const width = page.getByRole("spinbutton", { name: "Width" });
     await width.fill("320");
     await width.press("Enter");

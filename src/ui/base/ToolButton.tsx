@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { checkIconOnlyLabel, guardedClick, isUnavailable } from "./behaviour";
 import { BUTTON_BASE, TARGET, HOVER, ICON, PRESSED } from "./styles";
+import { RESERVE_BOLD } from "./ButtonContent";
 import { Tooltip } from "./Tooltip";
 
 export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" | "aria-pressed" | "aria-label"> & {
@@ -69,20 +70,25 @@ export function ToolButton(props: ToolButtonProps) {
       className={`${BUTTON_BASE} ${TARGET} flex-col gap-1 px-1 py-2 text-center text-(length:--mc-text-sm) border-transparent bg-transparent text-fg ${HOVER} ${look === "dock" ? DOCK_PRESSED : PRESSED} ${className}`}
       aria-pressed={pressed ?? undefined}
       aria-disabled={unavailable || undefined}
-      title={title}
       onClick={guardedClick(unavailable, onClick, onSelect)}
       {...rest}
     >
       <span aria-hidden="true" className={ICON}>
         {icon}
       </span>
-      <span className={iconOnly ? "sr-only" : nameBySize ? "sr-only names:not-sr-only" : undefined}>{label}</span>
+      <span
+        data-reserve={label}
+        className={`${RESERVE_BOLD} ${iconOnly ? "sr-only" : nameBySize ? "sr-only names:not-sr-only" : ""}`}
+      >
+        {label}
+      </span>
     </button>
   );
-  return named || title ? (
+  // `title` is the tooltip's words, never the browser's own `title` tooltip.
+  return named && !title ? (
     button
   ) : (
-    <Tooltip label={label} shortcut={shortcut}>
+    <Tooltip label={title ?? label} shortcut={shortcut}>
       {button}
     </Tooltip>
   );

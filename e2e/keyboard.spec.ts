@@ -11,6 +11,9 @@ import {
   outlineItems,
   outlineName,
   openSettings,
+  openDetails,
+  openList,
+  openDetailsSection,
 } from "./helpers";
 
 test.describe("keyboard-only use", () => {
@@ -18,14 +21,14 @@ test.describe("keyboard-only use", () => {
     await openApp(page);
 
     await addWithKeyboard(page, { kind: "Text", text: "y = 2x + 1", x: 100, y: 100 });
-    // Focus lands on the new object in the outline, and the change is announced.
-    await expect(outlineItems(page).first()).toBeFocused();
+    // The new object is in the outline, and the change is announced (the last words are for where Details put it).
     await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("y = 2x + 1, Text"));
-    expect(await lastAnnouncement(page)).toBe("Added text “y = 2x + 1”");
+    expect(await lastAnnouncement(page)).toMatch(/y = 2x \+ 1.*\(100, 100\)/);
+    await outlineItems(page).first().focus();
 
     await addWithKeyboard(page, { kind: "Rectangle", x: 300, y: 200 });
     await expect(outlineItems(page)).toHaveCount(2);
-    await expect(outlineItems(page).nth(1)).toBeFocused();
+    await outlineItems(page).nth(1).focus();
     await expect(outlineItems(page).nth(1)).toHaveAccessibleDescription(
       /Rectangle 160 wide by 100 tall at \(300, 200\)/,
     );
@@ -42,10 +45,13 @@ test.describe("keyboard-only use", () => {
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("y = 3x - 2");
     await page.keyboard.press("ControlOrMeta+Enter");
+    await openList(page);
     await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("y = 3x - 2, Text"));
     await expect.poll(async () => (await drawnObjects(page)).find((e) => e.type === "text")?.text).toBe("y = 3x - 2");
 
     // Typed coordinates are the non-drag way to move things.
+    await openDetails(page);
+    await openDetailsSection(page, "Position");
     const x = page.getByRole("spinbutton", { name: "X", exact: true });
     await x.focus();
     await page.keyboard.press("ControlOrMeta+A");
@@ -54,6 +60,7 @@ test.describe("keyboard-only use", () => {
     await expect.poll(async () => (await drawnObjects(page)).find((e) => e.type === "text")?.x).toBe(150);
 
     // Alt+arrow nudges from the outline.
+    await openList(page);
     await outlineItems(page).nth(1).focus();
     await page.keyboard.press("Space"); // add the rectangle to the selection…
     await page.keyboard.press("Escape"); // …then clear it
@@ -85,23 +92,43 @@ test.describe("keyboard-only use", () => {
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Sun");
     await page.keyboard.press("Enter");
+    await openList(page);
     await expect(outlineItems(page).first()).toHaveAccessibleName(outlineName("Sun, Oval"));
+    await openDetails(page);
     await expect(page.getByRole("heading", { name: "Details: Sun" })).toBeVisible();
   });
 
-  test("F6 moves between the toolbar, canvas, outline and details", async ({ page }) => {
+  test("F6 moves between the board, tool dock, command box, top bar, list and details; Shift + F6 goes back", async ({
+    page,
+  }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Diamond" });
-    await page.getByRole("button", { name: "Add object" }).focus();
+    const dock = page.getByRole("navigation", { name: "Tools" });
+    await focusBoard(page);
+    await page.keyboard.press("F6");
+    await expect(dock.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("F6");
+    await expect(page.getByRole("combobox", { name: "What would you like to do?" })).toBeFocused();
+    await page.keyboard.press("F6");
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
+    await page.keyboard.press("F6");
+    await expect(outlineItems(page).first()).toBeFocused();
+    // Only the tab the panel is showing is a region: from the List, F6 goes on to the board.
     await page.keyboard.press("F6");
     await expect(boardElement(page)).toBeFocused();
-    await page.keyboard.press("F6");
-    await expect(outlineItems(page).first()).toBeFocused();
-    await page.keyboard.press("F6");
-    await expect(page.locator("#details-region")).toContainText("Diamond 1");
-    await expect(page.locator("#details-region :focus")).toHaveCount(1);
     await page.keyboard.press("Shift+F6");
     await expect(outlineItems(page).first()).toBeFocused();
+
+    // With the Details tab showing, it is the region after the top bar, in place of the list.
+    await openDetails(page);
+    await expect(page.locator("#details-region")).toContainText("Diamond 1");
+    await focusBoard(page);
+    for (let i = 0; i < 4; i++) await page.keyboard.press("F6");
+    await expect(page.locator("#details-region :focus")).toHaveCount(1);
+    await page.keyboard.press("F6");
+    await expect(boardElement(page)).toBeFocused();
+    await page.keyboard.press("Shift+F6");
+    await expect(page.locator("#details-region :focus")).toHaveCount(1);
   });
 
   test("skip links are the first things on the page", async ({ page }) => {
@@ -127,7 +154,7 @@ test.describe("keyboard-only use", () => {
     await expect(menu).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: "Settings", exact: true }).focus();
+    await page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -148,12 +175,12 @@ test.describe("keyboard-only use", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("the add dialog explains mistakes instead of failing silently", async ({ page }) => {
+  test("the Add menu says so when nothing fits what was typed, instead of showing an empty list", async ({ page }) => {
     await openApp(page);
     await page.getByRole("button", { name: "Add object" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add object" });
-    await dialog.getByRole("button", { name: /^Add the / }).click();
-    await expect(dialog.getByRole("alert")).toHaveText("Type the text you want to add.");
+    await page.getByRole("combobox", { name: "Search what to add" }).fill("zzz");
+    await expect(page.getByText(/^Nothing fits that/)).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(0);
   });
 });
 

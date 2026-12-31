@@ -10,11 +10,15 @@ import {
   createGraph,
   createPicture,
   createShape,
+  createSticker,
+  createTable,
   createText,
+  createTiles,
 } from "../../doc/factories";
 import { emptyDocument, type DocObject, type Geometry, type WorkspaceDocument } from "../../doc/types";
 import { axeViolations } from "../../test/axe";
 import type { CanvasController, CanvasViewProps } from "../types";
+import { boardPicture } from "./boardPicture";
 import { ARROWHEAD_SIZE, drawnBounds, freehandPath } from "./drawing";
 import { drawObject } from "./objects";
 import SvgCanvas from "./SvgCanvas";
@@ -125,8 +129,8 @@ describe("objects on the SVG board", () => {
     expect(rect).toHaveAttribute("rx", "10");
     expect(rect).toHaveAttribute("fill", "#a5d8ff");
     expect(rect).toHaveAttribute("stroke", "#1e1e1e");
-    // Medium (2) is drawn 8 thick, as on the Excalidraw board, to match the pen.
-    expect(rect).toHaveAttribute("stroke-width", "8");
+    // Medium (1.5) is drawn 5.25 thick, to match the pen.
+    expect(rect).toHaveAttribute("stroke-width", "5.25");
     const label = group("rect").querySelector('[data-part="label"]')!;
     expect(label).toHaveTextContent("box");
     expect(label.querySelector("tspan")).toHaveAttribute("x", "50");
@@ -137,6 +141,55 @@ describe("objects on the SVG board", () => {
     expect(oval).toHaveAttribute("ry", "30");
     expect(oval).toHaveAttribute("fill", "none");
     expect(group("diamond").querySelector("polygon")).toHaveAttribute("points", "30,0 60,30 30,60 0,30");
+  });
+
+  it("draws a table with its variables across: headings down the left, bold, each value beside its variable", () => {
+    const cells = [
+      ["x", "y"],
+      ["1", "2"],
+      ["2", "4"],
+    ];
+    const size = { width: 300, height: 80 };
+    const doc = {
+      ...emptyDocument(),
+      objects: {
+        usual: { ...createTable({ id: "usual", position: { x: 0, y: 0 }, cells }), size },
+        across: {
+          ...createTable({ id: "across", position: { x: 0, y: 200 }, cells }),
+          size,
+          layout: "across" as const,
+        },
+      },
+      order: ["usual", "across"],
+    };
+    const { group } = renderBoard(doc);
+    const texts = (id: string) =>
+      [...group(id).querySelectorAll<SVGTextElement>("text.mc-text")].map((t) => ({
+        text: t.textContent,
+        x: Number(t.getAttribute("x")),
+        y: Number(t.getAttribute("y")),
+        bold: t.getAttribute("font-weight") === "700",
+      }));
+    // The usual table: x and y side by side along the top, bold; 2 columns of 150, 3 rows of 80 / 3.
+    expect(texts("usual").filter((t) => t.bold)).toEqual([
+      { text: "x", x: 75, y: size.height / 6, bold: true },
+      { text: "y", x: 225, y: size.height / 6, bold: true },
+    ]);
+    // Across: 3 columns of 100, 2 rows of 40; x and y are bold at the left, their values going across.
+    const across = texts("across");
+    expect(across.filter((t) => t.bold)).toEqual([
+      { text: "x", x: 50, y: 20, bold: true },
+      { text: "y", x: 50, y: 60, bold: true },
+    ]);
+    expect(across.filter((t) => !t.bold).map((t) => [t.text, t.x, t.y])).toEqual([
+      ["1", 150, 20],
+      ["2", 250, 20],
+      ["2", 150, 60],
+      ["4", 250, 60],
+    ]);
+    const headings = group("across").querySelector('[data-part="headings"]')!;
+    expect(headings).toHaveAttribute("width", "100");
+    expect(headings).toHaveAttribute("height", "80");
   });
 
   it("draws lines plain and arrows with a head, at their widths", () => {
@@ -154,7 +207,7 @@ describe("objects on the SVG board", () => {
     expect(tip).toEqual([160, 0]);
     expect(Math.hypot(a![0]! - 160, a![1]!)).toBeCloseTo(ARROWHEAD_SIZE, 2);
     expect(a![1]).toBeCloseTo(-b![1]!, 2);
-    expect(head).toHaveAttribute("stroke-width", "8");
+    expect(head).toHaveAttribute("stroke-width", "5.25");
     expect(arrow.querySelector('[data-part="label"] tspan')).toHaveAttribute("x", "80");
   });
 
@@ -164,7 +217,7 @@ describe("objects on the SVG board", () => {
     const pen = doc.objects.pen!;
     const path = group("pen").querySelector("path")!;
     expect(path).toHaveAttribute("fill", "#1e1e1e");
-    expect(path).toHaveAttribute("d", freehandPath(pen.type === "freehand" ? pen.points : [], 2));
+    expect(path).toHaveAttribute("d", freehandPath(pen.type === "freehand" ? pen.points : [], 1.5));
     expect(placed(group("pen"))).toBe("translate(300 150)");
   });
 
@@ -308,6 +361,59 @@ describe("objects on the SVG board", () => {
 
   it("has no axe violations with every drawn type", async () => {
     const { container } = renderBoard(everyType());
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("draws algebra tiles so that a negative tile differs from a positive one by its sign, hatching and edge, not color", async () => {
+    const tiles = createTiles({ id: "t", position: { x: 10, y: 10 }, counts: { x: 1, negX: 1, negOne: 1 } });
+    const doc: WorkspaceDocument = { ...emptyDocument(), objects: { t: tiles }, order: ["t"] };
+    const { group, container } = renderBoard(doc);
+    const positive = group("t").querySelectorAll('[data-part="positive-tile"]');
+    const negative = group("t").querySelectorAll('[data-part="negative-tile"]');
+    expect(positive).toHaveLength(1);
+    expect(negative).toHaveLength(2);
+    expect(positive[0]!.textContent).toBe("+x");
+    expect([...negative].map((g) => g.textContent)).toEqual(["−x", "−1"]);
+    const edge = (g: Element) => g.querySelector("rect")!;
+    expect(edge(positive[0]!).getAttribute("stroke-dasharray")).toBeNull();
+    expect(edge(negative[0]!).getAttribute("stroke-dasharray")).not.toBeNull();
+    expect(edge(negative[0]!).getAttribute("fill")).toMatch(/^url\(#/);
+    expect(edge(positive[0]!).getAttribute("stroke")).toBe(edge(negative[0]!).getAttribute("stroke"));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("stickers on the SVG board", () => {
+  const sticker = createSticker({ id: "s", position: { x: 30, y: 40 }, sticker: "goodEffort" });
+  const doc: WorkspaceDocument = { ...emptyDocument(), objects: { s: sticker }, order: ["s"] };
+
+  it("draws the icon and the words, in colors that don't depend on the theme", () => {
+    const { group } = renderBoard(doc);
+    const g = group("s");
+    expect(g.querySelector("text")).toHaveTextContent("Good effort");
+    expect(g.querySelector("svg.lucide-thumbs-up")).toHaveAttribute("stroke", "#16181d");
+    expect(g.querySelector('[data-part="box"]')).toHaveAttribute("fill", "#ffffff");
+    expect(g.querySelector('[data-part="sticker"]')!.getAttribute("transform")).toContain("scale(1)");
+  });
+
+  it("scales the whole of it with its size, keeping its words in the middle", () => {
+    const { group } = renderBoard({ ...doc, objects: { s: { ...sticker, size: { width: 440, height: 128 } } } });
+    expect(group("s").querySelector('[data-part="sticker"]')!.getAttribute("transform")).toBe(
+      "translate(0 0) scale(2)",
+    );
+  });
+
+  it("goes into a printed or copied picture with its words and icon", async () => {
+    const { container } = renderBoard(doc);
+    const svg = container.querySelector<SVGSVGElement>("svg.mc-board-svg")!;
+    const picture = await boardPicture([sticker], svg, container);
+    expect(picture!.svg).toContain("Good effort");
+    expect(picture!.svg).toContain("<path d="); // the icon's own drawing
+    expect(picture!.svg).not.toContain("data-part");
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = renderBoard(doc);
     expect(await axeViolations(container)).toEqual([]);
   });
 });

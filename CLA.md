@@ -1,10 +1,10 @@
-# MathCanvas Contributor License Agreement (CLA)
+# AbleMath Contributor License Agreement (CLA)
 
 **Version 1.0**
 
-This agreement is between you ("**You**") and the owner of the MathCanvas repository at https://github.com/tpayne14/mathcanvas, together with its successors and assigns, such as a company formed to run MathCanvas (the "**Owner**"). It covers what You contribute to MathCanvas ("**the Project**").
+This agreement is between you ("**You**") and the owner of the AbleMath repository at https://github.com/tpayne14/ablemath, together with its successors and assigns, such as a company formed to run AbleMath (called MathCanvas until 29 December 2026) (the "**Owner**"). It covers what You contribute to AbleMath ("**the Project**").
 
-You keep the copyright in Your Contributions. This agreement does not take it from You. It gives the Owner the permissions below, so the Owner can keep MathCanvas open under the GNU Affero General Public License (AGPL) and can still, if it ever has to, move it to a newer license or fix a license problem.
+You keep the copyright in Your Contributions. This agreement does not take it from You. It gives the Owner the permissions below, so the Owner can keep AbleMath open under the GNU Affero General Public License (AGPL) and can still, if it ever has to, move it to a newer license or fix a license problem.
 
 **How to sign.** Read this page, then follow "Signing" in [CONTRIBUTING.md](CONTRIBUTING.md): add one line with Your GitHub name to [`.github/cla/signatures.txt`](.github/cla/signatures.txt) in Your first pull request. Adding that line means You agree to everything here, for every Contribution You make from then on, until a newer version of this agreement replaces it and You sign that.
 

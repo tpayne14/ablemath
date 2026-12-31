@@ -1,10 +1,12 @@
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { announce } from "../../a11y/announcer";
-import { ContextMenu } from "../../ui/base/ContextMenu";
-import type { MenuItem } from "../../ui/base/Menu";
-import { boardPicture, copyToClipboard, type PictureKind } from "./boardPicture";
+import { ObjectContextMenu } from "../../ui/shell/ObjectMenu";
+import { objectMenu } from "../../ui/objectMenu";
+import { openConnectDialog, useConnectMode } from "../../ui/connectMode";
+import { setCopiedStyle, useCopiedStyle } from "./copiedStyle";
+import { boardPicture, copyToClipboard } from "./boardPicture";
 import { clipboardText, copiedObjects, pasteCopies, readClipboard } from "../../doc/clipboard";
-import { createPicture } from "../../doc/factories";
+import { createPicture, createShape } from "../../doc/factories";
 import { boardSize, readPicture } from "../../ui/pictures";
 import {
   createTable,
@@ -14,6 +16,31 @@ import {
   DEFAULT_TABLE_FONT_SIZE,
 } from "../../doc/factories";
 import { rememberedTextSize } from "../../settings/settings";
+import {
+  boxAt,
+  boxCorner,
+  boxFor,
+  cellAtPoint,
+  cellOf,
+  clearPosition,
+  createGridMath,
+  DEFAULT_GRID_MATH_FONT_SIZE,
+  gridMathRect,
+  gridMathSize,
+  snapToBoxGrid,
+  otherBlocks,
+  tidied,
+  touchesOthers,
+  type CellRef,
+} from "../../doc/gridMath";
+import type { GridMath } from "../../doc/types";
+import { GridMathEditor } from "./GridMathEditor";
+import { GridMathGhost, GridMathSource, GridMathSpot, GridMathTools } from "./GridMathMove";
+import { carryStatus, useGridMoves } from "./useGridMoves";
+import { setGridEditing, setGridReading, useGridEditing, type GridEdit } from "./gridEditing";
+import { boxBeingRead, cellSpeech } from "../../doc/gridReading";
+import { useReading } from "../../audio/speech";
+import { GridMathChrome, GridMathReading } from "./gridMathView";
 import { displayName, typeName } from "../../doc/naming";
 import { measureBoxesWith, nearestAnchor } from "../../doc/bindings";
 import {
@@ -28,9 +55,13 @@ import {
   type AttachShown,
 } from "./attaching";
 import { AttachPoints } from "./AttachPoints";
+import { ConnectionPoints, WireLines } from "./ConnectionPoints";
+import { queueLive, useLiveDrag } from "./liveDrag";
+import { setLabelZoom } from "./connectionPoints";
 import { ringTouches } from "./erasing";
 import { ALIGN_REACH_PX, alignMove, type Box, type Guide } from "./aligning";
 import { canLink } from "../../doc/links";
+import { effectiveTable, isFilled, withFilledTables } from "../../doc/tablePoints";
 import {
   objectOf,
   type DocObject,
@@ -48,15 +79,20 @@ import "./board.css";
 import {
   boundsOfObjects,
   forgetMeasuredBoxes,
-  LABEL_FONT_SIZE,
   localBox,
   midpointAlong,
+  noteLayout,
   placedBox,
   rotatePoint,
   rotationCenter,
 } from "./drawing";
-import { besideBoard, boardStops, focusRingCorners, pixels, type Stop } from "./focus";
+import { leadOf, selectionFor, strokeGroupOf } from "./readingOrder";
+import { groupName } from "./strokeGroups";
+import { setStrokeGroupOpen, useOpenStrokeGroups } from "./strokeGroupState";
+import { besideBoard, boardStops, focusRingCorners, focusStop, pixels, type Stop } from "./focus";
 import { arrowDelta, edgeSpeed, moveChanges, movingIds } from "./moving";
+import { BIG_GRID_STEPS, GRID_STEP, nudgeChanges, snapModeOf, snapMove, snapPoint } from "./snapping";
+import { isSwitchKey } from "../../access/switchKeys";
 import { addPoint, fingerPans, strokeFrom } from "./pen";
 import { evenEnd, isLineTool, shapeFromDrag, shapeKindFor } from "./shapes";
 import {
@@ -74,7 +110,18 @@ import {
   type Resize,
   type Side,
 } from "./resizing";
+import {
+  applyUpdates,
+  boxCorners,
+  groupBox,
+  groupScale,
+  resizableObjects,
+  resizesTogether,
+  scaleTogether,
+  type Box as GroupBox,
+} from "./groupResize";
 import { addToSelection, boxBetween, clickSelection, objectsInBox } from "./selection";
+import { pictured, withReference } from "./reference";
 import {
   flipChanges,
   geometryGridChange,
@@ -83,7 +130,8 @@ import {
   pasteStyleChanges,
   reorderChange,
   textStyleChanges,
-  SHORTCUTS,
+  STEP_LABELS,
+  stepChanges,
   unlockAllChanges,
   unlockedIds,
   type BoardAction,
@@ -91,13 +139,16 @@ import {
 import { MathLayer } from "./MathLayer";
 import { TextEditor, type TextEdit } from "./TextEditor";
 import { TableEditor } from "./TableEditor";
-import { sameCells, sizeFor, type Cells } from "../../doc/table";
+import { lockedSays } from "../../doc/teacherLock";
+import { QUESTION_CONTROLS } from "./QuestionBoxView";
+import { sameCells, sizeFor, tableFromDrag, type Cells } from "../../doc/table";
 import { Objects } from "./ObjectView";
 import { drawnAboveMath } from "./layers";
-import { drawObject, FRAME_NAME_GAP, FRAME_NAME_SIZE, labelWidth } from "./objects";
+import { drawObject, FRAME_NAME_GAP, FRAME_NAME_SIZE, labelFontSize, labelWidth } from "./objects";
 import {
   applyWheel,
   blendViews,
+  bringIntoView,
   centeredOn,
   FOCUS_MS,
   focusView,
@@ -121,7 +172,7 @@ import {
 } from "./viewport";
 
 /**
- * MathCanvas's own board (roadmap 1.0, docs/canvas-plan.md), chosen with `?canvas=svg`. Step 1: the
+ * AbleMath's own board (roadmap 1.0, docs/canvas-plan.md), chosen with `?canvas=svg`. Step 1: the
  * board pans and zooms. Step 4: it draws the document's objects (ObjectView), one `<g>` each in
  * `doc.order`, and fits, finds and scrolls to them. Step 7: each object is a Tab stop, in reading order
  * (readingOrder.ts), with a focus ring; focus selects, and Enter, Escape and Delete work on the focused
@@ -163,6 +214,19 @@ const wheelInput = (event: WheelEvent): WheelInput => ({
   shiftKey: event.shiftKey,
 });
 
+/** The id the handles of a selection resized together carry (in place of an object's). */
+const GROUP_HANDLE = "selection";
+
+/** A stand-in for the selection's box, so the same corner handles are laid out round it. */
+function groupHandleObject(box: GroupBox): DocObject {
+  return createShape({
+    id: GROUP_HANDLE,
+    kind: "rectangle",
+    position: { x: box.minX, y: box.minY },
+    size: { width: box.maxX - box.minX, height: box.maxY - box.minY },
+  });
+}
+
 /** The object as a resize would leave it, drawn live during the drag. */
 function resizedObject(obj: DocObject, r: Resize): DocObject {
   const change = resizeChange(obj, r);
@@ -175,80 +239,18 @@ const AXIS_DECIDE_PX = 8;
 /** The narrowest a text box can be dragged out or resized to, in board units. */
 const MIN_TEXT_WIDTH = 20;
 
-/** The board grid's step, in board units, as Excalidraw's. */
-const GRID_STEP = 20;
 /** Closer than this on screen (pixels), the grid shows every fifth line only. */
 const GRID_MIN_GAP = 8;
 
+/** Whether a question's scrolling part under `target` has further to go the way the wheel turns. */
+function canScroll(target: EventTarget | null, deltaY: number): boolean {
+  const part = target instanceof Element ? target.closest(".mc-question-scroll") : null;
+  if (!part || !deltaY) return false;
+  return deltaY < 0 ? part.scrollTop > 0 : part.scrollTop + part.clientHeight < part.scrollHeight - 1;
+}
+
 /** How far a duplicate sits from what it copies, in board units, as Excalidraw's Duplicate. */
 const DUPLICATE_OFFSET = 10;
-
-type MenuEntry = [BoardAction, string, Pick<MenuItem, "disabled" | "groupStart">?];
-
-/**
- * The right-click menu, as Excalidraw's (the owner's request, 30 November 2026). On objects: cut, copy and
- * paste; copy as a picture; copy and paste styles; a link; frames; the order; flips; duplicate; lock; delete.
- * On the empty board: paste, copy the board as a picture, select all, and unlock all when anything is
- * locked. Locked objects offer only what leaves them as they are, and Unlock. Groups aren't here: the board
- * file has no groups (docs/canvas-plan.md).
- */
-function menuItems(
-  doc: WorkspaceDocument,
-  selection: readonly ObjectId[],
-  styleCopied: boolean,
-  can: { wrap: boolean; empty: boolean; link: boolean; grid?: boolean },
-): MenuEntry[] {
-  const chosen = selection.map((id) => objectOf(doc, id)).filter((o): o is DocObject => Boolean(o));
-  if (!chosen.length) {
-    const entries: MenuEntry[] = [
-      ["paste", "Paste"],
-      ["png", "Copy to clipboard as PNG", { groupStart: true }],
-      ["svg", "Copy to clipboard as SVG"],
-      ["selectAll", "Select all", { groupStart: true }],
-    ];
-    if (can.grid !== undefined) entries.push(["grid", can.grid ? "Hide grid" : "Show grid"]);
-    if (doc.order.some((id) => objectOf(doc, id)?.locked)) entries.push(["unlockAll", "Unlock all"]);
-    return entries;
-  }
-  const free = chosen.filter((o) => !o.locked);
-  const none = !free.length;
-  const off = (disabled: boolean) => (disabled ? { disabled: true } : {});
-  const loose = free.filter((o) => o.type !== "frame");
-  const frame = chosen.length === 1 && chosen[0]!.type === "frame" ? chosen[0]! : null;
-  const one = chosen.length === 1 ? chosen[0]! : null;
-  const entries: MenuEntry[] = [
-    ["cut", "Cut", off(none)],
-    ["copy", "Copy"],
-    ["paste", "Paste"],
-    ["png", "Copy to clipboard as PNG", { groupStart: true }],
-    ["svg", "Copy to clipboard as SVG"],
-    ["copyStyles", "Copy styles", { groupStart: true, ...off(chosen.length !== 1) }],
-    ["pasteStyles", "Paste styles", off(!styleCopied || none)],
-  ];
-  if (can.link && one && canLink(one))
-    entries.push(["link", one.link ? "Edit link" : "Add link", { groupStart: true, ...off(Boolean(one.locked)) }]);
-  if (one?.type === "geometry")
-    entries.push([
-      "geometryGrid",
-      one.backgroundOnBoard ? "Hide grid in geometry" : "Show grid in geometry",
-      { groupStart: true, ...off(Boolean(one.locked)) },
-    ]);
-  if (can.wrap && loose.length) entries.push(["wrap", "Wrap selection in frame", { groupStart: true }]);
-  if (can.empty && frame && doc.order.some((id) => doc.objects[id]?.frameId === frame.id))
-    entries.push(["emptyFrame", "Remove all elements from frame", loose.length ? {} : { groupStart: true }]);
-  entries.push(
-    ["backward", "Send backward", { groupStart: true, ...off(none) }],
-    ["forward", "Bring forward", off(none)],
-    ["back", "Send to back", off(none)],
-    ["front", "Bring to front", off(none)],
-    ["flipHorizontal", "Flip horizontal", { groupStart: true, ...off(none) }],
-    ["flipVertical", "Flip vertical", off(none)],
-    ["duplicate", "Duplicate", { groupStart: true, ...off(none) }],
-    ["lock", none ? "Unlock" : "Lock"],
-    ["delete", "Delete", { groupStart: true, ...off(none) }],
-  );
-  return entries;
-}
 
 /** The frame whose name, written above it, is at (x, y) on the page; null for none. */
 function frameNameAt(board: Element, x: number, y: number): ObjectId | null {
@@ -286,6 +288,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
   const board = useRef<HTMLDivElement>(null);
   const viewLayer = useRef<SVGGElement>(null);
   const htmlLayer = useRef<HTMLDivElement>(null);
+  const wireLayer = useRef<HTMLDivElement>(null);
   /** Above the top drawing layer: the editors (text, a table) being typed in. */
   const htmlTopLayer = useRef<HTMLDivElement>(null);
   const topViewLayer = useRef<SVGGElement>(null);
@@ -293,6 +296,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
   const ring = useRef<SVGPolygonElement>(null);
   const eraserRing = useRef<SVGCircleElement>(null);
   const outlines = useRef<SVGGElement>(null);
+  /** The one box round a multi-selection (T41). */
+  const groupOutline = useRef<SVGPolygonElement>(null);
   const handles = useRef<SVGGElement>(null);
   /**
    * The object being resized or turned, as the drag would leave it: drawn instead of the document's until
@@ -300,6 +305,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
    * the board draws it the one way it draws everything.
    */
   const [live, setLive] = useState<DocObject | null>(null);
+  /** A selection being resized together, as the drag would leave it (drawn instead of the document's). */
+  const [liveGroup, setLiveGroup] = useState<readonly DocObject[] | null>(null);
   /** The tools the last two presses on the board were made with, and when, the latest last (for double-clicks). */
   const pressTools = useRef<{ tool: CanvasTool; at: number }[]>([]);
   /**
@@ -344,7 +351,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
     return () => fonts.removeEventListener?.("loadingdone", refresh);
   }, []);
   const shown = useMemo(() => {
-    let doc = props.document;
+    // A table whose y column is filled from its graph is drawn with those values.
+    let doc = withFilledTables(props.document);
     if (fontsVersion) {
       const objects = { ...doc.objects };
       for (const id of Object.keys(objects)) {
@@ -354,6 +362,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
       doc = { ...doc, objects };
     }
     if (live) doc = { ...doc, objects: { ...doc.objects, [live.id]: live } };
+    if (liveGroup)
+      doc = { ...doc, objects: { ...doc.objects, ...Object.fromEntries(liveGroup.map((o) => [o.id, o])) } };
     // Lines joined to what's being resized or turned follow it live (the owner's request).
     const lines =
       following?.doc === props.document
@@ -363,7 +373,16 @@ export default function SvgCanvas(props: CanvasViewProps) {
           : null;
     if (lines) doc = { ...doc, objects: { ...doc.objects, ...lines } };
     return doc;
-  }, [live, following, props.document, fontsVersion]);
+  }, [live, liveGroup, following, props.document, fontsVersion]);
+  // What a resize or turn in progress leaves, for the wires and points to follow in real time (T38).
+  useEffect(() => {
+    const objects: Record<ObjectId, DocObject> = {
+      ...(live ? { [live.id]: live } : {}),
+      ...Object.fromEntries((liveGroup ?? []).map((o) => [o.id, o])),
+    };
+    if (Object.keys(objects).length) queueLive({ base: props.document, objects });
+    else if (useLiveDrag.getState().objects) queueLive({ objects: null });
+  }, [live, liveGroup, props.document]);
   // The board's grid (the right-click menu, Ctrl + '): a pattern in screen pixels, moved and sized with the view.
   const gridId = `mc-grid-${useId().replace(/[^\w-]/g, "")}`;
   const gridPattern = useRef<SVGPatternElement>(null);
@@ -383,8 +402,15 @@ export default function SvgCanvas(props: CanvasViewProps) {
   useEffect(() => {
     if (props.grid) drawGrid.current();
   }, [props.grid]);
+
   // What's drawn above the HTML layer (equations, graphs, text with formulas): everything after the topmost of them.
-  const aboveMath = useMemo(() => drawnAboveMath(shown), [shown]);
+  // The locked background (step D2) is drawn first, under everything, and an overlay last, over everything; nothing
+  // in either is reachable.
+  const { drawn, inertIds } = useMemo(
+    () => withReference(shown, props.backdrop, props.overlay),
+    [shown, props.backdrop, props.overlay],
+  );
+  const aboveMath = useMemo(() => drawnAboveMath(drawn), [drawn]);
   /** The document as drawn (with the live object), for the selection's outline and handles. */
   const shownDoc = useRef(shown);
   /** Drops a shape being drawn (Escape, another tool); set by the gesture effect. */
@@ -411,15 +437,17 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice]);
-  /** Copies the selection (or, with nothing selected, the whole board) as a PNG picture or SVG code. */
-  const copyPicture = useRef((kind: PictureKind) => {
+  /** Copies the selection (or, with nothing selected, the whole board) as a PNG picture. */
+  const copyPicture = useRef(() => {
     const el = board.current;
     const svg = el?.querySelector<SVGSVGElement>(".mc-board-svg");
     if (!el || !svg) return;
-    const { document: doc, selection } = latest.current;
-    const objects = copiedObjects(doc, selection);
+    const { document: doc, selection, backdrop, overlay } = latest.current;
+    const chosen = selection.some((id) => doc.objects[id]);
+    // The whole board is copied as it is seen, with what is drawn under and over it.
+    const objects = chosen ? copiedObjects(doc, selection) : pictured(doc, backdrop, overlay);
     if (!objects.length) return;
-    const what = selection.some((id) => doc.objects[id]) ? "selection" : "canvas";
+    const what = chosen ? "selection" : "canvas";
     const picture = boardPicture(objects, svg, el).then((p) => {
       if (!p) throw new Error("Nothing to copy.");
       return p;
@@ -428,8 +456,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
       setNotice(text);
       announce(text);
     };
-    copyToClipboard(kind, picture, window.devicePixelRatio || 1).then(
-      () => done(`Copied ${what} to clipboard as ${kind.toUpperCase()}`),
+    copyToClipboard(picture, window.devicePixelRatio || 1).then(
+      () => done(`Copied ${what} to clipboard as PNG`),
       (error: unknown) => {
         console.error(error);
         done("Couldn't copy to clipboard.");
@@ -437,14 +465,26 @@ export default function SvgCanvas(props: CanvasViewProps) {
     );
   });
   // The style Copy styles took, for Paste styles (kept while the board is open, as Excalidraw keeps it).
-  const [copiedStyle, setCopiedStyle] = useState<ObjectStyle | null>(null);
+  const copiedStyle = useCopiedStyle((s) => s.style);
   const copiedStyleNow = useRef<ObjectStyle | null>(null);
   useEffect(() => {
     copiedStyleNow.current = copiedStyle;
   }, [copiedStyle]);
   /** Puts copies of objects on the board, selected (Paste, Duplicate). */
   const addCopies = useRef((objects: readonly DocObject[], offset?: number) => {
-    const copies = pasteCopies(objects, offset);
+    // A copy of a grid math block sits on the box grid, clear of every block (the copies of one paste keep apart too).
+    const placed: DocObject[] = [];
+    const copies = pasteCopies(objects, offset).map((copy) => {
+      if (copy.type !== "gridMath") return copy;
+      const others = [
+        ...otherBlocks(latest.current.document, new Set()),
+        ...placed.map((p) => gridMathRect(p as GridMath)),
+      ];
+      const at = clearPosition(gridMathSize(copy), copy.box, snapToBoxGrid(copy.box, copy.position), others);
+      const next = { ...copy, position: at };
+      placed.push(next);
+      return next;
+    });
     if (!copies.length) return;
     latest.current.onChanges(copies.map((object) => ({ kind: "add", object })));
     latest.current.onSelectionChange(
@@ -462,7 +502,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const apply = (changes: readonly CanvasChange[]) => {
       if (changes.length) latest.current.onChanges(changes);
     };
-    const locked = () => announce("It's locked. Unlock it first (Ctrl + Shift + L).");
+    const locked = () => announce(lockedSays(doc, chosen[0]));
     switch (action) {
       case "copy":
       case "cut": {
@@ -495,8 +535,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         return;
       }
       case "png":
-      case "svg":
-        copyPicture.current(action);
+        copyPicture.current();
         return;
       case "copyStyles": {
         const first = chosen.length ? objectOf(doc, chosen[0]!) : undefined;
@@ -513,6 +552,24 @@ export default function SvgCanvas(props: CanvasViewProps) {
           latest.current.onEditLink?.(chosen[0]!);
         else announce("Select one text, shape, drawing or picture to give it a link.");
         return;
+      case "linkGraph":
+        if (chosen.length === 1 && objectOf(doc, chosen[0]!)?.type === "table")
+          latest.current.onLinkGraph?.(chosen[0]!);
+        else announce("Select one table to link it to a graph.");
+        return;
+      case "linkFunction": {
+        const picked = chosen.map((id) => objectOf(doc, id)).filter(Boolean);
+        const equation = picked.find((o) => o?.type === "equation" || o?.type === "system");
+        const graph = picked.find((o) => o?.type === "graph");
+        if (picked.length === 2 && equation && graph) latest.current.onLinkFunction?.(equation.id, graph.id);
+        else announce("Select one equation and one graph to link the equation to the graph.");
+        return;
+      }
+      case "unlinkGraph": {
+        const only = chosen.length === 1 ? objectOf(doc, chosen[0]!) : undefined;
+        if (only?.type === "table" || only?.type === "equation") latest.current.onUnlinkGraph?.(only.id);
+        return;
+      }
       case "wrap": {
         const loose = unlockedIds(doc, chosen).filter((id) => objectOf(doc, id)?.type !== "frame");
         if (loose.length) latest.current.onWrapInFrame?.(loose);
@@ -543,6 +600,21 @@ export default function SvgCanvas(props: CanvasViewProps) {
       case "lock":
         apply(lockChanges(doc, chosen));
         return;
+      case "moveLeft":
+      case "moveRight":
+      case "moveUp":
+      case "moveDown":
+      case "bigger":
+      case "smaller": {
+        if (!chosen.length) return;
+        const free = unlockedIds(doc, chosen);
+        if (!free.length) return locked();
+        const changes = stepChanges(doc, free, action, Boolean(latest.current.snapToGrid && latest.current.grid));
+        // A run of taps is one undo step, as a run of arrow keys is.
+        if (changes.length) latest.current.onChanges(changes, { coalesce: `step:${action}:${free.join(",")}` });
+        announce(changes.length ? STEP_LABELS[action].done : "It can't go any further that way.");
+        return;
+      }
       case "delete": {
         const doomed = unlockedIds(doc, chosen);
         if (doomed.length) apply(doomed.map((id) => ({ kind: "delete", id })));
@@ -565,6 +637,18 @@ export default function SvgCanvas(props: CanvasViewProps) {
       case "grid":
         latest.current.onGridChange?.(!latest.current.grid);
         return;
+      case "snapToGrid": {
+        const on = !latest.current.snapToGrid;
+        latest.current.onSnapToGridChange?.(on);
+        announce(
+          on
+            ? latest.current.grid
+              ? "Snap to grid on"
+              : "Snap to grid on. It works while the grid is shown."
+            : "Snap to grid off",
+        );
+        return;
+      }
       case "bold":
       case "italic":
       case "underline":
@@ -605,11 +689,233 @@ export default function SvgCanvas(props: CanvasViewProps) {
         ?.focus({ preventScroll: true });
     });
   };
+  // Grid math (Track P): the block being written in and its box. A block not yet on the board (a click on an empty box,
+  // until the first thing is typed) is `draft`. `n` tells one writing session from the next, so the end of an old one
+  // (its field losing focus a frame after a click) can't end a new one.
+  const [gridEdit, setGridEdit] = useState<GridEdit | null>(null);
+  const gridEditRef = useRef(gridEdit);
+  const gridSessions = useRef(0);
+  const gridBlock: GridMath | null = (() => {
+    if (!gridEdit) return null;
+    const stored = objectOf(props.document, gridEdit.id);
+    if (stored?.type === "gridMath") return stored;
+    return gridEdit.draft ?? null;
+  })();
+  // The box being read aloud (decision 12) follows the word being said, in a block whose words are in what is read.
+  const gridReading = useGridEditing((s) => s.reading);
+  const saying = useReading((s) => s.speaking);
+  const sayingText = useReading((s) => s.text);
+  const sayingWord = useReading((s) => s.wordStart);
+  const gridBlocks = useMemo(
+    () =>
+      props.document.order
+        .map((id) => objectOf(props.document, id))
+        .filter((o): o is GridMath => o?.type === "gridMath"),
+    [props.document],
+  );
+  useEffect(() => {
+    const now = saying && gridBlocks.length ? boxBeingRead(gridBlocks, sayingText, sayingWord) : null;
+    const was = useGridEditing.getState().reading;
+    if (now?.id !== was?.id || now?.cellId !== was?.cellId) setGridReading(now);
+  }, [saying, sayingText, sayingWord, gridBlocks]);
+  const readBlock = gridReading ? (gridBlocks.find((b) => b.id === gridReading.id) ?? null) : null;
+  // The box-sized grid while writing in boxes: the Grid math tool is chosen, or a block is being written in.
+  const boxGrid = gridBlock
+    ? gridBlock.box
+    : props.gridMathTool
+      ? boxFor(rememberedTextSize("equation", DEFAULT_GRID_MATH_FONT_SIZE))
+      : null;
+  const boxGridId = `mc-box-grid-${useId().replace(/[^\w-]/g, "")}`;
+  const boxPattern = useRef<SVGPatternElement>(null);
+  const boxGridSize = useRef(boxGrid);
+  useEffect(() => {
+    boxGridSize.current = boxGrid;
+  });
+  const drawBoxGrid = useRef(() => {
+    const pattern = boxPattern.current;
+    const box = boxGridSize.current;
+    if (!pattern || !box) return;
+    const { tx, ty, s } = state.current.view;
+    const w = box.width * s;
+    const h = box.height * s;
+    const n = (v: number) => String(Math.round(v * 100) / 100);
+    pattern.setAttribute("width", n(w));
+    pattern.setAttribute("height", n(h));
+    pattern.setAttribute("x", n(tx % w));
+    pattern.setAttribute("y", n(ty % h));
+    pattern.firstElementChild?.setAttribute("d", `M ${n(w)} 0 L 0 0 0 ${n(h)}`);
+  });
+  useEffect(() => {
+    drawBoxGrid.current();
+  }, [boxGrid?.width, boxGrid?.height]);
+  /** Ends a writing session on `block`: its trailing empty boxes go, and a block with nothing in it is not kept. */
+  const settleGrid = useRef((id: ObjectId) => {
+    const stored = objectOf(latest.current.document, id);
+    if (stored?.type !== "gridMath") return;
+    const tidy = tidied(stored);
+    if (tidy === null) latest.current.onChanges([{ kind: "delete", id }]);
+    else if (tidy !== stored) latest.current.onChanges([{ kind: "update", id, patch: { gridRows: tidy.gridRows } }]);
+  });
+  // Moving terms (P4): picking one up, dragging one, and what is said to the grid (useGridMoves).
+  const gridMovesRef = useRef<ReturnType<typeof useGridMoves> | null>(null);
+  /** Starts writing in a block's box, or at a point on the board (a new block if no block is there). */
+  const startGridEdit = useRef((target: { id: ObjectId; row?: number; index?: number } | { at: Point }) => {
+    const { document: doc } = latest.current;
+    // A click somewhere else while a term is picked up puts it back.
+    if (gridMovesRef.current?.carry) gridMovesRef.current.cancel(false);
+    const before = gridEditRef.current;
+    const n = ++gridSessions.current;
+    let next: NonNullable<typeof gridEdit> | null = null;
+    if ("id" in target) {
+      const block = objectOf(doc, target.id);
+      if (block?.type !== "gridMath" || block.locked) return false;
+      const last = block.gridRows.length - 1;
+      const row = Math.min(target.row ?? last, last);
+      next = { n, id: block.id, row, index: target.index ?? block.gridRows[row]!.cells.length };
+    } else {
+      for (const id of [...doc.order].reverse()) {
+        const o = objectOf(doc, id);
+        if (o?.type !== "gridMath" || o.locked || o.onBackground) continue;
+        const hit = cellAtPoint(o, { x: target.at.x - o.position.x, y: target.at.y - o.position.y });
+        if (hit) {
+          next = { n, id, row: hit.row, index: hit.index };
+          break;
+        }
+      }
+      if (!next) {
+        const box = boxFor(rememberedTextSize("equation", DEFAULT_GRID_MATH_FONT_SIZE));
+        const spot = boxAt(box, target.at);
+        const made = createGridMath({
+          position: boxCorner(box, spot.col, spot.row),
+          box,
+          stroke: state.current.drawingStyle.stroke,
+        });
+        const position = clearPosition(gridMathSize(made), box, made.position, otherBlocks(doc, new Set()));
+        const draft = { ...made, position };
+        next = { n, id: draft.id, row: 0, index: 0, draft };
+      }
+    }
+    if (before && before.id !== next.id) settleGrid.current(before.id);
+    gridEditRef.current = next;
+    setGridEdit(next);
+    if (!next.draft) latest.current.onSelectionChange([next.id], { quiet: true });
+    return true;
+  });
+  /** A change made in the grid editor: into the board at once (a new block is added by its first writing). */
+  const changeGrid = (next: GridMath, coalesce: string): boolean => {
+    const { document: doc } = latest.current;
+    // A block can't grow into another: the change is refused and the writing goes back to what it was.
+    if (touchesOthers(doc, next)) {
+      announce("There is no room here. Move the other block, or this one.");
+      return false;
+    }
+    const edit = gridEditRef.current;
+    if (edit?.draft && !edit.added && edit.id === next.id) {
+      // The first writing in a new block adds it; the writing after it (which may come before the board has drawn
+      // the block) changes it.
+      gridEditRef.current = { ...edit, draft: next, added: true };
+      setGridEdit(gridEditRef.current);
+      latest.current.onChanges([{ kind: "add", object: next }]);
+      latest.current.onSelectionChange([next.id], { quiet: true });
+      return true;
+    }
+    if (edit?.draft && edit.id === next.id) {
+      gridEditRef.current = { ...edit, draft: next };
+      setGridEdit(gridEditRef.current);
+    }
+    latest.current.onChanges([{ kind: "update", id: next.id, patch: { gridRows: next.gridRows } }], { coalesce });
+    return true;
+  };
+  const moveGridAt = (to: CellRef, say = true) => {
+    const was = gridEditRef.current;
+    if (!was) return;
+    // The ref first: the next keystroke may arrive before the board has drawn this one.
+    const moved = { ...was, row: to.row, index: to.index };
+    gridEditRef.current = moved;
+    setGridEdit(moved);
+    if (!say) return;
+    // Arrows, Tab and Space say each box (decision 12): "2 x, box 1, row 1".
+    const stored = objectOf(latest.current.document, was.id);
+    const block = stored?.type === "gridMath" ? stored : was.draft;
+    const cell = block?.gridRows[to.row]?.cells[to.index];
+    // A moment later, so it is not covered by the "Changed Grid math" the typing before it makes.
+    const words = `${(cell && cellSpeech(cell)) || "Empty box"}, box ${to.index + 1}, row ${to.row + 1}`;
+    window.setTimeout(() => {
+      const now = gridEditRef.current;
+      if (now && now.row === to.row && now.index === to.index) announce(words);
+    }, 150);
+  };
+  const finishGridEdit = (n: number, byKeyboard: boolean) => {
+    const edit = gridEditRef.current;
+    if (!edit || edit.n !== n) return;
+    gridEditRef.current = null;
+    setGridEdit(null);
+    setGridEditing(null);
+    settleGrid.current(edit.id);
+    requestAnimationFrame(() => {
+      const root = board.current;
+      const active = document.activeElement;
+      // Not if writing has begun again meanwhile (a click in another box), which has the focus now.
+      if (!root || gridEditRef.current || root.querySelector(".mc-grid-editor")) return;
+      if (active && active !== document.body && !root.contains(active) && !byKeyboard) return;
+      const group = root.querySelector<SVGGElement>(`.mc-objects > [data-object-id="${CSS.escape(edit.id)}"]`);
+      (group ?? root).focus({ preventScroll: true });
+    });
+  };
+  const gridMoves = useGridMoves({
+    document: () => latest.current.document,
+    selection: () => latest.current.selection,
+    tool: () => state.current.tool,
+    editRef: gridEditRef,
+    changeGrid,
+    moveGridAt,
+    openSession: (edit) => {
+      const before = gridEditRef.current;
+      const next: GridEdit = { ...edit, n: ++gridSessions.current };
+      if (before && before.id !== next.id) settleGrid.current(before.id);
+      gridEditRef.current = next;
+      setGridEdit(next);
+      latest.current.onSelectionChange([next.id], { quiet: true });
+    },
+    addBlock: (block) => {
+      if (touchesOthers(latest.current.document, block)) return false;
+      latest.current.onChanges([{ kind: "add", object: block }]);
+      latest.current.onSelectionChange([block.id], { quiet: true });
+      return true;
+    },
+    center: () => {
+      const size = viewport.current?.size() ?? { width: 0, height: 0 };
+      return toScene(state.current.view, { x: size.width / 2, y: size.height / 2 });
+    },
+    stroke: () => state.current.drawingStyle.stroke,
+    focusBlock: (id) =>
+      requestAnimationFrame(() =>
+        board.current
+          ?.querySelector<SVGGElement>(`.mc-objects > [data-object-id="${CSS.escape(id)}"]`)
+          ?.focus({ preventScroll: true }),
+      ),
+  });
+  useLayoutEffect(() => {
+    gridMovesRef.current = gridMoves;
+  });
+  const dragBlock = gridMoves.drag ? objectOf(props.document, gridMoves.drag.id) : undefined;
+  const carried = gridMoves.carry ? objectOf(props.document, gridMoves.carry.id) : undefined;
+  const carryBlock = carried?.type === "gridMath" ? carried : null;
   // Text being edited in place (step 13), and the object it's for.
   const [textEdit, setTextEdit] = useState<TextEdit | null>(null);
   const editing = useRef<TextEdit | null>(null);
   // The key hint at the top follows what's being edited.
-  const editingKind = tableEdit ? "table" : textEdit ? "text" : null;
+  const editingKind = tableEdit
+    ? "table"
+    : gridMoves.carry
+      ? "gridMove"
+      : gridEdit
+        ? "gridMath"
+        : textEdit
+          ? textEdit.kind === "note"
+            ? "note"
+            : "text"
+          : null;
   useEffect(() => {
     latest.current.onEditingChange?.(editingKind);
   }, [editingKind]);
@@ -618,6 +924,16 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const { document: doc } = latest.current;
     let edit: TextEdit | null = null;
     const obj = id ? objectOf(doc, id) : undefined;
+    // A question box filled by a source is gone into: its first control gets the focus.
+    if (obj?.type === "question") {
+      const control = board.current?.querySelector<HTMLElement>(
+        `.mc-board-html > [data-object-id="${CSS.escape(obj.id)}"] :is(${QUESTION_CONTROLS})`,
+      );
+      control?.focus({ preventScroll: true });
+      return Boolean(control);
+    }
+    // Grid math is written in its boxes (GridMathEditor).
+    if (obj?.type === "gridMath") return startGridEdit.current({ id: obj.id });
     // A table's cells are edited in place in a grid of fields (TableEditor).
     if (obj?.type === "table") {
       if (obj.locked) return false;
@@ -653,6 +969,20 @@ export default function SvgCanvas(props: CanvasViewProps) {
         underline: obj.underline,
         ...(formula !== undefined ? { formula } : {}),
       };
+    } else if (obj?.type === "note") {
+      // Written inside the card, from its top left corner, wrapped as the card wraps it.
+      const { width, padding } = noteLayout(obj);
+      edit = {
+        id: obj.id,
+        kind: "note",
+        at: pointOnBoard(obj, { x: padding, y: padding }),
+        fontSize: obj.fontSize,
+        color: obj.style.stroke,
+        width: width - padding * 2,
+        rotation: obj.rotation,
+        value: obj.text,
+        name: `Text of ${displayName(obj)}`,
+      };
     } else if (obj?.type === "shape") {
       const line = obj.kind === "line" || obj.kind === "arrow";
       const local = line ? midpointAlong(obj.points) : { x: obj.size.width / 2, y: obj.size.height / 2 };
@@ -661,9 +991,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
         id: obj.id,
         kind: "label",
         at: { x: obj.position.x + turned.x, y: obj.position.y + turned.y },
-        fontSize: LABEL_FONT_SIZE,
+        fontSize: labelFontSize(obj),
         color: obj.style.stroke,
-        width: line ? Math.max(120, obj.size.width) : labelWidth(obj.kind, obj.size.width),
+        width: line ? Math.max(120, obj.size.width) : labelWidth(obj.kind, obj.size.width, labelFontSize(obj)),
         rotation: obj.rotation,
         value: obj.text,
         name: `Text in ${displayName(obj)}`,
@@ -841,7 +1171,39 @@ export default function SvgCanvas(props: CanvasViewProps) {
       const corners = focusRingCorners(objectOf(doc, id)!, view, 1);
       el.setAttribute("points", corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
     });
-    drawHandles.current(ids.length === 1 ? objectOf(doc, ids[0]!)! : null);
+    // Two or more selected: one box round all of them (their bounds together), as well as each one's own outline.
+    const around = groupOutline.current;
+    if (around) {
+      const all = ids.length >= 2 ? boundsOfObjects(ids.map((id) => objectOf(doc, id)!)) : null;
+      if (all) {
+        // Drawn a little outside the objects' own outlines, turned with the view (board corners, then screen).
+        const pad = 8;
+        const [a, b, c, d] = boxCorners(all).map((p) => toScreen(view, p)) as [
+          ScreenPoint,
+          ScreenPoint,
+          ScreenPoint,
+          ScreenPoint,
+        ];
+        const corners = [
+          { x: a.x - pad, y: a.y - pad },
+          { x: b.x + pad, y: b.y - pad },
+          { x: c.x + pad, y: c.y + pad },
+          { x: d.x - pad, y: d.y + pad },
+        ];
+        around.setAttribute("points", corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
+        around.setAttribute("visibility", "visible");
+      } else around.setAttribute("visibility", "hidden");
+    }
+    if (ids.length === 1) drawHandles.current(objectOf(doc, ids[0]!)!);
+    else {
+      // Two or more that can be resized: one box round them with the corner handles (resized together).
+      const box = resizesTogether(doc, ids) ? groupBox(resizableObjects(doc, ids)) : null;
+      drawHandles.current(
+        null,
+        box ? groupHandleObject(box) : undefined,
+        ids.length - resizableObjects(doc, ids).length,
+      );
+    }
   });
 
   /**
@@ -850,8 +1212,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
    * turn it.
    */
   const handleDragged = useRef(false);
-  const drawHandles = useRef((obj: DocObject | null) => {
+  const drawHandles = useRef((single: DocObject | null, together?: DocObject, skipped = 0) => {
     const group = handles.current;
+    const obj = single ?? together ?? null;
     if (!group) return;
     // A locked object has none: it can't be resized or turned until it's unlocked.
     if (!obj || !board.current || obj.locked || editing.current) {
@@ -859,7 +1222,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
       return;
     }
     const target = targetSize(board.current);
-    const layout = handleLayout(obj, state.current.view, target);
+    const whole = handleLayout(obj, state.current.view, target);
+    // Resized together: the box's four corners only (no sides, no turning).
+    const layout = together ? { ...whole, sides: [], rotate: null } : whole;
     let wanted: [string, ScreenPoint][] = [
       ...layout.corners.map((at, i): [string, ScreenPoint] => [String(i), at]),
       ...layout.points.map((at, i): [string, ScreenPoint] => [`p${i}`, at]),
@@ -905,7 +1270,17 @@ export default function SvgCanvas(props: CanvasViewProps) {
       g.append(title, hit, dot);
       group.append(g);
     };
-    layout.corners.forEach((at, i) => add(String(i), at, "Drag to resize"));
+    layout.corners.forEach((at, i) =>
+      add(
+        String(i),
+        at,
+        together
+          ? skipped
+            ? "Drag to resize all together (locked ones stay as they are)"
+            : "Drag to resize all together"
+          : "Drag to resize",
+      ),
+    );
     layout.points.forEach((at, i) =>
       add(
         `p${i}`,
@@ -935,6 +1310,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
     show(ids: readonly ObjectId[], dx: number, dy: number) {
       const root = board.current;
       if (!root) return;
+      // The wires, connection points and labels follow in real time too (T20, T38): drawn from this shift, once a frame.
+      queueLive({ base: latest.current.document, move: { ids: [...ids], dx, dy } });
       this.ids = [...ids];
       this.dx = dx;
       this.dy = dy;
@@ -952,6 +1329,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
     clear() {
       const root = board.current;
       if (!root || !this.ids.length) return;
+      queueLive({ move: null });
       for (const id of this.ids) {
         const sel = `[data-object-id="${CSS.escape(id)}"]`;
         root.querySelector(`.mc-objects > ${sel}`)?.removeAttribute("transform");
@@ -982,10 +1360,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (!s.drawn || !sameView(s.drawn, view)) {
         viewLayer.current?.setAttribute("transform", viewTransform(view));
         drawGrid.current();
+        drawBoxGrid.current();
         topViewLayer.current?.setAttribute("transform", viewTransform(view));
         chromeViewLayer.current?.setAttribute("transform", viewTransform(view));
-        for (const layer of [htmlLayer.current, htmlTopLayer.current]) {
-          if (layer) layer.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+        for (const layer of [wireLayer.current, htmlLayer.current, htmlTopLayer.current]) {
+          if (!layer) continue;
+          layer.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+          layer.style.setProperty("--mc-zoom", String(view.s));
         }
         s.drawn = view;
         if (s.focused) drawRing.current();
@@ -993,6 +1374,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
       }
       if (view.s !== s.reportedZoom) {
         s.reportedZoom = view.s;
+        // The function labels' connection points sit a screen distance from their boxes: the zoom sets the board distance.
+        setLabelZoom(view.s);
+        useLiveDrag.setState({ zoom: view.s });
         latest.current.onZoomChange(view.s);
       }
     };
@@ -1055,6 +1439,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
       /** The pointer now, and Shift, for moving the view at the board's edge. */
       last?: ScreenPoint;
       shiftNow?: boolean;
+      /** Alt, held: no snapping to the grid for this drag. */
+      altNow?: boolean;
       /** The direction a Shift + drag chose, kept until the pointer lifts. */
       axis?: "x" | "y";
       /** Once it's past 4 px with the object selected: what moves, and by how much so far (canvas units). */
@@ -1070,7 +1456,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
     } | null = null;
     let box: { id: number; start: ScreenPoint; shift: boolean } | null = null;
     // A shape being drawn (step 11): where it started, and a line's start after one tap (the second ends it).
-    let drawing: { id: number; start: Point; startScreen: ScreenPoint } | null = null;
+    let drawing: {
+      id: number;
+      start: Point;
+      startScreen: ScreenPoint;
+      /** Grid math: a written box the press began on, which a drag takes to another place. */
+      term?: { id: ObjectId; from: CellRef };
+    } | null = null;
     let lineStart: Point | null = null;
     // A line being drawn: the attachment points its start and end are on, if any.
     let lineFrom: Attachment | null = null;
@@ -1143,6 +1535,16 @@ export default function SvgCanvas(props: CanvasViewProps) {
       grab: Point;
       resize?: Resize;
       rotation?: number;
+    } | null = null;
+    // A drag on a corner handle of a selection resized together (item 33): the box and objects it began with.
+    let groupDrag: {
+      id: number;
+      corner: Corner;
+      /** From the pointer to the grabbed corner when it was pressed (canvas units). */
+      grab: Point;
+      box: GroupBox;
+      objects: readonly DocObject[];
+      changes?: CanvasChange[];
     } | null = null;
     let pinch: { zoom: number; gesture: TwoFingerGesture; anchor: { x: number; y: number } } | null = null;
     // The view follows two fingers once a frame, after both fingers' moves for it are in: worked out from each
@@ -1233,6 +1635,20 @@ export default function SvgCanvas(props: CanvasViewProps) {
     };
     /** Past this many screen pixels a press is a drag, not a click (docs/canvas-plan.md, section 3). */
     const moved = (a: ScreenPoint, b: ScreenPoint) => Math.hypot(b.x - a.x, b.y - a.y) >= 4;
+    /** The written box of a grid math block at this point on the board, if there is one (what a drag takes). */
+    const writtenBoxAt = (p: Point): { id: ObjectId; from: CellRef } | undefined => {
+      const doc = latest.current.document;
+      for (const id of [...doc.order].reverse()) {
+        const o = objectOf(doc, id);
+        if (o?.type !== "gridMath" || o.locked || o.onBackground) continue;
+        const hit = cellAtPoint(o, { x: p.x - o.position.x, y: p.y - o.position.y });
+        if (!hit) continue;
+        return !hit.end && cellOf(o, hit.row, hit.index)?.content.trim()
+          ? { id, from: { row: hit.row, index: hit.index } }
+          : undefined;
+      }
+      return undefined;
+    };
     /** Shows the selection box between two points on screen, or hides it. */
     const drawBox = (a: ScreenPoint | null, b: ScreenPoint | null) => {
       const rect = selectBox.current;
@@ -1297,7 +1713,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (
         !middleButton &&
         e.target instanceof Element &&
-        e.target.closest(".mc-board-html :is(input, textarea, button, .mc-text-editor)")
+        e.target.closest(".mc-board-html :is(input, textarea, button, label, .mc-text-editor, .mc-question-live)")
       )
         return;
       // A graph being edited in place takes its own pointer (step 14), as on the Excalidraw board.
@@ -1347,9 +1763,19 @@ export default function SvgCanvas(props: CanvasViewProps) {
           // It still works while the pointer stays over the board.
         }
       };
-      if (!middleButton && (s.tool === "text" || s.tool === "table")) {
+      if (!middleButton && (s.tool === "text" || s.tool === "table" || s.tool === "gridMath")) {
         // The Text tool: a tap places a text box there to type into (step 13).
-        drawing = { id: e.pointerId, start: toScene(s.view, vp.local(at.x, at.y)), startScreen: at };
+        const startPoint =
+          s.tool === "gridMath"
+            ? toScene(s.view, vp.local(at.x, at.y))
+            : onGrid(toScene(s.view, vp.local(at.x, at.y)), e.altKey);
+        drawing = {
+          id: e.pointerId,
+          // Grid math finds the box under the pointer itself: the grid's snapping would move it across a box's edge.
+          start: startPoint,
+          startScreen: at,
+          ...(s.tool === "gridMath" ? { term: writtenBoxAt(startPoint) } : {}),
+        };
         capture();
         return;
       }
@@ -1379,7 +1805,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       }
       if (!middleButton && shapeKindFor(s.tool)) {
         // A shape tool draws wherever it's pressed, over objects too.
-        let start = lineStart ?? toScene(s.view, vp.local(at.x, at.y));
+        let start = lineStart ?? onGrid(toScene(s.view, vp.local(at.x, at.y)), e.altKey);
         if (isLineTool(s.tool) && !lineStart) {
           // A line starts on an attachment point if it's pressed very near one (and is joined there).
           const near = nearestAnchor(latest.current.document, start, ATTACH_REACH_PX / s.view.s);
@@ -1398,6 +1824,20 @@ export default function SvgCanvas(props: CanvasViewProps) {
         // A frame's name, which a corner handle can cover, is for moving it, as on the Excalidraw board.
         const named = grip ? frameNameAt(el, e.clientX, e.clientY) : null;
         if (named) grip = null;
+        if (grip && grip.dataset.objectHandle === GROUP_HANDLE) {
+          const { document: doc, selection } = latest.current;
+          const objects = resizableObjects(doc, selection);
+          const box = groupBox(objects);
+          const corner = (Number(grip.dataset.boardHandle) || 0) as Corner;
+          if (box && objects.length >= 2) {
+            const pressed = toScene(s.view, vp.local(at.x, at.y));
+            const c = boxCorners(box)[corner];
+            groupDrag = { id: e.pointerId, corner, grab: { x: c.x - pressed.x, y: c.y - pressed.y }, box, objects };
+            handleDragged.current = true;
+            capture();
+            return;
+          }
+        }
         if (grip) {
           const name = grip.dataset.boardHandle!;
           const corner = (Number(name) || 0) as Corner;
@@ -1484,6 +1924,12 @@ export default function SvgCanvas(props: CanvasViewProps) {
       startDrag(e.pointerId, at);
     };
 
+    /** Whether keys and steps move by grid steps: Snap to grid is on and the grid is shown. */
+    const gridOn = () => Boolean(latest.current.snapToGrid && latest.current.grid);
+    /** Whether drags snap to the grid now: Snap to grid is on, the grid is shown, and Alt isn't held. */
+    const snapping = (alt: boolean) => Boolean(latest.current.snapToGrid && latest.current.grid) && !alt;
+    const onGrid = (p: Point, alt: boolean): Point => (snapping(alt) ? snapPoint(p, GRID_STEP) : p);
+
     /**
      * What objects being moved can line up with: their box, and the boxes of the other objects on screen (not
      * pen drawings, nor lines joined to them, which follow them).
@@ -1523,8 +1969,16 @@ export default function SvgCanvas(props: CanvasViewProps) {
       // Lined up with what's on screen when it comes very close, with a dashed guide while it is (the owner's
       // request, 1 December 2026).
       const { box: movingBox, others } = press.moving;
-      if (movingBox && others?.length) {
-        const lock = press.axis ?? (press.shiftNow ? (press.moving.dy === 0 ? "x" : "y") : undefined);
+      const lock = press.axis ?? (press.shiftNow ? (press.moving.dy === 0 ? "x" : "y") : undefined);
+      if (movingBox && snapping(Boolean(press.altNow))) {
+        // On the grid, the grid wins over the guides: the box's corner (an ellipse's center) lands on a gridline.
+        const doc = latest.current.document;
+        const mode = snapModeOf(press.moving.ids.flatMap((id) => objectOf(doc, id) ?? []));
+        const r = snapMove(movingBox, press.moving.dx, press.moving.dy, GRID_STEP, mode, lock);
+        press.moving.dx = r.dx;
+        press.moving.dy = r.dy;
+        setGuides([]);
+      } else if (movingBox && others?.length) {
         const r = alignMove(movingBox, others, press.moving.dx, press.moving.dy, ALIGN_REACH_PX / s.view.s, lock);
         press.moving.dx = r.dx;
         press.moving.dy = r.dy;
@@ -1581,17 +2035,25 @@ export default function SvgCanvas(props: CanvasViewProps) {
         }
         return;
       }
-      if (drawing && e.pointerId === drawing.id && s.tool === "text") {
-        // A text box being dragged out: its outline, thin, as it'll be.
+      if (drawing?.term && e.pointerId === drawing.id && s.tool === "gridMath") {
+        // A term dragged from its box: where it would go is shown as it moves, and it goes when the pointer lifts.
+        if (!gridMovesRef.current?.drag && !moved(drawing.startScreen, { x: e.clientX, y: e.clientY })) return;
+        const scene = toScene(s.view, vp.local(e.clientX, e.clientY));
+        if (!gridMovesRef.current?.drag) gridMovesRef.current?.beginDrag(drawing.term.id, drawing.term.from, scene);
+        gridMovesRef.current?.dragTo(scene);
+        return;
+      }
+      if (drawing && e.pointerId === drawing.id && (s.tool === "text" || s.tool === "table")) {
+        // A text box or table being dragged out: its outline, thin, as it'll be.
         if (!moved(drawing.startScreen, { x: e.clientX, y: e.clientY })) return;
-        const to = toScene(s.view, vp.local(e.clientX, e.clientY));
+        const to = onGrid(toScene(s.view, vp.local(e.clientX, e.clientY)), e.altKey);
         setDraft(shapeFromDrag("rectangle", drawing.start, to, { strokeWidth: 1, fill: null }, "draft"));
         return;
       }
       if (drawing && e.pointerId === drawing.id) {
         const kind = shapeKindFor(s.tool);
         if (!kind || (!lineStart && !moved(drawing.startScreen, { x: e.clientX, y: e.clientY }))) return;
-        const to = toScene(s.view, vp.local(e.clientX, e.clientY));
+        const to = onGrid(toScene(s.view, vp.local(e.clientX, e.clientY)), e.altKey);
         const onPoint = isLineTool(s.tool) ? lineEnd(to) : null;
         if (onPoint) setDraft(shapeFromDrag(kind, drawing.start, onPoint, drawingStyle(), "draft"));
         else setDraft(shapeFromDrag(kind, drawing.start, to, drawingStyle(), "draft", e.shiftKey));
@@ -1600,10 +2062,18 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (lineStart && !drawing && isLineTool(s.tool)) {
         // After a line's first tap it follows the pointer to where the second tap will end it.
         const kind = shapeKindFor(s.tool)!;
-        const to = toScene(s.view, vp.local(e.clientX, e.clientY));
+        const to = onGrid(toScene(s.view, vp.local(e.clientX, e.clientY)), e.altKey);
         const onPoint = lineEnd(to);
         if (onPoint) setDraft(shapeFromDrag(kind, lineStart, onPoint, drawingStyle(), "draft"));
         else setDraft(shapeFromDrag(kind, lineStart, to, drawingStyle(), "draft", e.shiftKey));
+        return;
+      }
+      if (groupDrag && e.pointerId === groupDrag.id) {
+        const scene = toScene(s.view, vp.local(e.clientX, e.clientY));
+        const to = onGrid({ x: scene.x + groupDrag.grab.x, y: scene.y + groupDrag.grab.y }, e.altKey);
+        const { sx, sy, anchor } = groupScale(groupDrag.box, groupDrag.corner, to, e.shiftKey);
+        groupDrag.changes = scaleTogether(groupDrag.objects, anchor, sx, sy);
+        setLiveGroup(applyUpdates(groupDrag.objects, groupDrag.changes));
         return;
       }
       if (handle && e.pointerId === handle.id) {
@@ -1633,7 +2103,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
           setLive({ ...obj, rotation: handle.rotation });
         } else {
           // The corner follows the pointer from where it was grabbed, not from the handle's middle.
-          const to = { x: scene.x + handle.grab.x, y: scene.y + handle.grab.y };
+          const to = onGrid({ x: scene.x + handle.grab.x, y: scene.y + handle.grab.y }, e.altKey);
           const r = handle.side
             ? resizeSide(obj, handle.side, to)
             : resizeBy(obj, handle.corner, to, e.shiftKey || keepsProportions(obj));
@@ -1659,6 +2129,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         }
         press.last = at;
         press.shiftNow = e.shiftKey;
+        press.altNow = e.altKey;
         showMove();
         // Near the board's edge, the view moves that way, slowly, while the object is held there.
         if (!edgeFrame) edgeFrame = requestAnimationFrame(edgePan);
@@ -1720,7 +2191,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         setDraft(null);
         if (e.type !== "pointerup") return;
         if (moved(startScreen, at)) {
-          const end = toScene(s.view, vp.local(at.x, at.y));
+          const end = onGrid(toScene(s.view, vp.local(at.x, at.y)), e.altKey);
           const left = Math.min(start.x, end.x);
           startTextEdit.current(
             null,
@@ -1730,19 +2201,46 @@ export default function SvgCanvas(props: CanvasViewProps) {
         } else startTextEdit.current(null, start);
         return;
       }
+      if (drawing?.id === e.pointerId && s.tool === "gridMath") {
+        // The Grid math tool: a tap in a box starts writing there (a new block if no block is there).
+        const { start, startScreen } = drawing;
+        drawing = null;
+        setDraft(null);
+        if (gridMovesRef.current?.drag) {
+          if (e.type === "pointerup") gridMovesRef.current.drop();
+          else gridMovesRef.current.cancelDrag();
+          return;
+        }
+        if (e.type === "pointerup" && !moved(startScreen, at)) startGridEdit.current({ at: start });
+        return;
+      }
       if (drawing?.id === e.pointerId && s.tool === "table") {
         // The Table tool: a tap places a table of values there, its middle where it was tapped, selected and
         // open to fill in; back on Select, as after a shape.
-        const { start } = drawing;
+        const { start, startScreen } = drawing;
         drawing = null;
+        setDraft(null);
         if (e.type !== "pointerup") return;
         const made = createTable({
           position: { x: 0, y: 0 },
           fontSize: rememberedTextSize("table", DEFAULT_TABLE_FONT_SIZE),
         });
+        // A tap makes the usual table, its middle where it was tapped. A drag makes one as big as the box dragged,
+        // with its variables across when the box is wide and down when it is tall (item 57).
+        const dragged = moved(startScreen, at)
+          ? tableFromDrag(
+              start,
+              onGrid(toScene(s.view, vp.local(at.x, at.y)), e.altKey),
+              made.cells.length,
+              made.cells[0]!.length,
+            )
+          : null;
         const table = {
           ...made,
-          position: { x: Math.round(start.x - made.size.width / 2), y: Math.round(start.y - made.size.height / 2) },
+          position: dragged
+            ? dragged.position
+            : { x: Math.round(start.x - made.size.width / 2), y: Math.round(start.y - made.size.height / 2) },
+          ...(dragged ? { size: dragged.size, ...(dragged.layout ? { layout: dragged.layout } : {}) } : {}),
           style: { ...DEFAULT_STYLE, stroke: s.drawingStyle.stroke ?? DEFAULT_STYLE.stroke },
         };
         s.tool = "select";
@@ -1760,12 +2258,21 @@ export default function SvgCanvas(props: CanvasViewProps) {
           cancelDrawing.current();
           return;
         }
-        const end = toScene(s.view, vp.local(at.x, at.y));
+        const end = onGrid(toScene(s.view, vp.local(at.x, at.y)), e.altKey);
         if (moved(startScreen, at) || lineStart) finishShape(start, end, e.shiftKey);
         else if (isLineTool(s.tool)) {
           // One tap: the line starts here, and the next tap ends it.
           lineStart = start;
         } else finishShape(start, null);
+        return;
+      }
+      if (groupDrag?.id === e.pointerId) {
+        // The whole drag is one batch of changes: one undo step ("Resized 3 objects").
+        const done = groupDrag;
+        groupDrag = null;
+        handleDragged.current = false;
+        setLiveGroup(null);
+        if (e.type === "pointerup" && done.changes?.length) latest.current.onChanges(done.changes);
         return;
       }
       if (handle?.id === e.pointerId) {
@@ -1890,6 +2397,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const wheel = (e: WheelEvent) => {
       // Over a graph being edited, the wheel zooms its plane, not the board.
       if (inLiveMath(e.target)) return;
+      // Over a question with more below (or above) it, the wheel scrolls the question.
+      if (!e.ctrlKey && !e.metaKey && canScroll(e.target, e.deltaY)) return;
       e.preventDefault();
       vp.wheel(e);
     };
@@ -1904,8 +2413,31 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (step) {
         e.preventDefault();
         const ids = movingIds(doc, selection.includes(id) ? selection : [id]);
-        const changes = moveChanges(doc, ids, step.dx, step.dy);
+        const changes = nudgeChanges(doc, ids, step.dx, step.dy, gridOn(), e.shiftKey ? BIG_GRID_STEPS : 1);
         if (changes.length) latest.current.onChanges(changes, { coalesce: `arrow-move:${ids.join(",")}` });
+        announce(`Moved ${step.dx < 0 ? "left" : step.dx > 0 ? "right" : step.dy < 0 ? "up" : "down"}`);
+        return;
+      }
+      // A pen-stroke group is one stop; Enter opens it so each stroke is a stop, and Escape closes it again.
+      const strokes = strokeGroupOf(doc, id);
+      const lead = strokes ? leadOf(strokes) : null;
+      const open = useOpenStrokeGroups.getState().open;
+      if (strokes && lead && e.key === "Enter" && !e.shiftKey && lead === id && !open.has(lead)) {
+        e.preventDefault();
+        setStrokeGroupOpen(lead, true);
+        announce(
+          `${groupName(strokes)} opened. Tab goes through each of its ${strokes.ids.length} strokes. Escape closes it.`,
+        );
+        return;
+      }
+      if (strokes && lead && e.key === "Escape" && open.has(lead)) {
+        e.preventDefault();
+        setStrokeGroupOpen(lead, false);
+        // The focus goes to the group's stop; once drawn again as one, the board takes it from there.
+        requestAnimationFrame(() =>
+          el.querySelector<HTMLElement>(`[data-object-id="${CSS.escape(lead)}"]`)?.focus({ preventScroll: true }),
+        );
+        announce(`${groupName(strokes)} closed.`);
         return;
       }
       if (e.key === "Enter" && !e.shiftKey) {
@@ -1924,7 +2456,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         e.preventDefault();
         const targets = unlockedIds(doc, selection.includes(id) ? selection : [id]);
         if (!targets.length) {
-          announce("It's locked. Unlock it first (Ctrl + Shift + L).");
+          announce(lockedSays(doc, id));
           return;
         }
         el.focus({ preventScroll: true });
@@ -1940,7 +2472,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       // focus is (1.8's board-only part).
       if (onBoard && e.code === "KeyC" && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
-        copyPicture.current("png");
+        copyPicture.current();
         return;
       }
       // Excalidraw's shortcuts for the right-click menu's actions (the owner's request, 30 November 2026).
@@ -1984,10 +2516,30 @@ export default function SvgCanvas(props: CanvasViewProps) {
       }
       if (e.target !== el || e.altKey) return;
       const { document: doc, selection } = latest.current;
+      // The Grid math tool: Enter starts a block in the middle of the view (the way in without a pointer), Escape
+      // goes back to Select.
+      if (state.current.tool === "gridMath" && !e.ctrlKey && !e.metaKey) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          const size = vp.size();
+          e.preventDefault();
+          startGridEdit.current({ at: toScene(state.current.view, { x: size.width / 2, y: size.height / 2 }) });
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          state.current.tool = "select";
+          el.dataset.tool = "select";
+          latest.current.onToolChange("select");
+          return;
+        }
+      }
       // Enter with one text or shape selected edits its text in place (step 13); math is the app's.
       if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && selection.length === 1) {
         const only = objectOf(doc, selection[0]!);
-        if ((only?.type === "text" || only?.type === "shape") && startTextEdit.current(only.id)) {
+        if (
+          (only?.type === "text" || only?.type === "note" || only?.type === "shape" || only?.type === "gridMath") &&
+          startTextEdit.current(only.id)
+        ) {
           e.preventDefault();
           return;
         }
@@ -2011,7 +2563,22 @@ export default function SvgCanvas(props: CanvasViewProps) {
         e.preventDefault();
         const targets = unlockedIds(doc, selection);
         if (targets.length) latest.current.onChanges(targets.map((id) => ({ kind: "delete", id })));
-        else announce("It's locked. Unlock it first (Ctrl + Shift + L).");
+        else announce(lockedSays(doc, selection[0]));
+        return;
+      }
+      // With something selected, the arrow keys nudge it (Shift further) instead of panning the view: Escape
+      // clears the selection, and they pan again. A key that is a switch for switch scanning stays the scanner's.
+      const nudge = arrowDelta(e.key, e.shiftKey);
+      if (nudge && selection.length && !isSwitchKey(e)) {
+        e.preventDefault();
+        const ids = movingIds(doc, selection);
+        if (!ids.length) {
+          announce(lockedSays(doc, selection[0]));
+          return;
+        }
+        const changes = nudgeChanges(doc, ids, nudge.dx, nudge.dy, gridOn(), e.shiftKey ? BIG_GRID_STEPS : 1);
+        if (changes.length) latest.current.onChanges(changes, { coalesce: `arrow-move:${ids.join(",")}` });
+        announce(`Moved ${nudge.dx < 0 ? "left" : nudge.dx > 0 ? "right" : nudge.dy < 0 ? "up" : "down"}`);
         return;
       }
       const delta = PAN_KEYS[e.key];
@@ -2044,8 +2611,10 @@ export default function SvgCanvas(props: CanvasViewProps) {
       const box = boundsOfObjects([obj])!;
       if (!isInView(s.view, box, width, height)) vp.set(centeredOn(s.view, box, width, height));
       if (!lastKey && performance.now() - touchClearedAt < 1000) return;
-      if (selection.length !== 1 || selection[0] !== s.focused) {
-        latest.current.onSelectionChange([s.focused], s.quietFocus ? { quiet: true } : undefined);
+      // A pen-stroke group's stop selects all its strokes, as its line in the list does.
+      const chosen = selectionFor(doc, s.focused, useOpenStrokeGroups.getState().open);
+      if (selection.length !== chosen.length || chosen.some((c, i) => selection[i] !== c)) {
+        latest.current.onSelectionChange(chosen, s.quietFocus ? { quiet: true } : undefined);
       }
     };
     const focusOut = (e: FocusEvent) => {
@@ -2090,10 +2659,12 @@ export default function SvgCanvas(props: CanvasViewProps) {
       else return;
       stops ??= boardStops(el, latest.current.document);
       if (i === Number.POSITIVE_INFINITY) i = stops.length;
-      const target = stops[i + (back ? -1 : 1)]?.el ?? besideBoard(el, !back);
+      // With nothing on that side of the board (a board only watched), go round the page: left to itself, the browser
+      // goes on in the DOM's order, back into the board (a question box is often drawn before the objects read first).
+      const target = stops[i + (back ? -1 : 1)]?.el ?? besideBoard(el, !back) ?? besideBoard(el, !back, true);
       if (!target) return;
       e.preventDefault();
-      target.focus({ preventScroll: el.contains(target) });
+      focusStop(target, { preventScroll: el.contains(target) });
     };
 
     // The last key pressed anywhere, until the pointer is used: what brought the focus to the board.
@@ -2153,7 +2724,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
     // the empty board, what's selected stays selected and the menu is for it (the owner's request, 1 December
     // 2026), and with nothing selected it's the board's own.
     const contextMenu = (e: MouseEvent) => {
-      if (e.target instanceof Element && e.target.closest(".mc-board-html textarea, .mc-embed-live")) return;
+      if (e.target instanceof Element && e.target.closest(".mc-board-html textarea, .mc-embed-live, .mc-question-live"))
+        return;
       e.preventDefault();
       // A stylus or finger held still (a dot drawn with the pen) is a "right click" to the system: with a
       // drawing tool in hand it's part of the drawing, not a menu (the owner's report).
@@ -2298,13 +2870,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
       v.set(zoomAround(s.view, zoom, at, shift));
     };
     const origin = () => vp()?.local(0, 0) ?? { x: 0, y: 0 };
-    /** Moves the view to `to`: eased over FOCUS_MS, or at once with Reduce motion. Any new move cancels it. */
-    const animateTo = (to: Viewport) => {
+    /** Moves the view to `to`: eased over FOCUS_MS, or at once with `atOnce` or Reduce motion. A new move cancels it. */
+    const animateTo = (to: Viewport, atOnce = false) => {
       const v = vp();
       if (!v) return;
       cancelAnimationFrame(s.focusFrame);
       s.focusFrame = 0;
-      if (latest.current.reducedMotion) {
+      if (atOnce || latest.current.reducedMotion) {
         v.set(to);
         return;
       }
@@ -2357,8 +2929,11 @@ export default function SvgCanvas(props: CanvasViewProps) {
       // Nothing animates yet, so Reduce motion has nothing to stop: fitting and scrolling are instant.
       fitToContent: () => {
         const v = vp();
-        const { document: doc } = latest.current;
-        const box = boundsOfObjects(objectsOf(doc.order));
+        const { document: doc, backdrop, overlay, fitBackdrop } = latest.current;
+        const reference = [fitBackdrop ? backdrop : null, overlay].flatMap((other) =>
+          other ? other.order.map((id) => other.objects[id]!) : [],
+        );
+        const box = boundsOfObjects([...objectsOf(doc.order), ...reference]);
         if (!v || !box) return;
         const { width, height } = v.size();
         v.set(fitView(box, width, height));
@@ -2419,7 +2994,25 @@ export default function SvgCanvas(props: CanvasViewProps) {
         if (!v || !box) return;
         const { width, height } = v.size();
         if (!s.focusFrom) s.focusFrom = s.view;
-        animateTo(focusView(box, width, height, options));
+        animateTo(focusView(box, width, height, options), options.atOnce);
+      },
+      bringIntoView: (box, area, options) => {
+        const v = vp();
+        if (!v) return false;
+        const a = v.local(box.left, box.top);
+        const b = v.local(box.right, box.bottom);
+        const c = v.local(area.left, area.top);
+        const d = v.local(area.right, area.bottom);
+        const to = bringIntoView(
+          s.view,
+          { left: a.x, top: a.y, right: b.x, bottom: b.y },
+          { left: c.x, top: c.y, right: d.x, bottom: d.y },
+          16,
+          options?.zoom !== false,
+        );
+        if (to === s.view) return false;
+        animateTo(to);
+        return true;
       },
       restoreView: () => {
         const back = s.focusFrom;
@@ -2427,13 +3020,47 @@ export default function SvgCanvas(props: CanvasViewProps) {
         if (back) animateTo(back);
       },
       runAction: (action) => boardAction.current(action),
+      pagePicture: async (options) => {
+        const el = board.current;
+        const svg = el?.querySelector<SVGSVGElement>(".mc-board-svg");
+        if (!el || !svg) return null;
+        const { document: doc, backdrop, overlay } = latest.current;
+        return boardPicture(pictured(doc, backdrop, overlay, options), svg, el, { printQuestions: true });
+      },
       edit: (id) => startTextEdit.current(id) !== false,
+      newText: (at) => startTextEdit.current(null, at) !== false,
+      moveTerm: (id) => gridMovesRef.current?.startMove(id, undefined, false) ?? false,
     };
   }, []);
 
   return (
-    <div ref={board} className="mc-board" tabIndex={-1} data-tool="select" data-theme={props.theme}>
-      {props.grid ? (
+    <div
+      ref={board}
+      className="mc-board"
+      tabIndex={-1}
+      data-tool="select"
+      data-theme={props.theme}
+      data-grid={props.grid ? "" : undefined}
+    >
+      {boxGrid ? (
+        // While writing in boxes the board's grid is box-sized, so each box is one square of it (Track P, decision 5).
+        <svg className="mc-board-grid" aria-hidden="true">
+          <g className="mc-grid" data-testid="box-grid">
+            <defs>
+              <pattern
+                id={boxGridId}
+                ref={boxPattern}
+                patternUnits="userSpaceOnUse"
+                width={boxGrid.width}
+                height={boxGrid.height}
+              >
+                <path d={`M ${boxGrid.width} 0 L 0 0 0 ${boxGrid.height}`} />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${boxGridId})`} />
+          </g>
+        </svg>
+      ) : props.grid ? (
         <svg className="mc-board-grid" aria-hidden="true">
           <g className="mc-grid" data-testid="board-grid">
             <defs>
@@ -2445,15 +3072,19 @@ export default function SvgCanvas(props: CanvasViewProps) {
           </g>
         </svg>
       ) : null}
+      {/* Wires are behind every object (the owner's request); their points and letters are in the top layer. */}
+      <div className="mc-board-wires" ref={wireLayer}>
+        <WireLines doc={inertIds ? drawn : props.document} />
+      </div>
       <svg className="mc-board-svg" role="group" aria-label="Board">
         <g className="mc-view" ref={viewLayer} transform={viewTransform(INITIAL_VIEWPORT)}>
           <g className="mc-objects">
-            <Objects doc={shown} except={aboveMath} />
+            <Objects doc={drawn} except={aboveMath} inert={inertIds} />
           </g>
         </g>
       </svg>
       <div className="mc-board-html" ref={htmlLayer}>
-        <MathLayer doc={shown} {...mathCallbacks} />
+        <MathLayer doc={drawn} inert={inertIds} {...mathCallbacks} />
       </div>
       {/* What was put on the board after the topmost equation, graph or text with a formula (all drawn in the
           HTML layer) is drawn above that layer, so a newer drawing is on top of them (the owner's request);
@@ -2461,7 +3092,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       <svg className="mc-board-svg mc-board-top">
         <g className="mc-view-top" ref={topViewLayer} transform={viewTransform(INITIAL_VIEWPORT)}>
           <g className="mc-objects">
-            <Objects doc={shown} only={aboveMath} />
+            <Objects doc={drawn} only={aboveMath} inert={inertIds} />
           </g>
           {draft ? (
             <g className="mc-draft" aria-hidden="true" transform={`translate(${draft.position.x} ${draft.position.y})`}>
@@ -2490,24 +3121,97 @@ export default function SvgCanvas(props: CanvasViewProps) {
             </g>
           ) : null}
           {attach ? <AttachPoints doc={shown} ids={attach.ids} hot={attach.hot} zoom={attach.zoom} /> : null}
+          {gridEdit && gridBlock && !gridMoves.carry ? (
+            <GridMathChrome obj={gridBlock} row={gridEdit.row} index={gridEdit.index} />
+          ) : null}
+          {gridMoves.carry && carryBlock ? (
+            <>
+              <GridMathSource obj={carryBlock} from={gridMoves.carry.from} />
+              {gridMoves.carry.phase === "place" && gridMoves.carry.spots[gridMoves.carry.at] ? (
+                <GridMathSpot obj={carryBlock} spot={gridMoves.carry.spots[gridMoves.carry.at]!} />
+              ) : null}
+            </>
+          ) : null}
+          {gridMoves.drag && dragBlock?.type === "gridMath" ? (
+            <>
+              <GridMathSource obj={dragBlock} from={gridMoves.drag.from} />
+              {gridMoves.drag.spot ? <GridMathSpot obj={dragBlock} spot={gridMoves.drag.spot} /> : null}
+            </>
+          ) : null}
+          {readBlock && gridReading ? <GridMathReading obj={readBlock} cellId={gridReading.cellId} /> : null}
         </g>
         <g className="mc-selection" aria-hidden="true">
           <g ref={outlines} />
+          <polygon
+            ref={groupOutline}
+            className="mc-selection-group"
+            data-testid="selection-group"
+            visibility="hidden"
+          />
           <g ref={handles} className="mc-handles" />
           <rect ref={selectBox} className="mc-select-box" visibility="hidden" />
           <polygon ref={ring} className="mc-focus-ring" visibility="hidden" />
           <circle ref={eraserRing} className="mc-eraser-ring" r={ERASER_RADIUS_PX} visibility="hidden" />
         </g>
       </svg>
+      {tableEdit ? (
+        // The table being edited draws its own "not plotted" icons, so the board's are hidden: never two.
+        <style>{`.mc-board [data-part="skipped"][data-table="${CSS.escape(tableEdit)}"] { display: none; }`}</style>
+      ) : null}
       <div className="mc-board-html mc-board-html-top" ref={htmlTopLayer}>
+        <ConnectionPoints
+          doc={props.document}
+          selection={props.selection}
+          editing={tableEdit ?? gridEdit?.id ?? carried?.id ?? dragBlock?.id ?? null}
+          onConnect={props.onConnect}
+          onDisconnectPoint={props.onDisconnectPoint}
+          onMoveLabel={props.onMoveLabel}
+        />
         {tableEdit && objectOf(props.document, tableEdit)?.type === "table" ? (
           <TableEditor
             key={tableEdit}
-            table={objectOf(props.document, tableEdit) as Table}
+            table={effectiveTable(props.document, objectOf(props.document, tableEdit) as Table)}
+            yFilled={isFilled(props.document, objectOf(props.document, tableEdit) as Table)}
             onChange={(cells, coalesce) => changeTable(tableEdit, cells, coalesce)}
             onFinish={() => finishTableEdit(tableEdit)}
             onDetails={() => latest.current.onEditRequest?.(tableEdit)}
           />
+        ) : null}
+        {gridEdit && gridBlock && !gridMoves.carry ? (
+          <GridMathEditor
+            key={gridEdit.n}
+            block={gridBlock}
+            at={{ row: gridEdit.row, index: gridEdit.index }}
+            onChange={changeGrid}
+            onMove={moveGridAt}
+            onFinish={(byKeyboard) => finishGridEdit(gridEdit.n, byKeyboard)}
+            onPickUp={() => gridMoves.startMove(gridEdit.id, { row: gridEdit.row, index: gridEdit.index })}
+          />
+        ) : null}
+        {gridMoves.carry && carryBlock ? (
+          <GridMathTools
+            block={carryBlock}
+            mode={gridMoves.carry.phase}
+            status={carryStatus(carryBlock, gridMoves.carry)}
+            onPickUp={gridMoves.pickChosen}
+            onPreviousTerm={() => gridMoves.stepTerm(-1)}
+            onNextTerm={() => gridMoves.stepTerm(1)}
+            onPreviousSpot={() => gridMoves.stepSpot(-1)}
+            onNextSpot={() => gridMoves.stepSpot(1)}
+            onPlace={gridMoves.place}
+            onCancel={() => gridMoves.cancel()}
+          />
+        ) : gridEdit && gridBlock ? (
+          <GridMathTools
+            block={gridBlock}
+            mode="writing"
+            empty={!cellOf(gridBlock, gridEdit.row, gridEdit.index)?.content.trim()}
+            onPickUp={() => gridMoves.startMove(gridEdit.id, { row: gridEdit.row, index: gridEdit.index })}
+            onDeleteBox={() => gridMoves.deleteBox(gridEdit.id, { row: gridEdit.row, index: gridEdit.index })}
+          />
+        ) : null}
+        {gridMoves.drag && dragBlock?.type === "gridMath" ? (
+          <GridMathGhost block={dragBlock} from={gridMoves.drag.from} at={gridMoves.drag.scene} />
         ) : null}
         {textEdit ? (
           <TextEditor
@@ -2519,27 +3223,38 @@ export default function SvgCanvas(props: CanvasViewProps) {
         ) : null}
       </div>
       {menu ? (
-        <ContextMenu
+        <ObjectContextMenu
           at={menu}
           label="Board"
-          title={(() => {
+          heading={(() => {
             // What it's for, as the design titles it: the one thing selected, or how many, or the board.
             const picked = props.selection.map((id) => props.document.objects[id]).filter(Boolean);
             if (picked.length === 1) return typeName(picked[0]!);
             return picked.length > 1 ? `${picked.length} objects` : "Board";
           })()}
           container={menu.region}
-          items={menuItems(props.document, props.selection, copiedStyle !== null, {
-            wrap: Boolean(props.onWrapInFrame),
-            empty: Boolean(props.onEmptyFrame),
-            link: Boolean(props.onEditLink),
-            grid: props.onGridChange ? Boolean(props.grid) : undefined,
-          }).map(([action, label, extra]) => ({
-            label,
-            onSelect: () => boardAction.current(action),
-            shortcut: SHORTCUTS[action],
-            ...extra,
-          }))}
+          model={() =>
+            objectMenu(props.document, props.selection, {
+              where: "board",
+              run: (action) => boardAction.current(action),
+              command: props.objectMenuHost?.command,
+              details: props.objectMenuHost?.details,
+              link: props.onEditLink,
+              connect: openConnectDialog,
+              linkedHere: props.objectMenuHost?.linkedHere(
+                props.selection.length === 1 ? props.document.objects[props.selection[0]!] : undefined,
+              ),
+              unlink: props.objectMenuHost?.unlink,
+              ...(props.objectMenuHost?.extra && { extra: props.objectMenuHost.extra }),
+              showingEquations:
+                props.selection.length === 1 && useConnectMode.getState().equations.includes(props.selection[0]!),
+              styleCopied: copiedStyle !== null,
+              wrap: Boolean(props.onWrapInFrame),
+              emptyFrame: Boolean(props.onEmptyFrame),
+              grid: props.onGridChange ? Boolean(props.grid) : undefined,
+              snap: props.onSnapToGridChange ? Boolean(props.snapToGrid) : undefined,
+            })
+          }
           onClose={(returnFocus) => {
             const from = menu.from;
             setMenu(null);

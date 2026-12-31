@@ -11,6 +11,10 @@ import {
   outlineItems,
   say,
   typeMath,
+  boardPanelButton,
+  openDetails,
+  chooseOption,
+  openDetailsSection,
 } from "./helpers";
 
 const mode = (page: Page) => page.getByTestId("interactive-graphing");
@@ -314,7 +318,8 @@ test.describe("Interactive graphing", () => {
   }) => {
     await openApp(page);
     await newGraph(page, "y=x");
-    await details(page).getByRole("button", { name: "Interactive graphing" }).click();
+    await openDetails(page);
+    await details(page).getByRole("button", { name: "Move points" }).click();
     await expect(mode(page)).toBeVisible();
     await expect(tool(page, "select")).toBeFocused();
 
@@ -413,8 +418,9 @@ test.describe("Interactive graphing", () => {
     await page.getByRole("button", { name: "Done" }).click();
     await expect(details(page)).toContainText("Segment 1, solid blue, from (0, 0), open, to (2, 2), closed, length");
     await expect(page.locator('[data-testid=graph-pieces] [data-line-point][data-end="open"]')).toHaveCount(1);
-    await expect(details(page).getByRole("combobox", { name: "Line 1: first point" })).toHaveCount(0);
-    await details(page).getByRole("combobox", { name: "Segment 1: second point" }).selectOption("open");
+    await expect(details(page).getByRole("button", { name: /^Line 1: first point/ })).toHaveCount(0);
+    await openDetails(page);
+    await chooseOption(details(page), "Segment 1: second point", /^Open/);
     await expect(details(page)).toContainText("from (0, 0), open, to (2, 2), open, length");
     await expect(page.locator('[data-testid=graph-pieces] [data-line-point][data-end="open"]')).toHaveCount(2);
     await page.getByRole("button", { name: "Undo" }).click();
@@ -429,7 +435,8 @@ test.describe("Interactive graphing", () => {
     await drag(page, from, { x: from.x - 100, y: from.y });
     await page.getByRole("button", { name: "Done" }).click();
     await expect(details(page)).toContainText("Graph showing x from -10 to 10");
-    await details(page).getByRole("button", { name: "Interactive graphing" }).click();
+    await openDetails(page);
+    await details(page).getByRole("button", { name: "Move points" }).click();
     await tool(page, "pan").click();
     await drag(page, await at(page, 0, 0), await at(page, -5, 0));
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^Graph now shows x from -?\d/);
@@ -442,7 +449,8 @@ test.describe("Interactive graphing", () => {
     await openApp(page);
     await newGraph(page, "x>3", undefined, "Number line");
     const before = (await mathOnBoard(page).boundingBox())!.height;
-    await details(page).getByRole("button", { name: "Interactive graphing" }).click();
+    await openDetails(page);
+    await details(page).getByRole("button", { name: "Move points" }).click();
     await expect(page.getByRole("heading", { name: "Interactive graphing: Number line 1" })).toBeVisible();
     await expect(tool(page, "shade")).toHaveCount(0);
 
@@ -484,14 +492,16 @@ test.describe("Interactive graphing", () => {
   test("everything can be typed in the details panel instead", async ({ page }) => {
     await openApp(page);
     await newGraph(page, "y=x");
+    await openDetails(page);
     await details(page).getByRole("button", { name: "Add line" }).click();
     const x = details(page).getByRole("spinbutton", { name: "Line 1: second point x" });
     await x.fill("4");
     await x.press("Enter");
     await expect(details(page)).toContainText("Line 1, solid red, through (0, 0) and (4, 2): slope ");
-    await details(page).getByRole("combobox", { name: "Line 1: drawn" }).selectOption("dashed");
+    await chooseOption(details(page), "Line 1: drawn", "Dashed");
     await expect(details(page)).toContainText("Line 1, dashed red");
     // Lines play like functions.
+    await openDetailsSection(page, "Listen and read");
     await expect(details(page).getByRole("button", { name: "Play line 1" })).toBeVisible();
     await details(page).getByRole("button", { name: "Add shading" }).click();
     await expect(details(page)).toContainText("Shaded region 1, green: above Line 1");
@@ -684,10 +694,11 @@ test.describe("Interactive graphing", () => {
       ["y to", "2"],
     ] as const) {
       const field = details(page).getByRole("spinbutton", { name, exact: true });
+      await openDetails(page);
       await field.fill(value);
       await field.press("Enter");
     }
-    await details(page).getByRole("button", { name: "Interactive graphing" }).click();
+    await details(page).getByRole("button", { name: "Move points" }).click();
     await expect(mode(page)).toBeVisible();
     // −2 to 2, numbered every 1: a gridline every 0.5 (halfway between numbers), enlarged or not.
     const box = (await page.getByTestId("graphing-plot").boundingBox())!;
@@ -713,8 +724,7 @@ test.describe("the link icon", () => {
   }) => {
     await openApp(page);
     await newGraph(page, "y=x");
-    // With the outline and details open, it isn't needed (the owner's request): they're closed first.
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    // With the Details tab showing, it isn't needed (the owner's request); the panel opens on the List here.
     await page.getByRole("button", { name: "Formula", exact: true }).click();
     await page.mouse.click(700, 300);
     await expect(page.getByTestId("inline-math")).toBeFocused();
@@ -748,7 +758,7 @@ test.describe("the link icon", () => {
     await expect(details(page).locator("math-field").first()).toBeFocused();
     // Now the details are open: no icon.
     await expect(icon).toHaveCount(0);
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await boardPanelButton(page).click();
 
     // Hidden while the graph is being edited on the board.
     await page.mouse.dblclick(graph.x + graph.width / 2, graph.y + graph.height / 2);

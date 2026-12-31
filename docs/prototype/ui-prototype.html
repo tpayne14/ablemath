@@ -1,4 +1,4 @@
-<title>MathCanvas UI Prototype</title>
+<title>AbleMath UI Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
@@ -6,9 +6,10 @@
   href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap"
 />
 <!--
-  MathCanvas UI prototype (roadmap item 0.3). A clickable sketch of the Phase 1 shell:
+  AbleMath UI prototype (roadmap item 0.3). A clickable sketch of the Phase 1 shell:
   editing in place, one contextual bar, focus in place for Geometry, solving written on
-  the board, the "What do you want to do?" box, course workspaces and teacher/student modes.
+  the board, the "What would you like to do?" box, course workspaces and teacher/student modes.
+  Phase 2.10 adds two small static examples on the board: algebra tiles and an X-box (not editable here).
   It is a throwaway prototype for testing with teachers and students, not app code.
   It's an HTML fragment: the Artifact host adds the doctype, <html> and <body>.
 -->
@@ -33,6 +34,9 @@
     --focus: #1d4ed8;
     --term-x: #1d4ed8;
     --term-c: #a2470a;
+    --term-y: #166534;
+    --side-left: #e8f0ff;
+    --side-right: #fdeedd;
     --ok: #166534;
     --ok-bg: #e2f5e7;
     --warn: #7a4300;
@@ -61,6 +65,9 @@
       --focus: #8ab4ff;
       --term-x: #8ab4ff;
       --term-c: #fdba74;
+      --term-y: #86efac;
+      --side-left: #1f2d52;
+      --side-right: #43301d;
       --ok: #86efac;
       --ok-bg: #12301c;
       --warn: #fcd34d;
@@ -88,6 +95,9 @@
     --focus: #8ab4ff;
     --term-x: #8ab4ff;
     --term-c: #fdba74;
+    --term-y: #86efac;
+    --side-left: #1f2d52;
+    --side-right: #43301d;
     --ok: #86efac;
     --ok-bg: #12301c;
     --warn: #fcd34d;
@@ -115,6 +125,9 @@
     --focus: #ffff00;
     --term-x: #ffff00;
     --term-c: #7fffd4;
+    --term-y: #ff9eff;
+    --side-left: #0d0d4d;
+    --side-right: #4d0d0d;
     --ok: #7cfc00;
     --ok-bg: #000000;
     --warn: #ffc040;
@@ -461,8 +474,7 @@
   }
   #app.color-terms .term.tc {
     color: var(--term-c);
-    text-decoration: underline dotted 2.5px;
-    text-underline-offset: 7px;
+    text-decoration: overline solid 2px;
   }
   .reading {
     background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -537,8 +549,18 @@
     font-size: 14px;
     fill: var(--muted);
   }
+  .obj-graph.no-fn .g-line,
+  .obj-graph.no-fn .g-rise,
+  .obj-graph.no-fn .rise-label,
+  .obj-graph.no-fn .g-handles,
+  .obj-graph.no-fn .g-hint,
+  .obj-graph.fixed .g-handles,
+  .obj-graph.fixed .g-rise,
+  .obj-graph.fixed .g-hint {
+    display: none;
+  }
   .g-line {
-    stroke: var(--accent);
+    stroke: var(--fn-c, var(--accent));
     stroke-width: 4;
     stroke-linecap: round;
   }
@@ -592,8 +614,8 @@
   }
 
   .geo-poly {
-    fill: color-mix(in srgb, var(--accent) 14%, transparent);
-    stroke: var(--accent);
+    fill: color-mix(in srgb, var(--geo-c, var(--accent)) 14%, transparent);
+    stroke: var(--geo-c, var(--accent));
     stroke-width: 3;
     stroke-linejoin: round;
   }
@@ -626,6 +648,16 @@
     stroke-width: 1.5;
   }
   .obj-geo:not(.focused) .handle {
+    display: none;
+  }
+  .obj-geo[data-line="thin"] .geo-poly {
+    stroke-width: 1.5;
+  }
+  .obj-geo[data-line="thick"] .geo-poly {
+    stroke-width: 6;
+  }
+  .obj-geo.no-sides .geo-side,
+  .obj-geo.no-letters .geo-label {
     display: none;
   }
   .obj-geo.no-angles .geo-angle {
@@ -680,32 +712,98 @@
   }
 
   /* Zoom: also pinch with two fingers, or Ctrl + scroll */
-  .zoom {
+  .pagebar {
     position: absolute;
-    left: 12px;
+    right: 12px;
     bottom: 12px;
-    z-index: 14;
+    z-index: 16;
     display: flex;
+    align-items: center;
+    gap: 4px;
     background: var(--bg);
     border: 1.5px solid var(--border);
     border-radius: 0.8em;
     box-shadow: var(--shadow);
     overflow: hidden;
   }
-  .zoom button {
+  .pagebar[hidden] {
+    display: none;
+  }
+  .pagebar button {
     min-width: calc(2.75em * var(--tgt));
     min-height: calc(2.75em * var(--tgt));
     border: 0;
     background: transparent;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pagebar button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .pagebar .page-name {
+    padding: 0 0.6em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pagebar .page-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0 0.8em;
+    border-left: 1px solid var(--line);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* A template behind a page: drawn under the work, never selected. Squares and a heavier line every fifth, not color alone. */
+  .page-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1280px;
+    height: 760px;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--border) 2px, transparent 2px), linear-gradient(90deg, var(--border) 2px, transparent 2px),
+      linear-gradient(var(--gridline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--gridline) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+  }
+  .zoom {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 14;
+    display: flex;
+    /* Zoom stands as a column, to leave more room for the board (owner list 16 December 2026, item 29). */
+    flex-direction: column;
+    /* No box round the buttons: each floats on its own (owner list 17 December 2026, T8). */
+    gap: 4px;
+    pointer-events: none;
+  }
+  .zoom button {
+    pointer-events: auto;
+    min-width: calc(2.75em * var(--tgt));
+    min-height: calc(2.75em * var(--tgt));
+    border: 1.5px solid var(--border);
+    border-radius: 0.8em;
+    background: var(--bg);
+    box-shadow: var(--shadow);
     font-size: 1em;
     font-variant-numeric: tabular-nums;
   }
   .zoom button:hover {
     background: var(--surface-2);
   }
+  /* The percentage is as wide as the other buttons, in a smaller (still 14px) type, without its % sign (kept in the name). */
   .zoom #zoom-fit {
-    min-width: calc(3.6em * var(--tgt));
-    border-inline: 1px solid var(--line);
+    font-size: 0.875rem;
+    letter-spacing: -0.02em;
   }
 
   /* Solving, written on the board under the equation */
@@ -863,6 +961,60 @@
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+  .menu .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--gap);
+    padding: 0.2em;
+  }
+  .menu .tile {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0.15em;
+    min-width: calc(3.6em * var(--tgt));
+    min-height: calc(3.6em * var(--tgt));
+    padding: 0.3em;
+    font-size: 0.875rem;
+    border: 1px solid var(--line);
+  }
+  .menu [role="group"] {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    margin-top: 0.3em;
+    padding-top: 0.2em;
+  }
+  .menu .tiles[role="group"] {
+    display: grid;
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0.2em;
+  }
+  .menu .grp-label {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.3em 0.75em 0.1em;
+  }
+  .menu .tick {
+    margin-left: auto;
+    font-weight: 700;
+  }
+  .menu button.danger {
+    color: var(--danger);
+  }
+  .sw {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    flex: none;
   }
   .menu button {
     display: flex;
@@ -917,6 +1069,170 @@
     border-color: var(--accent);
     font-weight: 700;
   }
+
+  /* ---------- Phase 2 supports: dwell and scan rings, the typing panel, the big-key keyboard ---------- */
+  .menu select {
+    min-height: calc(2.75em * var(--tgt));
+    padding: 0 0.6em;
+    border: 1.5px solid var(--border);
+    border-radius: 0.55em;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+  }
+  .menu .aid-demo {
+    display: flex;
+    gap: calc(var(--gap) * 2);
+    padding: 0.5em 0.75em 0.6em;
+  }
+  .menu .aid-demo button {
+    justify-content: center;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+  }
+  .menu .aid-note {
+    margin: 0;
+    padding: 0 0.75em 0.4em;
+    color: var(--muted);
+    font-size: 0.875em;
+  }
+  /* Dwell: an outline with a fill that grows left to right while the pointer rests. */
+  .dwell-on {
+    position: relative;
+    overflow: hidden;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .dwell-on::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0.3;
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: dwell-fill 1.6s linear infinite;
+  }
+  @keyframes dwell-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  /* Scanning: a thicker outline, a dashed edge and a hatched fill, so it is not color alone. */
+  .scan-on {
+    outline: 6px solid var(--focus);
+    outline-offset: 2px;
+    border: 2px dashed var(--fg) !important;
+    background: repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--accent) 28%, transparent) 0 6px,
+      transparent 6px 12px
+    ) !important;
+    animation: scan-pulse 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes scan-pulse {
+    to {
+      outline-offset: 5px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dwell-on {
+      outline-style: dashed;
+    }
+    .dwell-on::after {
+      display: none;
+    }
+    .scan-on {
+      animation: none;
+    }
+  }
+  .typing-panel {
+    position: absolute;
+    z-index: 24;
+    display: flex;
+    gap: var(--gap);
+    padding: 0.3em;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 0.8em;
+    box-shadow: var(--shadow);
+  }
+  .typing-panel button,
+  .bigkbd button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-width: calc(2.75em * var(--tgt));
+    min-height: calc(2.75em * var(--tgt));
+    padding: 0 0.7em;
+    border: 1.5px solid var(--border);
+    border-radius: 0.55em;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .typing-panel button:hover,
+  .bigkbd button:hover {
+    background: var(--surface-2);
+  }
+  .bigkbd {
+    position: absolute;
+    z-index: 24;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.5em;
+    background: var(--surface);
+    border-top: 1.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+  .bigkbd .kbd-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+  .bigkbd .row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+  }
+  .bigkbd .keys {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(calc(2.75em * var(--tgt)), 1fr));
+    gap: var(--gap);
+  }
+  .bigkbd .keys button {
+    min-width: 0;
+    min-height: calc(3.5em * var(--tgt));
+    font-size: 1.1em;
+  }
+  .bigkbd .keys.tabs button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .bigkbd .keys[aria-label="Suggestions"] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bigkbd .keys[aria-label="Suggestions"] button {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+    font-weight: 700;
+    padding: 0 0.9em;
+  }
+  .bigkbd .keys[aria-label="Suggestions"] button .n {
+    margin-inline-end: 0.35em;
+  }
+  .bigkbd .gname {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875em;
+    font-weight: 700;
+  }
   .switch {
     appearance: none;
     width: 2.6em;
@@ -947,6 +1263,201 @@
   .switch:checked::after {
     transform: translateX(1.05em);
     background: var(--accent-fg);
+  }
+
+  /* ---------- The Board panel: List and Details in one floating panel (Track Q) ---------- */
+  .board-panel {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: min(22em, calc(100% - 16px));
+    max-height: calc(100% - 44px - 2.75em * var(--tgt));
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 0.9em;
+    box-shadow: var(--shadow);
+    z-index: 21;
+    overflow: hidden;
+  }
+  .board-panel[hidden] {
+    display: none;
+  }
+  .bp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2em 0.3em 0 0.9em;
+  }
+  .bp-head h2 {
+    font-size: 1.1em;
+    margin: 0;
+  }
+  .bp-tabs {
+    display: flex;
+    gap: var(--gap);
+    padding: 0 0.6em;
+    border-bottom: 1px solid var(--line);
+  }
+  .bp-tabs button {
+    min-height: calc(2.75em * var(--tgt));
+    padding: 0 0.9em;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0.5em 0.5em 0 0;
+    background: transparent;
+    color: var(--fg);
+  }
+  .bp-tabs button[aria-selected="true"] {
+    font-weight: 700;
+    background: var(--accent-soft);
+    border-bottom-color: var(--accent);
+  }
+  .bp-body {
+    overflow: auto;
+    min-height: 0;
+    padding: 0.6em 0.9em 1em;
+  }
+  .bp-body[hidden] {
+    display: none;
+  }
+  .bp-empty {
+    color: var(--muted);
+    line-height: 1.45;
+    margin: 0.3em 0;
+  }
+  .bp-name {
+    font: inherit;
+    font-size: 1.15em;
+    font-weight: 700;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid transparent;
+    border-radius: 0.5em;
+    background: transparent;
+    color: var(--fg);
+    padding: 0 0.4em;
+    min-height: calc(2.75em * var(--tgt));
+  }
+  .bp-name:hover,
+  .bp-name:focus {
+    border-color: var(--border);
+    background: var(--bg);
+  }
+  .bp-sec {
+    border-top: 1px solid var(--line);
+    margin-top: 0.5em;
+  }
+  .bp-sec h3 {
+    margin: 0;
+  }
+  .bp-sec-h {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(2.75em * var(--tgt));
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--fg);
+    padding: 0 0.2em;
+    text-align: left;
+  }
+  .bp-sec-b {
+    padding: 0 0.2em 0.6em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+  .bp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .bp-field input,
+  .bp-field textarea,
+  .fn-row input {
+    font: inherit;
+    font-size: 1rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 0.5em;
+    padding: 0.3em 0.5em;
+    min-height: calc(2.75em * var(--tgt));
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .bp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    min-height: calc(2.75em * var(--tgt));
+  }
+  .bp-field {
+    min-width: 0;
+  }
+  .bp-pos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--gap);
+  }
+  .bp-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+  }
+  .bp-btns .btn,
+  .bp-sec-b .btn {
+    min-height: calc(2.75em * var(--tgt));
+    color: var(--fg);
+  }
+  .bp-corners {
+    margin: 0;
+    padding-left: 1.2em;
+    line-height: 1.6;
+  }
+  .fn-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+  }
+  .fn-row input {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--math);
+  }
+  .fn-sw {
+    flex: none;
+    width: calc(2.75em * var(--tgt));
+    height: calc(2.75em * var(--tgt));
+    border: 1.5px solid var(--border);
+    border-radius: 0.6em;
+    background: var(--bg);
+    display: grid;
+    place-items: center;
+  }
+  .fn-sw.ghost {
+    border-style: dashed;
+  }
+  .fn-desc {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .fn-desc.err {
+    color: var(--warn);
+  }
+  .fn-desc:empty {
+    display: none;
   }
 
   /* ---------- Drawers, toast, things to try, palette ---------- */
@@ -1117,7 +1628,7 @@
   .try {
     position: absolute;
     right: 12px;
-    bottom: 12px;
+    bottom: calc(24px + 2.75em * var(--tgt));
     z-index: 15;
     width: min(22em, calc(100% - 24px));
     background: var(--bg);
@@ -1366,6 +1877,17 @@
       bottom: auto;
       top: 12px;
     }
+    .try {
+      bottom: auto;
+    }
+    .pagebar {
+      right: 8px;
+      bottom: 68px;
+    }
+    .board-panel {
+      left: 8px;
+      width: auto;
+    }
   }
 
   /* Short screens (a phone held sideways): one slim row on top, tools as a column of icons. */
@@ -1577,8 +2099,10 @@
   }
   .tbl-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    max-width: 34em;
     width: max-content;
     margin-top: 8px;
     padding: 6px;
@@ -1611,13 +2135,104 @@
     width: 24px;
     height: 48px;
   }
+  /* ---------- Phase 2 (2.10): algebra tiles and the X-box, shown as small examples on the board ----------
+     Sign and state are never told by color alone: a positive tile has a plain fill, a solid edge and a plus; a negative
+     tile has hatching, a dashed edge and a minus. An X-box's box is right (thick solid edge, a tick), not yet (dashed
+     edge, a cross) or empty (dotted edge, a question mark). */
+  .p2-card {
+    position: absolute;
+    z-index: 5;
+    box-sizing: border-box;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .p2-card h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .p2-card svg {
+    display: block;
+  }
+  .p2-card p {
+    margin: 6px 0 0;
+    max-width: 22em;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+  .p2-tile {
+    fill: var(--accent-soft);
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .p2-tile.neg {
+    fill: url(#p2-hatch);
+    stroke-dasharray: 5 3;
+  }
+  .p2-hatch-line {
+    stroke: var(--border);
+    stroke-width: 2;
+  }
+  .p2-text {
+    fill: var(--fg);
+    font: 700 14px var(--font);
+    text-anchor: middle;
+    dominant-baseline: central;
+    /* A halo in the background color keeps the words readable over the hatching. */
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .p2-text.big {
+    font-size: 22px;
+  }
+  .p2-box {
+    fill: var(--bg);
+    stroke: var(--border);
+    stroke-width: 2;
+  }
+  .p2-box.right {
+    stroke: var(--ok);
+    stroke-width: 4;
+  }
+  .p2-box.wrong {
+    stroke: var(--danger);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 3;
+  }
+  .p2-box.empty {
+    stroke-width: 2.5;
+    stroke-dasharray: 2 4;
+  }
+  .p2-diag {
+    stroke: var(--border);
+    stroke-width: 1.5;
+  }
+  .p2-mark {
+    font: 700 16px var(--font);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .p2-mark.right {
+    fill: var(--ok);
+  }
+  .p2-mark.wrong {
+    fill: var(--danger);
+  }
+  .p2-mark.empty {
+    fill: var(--muted);
+  }
 </style>
 
 <div id="app">
   <header class="top">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">x</span>
-      <span class="brand-name">MathCanvas</span>
+      <span class="brand-name">AbleMath</span>
     </div>
     <span class="board-name">Lesson 4 · Solving equations</span>
     <span class="proto-tag">Prototype</span>
@@ -1627,7 +2242,7 @@
         <circle cx="11" cy="11" r="7" />
         <path d="M20 20l-3.5-3.5" />
       </svg>
-      <span>What do you want to do?</span>
+      <span>What would you like to do?</span>
       <kbd aria-hidden="true">/</kbd>
     </button>
     <div class="tb">
@@ -1656,11 +2271,17 @@
           <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" />
         </svg>
       </button>
-      <button class="tb-btn" id="list-btn" aria-expanded="false" title="Board as a list">
+      <button
+        class="tb-btn"
+        id="list-btn"
+        aria-expanded="false"
+        aria-controls="board-panel"
+        title="Board panel: the list and details"
+      >
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
         </svg>
-        <span class="tb-label">List</span>
+        <span class="tb-label">Board</span>
       </button>
       <button class="tb-btn teacher-only" id="class-btn" aria-expanded="false">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1669,8 +2290,14 @@
         </svg>
         <span class="tb-label">Class</span>
       </button>
-      <button class="tb-btn" id="look-btn" aria-expanded="false" aria-haspopup="true" title="Text size and contrast">
-        <span aria-hidden="true" style="font-weight: 700">Aa</span><span class="sr">Text size and contrast</span>
+      <button class="tb-btn" id="look-btn" aria-expanded="false" aria-haspopup="true" title="Settings">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span class="sr">Settings</span>
       </button>
       <div class="seg" role="group" aria-label="Mode">
         <button id="mode-student" aria-pressed="true">Student</button>
@@ -1696,10 +2323,19 @@
         <span class="focus-what">Editing the triangle · <kbd>Esc</kbd> also goes back</span>
       </div>
       <div class="zoom" id="zoom" role="group" aria-label="Zoom">
-        <button id="zoom-out" aria-label="Zoom out">−</button>
-        <button id="zoom-fit"><span id="zoom-pct">100%</span></button>
         <button id="zoom-in" aria-label="Zoom in">+</button>
+        <button id="zoom-fit" title="Reset zoom to 100%"><span id="zoom-pct">100</span></button>
+        <button id="zoom-out" aria-label="Zoom out">−</button>
       </div>
+      <div class="pagebar" id="pagebar" role="group" aria-label="Pages">
+        <button id="page-prev" aria-label="Previous page" disabled>‹</button>
+        <span class="page-name" id="page-name">Page 1 of 1</span>
+        <button id="page-next" aria-label="Next page" disabled>›</button>
+        <button class="page-new" id="page-add">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>New page</span>
+        </button>
+      </div>
+      <aside class="board-panel" id="board-panel" hidden aria-label="Board panel"></aside>
       <div class="ctxbar" id="ctxbar" role="toolbar" tabindex="-1" hidden></div>
       <div class="menu" id="menu" hidden></div>
       <section class="try" id="try" aria-labelledby="try-title">
@@ -1745,7 +2381,7 @@
   </div>
 
   <div class="palette" id="palette" hidden>
-    <div class="pal-box" role="dialog" aria-modal="true" aria-label="What do you want to do?">
+    <div class="pal-box" role="dialog" aria-modal="true" aria-label="What would you like to do?">
       <div class="pal-input-row">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -1782,6 +2418,22 @@
     const bar = $("#ctxbar");
     const menu = $("#menu");
     const drawer = $("#drawer");
+    const bpEl = $("#board-panel");
+    const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    let boardTab = "list";
+    let bpOpener = null;
+    // Open or closed is remembered by the section's name (as in the app).
+    const secOpen = {
+      Text: true,
+      Equation: true,
+      Function: true,
+      Shape: true,
+      Look: true,
+      Words: false,
+      "Listen and read": false,
+      Links: false,
+      Position: false,
+    };
     const toastEl = $("#toast");
     const live = $("#live");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1810,6 +2462,7 @@
       rowDel: '<rect x="3.5" y="4" width="17" height="7" rx="1.5"/><path d="M9 17h6"/>',
       colDel: '<rect x="4" y="3.5" width="7" height="17" rx="1.5"/><path d="M14 12h6"/>',
       table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 15h17M10 4.5v15"/>',
+      gridmath: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M15 4.5v15M3.5 12h17"/>',
       tiles:
         '<rect x="3.5" y="3.5" width="9" height="9" rx="1"/><rect x="14" y="3.5" width="3" height="9" rx="1"/><rect x="14" y="14" width="3" height="3" rx="1"/><rect x="3.5" y="14" width="9" height="3" rx="1"/>',
       shape: '<path d="M12 4l8.5 15h-17z"/>',
@@ -1825,6 +2478,11 @@
       solve: '<path d="M5 6h14M5 12h10M5 18h6"/><path d="M15 17l2 2 4-4"/>',
       read: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/>',
       color: '<path d="M4 18h6M14 18h6" stroke-width="3"/><path d="M6 14l3-9 3 9M16 14v-9"/>',
+      palette:
+        '<path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-1 1.5-2.2-.5-1.3.3-2.3 1.7-2.3H18a2.5 2.5 0 002.5-2.5C20.5 7.3 16.7 3.5 12 3.5z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>',
+      move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+      keyboard:
+        '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
       more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
       listen: '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
       describe: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
@@ -1840,6 +2498,10 @@
       smaller: '<path d="M4 18l5-12 5 12M5.7 14h6.6M15 11h6"/>',
       lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
       close: '<path d="M6 6l12 12M18 6L6 18"/>',
+      picture:
+        '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 2.5 3-3 5 4"/>',
+      arrange:
+        '<rect x="3.5" y="3.5" width="11" height="11" rx="1.5"/><rect x="9.5" y="9.5" width="11" height="11" rx="1.5"/>',
       hint: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.5.4.8 1 .9 1.6L9.5 16h5l.1-.5c.1-.6.4-1.2.9-1.6A6 6 0 0012 3z"/>',
       plus: '<path d="M12 5v14M5 12h14"/>',
       class:
@@ -2130,6 +2792,8 @@
       ws: "algebra",
       mode: "student",
       steps: {},
+      page: 0,
+      pages: [{ bg: null }],
       snap: true,
       angles: true,
       deleted: null,
@@ -2233,7 +2897,9 @@
     }
     function updateZoom() {
       const pct = Math.round(view.s * 100) + "%";
-      $("#zoom-pct").textContent = pct;
+      // The button shows the number without its % sign, so it has room round it; the name and tooltip keep it.
+      $("#zoom-pct").textContent = pct.slice(0, -1);
+      $("#zoom-fit").title = `Reset zoom to 100% (now ${pct})`;
       $("#zoom-fit").setAttribute("aria-label", `Fit the board to the screen. Now ${pct}.`);
     }
     function toWorld(clientX, clientY) {
@@ -2248,6 +2914,8 @@
       d.tabIndex = 0;
       d.setAttribute("role", "group");
       d.setAttribute("aria-roledescription", TYPE_NAME[o.type]);
+      if (o.page === undefined) o.page = state.page;
+      d.hidden = o.page !== state.page;
       world.appendChild(d);
       o.el = d;
       place(o);
@@ -2265,7 +2933,7 @@
     }
     function renderObj(o) {
       const d = o.el;
-      d.setAttribute("aria-label", describe(o));
+      d.setAttribute("aria-label", (o.words || describe(o)) + (o.locked ? " Locked." : ""));
       d.classList.toggle("selected", state.sel === o.id);
       if (o.type === "text") {
         d.style.width = o.w + "px";
@@ -2318,13 +2986,16 @@
       const d = o.el;
       const Y = (y) => oy - y * u;
       const line = d.querySelector(".g-line");
+      d.classList.toggle("no-fn", !!o.noFn);
+      d.classList.toggle("fixed", !!o.fixed);
+      line.style.strokeDasharray = o.dashed ? "10 8" : "";
       line.setAttribute("x1", 0);
       line.setAttribute("y1", Y(o.m * (-ox / u) + o.b));
       line.setAttribute("x2", W);
       line.setAttribute("y2", Y(o.m * ((W - ox) / u) + o.b));
       const fnEl = d.querySelector(".g-fn");
       if (fnEl && !fnEl.querySelector("input"))
-        fnEl.innerHTML = `<i>y</i> = ${esc(linearText(o.m, o.b)).replace(/x/g, "<i>x</i>")}`;
+        fnEl.innerHTML = o.noFn ? "" : `<i>y</i> = ${esc(linearText(o.m, o.b)).replace(/x/g, "<i>x</i>")}`;
       const hb = d.querySelector('[data-h="b"]');
       const hm = d.querySelector('[data-h="m"]');
       hb.setAttribute("transform", `translate(${ox} ${Y(o.b)})`);
@@ -2350,6 +3021,7 @@
       d.setAttribute("aria-label", graphDescription(o));
     }
     function graphDescription(o) {
+      if (o.noFn) return "Graph with no function yet. Add one in Details.";
       const eq = `y = ${linearText(o.m, o.b)}`;
       if (close(o.m, 0)) return `Graph of ${eq}: a flat line through (0, ${fmt(o.b)}).`;
       return `Graph of ${eq}: a line with slope ${fmt(o.m)}. It goes ${o.m > 0 ? "up" : "down"} ${fmt(Math.abs(o.m))} for every 1 to the right, and crosses the y-axis at (0, ${fmt(o.b)}) and the x-axis at (${fmt(-o.b / o.m)}, 0).`;
@@ -2640,6 +3312,7 @@
       if (state.focus) exitFocus(true);
       closeMenu();
       prevView = { ...view };
+      o.pts0 = o.pts0 || o.pts.map((p) => [...p]);
       state.focus = id;
       setTryOpen(false);
       select(id, false);
@@ -2758,7 +3431,7 @@
       try {
         eq = parseEquation(src);
       } catch (e) {
-        st.msg = "MathCanvas couldn't read that as an equation yet. Try something like 2x = 8.";
+        st.msg = "AbleMath couldn't read that as an equation yet. Try something like 2x = 8.";
         renderSteps(o, true, src);
         say(st.msg);
         return;
@@ -2832,7 +3505,275 @@
       f.select();
       if (viaKey) markTask("kbd");
     }
+    // The typing panel and the big-key math keyboard (Phase 2.4): beside a box being typed in, a Keyboard button for
+    // dwell and scanning users; it opens big keys that put text into the box without taking the focus off it.
+    let typingUi = null;
+    // The keyboard is laid out like a real one (the owner's list, item 38): three tabs, every row ten units wide so the
+    // keys line up in columns. A key is [name, what it puts in the box, width in units].
+    const k1 = (n, v = n) => [n, v, 1];
+    const letters = (r) => r.split("").map((c) => k1(c));
+    const KEY_TABS = [
+      {
+        id: "abc",
+        label: "ABC",
+        rows: [
+          { name: "Letters, first row", keys: letters("qwertyuiop") },
+          { name: "Letters, second row", keys: [...letters("asdfghjkl"), ["Enter", "\n", 1]] },
+          { name: "Letters, third row", keys: [["Shift", "", 1], ...letters("zxcvbnm"), ["Delete", "", 2]] },
+          {
+            name: "Space and moving",
+            keys: [k1("Comma", ","), ["Left", "", 1], ["Space", " ", 6], ["Right", "", 1], k1("Decimal point", ".")],
+          },
+        ],
+      },
+      {
+        id: "num",
+        label: "123",
+        rows: [
+          {
+            name: "Operations, 7 8 9",
+            keys: [
+              k1("Plus", "+"),
+              k1("Minus", "−"),
+              k1("Times", "×"),
+              k1("Divided by", "÷"),
+              ...letters("789"),
+              ["Delete", "", 3],
+            ],
+          },
+          {
+            name: "Comparing, 4 5 6",
+            keys: [
+              k1("Less than", "<"),
+              k1("Greater than", ">"),
+              k1("Less than or equal to", "≤"),
+              k1("Greater than or equal to", "≥"),
+              ...letters("456"),
+              ["Left", "", 1],
+              ["Right", "", 1],
+              ["Clear all", "", 1],
+            ],
+          },
+          {
+            name: "Templates, 1 2 3",
+            keys: [
+              k1("Fraction", "()/()"),
+              k1("Exponent", "^"),
+              k1("Square root", "sqrt()"),
+              k1("Parentheses", "()"),
+              ...letters("123"),
+              ["Enter", "\n", 3],
+            ],
+          },
+          {
+            name: "Letters, 0 point equals",
+            keys: [
+              k1("x"),
+              k1("y"),
+              k1("Pi", "π"),
+              k1("Comma", ","),
+              k1("0"),
+              k1("Decimal point", "."),
+              k1("Equals", "="),
+              ["Space", " ", 3],
+            ],
+          },
+        ],
+      },
+      {
+        id: "math",
+        label: "Math",
+        rows: [
+          {
+            name: "Structures",
+            heading: true,
+            keys: [
+              ["Fraction", "()/()", 2],
+              ["Exponent", "^", 2],
+              ["Square root", "sqrt()", 2],
+              ["Parentheses", "()", 2],
+              ["Absolute value", "||", 2],
+            ],
+          },
+          {
+            name: "Comparing and joining",
+            heading: true,
+            keys: [
+              k1("Less than", "<"),
+              k1("Less than or equal to", "≤"),
+              k1("Equals", "="),
+              k1("Greater than or equal to", "≥"),
+              k1("Greater than", ">"),
+              k1("Not equal to", "≠"),
+              ["And", " and ", 2],
+              ["Or", " or ", 2],
+            ],
+          },
+          {
+            name: "Letters and cases",
+            heading: true,
+            keys: [k1("x"), k1("y"), k1("a"), k1("b"), k1("n"), k1("Pi", "π"), ["Piecewise", "{", 4]],
+          },
+          {
+            name: "Editing",
+            heading: true,
+            keys: [
+              ["Left", "", 1],
+              ["Right", "", 1],
+              ["Delete", "", 2],
+              ["Clear all", "", 2],
+              ["Enter", "\n", 2],
+              ["Space", " ", 2],
+            ],
+          },
+        ],
+      },
+    ];
+    const KEY_LABEL = {
+      Delete: "⌫",
+      Left: "←",
+      Right: "→",
+      "Clear all": "Clear",
+      Shift: "Shift",
+      Fraction: "a/b",
+      Exponent: "xⁿ",
+      "Square root": "√",
+      Parentheses: "( )",
+      "Absolute value": "|x|",
+      Piecewise: "{ cases",
+      Plus: "+",
+      Minus: "−",
+      Times: "×",
+      "Divided by": "÷",
+      Equals: "=",
+      "Less than": "<",
+      "Greater than": ">",
+      "Less than or equal to": "≤",
+      "Greater than or equal to": "≥",
+      "Not equal to": "≠",
+      And: "and",
+      Or: "or",
+      Pi: "π",
+      Comma: ",",
+      "Decimal point": ".",
+    };
+    // Suggestions above the keys (Phase 2.7): by simple rules from what is before the caret, nothing learned or sent.
+    // [name, what it puts in the box]. A bracket still open is first.
+    function suggestionsFor(f) {
+      const before = f.value.slice(0, f.selectionStart ?? f.value.length).replace(/\s+$/, "");
+      const out = [];
+      const open = (before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length;
+      if (open > 0) out.push(["Close the bracket", ")"]);
+      const has = /=/.test(before);
+      const eq = has ? [] : [["Equals", "="]];
+      let rest;
+      if (!before)
+        rest = [
+          ["x", "x"],
+          ["Minus", "−"],
+          ["Parentheses", "()"],
+        ];
+      else if (/[+−\-×÷*/=]$/.test(before))
+        rest = [
+          ["x", "x"],
+          ["Parentheses", "()"],
+          ["Minus", "−"],
+        ];
+      else if (/[0-9.]$/.test(before)) rest = [["x", "x"], ...eq, ["Plus", "+"], ["Minus", "−"]];
+      else if (/[a-z]$/i.test(before)) rest = [["Exponent", "^"], ...eq, ["Plus", "+"], ["Minus", "−"]];
+      else rest = [...eq, ["Plus", "+"], ["Minus", "−"], ["Times", "×"]];
+      return [...out, ...rest].slice(0, 5);
+    }
+    function hideTyping() {
+      typingUi?.remove();
+      typingUi = null;
+    }
+    function attachTyping(f) {
+      const keep = (e) => e.preventDefault();
+      const show = () => {
+        hideTyping();
+        typingUi = document.createElement("div");
+        typingUi.innerHTML = `<div class="typing-panel" role="group" aria-label="Typing"><button id="kb-open" aria-expanded="false">${icon("keyboard")}<span>Keyboard</span></button></div>`;
+        const panel = typingUi.firstElementChild;
+        stage.appendChild(typingUi);
+        const sr = stage.getBoundingClientRect();
+        const fr = f.getBoundingClientRect();
+        panel.style.left = clamp(fr.left - sr.left, 8, sr.width - 180) + "px";
+        panel.style.top = fr.bottom - sr.top + 8 + "px";
+        panel.addEventListener("mousedown", keep);
+        panel.querySelector("#kb-open").addEventListener("click", (e) => {
+          const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+          e.currentTarget.setAttribute("aria-expanded", String(open));
+          typingUi.querySelector(".bigkbd")?.remove();
+          if (!open) return say("Keyboard hidden.");
+          const kbd = document.createElement("div");
+          kbd.className = "bigkbd";
+          kbd.setAttribute("role", "group");
+          kbd.setAttribute("aria-label", "Math keyboard");
+          const drawSuggestions = () => {
+            const row = kbd.querySelector(".keys[aria-label='Suggestions']");
+            if (!row) return;
+            row.innerHTML = suggestionsFor(f)
+              .map(
+                ([n, v], i) =>
+                  `<button data-ins="${esc(v)}" aria-label="Suggestion ${i + 1}: ${n}"><span class="n" aria-hidden="true">${i + 1}</span>${esc(v)}</button>`,
+              )
+              .join("");
+          };
+          let tab = "num";
+          const drawKeys = () => {
+            const t = KEY_TABS.find((x) => x.id === tab);
+            kbd.querySelector(".kbd-body").innerHTML =
+              `<div class="keys tabs" role="group" aria-label="Keyboard tabs">${KEY_TABS.map((x) => `<button data-tab="${x.id}" aria-pressed="${x.id === tab}" style="grid-column: span 2">${x.label}</button>`).join("")}<button data-hide style="grid-column: 9 / span 2">Hide</button></div>` +
+              t.rows
+                .map(
+                  (r) =>
+                    `<div class="row" role="group" aria-label="${r.name}">${r.heading ? `<p class="gname" aria-hidden="true">${r.name}</p>` : ""}<div class="keys">${r.keys
+                      .map(
+                        ([n, v, w]) =>
+                          `<button style="grid-column: span ${w}" data-ins="${esc(v)}" ${n === "Delete" ? "data-del" : ""} aria-label="${n}">${esc(KEY_LABEL[n] ?? n)}</button>`,
+                      )
+                      .join("")}</div></div>`,
+                )
+                .join("");
+          };
+          kbd.innerHTML = `<p class="gname">Suggestions</p><div class="keys" role="group" aria-label="Suggestions"></div><div class="kbd-body"></div>`;
+          drawKeys();
+          kbd.addEventListener("mousedown", keep);
+          kbd.addEventListener("click", (ev) => {
+            const b = ev.target.closest("button");
+            if (!b) return;
+            if (b.dataset.tab) {
+              tab = b.dataset.tab;
+              drawKeys();
+              return say(`${KEY_TABS.find((x) => x.id === tab).label} keys shown.`);
+            }
+            if (b.hasAttribute("data-hide")) {
+              kbd.remove();
+              panel.querySelector("#kb-open").setAttribute("aria-expanded", "false");
+              return say("Keyboard hidden.");
+            }
+            if (!b.hasAttribute("data-del") && !b.dataset.ins) return;
+            if (b.hasAttribute("data-del")) {
+              const a = f.selectionStart;
+              if (f.selectionEnd > a) f.setRangeText("");
+              else if (a > 0) f.setRangeText("", a - 1, a, "end");
+            } else f.setRangeText(b.dataset.ins, f.selectionStart, f.selectionEnd, "end");
+            f.dispatchEvent(new Event("input", { bubbles: true }));
+            f.focus();
+            drawSuggestions();
+          });
+          typingUi.appendChild(kbd);
+          drawSuggestions();
+          say("Math keyboard shown. Press a key to put it in the box.");
+        });
+      };
+      f.addEventListener("focus", show);
+      f.addEventListener("blur", () => setTimeout(() => document.activeElement !== f && hideTyping(), 0));
+      if (document.activeElement === f) show();
+    }
     function wireField(o, f) {
+      attachTyping(f);
       const finish = (commit) => {
         if (state.editing !== o.id) return;
         const v = f.value.trim();
@@ -2915,6 +3856,7 @@
       const o = obj(id);
       const c = JSON.parse(JSON.stringify({ ...o, el: undefined }));
       c.id = "o" + nextId++;
+      c.locked = false;
       c.x += 28;
       c.y += 28;
       state.objects.push(c);
@@ -2972,6 +3914,7 @@
         let moved = false;
         objEl.setPointerCapture(e.pointerId);
         const move = (ev) => {
+          if (o.locked) return;
           const dx = (ev.clientX - sx) / view.s;
           const dy = (ev.clientY - sy) / view.s;
           if (!moved && Math.hypot(dx, dy) < 4) return;
@@ -2997,6 +3940,15 @@
       // Empty board: deselect, then pan with one finger or pinch with two.
       deselect();
       startGesture(e);
+    });
+    // Right-click opens the same menu as the bar's ··· button.
+    stage.addEventListener("contextmenu", (e) => {
+      const objEl = e.target.closest(".obj");
+      if (!objEl || state.focus || e.target.closest("input, textarea, .ctxbar, .menu")) return;
+      e.preventDefault();
+      const o = obj(objEl.dataset.id);
+      select(o.id);
+      openMore(o, { x: e.clientX, y: e.clientY });
     });
     const gesture = { pts: new Map(), mode: null };
     function startGesture(e) {
@@ -3220,41 +4172,95 @@
     // ---------- The one contextual bar ----------
     function actionsFor(o) {
       const colorOn = app.classList.contains("color-terms");
-      if (state.focus === o.id)
+      if (state.focus === o.id) {
+        const cn = o.colorName || "blue";
+        const hexOf = (n) => COLOR_SLOTS.find((c) => c[0] === n)[1];
+        const chk = (label, on, run) => ({ label, check: on, keepOpen: true, run });
         return [
           {
-            label: "Snap to grid",
-            icon: "grid",
-            pressed: state.snap,
-            run: () => (
-              (state.snap = !state.snap),
-              showBar(),
-              say(state.snap ? "Corners snap to the grid." : "Corners move freely.")
-            ),
+            label: "Color",
+            name: `Color: ${cn}`,
+            swatch: hexOf(cn),
+            pop: () =>
+              colorItems(
+                () => o.colorName || "blue",
+                (n, hex) => {
+                  o.colorName = n;
+                  o.el.style.setProperty("--geo-c", hex);
+                  showBar();
+                  say(`Color: ${n}.`);
+                },
+              ),
           },
           {
-            label: "Angles",
-            icon: "angle",
-            pressed: state.angles,
-            run: () => ((state.angles = !state.angles), updateGeo(o), showBar()),
+            label: "Show",
+            pop: () => [
+              chk("Angles", state.angles, () => ((state.angles = !state.angles), updateGeo(o))),
+              chk(
+                "Side lengths",
+                !o.hideSides,
+                () => ((o.hideSides = !o.hideSides), o.el.classList.toggle("no-sides", !!o.hideSides)),
+              ),
+              chk(
+                "Corner letters",
+                !o.hideLetters,
+                () => ((o.hideLetters = !o.hideLetters), o.el.classList.toggle("no-letters", !!o.hideLetters)),
+              ),
+            ],
           },
           {
-            label: "Flip",
-            icon: "flip",
-            run: () => (
-              (o.pts = o.pts.map(([x, y]) => [GEO.W / GEO.u - x, y])),
-              updateGeo(o),
-              say("Flipped left to right.")
-            ),
+            label: "Style",
+            pop: () => [
+              { group: "Line" },
+              ...["thin", "medium", "thick"].map((v) => ({
+                label: cap(v),
+                check: (o.line || "medium") === v,
+                radio: true,
+                keepOpen: true,
+                run: () => ((o.line = v), (o.el.dataset.line = v)),
+              })),
+              { group: "Grid" },
+              chk(
+                "Snap to grid",
+                state.snap,
+                () => (
+                  (state.snap = !state.snap),
+                  say(state.snap ? "Corners snap to the grid." : "Corners move freely.")
+                ),
+              ),
+            ],
           },
-          { label: "Describe", icon: "describe", run: () => readOut(geoDescription(o)) },
+          {
+            label: "Reset",
+            pop: () => [
+              {
+                label: "Flip left to right",
+                icon: "flip",
+                run: () => (
+                  (o.pts = o.pts.map(([x, y]) => [GEO.W / GEO.u - x, y])),
+                  updateGeo(o),
+                  say("Flipped left to right.")
+                ),
+              },
+              {
+                label: "Reset the shape",
+                icon: "focus",
+                run: () => ((o.pts = o.pts0.map((p) => [...p])), updateGeo(o), say("The triangle is back as it was.")),
+              },
+            ],
+          },
+          { label: "Exact\u2026", icon: "details", run: () => openBoard("details") },
+          { label: "Duplicate", icon: "copy", run: () => (exitFocus(true), duplicate(o.id)) },
+          { label: "Delete", icon: "trash", run: () => (exitFocus(true), removeObj(o.id)) },
         ];
+      }
       if (o.type === "eq")
         return [
           { label: "Edit", icon: "edit", run: () => edit(o.id) },
-          { label: "Solve step by step", icon: "solve", run: () => startSteps(o.id), hidden: !!state.steps[o.id] },
+          { label: "Step by step", icon: "solve", run: () => startSteps(o.id), hidden: !!state.steps[o.id] },
           { label: "Read aloud", icon: "read", run: () => readObj(o) },
           { label: "Color terms", icon: "color", pressed: colorOn, run: toggleColor },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
           { label: "More", icon: "more", more: true },
         ];
@@ -3263,6 +4269,7 @@
           { label: "Edit function", icon: "edit", run: () => editGraphFn(o) },
           { label: "Listen", icon: "listen", run: () => listen(o) },
           { label: "Describe", icon: "describe", run: () => readOut(graphDescription(o)) },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
           { label: "More", icon: "more", more: true },
         ];
@@ -3270,18 +4277,26 @@
         return [
           { label: "Edit shape", icon: "focus", primary: true, run: () => enterFocus(o.id) },
           { label: "Describe", icon: "describe", run: () => readOut(geoDescription(o)) },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
           { label: "More", icon: "more", more: true },
         ];
       return [
         { label: "Edit", icon: "edit", run: () => edit(o.id) },
         { label: "Read aloud", icon: "read", run: () => readObj(o) },
-        { label: "Bigger", icon: "bigger", run: () => resizeText(o, 2) },
-        { label: "Smaller", icon: "smaller", run: () => resizeText(o, -2) },
+        // One Color button; the slots are in a flyout. The chosen one, pressed again, opens the palette editor; a third
+        // press closes it (the real app's ColorButton).
+        { label: "Color", name: `Color: ${o.colorName || "black"}`, icon: "palette", more: true, colorFlyout: true },
+        { label: "A\u02C4", name: "Bigger text", run: () => resizeText(o, 2) },
+        { label: "A\u02C5", name: "Smaller text", run: () => resizeText(o, -2) },
+        { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
         { sep: true },
         { label: "More", icon: "more", more: true },
       ];
     }
+    // Move and resize is for students who can't drag (dwell, switch scanning, a larger button size); everyone else
+    // nudges what is selected with the arrow keys.
+    const movesWithoutDragging = () => aids.dwell || aids.scan || buttonSize !== "Standard";
     function showBar() {
       const o = obj(state.sel);
       if (!o || (state.editing && state.editing === o.id)) {
@@ -3297,15 +4312,23 @@
           continue;
         }
         const b = document.createElement("button");
-        b.innerHTML = `${icon(a.icon)}<span>${esc(a.label)}</span>`;
+        const lead = a.swatch ? `<span class="sw" style="background:${a.swatch}"></span>` : a.icon ? icon(a.icon) : "";
+        b.innerHTML = `${lead}<span>${esc(a.label)}</span>${a.pop ? '<span aria-hidden="true">\u25BE</span>' : ""}`;
+        if (a.name) b.setAttribute("aria-label", a.name);
         if (a.primary) b.className = "primary";
         // The bar is one Tab stop, right after its object; arrow keys move along it (see "Tab order").
         b.tabIndex = -1;
         if (a.pressed !== undefined) b.setAttribute("aria-pressed", String(a.pressed));
-        if (a.more) {
+        if (a.pop) {
+          b.setAttribute("aria-haspopup", "menu");
+          b.setAttribute("aria-expanded", "false");
+          b.addEventListener("click", () => popMenu(a.pop, b, { label: a.label }));
+        } else if (a.more) {
           b.setAttribute("aria-haspopup", "true");
           b.setAttribute("aria-expanded", "false");
-          b.addEventListener("click", () => openMore(o, b));
+          b.addEventListener("click", () =>
+            a.colorFlyout ? openColor(o, b) : a.moveMenu ? openMoveMenu(o, b) : openMore(o, b),
+          );
         } else b.addEventListener("click", () => a.run());
         bar.appendChild(b);
       }
@@ -3357,28 +4380,227 @@
       }
     });
 
-    function openMore(o, btn) {
-      if (!menu.hidden) return closeMenu();
+    // One menu for the bar's ··· button and for right-click: a tile row, then labeled groups of what is special to the object.
+    function openMore(o, anchor) {
+      const opts = {
+        label: `${cap(TYPE_NAME[o.type])} menu`,
+        alignRight: !!anchor.getBoundingClientRect,
+        restore: anchor.getBoundingClientRect ? null : () => o.el.focus(),
+      };
+      popMenu(() => objectMenu(o, anchor, opts), anchor, opts);
+    }
+    function toggleLock(o) {
+      o.locked = !o.locked;
+      o.el.classList.toggle("locked", o.locked);
+      renderObj(o);
+      say(
+        o.locked
+          ? `The ${TYPE_NAME[o.type]} is locked: it stays where it is.`
+          : `The ${TYPE_NAME[o.type]} is unlocked.`,
+      );
+    }
+    function objectMenu(o, anchor, opts) {
+      const name = TYPE_NAME[o.type];
+      const front = (toFront) => {
+        const i = state.objects.indexOf(o);
+        state.objects.splice(i, 1);
+        if (toFront) (state.objects.push(o), world.appendChild(o.el));
+        else {
+          state.objects.unshift(o);
+          const bg = world.querySelector(".page-bg");
+          world.insertBefore(o.el, bg ? bg.nextSibling : world.firstChild);
+        }
+        say(toFront ? `The ${name} is in front.` : `The ${name} is at the back.`);
+      };
       const items = [
-        { label: "Exact values", icon: "details", run: () => openList(o.id) },
-        { label: "Duplicate", icon: "copy", run: () => duplicate(o.id) },
-        { label: "Delete", icon: "trash", run: () => removeObj(o.id) },
+        {
+          tiles: [
+            { label: "Duplicate", icon: "copy", run: () => duplicate(o.id) },
+            { label: o.locked ? "Unlock" : "Lock", icon: "lock", run: () => toggleLock(o) },
+            {
+              label: "Copy as picture",
+              icon: "picture",
+              run: () => say(`Copied the ${name} as a picture. Paste it into any other app.`),
+            },
+            {
+              label: "Arrange",
+              icon: "arrange",
+              sub: true,
+              run: () =>
+                popMenu(
+                  () => [
+                    { label: "Bring to front", run: () => front(true) },
+                    { label: "Send to back", run: () => front(false) },
+                  ],
+                  anchor,
+                  { ...opts, label: "Arrange", force: true },
+                ),
+            },
+          ],
+        },
       ];
       if (o.type === "graph")
-        items.unshift({
-          label: "Make square",
-          icon: "grid",
-          run: () => say("Make square evens out the graph's x and y so circles look round."),
-        });
+        items.push(
+          { group: "Graph" },
+          {
+            label: "Make square",
+            icon: "grid",
+            run: () => say("Make square evens out the graph's x and y so circles look round."),
+          },
+        );
+      if (o.type === "eq")
+        items.push(
+          { group: "Equation" },
+          ...(state.steps[o.id] ? [] : [{ label: "Step by step", icon: "solve", run: () => startSteps(o.id) }]),
+          { label: "Read aloud", icon: "read", run: () => readObj(o) },
+        );
+      if (o.type === "text")
+        items.push(
+          { group: "Text" },
+          { label: "Bigger text", icon: "bigger", run: () => resizeText(o, 2) },
+          { label: "Smaller text", icon: "smaller", run: () => resizeText(o, -2) },
+        );
+      if (o.type === "geo")
+        items.push({ group: "Shape" }, { label: "Edit shape", icon: "focus", run: () => enterFocus(o.id) });
+      items.push(
+        { group: "Board" },
+        { label: "Exact values", icon: "details", run: () => openBoard("details") },
+        { label: "Delete", icon: "trash", danger: true, run: () => removeObj(o.id) },
+      );
+      return items;
+    }
+    // A worded menu. Items: { label, icon | swatch, run, check (checkable; radio: one of), keepOpen, sub, danger },
+    // { group: "Label" } starts a labeled group, { tiles: [...] } is the tile row. getItems is called again after
+    // a keepOpen choice, so the checks follow the state. anchor is a button, or {x, y} for right-click.
+    function popMenu(getItems, anchor, opts = {}) {
+      const same = !menu.hidden && menu._anchor === anchor;
+      closeMenu();
+      if (same && !opts.force) return;
+      menu._anchor = anchor;
+      if (anchor.setAttribute) anchor.setAttribute("aria-expanded", "true");
+      fillMenu(getItems, opts, 0);
+      menu.hidden = false;
+      const sr = stage.getBoundingClientRect();
+      const mw = menu.offsetWidth;
+      const mh = menu.offsetHeight;
+      let left;
+      let top;
+      if (anchor.getBoundingClientRect) {
+        const br = anchor.getBoundingClientRect();
+        left = (opts.alignRight ? br.right - mw : br.left) - sr.left;
+        const below = br.bottom - sr.top + 6;
+        top = below + mh > sr.height - 8 ? br.top - sr.top - mh - 6 : below;
+      } else {
+        left = anchor.x - sr.left;
+        top = anchor.y - sr.top;
+      }
+      menu.style.left = clamp(left, 8, Math.max(8, sr.width - mw - 8)) + "px";
+      menu.style.top = clamp(top, 8, Math.max(8, sr.height - mh - 8)) + "px";
+      menu.querySelector("button")?.focus();
+      menu.onkeydown = (e) => {
+        const bs = [...menu.querySelectorAll("button")];
+        const i = bs.indexOf(document.activeElement);
+        const tiles = document.activeElement.closest?.(".tiles");
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus();
+        } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && tiles) {
+          e.preventDefault();
+          const ts = [...tiles.querySelectorAll("button")];
+          ts[(ts.indexOf(document.activeElement) + (e.key === "ArrowRight" ? 1 : -1) + ts.length) % ts.length].focus();
+        } else if (e.key === "Escape") {
+          e.stopPropagation();
+          const a = menu._anchor;
+          closeMenu();
+          if (opts.restore) opts.restore();
+          else if (a && a.focus) a.focus();
+        }
+      };
+    }
+    function fillMenu(getItems, opts, focusIdx) {
       menu.innerHTML = "";
       menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", opts.label || "Menu");
+      menu.removeAttribute("aria-orientation");
+      let host = menu;
+      let gid = 0;
+      const mk = (it, tile) => {
+        const b = document.createElement("button");
+        const checkable = it.check !== undefined;
+        b.setAttribute("role", checkable ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem");
+        if (checkable) b.setAttribute("aria-checked", String(!!it.check));
+        if (tile) b.className = "tile";
+        if (it.danger) b.classList.add("danger");
+        if (it.sub) b.setAttribute("aria-haspopup", "menu");
+        const lead = it.swatch
+          ? `<span class="sw" style="background:${it.swatch}"></span>`
+          : it.icon
+            ? icon(it.icon)
+            : "";
+        b.innerHTML = `${lead}<span>${esc(it.label)}</span>${checkable ? `<span class="tick" aria-hidden="true">${it.check ? "\u2713" : ""}</span>` : ""}`;
+        b.addEventListener("click", () => {
+          if (it.keepOpen) {
+            it.run();
+            fillMenu(getItems, opts, [...menu.querySelectorAll("button")].indexOf(b));
+            return;
+          }
+          closeMenu();
+          it.run();
+        });
+        return b;
+      };
+      for (const it of getItems()) {
+        if (it.group) {
+          host = document.createElement("div");
+          host.setAttribute("role", "group");
+          host.setAttribute("aria-labelledby", `mg${++gid}`);
+          host.innerHTML = `<div class="grp-label" id="mg${gid}">${esc(it.group)}</div>`;
+          menu.appendChild(host);
+        } else if (it.tiles) {
+          const t = document.createElement("div");
+          t.className = "tiles";
+          t.setAttribute("role", "group");
+          t.setAttribute("aria-label", "Quick actions");
+          for (const x of it.tiles) t.appendChild(mk(x, true));
+          menu.appendChild(t);
+          host = menu;
+        } else host.appendChild(mk(it, false));
+      }
+      if (focusIdx) menu.querySelectorAll("button")[focusIdx]?.focus();
+    }
+    const colorItems = (current, set) =>
+      COLOR_SLOTS.map(([n, hex]) => ({
+        label: cap(n),
+        swatch: hex,
+        check: current() === n,
+        radio: true,
+        run: () => set(n, hex),
+      }));
+    // Move and resize (Phase 2.2): steps for anyone who cannot drag. The menu stays open, so a run of taps is one
+    // adjustment; in the app a run of taps is one undo step.
+    function openMoveMenu(o, btn) {
+      if (!menu.hidden) return closeMenu();
+      const STEP = 24;
+      const items = [
+        { label: "Move left", run: () => (o.x -= STEP) },
+        { label: "Move right", run: () => (o.x += STEP) },
+        { label: "Move up", run: () => (o.y -= STEP) },
+        { label: "Move down", run: () => (o.y += STEP) },
+        { label: "Make bigger", run: () => resizeBy(o, 1) },
+        { label: "Make smaller", run: () => resizeBy(o, -1) },
+      ];
+      menu.innerHTML = "";
+      menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", "Move and resize");
       for (const it of items) {
         const b = document.createElement("button");
         b.setAttribute("role", "menuitem");
-        b.innerHTML = `${icon(it.icon)}<span>${esc(it.label)}</span>`;
+        b.innerHTML = `<span>${esc(it.label)}</span>`;
         b.addEventListener("click", () => {
-          closeMenu();
           it.run();
+          place(o);
+          positionBar();
+          say(`${it.label}.`);
         });
         menu.appendChild(b);
       }
@@ -3404,9 +4626,67 @@
         }
       };
     }
+    // The color flyout: the slots as swatches, each named; choosing closes it and the button names the new color.
+    const COLOR_SLOTS = [
+      ["black", "#1e1e1e"],
+      ["red", "#e03131"],
+      ["green", "#2f9e44"],
+      ["blue", "#1971c2"],
+      ["orange", "#f08c00"],
+    ];
+    function openColor(o, btn) {
+      if (!menu.hidden) return closeMenu();
+      menu.innerHTML = "";
+      menu.setAttribute("role", "group");
+      menu.setAttribute("aria-label", "Color choices");
+      menu.removeAttribute("aria-orientation");
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const [name, hex] of COLOR_SLOTS) {
+        const chosen = (o.colorName || "black") === name;
+        const b = document.createElement("button");
+        b.setAttribute("aria-pressed", String(chosen));
+        b.setAttribute("aria-label", chosen ? `${name}, chosen` : name);
+        b.innerHTML = `<span aria-hidden="true" style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${hex};border:1px solid rgba(0,0,0,.25);color:#fff;text-align:center;line-height:20px">${chosen ? "\u2713" : ""}</span>`;
+        b.addEventListener("click", () => {
+          o.colorName = name;
+          o.el.style.color = hex;
+          closeMenu();
+          showBar();
+          bar.querySelector('[aria-haspopup="true"][aria-label^="Color"]')?.focus();
+          say(`Color: ${name}.`);
+        });
+        row.appendChild(b);
+      }
+      menu.appendChild(row);
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      const sr = stage.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      menu.style.left = clamp(br.left - sr.left, 8, sr.width - menu.offsetWidth - 8) + "px";
+      const below = br.bottom - sr.top + 6;
+      menu.style.top = (below + menu.offsetHeight > sr.height ? br.top - sr.top - menu.offsetHeight - 6 : below) + "px";
+      menu.querySelector("button[aria-pressed=true]").focus();
+      menu.onkeydown = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          closeMenu();
+          btn.focus();
+        }
+      };
+    }
+    function resizeBy(o, dir) {
+      if (typeof o.size === "number") return resizeText(o, dir * 2);
+      if (typeof o.w === "number") {
+        o.w = clamp(o.w + dir * 24, 120, 720);
+        renderObj(o);
+      }
+    }
     function closeMenu() {
       if (menu.hidden) return;
       menu.hidden = true;
+      if (menu._anchor && menu._anchor.setAttribute) menu._anchor.setAttribute("aria-expanded", "false");
+      menu._anchor = null;
       bar.querySelectorAll('[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
     }
 
@@ -3425,7 +4705,7 @@
       showBar();
       say(
         on
-          ? "Terms with x are blue and underlined. Numbers are orange with a dotted underline."
+          ? "Terms with x are blue and underlined. Numbers are orange with a line over them. Like terms match, and each side of the equation has its own tint."
           : "Terms are plain again.",
       );
     }
@@ -3462,10 +4742,53 @@
         say("Sound isn't available in this browser.");
       }
     }
+    // ---------- Pages and a template behind a page (the app's 2.12 and 2.13) ----------
+    const onPage = () => state.objects.filter((o) => o.page === state.page);
+    function showPage(n, announce = true) {
+      deselect();
+      state.page = n;
+      for (const o of state.objects) {
+        o.el.hidden = o.page !== n;
+        const st = world.querySelector(`.steps[data-for="${o.id}"]`);
+        if (st) st.hidden = o.page !== n;
+      }
+      let bgEl = world.querySelector(".page-bg");
+      const bg = state.pages[n].bg;
+      if (bg && !bgEl) {
+        bgEl = document.createElement("div");
+        bgEl.className = "page-bg";
+        bgEl.setAttribute("role", "img");
+        world.prepend(bgEl);
+      }
+      if (bgEl) {
+        bgEl.hidden = !bg;
+        if (bg) bgEl.setAttribute("aria-label", `Background: ${bg}`);
+      }
+      const total = state.pages.length;
+      $("#page-name").textContent = `Page ${n + 1} of ${total}`;
+      $("#page-prev").disabled = n === 0;
+      $("#page-next").disabled = n === total - 1;
+      syncList();
+      if (announce) {
+        const count = onPage().length;
+        say(
+          `Page ${n + 1} of ${total}, ${count ? count + (count === 1 ? " thing" : " things") : "nothing on it"}${bg ? ", background: " + bg : ""}`,
+        );
+      }
+    }
+    function addPage(bg) {
+      state.pages.push({ bg: bg || null });
+      showPage(state.pages.length - 1);
+    }
+    $("#page-prev").addEventListener("click", () => state.page > 0 && showPage(state.page - 1));
+    $("#page-next").addEventListener("click", () => state.page < state.pages.length - 1 && showPage(state.page + 1));
+    $("#page-add").addEventListener("click", () => addPage());
+
     function readBoard() {
       const o = obj(state.sel);
       if (o) return readObj(o);
-      const text = state.objects.map(describe).join(". ");
+      const bg = state.pages[state.page].bg;
+      const text = (bg ? [`Background: ${bg}`] : []).concat(onPage().map(describe)).join(". ");
       readOut(text);
     }
 
@@ -3487,7 +4810,10 @@
         ["", "Drag a box"],
         ["", "then type a function"],
       ],
-      table: [["", "Click to place a table"]],
+      table: [
+        ["", "Click to place a table"],
+        ["", "drag wide for variables across, tall for down"],
+      ],
       selection: [
         ["Enter", "to edit"],
         ["Del", "to delete"],
@@ -3559,8 +4885,6 @@
       const cols = cells[0].length;
       const label = (r, c) =>
         r === 0 ? `Heading of column ${c + 1}` : `${cells[0][c] || "Column " + (c + 1)}, row ${r}`;
-      const bar = (name, ic, act, danger, off) =>
-        `<button class="icon-btn${danger ? " danger" : ""}" data-tact="${act}" aria-label="${name}" title="${name}"${off ? ' aria-disabled="true"' : ""}>${icon(ic)}</button>`;
       tbl.el.innerHTML =
         `<div class="tbl-cells" style="grid-template-columns:repeat(${cols},80px)">` +
         cells
@@ -3575,12 +4899,11 @@
           .join("") +
         `</div>` +
         `<div class="tbl-bar" role="group" aria-label="Table actions">` +
-        bar("Insert row below", "rowAdd", "addRow") +
-        bar("Insert column right", "colAdd", "addCol") +
+        `<button class="btn" data-tmenu="row" aria-haspopup="menu" aria-expanded="false">Row <span aria-hidden="true">\u25BE</span></button>` +
+        `<button class="btn" data-tmenu="col" aria-haspopup="menu" aria-expanded="false">Column <span aria-hidden="true">\u25BE</span></button>` +
         `<span class="sep" aria-hidden="true"></span>` +
-        bar("Delete row", "rowDel", "delRow", true, cur.r === 0 || rows <= 1) +
-        bar("Delete column", "colDel", "delCol", true, cols <= 1) +
-        `<span class="sep" aria-hidden="true"></span>` +
+        `<button class="btn" data-tact="read">${icon("read")}Read aloud</button>` +
+        `<button class="btn" data-tmenu="more" aria-haspopup="menu" aria-expanded="false">${icon("more")}More</button>` +
         `<button class="btn primary" data-tact="done">${icon("done")}Done</button></div>`;
       tbl.el.querySelector(`input[data-r="${fr}"][data-c="${fc}"]`)?.focus();
     }
@@ -3608,6 +4931,13 @@
       const { cells, cur } = tbl;
       const copy = () => cells.map((r) => [...r]);
       if (act === "done") return closeTable();
+      if (act === "read")
+        return readOut(
+          `Table with ${cells.length - 1} rows and ${cells[0].length} columns. ` +
+            cells
+              .map((r, i) => (i === 0 ? "Headings: " : `Row ${i}: `) + r.map((v) => v || "empty").join(", "))
+              .join(". "),
+        );
       if (act === "addRow") {
         const n = copy();
         n.splice(
@@ -3632,7 +4962,40 @@
     world.addEventListener("mousedown", (e) => {
       if (tbl && e.target.closest(".tbl-bar")) e.preventDefault();
     });
+    function tableMenu(kind, btn) {
+      const { cells, cur } = tbl;
+      const go = (act) => () => tableAct(act);
+      const items = {
+        row: () => [
+          { label: "Insert row below", icon: "rowAdd", run: go("addRow") },
+          ...(cur.r > 0 && cells.length > 1
+            ? [{ label: "Delete row", icon: "rowDel", danger: true, run: go("delRow") }]
+            : []),
+        ],
+        col: () => [
+          { label: "Insert column right", icon: "colAdd", run: go("addCol") },
+          ...(cells[0].length > 1 ? [{ label: "Delete column", icon: "colDel", danger: true, run: go("delCol") }] : []),
+        ],
+        more: () => [
+          { label: "Copy as picture", icon: "picture", run: () => say("Copied the table as a picture.") },
+          {
+            label: "Delete table",
+            icon: "trash",
+            danger: true,
+            run: () => {
+              tbl.el.remove();
+              tbl = null;
+              updateHint();
+              say("Table deleted.");
+            },
+          },
+        ],
+      }[kind];
+      popMenu(items, btn, { label: { row: "Row", col: "Column", more: "More" }[kind] });
+    }
     world.addEventListener("click", (e) => {
+      const tm = e.target.closest("[data-tmenu]");
+      if (tbl && tm) return tableMenu(tm.dataset.tmenu, tm);
       const b = e.target.closest("[data-tact]");
       if (tbl && b && b.getAttribute("aria-disabled") !== "true") tableAct(b.dataset.tact);
     });
@@ -3689,6 +5052,7 @@
       graph: { label: "Graph", icon: "graph" },
       table: { label: "Table", icon: "table", works: true },
       tiles: { label: "Algebra tiles", icon: "tiles", phase: 2 },
+      gridmath: { label: "Grid math", icon: "gridmath", phase: 2 },
       shape: { label: "Shapes", icon: "shape" },
       measure: { label: "Measure", icon: "measure" },
       construct: { label: "Construct", icon: "construct" },
@@ -3701,8 +5065,8 @@
     };
     const WORKSPACES = {
       elementary: { name: "Elementary", tools: ["numline", "fraction", "blocks"] },
-      algebra: { name: "Algebra", tools: ["graph", "table", "tiles"] },
-      geometry: { name: "Geometry", tools: ["shape", "measure", "construct"] },
+      algebra: { name: "Algebra", tools: ["graph", "table", "tiles", "gridmath"] },
+      geometry: { name: "Geometry", tools: ["measure", "construct"] },
       statistics: { name: "Statistics", tools: ["data", "chart", "spinner"] },
     };
     function renderDock() {
@@ -3713,7 +5077,7 @@
         return `<button class="tool" data-tool="${k}" aria-pressed="${state.tool === k}" title="${esc(t.label)}">${icon(t.icon)}<span class="tool-label">${esc(t.label)}</span></button>`;
       };
       dock.innerHTML =
-        ["select", "pen", "highlight", "text", "math"].map(btn).join("") +
+        ["select", "pen", "highlight", "shape", "text", "math"].map(btn).join("") +
         `<div class="dock-label">${esc(ws.name)}</div>` +
         ws.tools.map(btn).join("");
     }
@@ -3766,41 +5130,311 @@
       drawerKind = kind;
       drawerOpener = opener;
       drawer.hidden = false;
-      $("#list-btn").setAttribute("aria-expanded", String(kind === "list"));
+      if (!bpEl.hidden) closeBoard(true);
       $("#class-btn").setAttribute("aria-expanded", String(kind === "class"));
-      if (kind === "list") renderList();
-      else renderClass();
+      renderClass();
       drawer.querySelector("h2").focus();
     }
-    function closeDrawer() {
+    function closeDrawer(silent) {
       drawer.hidden = true;
       drawerKind = null;
-      $("#list-btn").setAttribute("aria-expanded", "false");
       $("#class-btn").setAttribute("aria-expanded", "false");
-      if (drawerOpener) drawerOpener.focus();
+      if (drawerOpener && !silent) drawerOpener.focus();
     }
-    function openList(id) {
-      openDrawer("list", $("#list-btn"));
-      if (id) {
-        const b = drawer.querySelector(`[data-pick="${id}"]`);
-        if (b) b.focus();
+    // ---------- The Board panel: List and Details tabs in one floating panel (Track Q) ----------
+    const objName = (o) => o.name || cap(TYPE_NAME[o.type]);
+    function openBoard(tab, opener) {
+      if (drawerKind) closeDrawer(true);
+      if (tab) boardTab = tab;
+      if (opener) bpOpener = opener;
+      if (!bpEl.firstChild) {
+        bpEl.innerHTML = `
+          <div class="bp-head"><h2 id="bp-title">Board</h2>
+            <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
+          <div class="bp-tabs" role="tablist" aria-label="Board panel">
+            <button role="tab" id="bp-tab-list" aria-controls="bp-list" data-tab="list"></button>
+            <button role="tab" id="bp-tab-details" aria-controls="bp-details" data-tab="details">Details</button>
+          </div>
+          <div class="bp-body" id="bp-list" role="tabpanel" aria-labelledby="bp-tab-list"></div>
+          <div class="bp-body" id="bp-details" role="tabpanel" aria-labelledby="bp-tab-details"></div>`;
+      }
+      bpEl.hidden = false;
+      $("#list-btn").setAttribute("aria-expanded", "true");
+      setTryOpen(false);
+      syncList();
+      applyBoardTab();
+      bpEl.querySelector('[role="tab"][aria-selected="true"]').focus();
+    }
+    function closeBoard(silent) {
+      bpEl.hidden = true;
+      $("#list-btn").setAttribute("aria-expanded", "false");
+      if (!silent && bpOpener) bpOpener.focus();
+    }
+    function applyBoardTab() {
+      for (const t of bpEl.querySelectorAll('[role="tab"]')) {
+        const on = t.dataset.tab === boardTab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        $("#" + t.getAttribute("aria-controls")).hidden = !on;
       }
     }
-    function renderList() {
-      drawer.innerHTML = `
-        <div class="drawer-head"><h2 id="drawer-title" tabindex="-1">Board as a list</h2>
-          <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
-        <p>The same board, as a list. Screen readers, switch users and anyone who wants exact values can do everything from here.</p>
-        <ul class="list-items">${state.objects
+    function renderBoardList() {
+      const items = onPage();
+      $("#bp-tab-list").textContent = `List \u00B7 ${items.length}`;
+      $("#bp-list").innerHTML = `
+        ${state.pages[state.page].bg ? `<p class="bp-empty"><b>Background:</b> ${esc(state.pages[state.page].bg)}</p>` : ""}
+        <ul class="list-items">${items
           .map(
             (o) =>
-              `<li><button data-pick="${o.id}" aria-current="${state.sel === o.id}"><b>${esc(TYPE_NAME[o.type][0].toUpperCase() + TYPE_NAME[o.type].slice(1))}</b>${esc(describe(o))}</button></li>`,
+              `<li><button data-pick="${o.id}" aria-current="${state.sel === o.id}"><b>${esc(objName(o))}</b>${esc(describe(o))}</button></li>`,
           )
           .join("")}</ul>`;
     }
-    function syncList() {
-      if (drawerKind === "list") renderList();
+    function fnDesc(o) {
+      return close(o.m, 0)
+        ? `A flat line through (0, ${fmt(o.b)}).`
+        : `Slope ${fmt(o.m)}. Crosses the y-axis at (0, ${fmt(o.b)}).`;
     }
+    function renderBoardDetails() {
+      const o = obj(state.sel);
+      const p = $("#bp-details");
+      if (!o || o.page !== state.page) {
+        p.innerHTML = `<p class="bp-empty">Select something on the board to see its details.</p>`;
+        return;
+      }
+      const sec = (title, body) => {
+        const open = secOpen[title];
+        const id = "bp-s-" + title.replace(/\W/g, "").toLowerCase();
+        return `<section class="bp-sec"><h3><button class="bp-sec-h" data-sec="${title}" aria-expanded="${open}" aria-controls="${id}"><span>${title}</span><span aria-hidden="true">${open ? "\u25BE" : "\u25B8"}</span></button></h3>${open ? `<div class="bp-sec-b" id="${id}">${body}</div>` : ""}</section>`;
+      };
+      const sw = (label, key, on) =>
+        `<label class="bp-row"><span>${label}</span><input type="checkbox" class="switch" data-sw="${key}" ${on ? "checked" : ""}></label>`;
+      const seg = (label, key, choices, cur) =>
+        `<div class="bp-field"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${choices
+          .map(([v, t]) => `<button data-seg="${key}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`)
+          .join("")}</div></div>`;
+      const colorName = (o.type === "graph" ? o.fnColor : o.colorName) || (o.type === "graph" ? "blue" : "black");
+      const swatch = (hex) => `<span class="sw" style="background:${hex}"></span>`;
+      const hexOf = (n) => COLOR_SLOTS.find((c) => c[0] === n)[1];
+      let title = "Content";
+      let content = "";
+      let look = "";
+      if (o.type === "text") {
+        title = "Text";
+        content = `<label class="bp-field">Text<textarea rows="3" data-f="text">${esc(o.text)}</textarea></label>`;
+        look = `<div class="bp-btns"><button class="btn" data-act="color" aria-haspopup="menu" aria-expanded="false">${swatch(hexOf(colorName))}Color: ${colorName} \u25BE</button>
+          <button class="btn" data-act="bigger" aria-label="Bigger text">${icon("bigger")}A+</button>
+          <button class="btn" data-act="smaller" aria-label="Smaller text">${icon("smaller")}A\u2212</button></div>`;
+      } else if (o.type === "eq") {
+        title = "Equation";
+        content = `<label class="bp-field">Equation<input data-f="src" class="math-input" value="${esc(o.src)}" autocomplete="off" spellcheck="false"></label>`;
+        look = sw("Color-coded terms", "terms", app.classList.contains("color-terms"));
+      } else if (o.type === "graph") {
+        title = "Function";
+        const rows = [];
+        if (!o.noFn)
+          rows.push(`<div class="fn-row"><button class="fn-sw" data-act="fn-color" aria-haspopup="menu" aria-expanded="false" aria-label="Color of function 1: ${colorName}">${swatch(hexOf(colorName))}</button>
+            <input data-fn aria-label="Function 1" value="y = ${esc(linearText(o.m, o.b))}" autocomplete="off" spellcheck="false">
+            <button class="icon-btn" data-act="fn-del" aria-label="Delete function 1">${icon("trash")}</button></div>
+            <p class="fn-desc" data-desc>${esc(fnDesc(o))}</p>`);
+        rows.push(`<div class="fn-row"><span class="fn-sw ghost" aria-hidden="true"></span>
+          <input data-fn-new aria-label="New function" placeholder="Type a function" autocomplete="off" spellcheck="false"></div>
+          <p class="fn-desc" data-desc></p>`);
+        content = rows.join("");
+        look =
+          sw("Move points", "move", !o.fixed) +
+          seg(
+            "Line",
+            "dash",
+            [
+              ["solid", "Solid"],
+              ["dashed", "Dashed"],
+            ],
+            o.dashed ? "dashed" : "solid",
+          );
+      } else {
+        title = "Shape";
+        const names = "ABC";
+        content = `<ul class="bp-corners">${o.pts.map((pt, i) => `<li>Corner ${names[i]}: (${pt[0]}, ${13 - pt[1]})</li>`).join("")}</ul>
+          <p class="bp-empty">Drag a corner on the board, or use Edit shape for arrow keys.</p>
+          <button class="btn" data-act="edit-shape">${icon("focus")}Edit shape</button>`;
+        look =
+          sw("Angles", "angles", state.angles) +
+          sw("Snap to grid", "snap", state.snap) +
+          seg(
+            "Line",
+            "line",
+            [
+              ["thin", "Thin"],
+              ["medium", "Medium"],
+              ["thick", "Thick"],
+            ],
+            o.line || "medium",
+          );
+      }
+      const listen =
+        `<div class="bp-btns"><button class="btn" data-act="read">${icon("read")}Read aloud</button>` +
+        (o.type === "graph"
+          ? `<button class="btn" data-act="listen">${icon("listen")}Listen to the line</button>`
+          : "") +
+        `</div>`;
+      p.innerHTML =
+        `<label class="sr" for="bp-name">Name</label><input id="bp-name" class="bp-name" value="${esc(objName(o))}" maxlength="40" spellcheck="false">` +
+        sec(title, content) +
+        sec("Look", look) +
+        sec(
+          "Words",
+          `<label class="bp-field">Words for screen readers<textarea rows="3" data-f="words">${esc(o.words || describe(o))}</textarea></label>`,
+        ) +
+        sec("Listen and read", listen) +
+        sec(
+          "Links",
+          `<p class="bp-empty">Not linked to anything yet.</p><div class="bp-btns"><button class="btn" data-act="link">Link to\u2026</button></div>`,
+        ) +
+        sec(
+          "Position",
+          `<div class="bp-pos"><label class="bp-field">Left<input type="number" data-f="x" value="${Math.round(o.x)}" min="0" max="1200"></label><label class="bp-field">Top<input type="number" data-f="y" value="${Math.round(o.y)}" min="0" max="700"></label></div>`,
+        );
+    }
+    function syncList() {
+      if (bpEl.hidden) return;
+      renderBoardList();
+      renderBoardDetails();
+    }
+    // Re-draw Details after a change that alters what it shows, and put focus back on the same control.
+    function redoDetails(focusSel) {
+      renderBoardDetails();
+      if (focusSel) $("#bp-details").querySelector(focusSel)?.focus();
+    }
+    function applyFn(o, input) {
+      const desc = input.closest(".fn-row").nextElementSibling;
+      if (!input.value.trim()) return;
+      try {
+        const v = parseExpr(input.value.replace(/^\s*y\s*=/i, ""));
+        o.m = v.a;
+        o.b = v.b;
+        o.noFn = false;
+        updateGraph(o);
+        say(`y = ${linearText(o.m, o.b)}`);
+        redoDetails(input.hasAttribute("data-fn-new") ? "[data-fn-new]" : "[data-fn]");
+      } catch (err) {
+        desc.textContent = "This prototype draws lines only, like y = 3x \u2212 2. The real app graphs any equation.";
+        desc.classList.add("err");
+      }
+    }
+    bpEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]")) return closeBoard();
+      const tab = e.target.closest("[data-tab]");
+      if (tab) {
+        boardTab = tab.dataset.tab;
+        applyBoardTab();
+        return;
+      }
+      const pick = e.target.closest("[data-pick]");
+      if (pick) {
+        const o = obj(pick.dataset.pick);
+        select(o.id);
+        o.el.focus();
+        return;
+      }
+      const o = obj(state.sel);
+      const sec = e.target.closest("[data-sec]");
+      if (sec) {
+        secOpen[sec.dataset.sec] = !secOpen[sec.dataset.sec];
+        return redoDetails(`[data-sec="${sec.dataset.sec}"]`);
+      }
+      if (!o) return;
+      const seg = e.target.closest("[data-seg]");
+      if (seg) {
+        const v = seg.dataset.v;
+        if (seg.dataset.seg === "dash") ((o.dashed = v === "dashed"), updateGraph(o));
+        else ((o.line = v), (o.el.dataset.line = v));
+        return redoDetails(`[data-seg="${seg.dataset.seg}"][data-v="${v}"]`);
+      }
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === "read") readObj(o);
+      else if (act === "listen") listen(o);
+      else if (act === "bigger" || act === "smaller")
+        (resizeText(o, act === "bigger" ? 2 : -2), redoDetails(`[data-act="${act}"]`));
+      else if (act === "link") say("Choose another thing on the board to link to. Linked things update together.");
+      else if (act === "edit-shape") enterFocus(o.id);
+      else if (act === "fn-del") {
+        o.noFn = true;
+        updateGraph(o);
+        say("Function 1 deleted.");
+        redoDetails("[data-fn-new]");
+      } else if (act === "color" || act === "fn-color") {
+        const fn = act === "fn-color";
+        popMenu(
+          () =>
+            colorItems(
+              () => (fn ? o.fnColor : o.colorName) || (fn ? "blue" : "black"),
+              (n, hex) => {
+                if (fn) ((o.fnColor = n), o.el.style.setProperty("--fn-c", hex));
+                else ((o.colorName = n), (o.el.style.color = hex));
+                say(`Color: ${n}.`);
+                redoDetails(`[data-act="${act}"]`);
+              },
+            ),
+          b,
+          { label: "Color" },
+        );
+      }
+    });
+    bpEl.addEventListener("change", (e) => {
+      const o = obj(state.sel);
+      const t = e.target;
+      if (t.id === "bp-name" && o) {
+        o.name = t.value.trim() || undefined;
+        renderBoardList();
+        return;
+      }
+      if (!o) return;
+      if (t.dataset.f) {
+        const f = t.dataset.f;
+        if (f === "x" || f === "y") {
+          o[f] = clamp(Number(t.value) || 0, 0, f === "x" ? 1200 : 700);
+          place(o);
+          positionBar();
+        } else {
+          o[f] = t.value;
+          renderObj(o);
+          place(o);
+        }
+        renderBoardList();
+      } else if (t.dataset.sw) {
+        const k = t.dataset.sw;
+        if (k === "angles") ((state.angles = t.checked), updateGeo(o));
+        else if (k === "snap") state.snap = t.checked;
+        else if (k === "terms") toggleColor();
+        else if (k === "move")
+          ((o.fixed = !t.checked), updateGraph(o), say(t.checked ? "Points can be moved." : "Points are fixed."));
+      } else if (t.matches("[data-fn], [data-fn-new]")) applyFn(o, t);
+    });
+    bpEl.addEventListener("keydown", (e) => {
+      const t = e.target;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        if (!menu.hidden) return;
+        return closeBoard();
+      }
+      if (e.key === "Enter" && t.matches("[data-fn], [data-fn-new]")) {
+        e.preventDefault();
+        const o = obj(state.sel);
+        if (o) applyFn(o, t);
+      }
+      if (t.matches('[role="tab"]') && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+        const tabs = ["list", "details"];
+        let i = tabs.indexOf(boardTab);
+        i = e.key === "Home" ? 0 : e.key === "End" ? 1 : (i + 1) % 2;
+        boardTab = tabs[i];
+        applyBoardTab();
+        $("#bp-tab-" + boardTab).focus();
+      }
+    });
     const CLASS = [
       { n: "Ava", s: "Working", w: "2x = 8" },
       { n: "Ben", s: "Stuck", w: "2x + 5 = 13" },
@@ -3815,7 +5449,7 @@
       drawer.innerHTML = `
         <div class="drawer-head"><h2 id="drawer-title" tabindex="-1">Period 3 · Algebra 1 <span class="tag">Example class</span></h2>
           <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
-        <div class="lock-note">${icon("lock")}<span>Names and work are encrypted on this device. Only you and each student hold the keys; MathCanvas's servers can't read them.</span></div>
+        <div class="lock-note">${icon("lock")}<span>Names and work are encrypted on this device. Only you and each student hold the keys; AbleMath's servers can't read them.</span></div>
         <div class="row-btns">
           <button class="btn" data-demo="Every student's screen is paused until you unlock it.">${icon("lock")}Lock screens</button>
           <button class="btn" data-demo="Shows a student's board to the class with their name hidden.">Show work, no names</button>
@@ -3847,9 +5481,7 @@
         closeDrawer();
       }
     });
-    $("#list-btn").addEventListener("click", (e) =>
-      drawerKind === "list" ? closeDrawer() : openDrawer("list", e.currentTarget),
-    );
+    $("#list-btn").addEventListener("click", (e) => (bpEl.hidden ? openBoard(null, e.currentTarget) : closeBoard()));
     $("#class-btn").addEventListener("click", (e) =>
       drawerKind === "class" ? closeDrawer() : openDrawer("class", e.currentTarget),
     );
@@ -3900,12 +5532,23 @@
       { name: "Largest", px: 64, gap: "1em" },
     ];
     let buttonSize = "Standard";
+    // Ready-made profiles (Phase 2.1): each sets button size and the aids a student uses.
+    const PROFILES = [
+      { name: "Custom", size: null, dwell: false, scan: false },
+      { name: "Switch", size: "Largest", dwell: false, scan: true },
+      { name: "Eye gaze", size: "Largest", dwell: true, scan: false },
+      { name: "Voice", size: "Large", dwell: false, scan: false },
+      { name: "Keyboard only", size: "Standard", dwell: false, scan: false },
+    ];
+    let profile = "Custom";
+    const aids = { dwell: false, scan: false };
     function setButtonSize(name) {
       const size = BUTTON_SIZES.find((b) => b.name === name);
       buttonSize = size.name;
       app.style.setProperty("--tgt", String(size.px / 44));
       app.style.setProperty("--gap", size.gap);
       renderDock();
+      showBar();
       if (narrow()) fitView(true);
       else positionBar();
       say(`${size.name} buttons, ${size.px} pixels.`);
@@ -3923,6 +5566,13 @@
         <div class="sizes" role="group" aria-labelledby="size-label">${BUTTON_SIZES.map(
           (b) => `<button data-size="${b.name}" aria-pressed="${b.name === buttonSize}">${b.name}</button>`,
         ).join("")}</div>
+        <label for="profile-select">Profile <select id="profile-select">${PROFILES.map(
+          (p) => `<option${p.name === profile ? " selected" : ""}>${p.name}</option>`,
+        ).join("")}</select></label>
+        <label>Show the dwell ring <input type="checkbox" class="switch" id="dwell-switch"></label>
+        <label>Show the scan ring <input type="checkbox" class="switch" id="scan-switch"></label>
+        <div class="aid-demo" aria-hidden="true"><button id="demo-dwell" tabindex="-1">Dwell</button><button id="demo-scan" tabindex="-1">Scan</button></div>
+        <p class="aid-note">Dwell fills while the pointer rests. The scan ring is thick, dashed and hatched.</p>
         <label>High contrast <input type="checkbox" class="switch" id="hc-switch" ${app.classList.contains("hc") ? "checked" : ""}></label>
         <label>Color-coded terms <input type="checkbox" class="switch" id="ct-switch" ${app.classList.contains("color-terms") ? "checked" : ""}></label>`;
       document.body.appendChild(lookMenu);
@@ -3946,6 +5596,37 @@
           lookMenu.querySelectorAll("[data-size]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
         }),
       );
+      const showAids = () => {
+        lookMenu.querySelector("#demo-dwell").classList.toggle("dwell-on", aids.dwell);
+        lookMenu.querySelector("#demo-scan").classList.toggle("scan-on", aids.scan);
+        lookMenu.querySelector("#dwell-switch").checked = aids.dwell;
+        lookMenu.querySelector("#scan-switch").checked = aids.scan;
+      };
+      showAids();
+      lookMenu.querySelector("#dwell-switch").addEventListener("change", (e) => {
+        aids.dwell = e.target.checked;
+        showAids();
+        say(aids.dwell ? "Dwell ring shown." : "Dwell ring hidden.");
+      });
+      lookMenu.querySelector("#scan-switch").addEventListener("change", (e) => {
+        aids.scan = e.target.checked;
+        showAids();
+        say(aids.scan ? "Scan ring shown." : "Scan ring hidden.");
+      });
+      lookMenu.querySelector("#profile-select").addEventListener("change", (e) => {
+        const p = PROFILES.find((x) => x.name === e.target.value);
+        profile = p.name;
+        aids.dwell = p.dwell;
+        aids.scan = p.scan;
+        if (p.size) {
+          setButtonSize(p.size);
+          lookMenu
+            .querySelectorAll("[data-size]")
+            .forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.size === p.size)));
+        }
+        showAids();
+        say(`${p.name} profile.`);
+      });
       lookMenu.querySelector("#hc-switch").addEventListener("change", (e) => {
         app.classList.toggle("hc", e.target.checked);
         say(e.target.checked ? "High contrast on." : "High contrast off.");
@@ -3971,7 +5652,7 @@
       if (lookMenu && !lookMenu.contains(e.target) && !lookBtn.contains(e.target)) closeLook();
     });
 
-    // ---------- "What do you want to do?" ----------
+    // ---------- "What would you like to do?" ----------
     const palette = $("#palette");
     const palInput = $("#pal-input");
     const palList = $("#pal-list");
@@ -3986,7 +5667,7 @@
       const geo = firstOf("geo");
       return [
         eq && {
-          label: `Solve ${eq.src} step by step`,
+          label: `Step by step on ${eq.src}`,
           kind: "Equation",
           run: () => (select(eq.id), startSteps(eq.id)),
         },
@@ -4010,9 +5691,103 @@
             edit(o.id);
           },
         },
+        {
+          label: "Add a calculator",
+          kind: "Add",
+          run: () =>
+            say(
+              "Added a calculator. Double-click it and type a sum right there, then press Enter, or say “calculate 3 times 4”.",
+            ),
+        },
+        { label: "Calculate 3 times 4", kind: "Add", run: () => say("3 times 4 equals 12.") },
+        {
+          label: "Where am I in the formula",
+          kind: "Read aloud",
+          run: () =>
+            say("You are in 4. The whole formula: three quarters plus the square root of 5. (In a formula: Alt + W.)"),
+        },
+        { label: "Add a page", kind: "Pages", run: () => addPage() },
+        state.page > 0 && { label: "Previous page", kind: "Pages", run: () => showPage(state.page - 1) },
+        state.page < state.pages.length - 1 && {
+          label: "Next page",
+          kind: "Pages",
+          run: () => showPage(state.page + 1),
+        },
+        state.mode === "teacher" && {
+          label: "New page with graph paper",
+          kind: "Pages",
+          run: () => addPage("Graph paper: a grid of squares, a heavier line every fifth"),
+        },
+        state.mode === "teacher" && {
+          label: "Bring in a worksheet (PDF or picture)",
+          kind: "Pages",
+          run: () => {
+            addPage("Worksheet p. 1: Solve for x on sheet one");
+            addPage("Worksheet p. 2: Graph the line on sheet two");
+            showPage(state.pages.length - 2);
+            say("Added 2 pages from the worksheet. Page " + (state.page + 1) + " of " + state.pages.length + ".");
+          },
+        },
+        {
+          label: "Print or save as PDF",
+          kind: "Pages",
+          run: () =>
+            say(
+              "Print: one dialog. Pages: This page or All " +
+                state.pages.length +
+                " pages. A Blank worksheet switch leaves students' work out. Cancel or Print. The words stay as text.",
+            ),
+        },
+        {
+          label: "Print as a worksheet (students' work left out)",
+          kind: "Pages",
+          run: () =>
+            say("Print as a worksheet: what students added is left out, and each page has a name and date line."),
+        },
         geo && { label: "Edit the triangle", kind: "Geometry", run: () => enterFocus(geo.id) },
         { label: "Read the board aloud", kind: "Read aloud", run: () => (deselect(), readBoard()) },
-        { label: "Show the board as a list", kind: "View", run: () => openList() },
+        {
+          label: "Read it in parts",
+          kind: "Read aloud",
+          run: () =>
+            say(
+              "Read in parts: one sentence is said, then it waits. Previous part, Say this part again and Next part.",
+            ),
+        },
+        {
+          label: "Show it in braille",
+          kind: "Read aloud",
+          run: () =>
+            say(
+              "Braille: the selected equation is written in Nemeth braille. It is not yet checked by a braille transcriber.",
+            ),
+        },
+        {
+          label: "Focus on one problem",
+          kind: "View",
+          run: () =>
+            say(
+              "Focus mode: every problem but one is dimmed, with Previous problem, Next problem and Exit focus mode.",
+            ),
+        },
+        {
+          label: "Glossary",
+          kind: "Help",
+          run: () =>
+            say(
+              "Glossary: twenty algebra words, each with a plain definition, an example and a picture. Say “what is a coefficient”, or press a word in a hint.",
+            ),
+        },
+        {
+          label: "Next special point",
+          kind: "Sound",
+          run: () =>
+            say(
+              "Next special point: the sound explorer jumps to the next intercept or turning point of the selected graph, plays it and says it, such as “minimum at (2, -1)”. On a number line it jumps to the next dot or circle. Previous special point goes back.",
+            ),
+        },
+        { label: "Open the Board panel", kind: "View", run: () => openBoard("list") },
+        { label: "Show details of the selected thing", kind: "View", run: () => openBoard("details") },
         { label: "Color-code terms", kind: "Look", run: toggleColor },
         {
           label: "Make the text bigger",
@@ -4082,7 +5857,7 @@
             },
           });
           out.push({
-            label: `Solve ${query} step by step`,
+            label: `Step by step on ${query}`,
             kind: "Equation",
             run: () => {
               const p = freeSpot();
@@ -4204,10 +5979,55 @@
     }
     tryToggle.addEventListener("click", () => setTryOpen(tryToggle.getAttribute("aria-expanded") !== "true"));
 
+    // ---------- Phase 2 (2.10): algebra tiles and an X-box, small static examples (not yet editable here) ----------
+    function addPhase2Examples() {
+      const tile = (x, y, w, h, kind, text) =>
+        `<rect class="p2-tile${kind === "-" ? " neg" : ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>` +
+        `<text class="p2-text" x="${x + w / 2}" y="${y + h / 2}">${text}</text>`;
+      const tiles = document.createElement("div");
+      tiles.className = "p2-card";
+      tiles.style.cssText = "left:60px;top:240px;width:236px";
+      tiles.setAttribute("role", "group");
+      tiles.setAttribute("aria-label", "Algebra tiles example");
+      tiles.innerHTML =
+        `<h3>Algebra tiles</h3>` +
+        `<svg viewBox="0 0 212 120" width="212" height="120" role="img" aria-label="Algebra tiles: 1 x squared tile, 2 x tiles, 3 negative 1 tiles. Together: x squared plus 2 x minus 3">` +
+        `<defs><pattern id="p2-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bg)"/><line class="p2-hatch-line" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>` +
+        tile(4, 4, 72, 72, "+", "+ x²") +
+        tile(86, 4, 24, 72, "+", "+x") +
+        tile(116, 4, 24, 72, "+", "+x") +
+        tile(150, 4, 34, 34, "-", "−1") +
+        tile(150, 42, 34, 34, "-", "−1") +
+        tile(150, 80, 34, 34, "-", "−1") +
+        `</svg>` +
+        `<p>Plus: plain fill, solid edge. Minus: hatched, dashed edge. Together: x² + 2x − 3.</p>`;
+      const box = (x, y, state, text, mark) =>
+        `<rect class="p2-box ${state}" x="${x}" y="${y}" width="64" height="40" rx="4"/>` +
+        `<text class="p2-text big" x="${x + 26}" y="${y + 20}">${text}</text>` +
+        `<text class="p2-mark ${state}" x="${x + 52}" y="${y + 20}">${mark}</text>`;
+      const xbox = document.createElement("div");
+      xbox.className = "p2-card";
+      xbox.style.cssText = "left:312px;top:240px;width:200px";
+      xbox.setAttribute("role", "group");
+      xbox.setAttribute("aria-label", "X-box example");
+      xbox.innerHTML =
+        `<h3>X-box: x² + 5x + 6</h3>` +
+        `<svg viewBox="0 0 176 144" width="176" height="144" role="img" aria-label="X-box for x squared plus 5 x plus 6. Top box, the product: 6, right. Bottom box, the sum: 4, not yet. Left box and right box: empty">` +
+        `<line class="p2-diag" x1="30" y1="34" x2="146" y2="110"/><line class="p2-diag" x1="146" y1="34" x2="30" y2="110"/>` +
+        box(56, 2, "right", "6", "✓") +
+        box(56, 102, "wrong", "4", "✗") +
+        box(2, 52, "empty", "", "?") +
+        box(110, 52, "empty", "", "?") +
+        `</svg>` +
+        `<p>✓ right: thick edge. ✗ not yet: dashed. ? empty: dotted.</p>`;
+      world.append(tiles, xbox);
+    }
+
     // ---------- Start ----------
     renderDock();
     updateHint();
     for (const o of state.objects) makeObj(o);
+    addPhase2Examples();
     if (compact()) setTryOpen(false);
     fitView(false);
     // Refit when the screen turns or changes width; a phone's address bar sliding away

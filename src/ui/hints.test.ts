@@ -18,6 +18,13 @@ describe("key hints", () => {
     for (const editor of EDITORS) expect(hintFor({ kind: "editing", editor }), editor).not.toBeNull();
     for (const mode of MODES) expect(hintFor({ kind: "mode", mode }), mode).not.toBeNull();
     expect(hintFor({ kind: "selection" })).not.toBeNull();
+    expect(hintFor({ kind: "list" })).not.toBeNull();
+  });
+
+  it("tells the list's keys, which its footer used to print", () => {
+    expect(hintText(hintFor({ kind: "list" })!)).toBe(
+      "Arrows move · Enter edit · F2 rename · Del delete · Alt + arrows move on the board",
+    );
   });
 
   it("tells the real keys for a table and a selection", () => {
@@ -27,12 +34,26 @@ describe("key hints", () => {
     expect(hintText(hintFor({ kind: "selection" })!)).toContain("Del to delete");
   });
 
+  it("names Alt+= for a function or formula in a text object", () => {
+    expect(hintText(hintFor({ kind: "editing", editor: "text" })!)).toBe(
+      "Enter new line · Alt+= a function or formula · Esc done",
+    );
+  });
+
+  it("tells how algebra tiles are edited, with no keys on a touch device", () => {
+    const hint = hintFor({ kind: "editing", editor: "tiles" })!;
+    expect(hintText(hint)).toBe("Enter to move the tiles by hand · or say “add two x tiles” · Arrows to nudge");
+    expect(hintText(touchHintFor({ kind: "editing", editor: "tiles" })!)).not.toContain("Arrows");
+    expect(hintText(hintFor({ kind: "mode", mode: "tiles" })!)).toContain("tray");
+  });
+
   it("has a touch hint with no keys and no clicking for everything that has a hint", () => {
     const contexts: HintContext[] = [
       ...TOOLS.map((tool) => ({ kind: "tool", tool }) as const),
       ...EDITORS.map((editor) => ({ kind: "editing", editor }) as const),
       ...MODES.map((mode) => ({ kind: "mode", mode }) as const),
       { kind: "selection" },
+      { kind: "list" },
     ];
     for (const context of contexts) {
       const hint = touchHintFor(context);

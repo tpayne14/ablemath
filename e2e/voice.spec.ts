@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import {
   addWithKeyboard,
+  boardObjects,
   expectAccessible,
   fakeRecognition,
   fakeSpeech,
@@ -14,6 +15,8 @@ import {
   say,
   watchMicrophone,
   openSettings,
+  openDetails,
+  openDetailsSection,
 } from "./helpers";
 
 const mic = (page: Page) => page.getByTestId("mic");
@@ -68,8 +71,10 @@ test.describe("voice input", () => {
     const graph = (await mathOnBoard(page).boundingBox())!;
     await page.mouse.dblclick(graph.x + graph.width * 0.25, graph.y + graph.height * 0.25);
     const panel = page.getByRole("group", { name: "Edit Graph 1" });
-    await panel.getByRole("button", { name: "Add a function" }).click();
+    await expect(panel.getByTestId("graph-function").first()).toBeFocused();
+    // The empty row at the end of the list adds a function when typed into.
     const second = panel.getByTestId("graph-function").nth(1);
+    await second.click();
     await expect(second).toBeFocused();
 
     // Pressing the mic doesn't take focus from the field; the recognizer's
@@ -106,6 +111,7 @@ test.describe("voice input", () => {
 
     // In a text field (the details panel's Name), at the cursor.
     const name = page.getByRole("textbox", { name: "Name" });
+    await openDetails(page);
     await name.fill("");
     await name.focus();
     await holdShiftSpace(page, () => say(page, "my notes"));
@@ -145,6 +151,7 @@ test.describe("voice input", () => {
     await openApp(page);
     const name = page.getByRole("textbox", { name: "Name" });
     await addWithKeyboard(page, { kind: "Text", text: "hi", x: 100, y: 100 });
+    await openDetails(page);
     await name.fill("ab");
     await name.press("Shift+Space");
     await expect(name).toHaveValue("ab");
@@ -320,7 +327,8 @@ test.describe("voice commands", () => {
     await talk(page, "plot y equals 2x plus 1");
     const panel = page.getByRole("group", { name: "Edit Graph 1" });
     const rows = panel.getByTestId("graph-function");
-    await expect(rows).toHaveCount(2);
+    // The new function, and the empty row after it.
+    await expect(rows).toHaveCount(3);
     await expect(rows.nth(1)).toBeFocused();
     await expect(rows.nth(1)).toHaveJSProperty("value", "y=2x+1");
 
@@ -332,10 +340,10 @@ test.describe("voice commands", () => {
     await expect(rows.nth(1)).toHaveJSProperty("value", "");
     // "plot" in the editor fills an empty row, and adds a row after a full one.
     await talk(page, "plot y equals 2x plus 1");
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(3);
     await expect(rows.nth(1)).toHaveJSProperty("value", "y=2x+1");
     await talk(page, "plot y equals 5");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(rows.nth(2)).toBeFocused();
     await expect(rows.nth(2)).toHaveJSProperty("value", "y=5");
     await talk(page, "scratch that");
@@ -381,12 +389,14 @@ test.describe("voice commands", () => {
     await fakeRecognition(page);
     // Slow, so it's still playing when "stop" is said.
     await page.addInitScript(() =>
-      localStorage.setItem("mathcanvas-settings", JSON.stringify({ state: { graphSoundSeconds: 8 }, version: 2 })),
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { graphSoundSeconds: 8 }, version: 2 })),
     );
     await openApp(page);
     await addWithKeyboard(page, { kind: "Graph", latex: "y=x^2", x: 100, y: 100 });
     await talk(page, "play the graph");
     await expect(strip(page)).toContainText("Playing Graph 1: y equals x squared");
+    await openDetails(page);
+    await openDetailsSection(page, "Listen and read", { optional: true });
     await expect(page.getByRole("button", { name: "Stop function 1" })).toBeVisible();
     await talk(page, "stop");
     await expect(strip(page)).toContainText("Stopped the graph's sound");
@@ -409,6 +419,7 @@ test.describe("voice commands", () => {
 
     // In a text box, "scratch that" takes back the words just said.
     const name = page.getByRole("textbox", { name: "Name" });
+    await openDetails(page);
     await name.fill("Notes");
     await name.focus();
     await name.press("End");
@@ -426,6 +437,142 @@ test.describe("voice commands", () => {
     await expect(page.getByRole("textbox", { name: "Text", exact: true })).toHaveValue(
       "The answer is next to the graph undo",
     );
+  });
+
+  test("tools are chosen by name, and any button in the dock or the bar is pressed by name", async ({ page }) => {
+    await fakeRecognition(page);
+    await openApp(page);
+    await focusBoard(page);
+    const pen = page.getByRole("button", { name: "Pen", exact: true });
+    await talk(page, "pen tool");
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await talk(page, "use the highlighter");
+    await expect(page.getByRole("button", { name: "Highlighter", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(pen).toHaveAttribute("aria-pressed", "false");
+    await talk(page, "select tool");
+    await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await talk(page, "press pen");
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await talk(page, "select tool");
+
+    // The bar over a selected object: a size changes the text's, More opens its menu.
+    await addWithKeyboard(page, { kind: "Text", text: "Size me", x: 100, y: 100 });
+    const size = async () => ((await boardObjects(page))[0] as unknown as { fontSize: number }).fontSize;
+    const start = await size();
+    await talk(page, "press bigger text");
+    await expect.poll(size).toBeGreaterThan(start);
+    await talk(page, "press more");
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // A name that is no button, and one that fits several, say so and press nothing.
+    await talk(page, "press banana");
+    await expect(strip(page)).toHaveAttribute("data-kind", "error");
+    await expect(strip(page)).toContainText("There's no button called “banana”");
+    await talk(page, "press s");
+    await expect(strip(page)).toHaveAttribute("data-kind", "error");
+  });
+
+  test("typed commands choose tools and press buttons through the same path", async ({ page }) => {
+    await openApp(page);
+    await focusBoard(page);
+    const typeCommand = async (text: string) => {
+      await page.keyboard.press("/");
+      await page.keyboard.type(text);
+      await page.keyboard.press("Enter");
+    };
+    await typeCommand("eraser tool");
+    await expect(page.getByRole("button", { name: "Eraser", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await typeCommand("press select");
+    await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await focusBoard(page);
+    await typeCommand("press move and resize");
+    // Nothing is selected, so there is no bar to press: a typed failure is shown and announced like a spoken one.
+    await expect(page.getByTestId("voice-strip")).toHaveAttribute("data-kind", "error");
+    await expect(page.getByTestId("voice-strip")).toContainText("There's no button called");
+    await expect.poll(() => lastAnnouncement(page, "assertive")).toContain("There's no button called");
+  });
+
+  test("the cursor moves in a math field: left, right, next term and out of the fraction", async ({ page }) => {
+    await fakeRecognition(page);
+    await openApp(page);
+    await page.getByRole("button", { name: "Formula", exact: true }).click();
+    await page.mouse.click(600, 400);
+    const field = page.getByTestId("inline-math");
+    await expect(field).toBeFocused();
+    const value = () => field.evaluate((f) => (f as unknown as { value: string }).value);
+
+    // Typing x/2 leaves the cursor in the denominator; "out of the fraction" gets out of it.
+    await page.keyboard.type("x/2");
+    await expect.poll(value).toBe("\\frac{x}{2}");
+    await talk(page, "out of the fraction");
+    await expect(strip(page)).toContainText("Moved out");
+    await page.keyboard.type("+3");
+    await expect.poll(value).toBe("\\frac{x}{2}+3");
+
+    // Left and right are one place each: the 4 goes between + and 3.
+    await talk(page, "left");
+    await page.keyboard.type("4");
+    await expect.poll(value).toBe("\\frac{x}{2}+43");
+    await talk(page, "right");
+    await page.keyboard.type("5");
+    await expect.poll(value).toBe("\\frac{x}{2}+435");
+
+    // A move with nowhere to go says so, and changes nothing.
+    await talk(page, "out of the fraction");
+    await expect(strip(page)).toHaveAttribute("data-kind", "error");
+    await expect.poll(value).toBe("\\frac{x}{2}+435");
+
+    // Terms: from the start, just after each + in turn; and back to the start of the term.
+    await talk(page, "go to the start");
+    await talk(page, "next term");
+    await page.keyboard.type("A");
+    await expect.poll(value).toBe("\\frac{x}{2}+A435");
+    await talk(page, "previous term");
+    await page.keyboard.type("B");
+    await expect.poll(value).toBe("\\frac{x}{2}+BA435");
+    // Already at the start of that term, so on to the start of the one before.
+    await talk(page, "previous term");
+    await talk(page, "previous term");
+    await page.keyboard.type("C");
+    await expect.poll(value).toBe("C\\frac{x}{2}+BA435");
+    // At the very start there is no earlier term.
+    await talk(page, "go to the start");
+    await talk(page, "previous term");
+    await expect(strip(page)).toHaveAttribute("data-kind", "error");
+  });
+
+  test("spoken punctuation is typed as the marks, in the selected text and a text box", async ({ page }) => {
+    await fakeRecognition(page);
+    await openApp(page);
+    await addWithKeyboard(page, { kind: "Text", text: "The slope is 2", x: 100, y: 100 });
+    const text = async () => ((await boardObjects(page))[0] as unknown as { text: string }).text;
+    await talk(page, "period");
+    await expect.poll(text).toBe("The slope is 2.");
+    await talk(page, "what is the intercept question mark new line it is 3 comma I think");
+    await expect.poll(text).toBe("The slope is 2. What is the intercept?\nIt is 3, I think");
+
+    // In a one-line text field, at the cursor.
+    const name = page.getByRole("textbox", { name: "Name" });
+    await openDetails(page);
+    await name.fill("Notes");
+    await name.focus();
+    await name.press("End");
+    await talk(page, "comma");
+    await talk(page, "page two");
+    await expect(name).toHaveValue("Notes, page two");
+
+    // With voice commands off the words are only words.
+    const settings = await openSettings(page, "Voice input");
+    await settings.getByRole("switch", { name: "Voice commands" }).uncheck();
+    await settings.getByRole("button", { name: "Close settings" }).click();
+    await name.focus();
+    await name.press("End");
+    await talk(page, "comma");
+    await expect(name).toHaveValue("Notes, page two comma");
   });
 
   test("“what can I say” lists the commands, and “close” closes the list", async ({ page }, testInfo) => {
@@ -491,7 +638,7 @@ test.describe("microphone", () => {
     await focusBoard(page);
     await holdShiftSpace(page, async () => {
       await expect(strip(page)).toContainText("Listening");
-      // The recognizer listens to the microphone MathCanvas opened.
+      // The recognizer listens to the microphone AbleMath opened.
       expect(await handedTrack(page)).toEqual({ kind: "audio", state: "live" });
       const meter = strip(page).getByTestId("mic-meter");
       await expect(meter).toBeVisible();
@@ -532,7 +679,7 @@ test.describe("microphone", () => {
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "1");
         localStorage.setItem(
-          "mathcanvas-settings",
+          "ablemath-settings",
           JSON.stringify({ state: { micSensitivity: "normal", theme: "dark" }, version: 1 }),
         );
       }

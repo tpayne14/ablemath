@@ -1,4 +1,3 @@
-import { X } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -11,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Button } from "./Button";
+import { CloseButton } from "./CloseButton";
 import { focusableIn, focusIfConnected, lockScroll, setRef } from "./behaviour";
 import { FOCUS_RING } from "./styles";
 
@@ -208,6 +207,9 @@ function OpenDialog(props: DialogProps) {
       aria-describedby={describedByIds || undefined}
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
+        // A file input inside (cancelling the system picker) sends its own `cancel`, which bubbles up here:
+        // only the dialog's own counts.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         requestClose();
       }}
@@ -244,36 +246,44 @@ function OpenDialog(props: DialogProps) {
       ) : (
         <>
           <div
-            className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${size === "md" ? "px-5 pt-3" : "border-0 border-b border-solid border-line px-7 py-3 pe-4"}`}
+            data-testid="dialog-header"
+            className={`flex flex-col gap-2 ${size === "md" ? "px-5 pt-3" : "border-0 border-b border-solid border-line px-7 py-3 pe-4"}`}
           >
-            <div className="me-auto flex min-w-0 flex-col gap-1">
-              <h2 id={titleId} className="m-0 text-(length:--mc-text-lg) leading-tight font-bold">
-                {title}
-              </h2>
-              {description ? (
-                <p id={descriptionId} className="m-0 text-muted">
-                  {description}
-                </p>
-              ) : null}
+            {/* The title and the Close X are one row, the X pinned at the top right of the dialog (the owner, 17
+                December 2026: in the glossary it sat below the title and the search). Anything else the header
+                carries (headerExtras: a search field) is its own row under them. */}
+            <div className="flex items-start gap-4">
+              <div className="me-auto flex min-w-0 flex-1 flex-col gap-1">
+                <h2
+                  id={titleId}
+                  className="m-0 text-(length:--mc-text-lg) leading-tight font-bold [overflow-wrap:anywhere]"
+                >
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descriptionId} className="m-0 text-muted">
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              <CloseButton
+                className="-mt-1 shrink-0"
+                onClick={requestClose}
+                aria-describedby={refused && cannotClose ? reasonId : undefined}
+              />
             </div>
             {headerExtras}
-            <Button
-              variant="quiet"
-              iconOnly
-              icon={<X />}
-              aria-label="Close"
-              onClick={requestClose}
-              aria-describedby={refused && cannotClose ? reasonId : undefined}
-            />
           </div>
           {cannotClose ? (
             <p id={reasonId} role="status" className="m-0 px-4 font-bold text-(length:--mc-text-base) text-fg">
               {refused ? cannotClose : ""}
             </p>
           ) : null}
+          {/* flex-auto, not flex-1: Safari gives a 0% basis no height in a dialog that sizes to its content, which
+              squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-1 overflow-y-auto ${size === "md" ? "px-5 py-4" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-5 py-4" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>

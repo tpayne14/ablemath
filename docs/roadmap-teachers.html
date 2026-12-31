@@ -1,4 +1,4 @@
-<title>MathCanvas Roadmap</title>
+<title>AbleMath Roadmap</title>
 <meta name="claude:viewport-fit-sides" content="cover" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -9,7 +9,7 @@
 <!--
   The teacher-facing roadmap (docs/roadmap-teachers.html), published as a claude.ai Artifact.
   It follows docs/roadmap.md in plain words. Update it with every development: statuses,
-  "What MathCanvas can do today" and the date, then republish to the same URL (see CLAUDE.md).
+  "What AbleMath can do today" and the date, then republish to the same URL (see CLAUDE.md).
   It's an HTML fragment: the Artifact host adds the doctype, <html> and <body>.
 -->
 <style>
@@ -126,9 +126,6 @@
     border-radius: 0.7rem;
     padding: 0.55rem 0.9rem;
     font-size: 0.95rem;
-  }
-  .updated b {
-    white-space: nowrap;
   }
 
   /* The number line */
@@ -472,25 +469,34 @@
 <header class="hero">
   <div class="wrap">
     <p class="eyebrow">For teachers</p>
-    <h1>Where MathCanvas is going</h1>
+    <h1>Where AbleMath is going</h1>
     <p class="lede">
-      MathCanvas is a math whiteboard built first for students who find it hard to write, draw or read math. This page
+      AbleMath is a math whiteboard built first for students who find it hard to write, draw or read math. This page
       shows what it can do now, what's being built next, and how your students' privacy is protected.
     </p>
     <p class="updated">
-      <b>Last updated 9 December 2026.</b>
+      <b
+        >Last updated 31 December 2026 (the screens for the three plans are built and tested on a computer, not on the
+        preview yet; card payment is being built; before that: three plans with prices are decided; before that:
+        students signing in with their school Google account is built and tested on a computer, not tried on the preview
+        yet; before that: the app is now called AbleMath; before that: old accounts and boards are deleted on a
+        schedule; before that: a school's admin can give a class a new teacher; before that: your help on work shown to
+        the class starts hidden, with a button to show it; before that: read aloud uses a voice on the device by
+        default; before that: the class download, deletion warnings and account deletion are built and tested on a
+        computer; goals and progress reports too; AbleMath opens with no internet after one visit).</b
+      >
       <span>This page is updated with every development.</span>
     </p>
 
     <div
       class="line-wrap"
       role="img"
-      aria-label="A number line of the seven phases, 0 to 6. We are in phase 1, the new design."
+      aria-label="A number line of the seven phases, 0 to 6. Phase 1, the new design, is finished. We are in phase 2, supports for writing and movement. Phase 3, your class, is being built."
     >
       <svg viewBox="0 0 900 150" aria-hidden="true">
         <line class="nl-axis" x1="30" y1="62" x2="872" y2="62" />
         <path class="nl-arrow" d="M888 62 L868 52 L868 72 Z" />
-        <line class="nl-done" x1="70" y1="62" x2="104" y2="62" />
+        <line class="nl-done" x1="70" y1="62" x2="230" y2="62" />
         <g>
           <line class="nl-tick" x1="70" y1="50" x2="70" y2="74" />
           <line class="nl-tick" x1="196" y1="50" x2="196" y2="74" />
@@ -500,9 +506,10 @@
           <line class="nl-tick" x1="700" y1="50" x2="700" y2="74" />
           <line class="nl-tick" x1="826" y1="50" x2="826" y2="74" />
         </g>
-        <circle class="nl-dot" cx="196" cy="62" r="11" />
-        <circle class="nl-open" cx="322" cy="62" r="7" />
-        <text class="nl-here" x="196" y="30" text-anchor="middle">We are here</text>
+        <circle class="nl-dot" cx="322" cy="62" r="11" />
+        <circle class="nl-dot" cx="448" cy="62" r="7" />
+        <text class="nl-here" x="322" y="30" text-anchor="middle">We are here</text>
+        <text class="nl-here" x="448" y="30" text-anchor="middle">Building</text>
         <g text-anchor="middle">
           <text class="nl-num" x="70" y="104">0</text>
           <text class="nl-num" x="196" y="104">1</text>
@@ -515,7 +522,7 @@
           <text class="nl-name" x="196" y="128">New design</text>
           <text class="nl-name" x="322" y="128">Motor supports + Algebra</text>
           <text class="nl-name" x="448" y="128">Your class</text>
-          <text class="nl-name" x="574" y="128">Live lessons</text>
+          <text class="nl-name" x="574" y="128">Group boards</text>
           <text class="nl-name" x="700" y="128">Every course</text>
           <text class="nl-name" x="826" y="128">Reach</text>
         </g>
@@ -533,30 +540,91 @@
 
 <main class="wrap">
   <section aria-labelledby="today-h">
-    <h2 id="today-h">What MathCanvas can do today</h2>
-    <p class="section-intro">Open it in a browser and start. No account, and the work stays on the device.</p>
+    <h2 id="today-h">What AbleMath can do today</h2>
+    <p class="section-intro">
+      Open it in a browser and start. No account needed: without signing in, your board is saved only on that device.
+    </p>
     <ul class="today">
       <li>Type, speak or draw math</li>
-      <li>Equations read aloud, with each word highlighted</li>
-      <li>Graphs with sliders, described in words and played as sound</li>
+      <li>
+        Works with no internet: after one visit it opens and reloads offline, and a new version waits until you press
+        Reload
+      </li>
+      <li>
+        Calmer menus: one Board panel holds the list of what is on the board and the details of what you chose, always
+        in the same order; + opens a menu you can search by typing; and ··· and a right-click open the same short menu
+      </li>
+      <li>
+        Algebra tiles you move by hand, linked to an equation both ways, with an equation mat and an area frame, by
+        touch, keyboard, switches, dwell or voice
+      </li>
+      <li>Equations read aloud by a voice on the device, with each word highlighted as the voice says it</li>
+      <li>
+        Graphs with sliders, described in words and played as sound, with jumps to intercepts and turning points; number
+        lines that play and can be stepped along
+      </li>
       <li>Inequalities shaded on graphs, and number lines as a tool of their own</li>
+      <li>
+        Eye gaze and the other profiles fit the screen at the regular text size: the tools wrap into rows instead of
+        scrolling sideways, the big keyboard takes under half the screen and hides the bars it would cover until it is
+        put away, and choosing “No profile” puts back the settings you had before. Each profile remembers the settings
+        last used with it
+      </li>
+      <li>
+        One Color button on the bar over a selected object: it shows the current color, opens the choices, and closes
+        once you pick; press the chosen color again to change that place in the palette, and once more to close the
+        editor. A sticky note has its own Note color button, and a separate Text color for its writing
+      </li>
+      <li>
+        Tidier bars and menus: the bar over a selected object is never under the hint or the top bars, keeps its toggles
+        together, and menus scroll when the text is large; menus close with an X, and the zoom buttons float on their
+        own
+      </li>
+      <li>
+        Snap to grid: with the board's grid shown, objects can land on its lines as they are moved, drawn, resized or
+        nudged with the arrow keys; hold Alt to move freely for one drag
+      </li>
+      <li>
+        Color by voice or the command box: say “make it red” or “color it blue” and the selected shape, line, pen
+        stroke, text or geometry changes color (sticky notes have their own six colors)
+      </li>
+      <li>
+        Tables, equations and graphs joined by dashed, lettered wires: by tapping, dragging, a list or voice. The
+        connection points are small dots, and a wire, a moved object or a shown equation follows your hand as you drag
+      </li>
+      <li>
+        Glossary cards: search for a word, choose it from a short list, and it becomes a clean card on the board with
+        its meaning, an example and a picture; the card's bar changes the word and the text size and style
+      </li>
+      <li>
+        Sticky notes: put a colored note anywhere on the board and write on it; choose its color (yellow, pink, blue,
+        green, orange or purple), move it, resize it and have it snap to the grid like anything else; add one by
+        clicking with the Note tool, from the Add object menu, or by saying “add a yellow note”
+      </li>
+      <li>
+        System of equations: the Function tool offers a single function or a System of equations, a few equations under
+        a brace with buttons to add and delete one; solve it step by step by substitution or elimination, with checks,
+        hints and a hint count, or link it to a graph to put all its equations on it. Boards saved with the older kind
+        of system open with it converted
+      </li>
       <li>
         Geometry: build, measure, turn and flip shapes without drawing precisely; lines, parallel and perpendicular
         lines, and the angles and lengths where they cross, to show or label x. Corners snap to the grid and to the
         edges of other shapes, the axes can be drawn bold, and it opens with the origin in the middle
       </li>
       <li>
-        A new top bar: the menu, a “What do you want to do?” button, Read aloud, Hold to talk, Full screen, a List of
-        what's on the board, and Aa for text size, button size and high contrast
+        A new top bar: the menu, a “What would you like to do?” button, Read aloud, Hold to talk, Full screen, a Board
+        panel with the list of what's on the board and the details of what you chose, and Aa for text size, button size
+        and high contrast
       </li>
       <li>
-        A “What do you want to do?” box (press / or Ctrl + K): type or say what you want, like “graph y = 3x − 2”,
+        A “What would you like to do?” box (press / or Ctrl + K): type or say what you want, like “graph y = 3x − 2”,
         “solve” or “add text”, and pick from the matches
       </li>
       <li>
         When you select something on the board, a small bar floats over it with what you can do to it: edit, read it
-        aloud, delete, duplicate or lock, and its colors and line width. An equation has Solve step by step, and a graph
-        has Listen. The arrow keys move along it and Escape goes back to the object
+        aloud, delete, duplicate or lock, and its colors and line width. An equation has Step by step, and a graph has
+        Listen. The arrow keys move along it and Escape goes back to the object
       </li>
       <li>
         Editing a geometry figure now happens on the board: it zooms in on the figure, the rest of the board dims, and
@@ -567,6 +635,11 @@
         Solving step by step happens on the board itself, with no extra screen: the equation grows downward one line per
         step, every line lined up on the equals sign, and the next line has a box for each side. After you check a line,
         only a green check or a red X shows (a teacher can turn these off, and hints too, in Settings)
+      </li>
+      <li>
+        Step by step works on an expression with no equals sign too, such as 2(x + 3) − x: you simplify it one line at a
+        time and each line is checked. “Previous step” takes back the last line and “Back to the start” clears them all.
+        When a line or hint makes the steps bigger, the board moves only as far as needed so nothing is cut off
       </li>
       <li>
         Course workspaces: choose Elementary, Middle school, Algebra, Geometry, Precalculus and calculus or Statistics,
@@ -584,7 +657,107 @@
       </li>
       <li>Text sizes are remembered for the next text, table, graph or geometry you add</li>
       <li>Solve linear equations step by step, with hints</li>
-      <li>Voice commands, like “graph y equals 2x plus 1”</li>
+      <li>
+        Quadratic equations checked line by line: each step is named (factor, expand, square root of both sides, split
+        into x + 2 = 0 or x + 3 = 0), and a lost plus-or-minus or a wrong factor is pointed out. A stuck student gets a
+        hint on whether to factor, take square roots, complete the square or use the quadratic formula
+      </li>
+      <li>
+        Solve two equations together by substitution or by elimination, with hints, and see both lines and where they
+        cross on a graph. Each line is checked, and the app says when there is one answer, no solution or infinitely
+        many
+      </li>
+      <li>
+        Voice commands, like “graph y equals 2x plus 1”. When the microphone hears “at” or “and” where you said “add”,
+        “add a graph” still works
+      </li>
+      <li>
+        More by voice: choose a tool by name, press a button by saying its name, move through an equation (“next term”,
+        “out of the fraction”) and say punctuation (“comma”, “new line”). A student using dwell gets a Keyboard button
+        beside the box they are typing in
+      </li>
+      <li>
+        Algebra tiles: add 1, x and x² tiles, positive or negative, with a tap or by saying “add two x tiles”. Negative
+        tiles are hatched and marked with a minus sign, so you never need color to tell them apart. Double-click a mat
+        to open the tile mode: drag tiles from the tray onto the mat, move them (they snap to a side of the same
+        length), turn and flip them from a small bar, and take them away by dragging them off, onto the trash spot or
+        with Delete. Touching positive and negative tiles are outlined as a zero pair and removed with one press.
+        Without a mouse or finger, pick a tile up with the keyboard, a switch or by resting on it, choose one of the
+        outlined places and put it down. Each of these can also be said, like “flip it”, “select the x tiles” or “move
+        the x tile next to the x squared tile”
+      </li>
+      <li>
+        An equation mat for algebra tiles: an equation becomes tiles on each side, and a student solves it by tapping,
+        by voice or in the command box (add the same tile to both sides, remove zero pairs, split into equal groups).
+        Each move is checked, and the mat can be written back as an equation
+      </li>
+      <li>
+        Math suggestions for students who use the big-key keyboard: a row above the keys offers the bracket still to
+        close, the symbol likely to come next and, when solving, the next step. A student picks one by tapping, resting
+        on it, scanning or saying “choose two”. It works on the device and learns nothing
+      </li>
+      <li>
+        X-box factoring: turn a quadratic into a guided X-box, fill in the product, the sum and the two numbers by
+        typing or by voice, and get a check and a hint for each box. When all four are right, AbleMath writes the
+        factored form into the equation
+      </li>
+      <li>
+        Graph “y is not equal to…” (the whole plane except the line, shown with stripes and a dashed edge), and absolute
+        value graphs described in words as a V, with its corner and slopes
+      </li>
+      <li>
+        Type not equal to, absolute value, “and” and “or” with the big-key keyboard, so a student using switches can
+        graph all of these too
+      </li>
+      <li>
+        Graph a piecewise function (different rules for different x values), with a hollow ring where a piece stops
+        short of a point and a filled dot where it reaches it, described piece by piece in words
+      </li>
+      <li>
+        A worksheet or graph paper sits locked behind a page, so it stays put while students write on top. Students
+        can't move or delete it, and a teacher unlocks it in Teacher mode to change it
+      </li>
+      <li>
+        Templates behind a page: graph paper, a coordinate plane, a number line, a Frayer model or Cornell notes, or a
+        new page started from one. Students write on top, and each is read aloud by its parts
+      </li>
+      <li>
+        Bring in a worksheet from a PDF or a picture: each sheet becomes a page with the worksheet locked behind it, its
+        words can be read aloud, and nothing leaves your device
+      </li>
+      <li>
+        Print a board or save it as a PDF, one page of the board to a printed page, from the menu or by saying “print”.
+        The words stay real text, so they can be searched and read aloud from the PDF
+      </li>
+      <li>
+        Print a blank worksheet from a lesson you built: what students added is left out, and each page has a name and
+        date line. Say “print as a worksheet”, or turn on Blank worksheet when you print (build in Teacher mode: what is
+        added in Student mode counts as the student's)
+      </li>
+      <li>
+        Put a scientific calculator on the board: double-click it and type a sum right there, in a math field like an
+        equation's, and see the answer as you type (Enter works it out). Large keys for switch and dwell users (square
+        roots, powers, sine and cosine, logs, factorials), in degrees or radians. Each answer is read aloud and kept in
+        a list, shown as typeset math, and the up and down arrows bring back earlier sums. You can say “calculate 3
+        times 4”
+      </li>
+      <li>
+        Move through an equation with the arrow keys: each time you go into or out of a fraction, power or root it says
+        so in plain words. Ask “where am I?” (Alt + W, a button, or by voice) to hear the part you are in and the whole
+        formula
+      </li>
+      <li>
+        Graph “y between 1 and 3” or “x less than −1 or greater than 3” on the plane, with cross-hatching for “and” and
+        lines for “or”, so you can tell them apart without color. Each is described in words and played as sound
+      </li>
+      <li>
+        Lessons with several pages that you and your students move between with buttons, keys or voice (“next page”, “go
+        to page 3”). Each page is read aloud as you arrive
+      </li>
+      <li>
+        A student can add and solve an equation using only a switch, only by resting on buttons (dwell) or only by
+        voice, from start to finish
+      </li>
       <li>
         A compact toolbar along the bottom of the screen, with names that show when you point at a button; an
         “Accessible sizes” switch brings back big buttons (56 pixels, up to 64) with names under them
@@ -598,8 +771,8 @@
       </li>
       <li>
         Tidier dialogs: Settings has its sections down the left and no Save button (every change applies at once), the
-        shortcuts list has a search box and a second view for voice commands, Add object is a grid of pictures with a
-        button that says what it adds, and if something goes wrong a calm screen says your work is safe
+        shortcuts list has a search box and a second view for voice commands, + opens an Add menu you can search by
+        typing, and if something goes wrong a calm screen says your work is safe
       </li>
       <li>
         A quiet hint at the top of the screen for whichever tool you're using (“Click to select · Shift click to add ·
@@ -608,6 +781,37 @@
       <li>Text that's bold, italic or underlined, in boxes you size yourself</li>
       <li>Lock what shouldn't move, and a grid behind the board</li>
       <li>A highlighter that marks over anything, and what's under it still shows</li>
+      <li>
+        Link a table of values to a graph: type x and y in a row and the point appears on the graph at once; a row that
+        isn't numbers is marked “Not plotted” so students can see why. Turn on “Fill the y column from the graph” and
+        students type only x: each y comes from the graph's function and changes when it does. Select an equation and a
+        graph and choose “Link Function to Graph” (or say “link to graph”): the graph draws the equation and changes as
+        you type it
+      </li>
+      <li>
+        Accommodation profiles: save a student's text size, button size, motion, reading and voice settings under a
+        name, and switch between them from the Aa menu. Four come ready-made (Switch, Eye gaze, Voice and Keyboard
+        only), and profiles stay on the device
+      </li>
+      <li>
+        Move an object, or make it bigger or smaller, with taps from the “Move and resize” menu instead of a drag, and
+        an “Ignore a repeated press” setting so a bounced switch or a tremor doesn't press a button twice
+      </li>
+      <li>
+        Dwell to click, for eye gaze and head pointers: rest the pointer on a button, menu item or board object to press
+        it, with a ring showing the wait. It's on in the Eye gaze profile
+      </li>
+      <li>
+        Switch scanning, for one or two switches: a ring moves over the top buttons, the tool dock, the bottom controls,
+        the objects on the board and the bar over what's selected, so a student can pick a shape and change its color
+        with switches alone. Back and Exit scanning are at every step, a text box gets Done typing and Keyboard buttons,
+        and it's on in the Switch profile
+      </li>
+      <li>
+        A big-key math keyboard: large keys for fractions, exponents, square roots, parentheses, numbers and letters,
+        and while solving, keys for “add to both sides” and the other steps. It works by tap, by dwell and with one
+        switch, and it's on in the Switch and Eye gaze profiles. Text boxes now have an Edit button too
+      </li>
     </ul>
   </section>
 
@@ -628,7 +832,8 @@
           <p class="for-you">Behind the scenes. Nothing changes in the app yet.</p>
           <ul class="items">
             <li>
-              <span>Privacy and security design: end-to-end encryption</span><span class="chip done">Decided</span>
+              <span>Privacy and security design: end-to-end encryption (comes after the first version of classes)</span
+              ><span class="chip done">Decided</span>
             </li>
             <li>
               <span
@@ -654,32 +859,31 @@
               ><span class="chip done">Done</span>
             </li>
             <li>
-              <span>Choosing the drawing canvas: MathCanvas will have its own</span
-              ><span class="chip done">Decided</span>
+              <span>Choosing the drawing canvas: AbleMath will have its own</span><span class="chip done">Decided</span>
             </li>
           </ul>
           <a class="try-link" href="https://claude.ai/artifact/GGC7wwHPSYTxHm3QDhzZ3D">Try the prototype →</a>
         </div>
       </li>
 
-      <li class="phase is-now">
+      <li class="phase">
         <div class="marker" aria-hidden="true">1</div>
         <div class="phase-body">
           <div class="phase-top">
-            <h3>Phase 1: A cleaner, simpler MathCanvas</h3>
-            <span class="chip now">In progress</span>
+            <h3>Phase 1: A cleaner, simpler AbleMath</h3>
+            <span class="chip done">Done</span>
           </div>
           <p class="for-you">
-            Everything is edited right where it is on the board. First came MathCanvas's own drawing canvas, underneath
-            it all: it's built, and screen readers can reach every shape, equation and graph on it. It's now the only
+            Everything is edited right where it is on the board. First came AbleMath's own drawing canvas, underneath it
+            all: it's built, and screen readers can reach every shape, equation and graph on it. It's now the only
             canvas, and you can try it on the test link today. The new layout is now built to the prototype: a slim top
             bar, a tool column, course workspaces, Student and Teacher modes, and tools that appear beside what you
-            select. Editing in place works for shapes, graphs and solving. It's built and checked; it reaches the test
-            link when it's merged. Testing carries on with the real app as it grows.
+            select. Editing in place works for shapes, graphs and solving. It's finished and on the test link since 9
+            December 2026. Testing carries on with the real app as it grows.
           </p>
           <ul class="items">
             <li>
-              <span>MathCanvas's own drawing canvas, made so screen readers can reach everything on it</span
+              <span>AbleMath's own drawing canvas, made so screen readers can reach everything on it</span
               ><span class="chip done">Done</span>
             </li>
             <li>
@@ -693,7 +897,7 @@
               ><span class="chip done">Done</span>
             </li>
             <li>
-              <span>The new layout: a slim top bar, a tool column, zoom, and the “What do you want to do?” box</span
+              <span>The new layout: a slim top bar, a tool column, zoom, and the “What would you like to do?” box</span
               ><span class="chip done">Done</span>
             </li>
             <li>
@@ -732,7 +936,7 @@
               Solving steps are written down the board under the equation, like on paper, with a green check or red X
               beside each line.
             </li>
-            <li>A “What do you want to do?” box that students can type or speak into.</li>
+            <li>A “What would you like to do?” box that students can type or speak into.</li>
             <li>Tools sorted by course, and a simpler student view beside a teacher view.</li>
             <li>
               Built for school Chromebooks and iPads first, and works on phones held either way up, with pinch to zoom.
@@ -741,18 +945,128 @@
         </div>
       </li>
 
-      <li class="phase">
+      <li class="phase is-now">
         <div class="marker" aria-hidden="true">2</div>
         <div class="phase-body">
           <div class="phase-top">
             <h3>Phase 2: Supports for writing and movement, and Algebra 1 in depth</h3>
-            <span class="chip now">Started</span>
+            <span class="chip now">In progress</span>
           </div>
           <p class="for-you">First, students who find writing or fine movement hard. Other supports follow.</p>
           <ul class="items">
             <li>
-              <span>Tables of values on the board (linking them, and equations, to graphs comes next)</span
-              ><span class="chip now">In progress</span>
+              <span
+                >Tables of values linked to graphs (tables plot on a graph, a graph can fill a table's y column, and
+                equations draw on a linked graph as they're typed)</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Connection points: show a graph's equations beside it and join them to tables and equations with a
+                dashed wire, by dragging, tapping both ends, picking from a list or by voice</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Accommodation profiles: a student's switch, voice, read-aloud, hint and size settings saved
+                together</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Quadratics step by step: checked lines, hints, completing the square and the formula</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Systems of equations step by step: substitution, elimination and the graph</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Algebra tiles and X-box factoring, placed by tapping</span><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>A scientific calculator on the board: keys, typing, voice, and every line read aloud</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Moving through an equation by keys, with each part (numerator, exponent, root) spoken</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Multi-page lessons: pages, a locked worksheet background and templates are in and checked</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Graphing gaps: not equal to, absolute value, compound inequalities and piecewise functions are in and
+                checked</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Worksheets: bring in a PDF or picture as pages, and print or save as PDF, or as a blank worksheet</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Glossary cards: a glossary word as a card with its meaning, an example and a picture</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Algebra tiles you move by hand: a mat where tiles sit where you put them, opened in a tile mode like
+                interactive graphing. Drag, snap, turn, flip and take away tiles, remove zero pairs, and do it all with
+                only the keyboard, switches, dwell or voice. A mat linked to an equation follows it as you type, and the
+                equation follows the tiles; an equation mat shows a quiet ≠ until the sides match; an area frame builds
+                a product like (x + 2)(x + 3)</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Grid math: write math in the board’s grid boxes, one term or sign to a box, so it is easier to read and
+                stays lined up (choose the Grid math tool, the grid grows to box size, click a box to start a block, and
+                type: each term and sign lands in its own box, Space moves on, Enter starts a new row, wide terms take
+                two boxes, and fractions and words fit; the row and box you are on are highlighted, reading aloud goes
+                box by box, and printing keeps the boxes. Drag a term to another box, or pick it up and put it down with
+                the keyboard, switches, dwell or your voice (“swap 2x and 7”); say “two x plus three equals seven” to
+                fill the boxes; put an equation in boxes or make an equation from a row, and wire a row to a graph so
+                the graph follows it)</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Cleaner menus: the List and the Details are one Board panel with two tabs; every object’s details have
+                the same sections in the same order; one menu opens from ··· and from a right-click; + opens a menu you
+                can search; the page buttons sit beside undo and redo; geometry shapes have a short bar of Show, Style
+                and Reset menus; a graph’s functions are edited the same way everywhere; and the table bar, printing and
+                the glossary are simpler</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Sticky notes: colored notes placed anywhere on the board, in six colors</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >System of equations: one object, made from the Function tool's flyout, the Add object menu or by voice,
+                solved step by step and plotted on a linked graph</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>A big-key math keyboard, with one-tap fractions, exponents and roots</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span
+                >Switch scanning: the buttons, tools, board, the bar over what you select, and typing with one
+                switch</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>Dwell to click: rest on a button to press it, for eye gaze and head pointers</span
+              ><span class="chip done">Done</span>
+            </li>
+            <li>
+              <span>No precise drags or quick timing needed: tap to move and resize, and repeated presses ignored</span
+              ><span class="chip done">Done</span>
             </li>
           </ul>
           <ul>
@@ -764,10 +1078,44 @@
               Systems and quadratics step by step, tables and equations linked to graphs (the graph changes as you
               type), and algebra tiles placed by tapping.
             </li>
-            <li>Multi-page lessons, templates, worksheet import and PDF export.</li>
+            <li>Multi-page lessons, templates, worksheet import and PDF export, all in and checked.</li>
             <li>
-              Later: braille output, focus mode, color-coded terms and hints in three levels, for vision, reading and
-              dyscalculia needs.
+              A scientific calculator you can put on the board: square roots, powers, sine and cosine in degrees or
+              radians, and more. Press its keys, type a sum, or say “calculate 3 times 4”.
+            </li>
+            <li>
+              Nemeth braille for a formula: it shows in the formula's details and can be copied or heard from the
+              command box or by voice (“read it in braille”). It has not yet been checked by a braille transcriber, and
+              says so.
+            </li>
+            <li>
+              Read a word problem one sentence at a time, waiting for you, and a focus mode that fades everything but
+              one problem so a full board isn't overwhelming.
+            </li>
+            <li>
+              Color-coded terms, if you turn them on in Settings: like terms look alike (3x and 5x the same color and
+              line) and each side of an equation has its own tint, with a line as well as a color so color is never the
+              only clue.
+            </li>
+            <li>
+              A glossary of about twenty algebra words (coefficient, slope, vertex and more): each has a short
+              definition, an example and a picture with a description in words. Open it from the menu, the command box
+              or by saying “what is a coefficient”, or press a word in a hint. “Hints used” is counted under the steps
+              so you and the student can see how much help was needed.
+            </li>
+            <li>
+              Sounds for the number line: each inequality plays from left to right (a steady tone where the answer is, a
+              low hum where it isn’t, a ding at a closed dot and a hollow blip at an open circle) and is also written in
+              words. A slider steps along it saying “x is 5, in the solution”, and jumps to each dot or circle. On a
+              graph, the sound explorer jumps to each intercept and turning point (press ] or [) and says “minimum at
+              (2, -1)”.
+            </li>
+            <li>
+              Connection points and wires: a selected equation, graph or table shows small round points. Tap one, then
+              the other (or drag, or pick from “Connect to…”, or say “connect equation 1 to graph 1”) and a dashed,
+              lettered wire shows the link. “Show equations” lists a graph’s functions beside it, so a graph with
+              several functions says which one fills which table column. Only the three links that make sense are
+              allowed, and each is also written in words.
             </li>
           </ul>
         </div>
@@ -777,19 +1125,91 @@
         <div class="marker" aria-hidden="true">3</div>
         <div class="phase-body">
           <div class="phase-top">
-            <h3>Phase 3: Your class in MathCanvas</h3>
-            <span class="chip planned">Planned</span>
+            <h3>Phase 3: Your class in AbleMath</h3>
+            <span class="chip now">In progress</span>
           </div>
-          <p class="for-you">Assign work, see it come back, and give feedback.</p>
+          <p class="for-you">Give work, watch it happen, give feedback and follow goals.</p>
+          <p>
+            We have planned this and are building it. It is not available yet. It will be the paid version of AbleMath:
+            classes, assignments and tests, live screens, and goals with progress reports.
+          </p>
+          <p>
+            <b>Built and tested so far</b> (on a computer, with made-up students; not available yet): signing in,
+            classes and people, students joining, your boards saved online, making and giving assignments, and students
+            doing them: their list of work, answering on the board, checking and tries, handing in, a test's clock with
+            their extra time, and working with no internet; and your side of it: a grid of your class's work, marks that
+            save as you type, comments, pen marks and stickers on a student's board, replay, and sharing an assignment
+            with another teacher; and live lessons: every student's board on one screen as they work, who is stuck or
+            away, pausing the class (a timed test's clock stops too), showing a board to everyone, a quick question, and
+            writing on a student's board to help, which they see at once; and looking after a class's data: downloading
+            a whole class or one student's record, warnings before it is deleted on 31 August, a log of who opened,
+            downloaded or deleted, reopening an ended class, and deleting your account. There is also a page about
+            AbleMath for your school's administrator to read and print; drafts of the privacy documents are waiting for
+            a lawyer.
+          </p>
           <ul>
-            <li>Students join with a class code or a printed QR card. No student emails or passwords.</li>
-            <li>On a shared iPad cart, students sign in with a card, and the iPad is cleared when they finish.</li>
+            <li>
+              Students join with a personal QR card, a short personal code or a class code, whichever suits them. With a
+              class code, you let the student in. With a card or code, no student email is needed. No passwords.
+            </li>
+            <li>
+              <b>Built and tested on a computer, not tried on the test site yet:</b> students can also sign in with
+              their school Google account, and see every class they are in. Your home page shows “Classes I teach” and
+              “Classes I'm in”. You can add a student by school email, and you see it in your class list, where you can
+              also unlink it. Cards and codes stay.
+            </li>
+            <li>
+              Cards are scanned inside AbleMath, so it will ask to use the camera. The camera's pictures never leave the
+              device and aren't kept.
+            </li>
+            <li>On a shared iPad, students sign in with their card, and the iPad is cleared when they finish.</li>
+            <li>
+              Assignments are boards with question boxes: numbers and equations, multiple choice, graphs, step by step,
+              tables, matching, geometry, and open answers that you read.
+            </li>
+            <li>
+              Answers can be checked automatically. You choose when, how many tries, and whether there is partial
+              credit.
+            </li>
+            <li>
+              Make an assignment a test, with shuffled choices, a time limit that includes each student's extra time,
+              and a lock once it's handed in.
+            </li>
+            <li>
+              Give a student fewer questions or different supports. Only you set extra time, fewer questions, hints and
+              the calculator; students can always change theme, text size, button size, read aloud, voice, switch and
+              dwell.
+            </li>
+            <li>Work carries on with no internet, and is sent later.</li>
+            <li>Leave pinned comments, pen marks and stickers, and replay how a student got to their answer.</li>
+            <li>
+              Live screens: see every student's board, pause them all, show your board, help on one board, see who
+              pressed “I'm stuck” and who isn't on AbleMath, ask a quick question, and show work without a name. Your
+              help on shown work stays hidden until you press “Show help”, and starts hidden again every time. Students
+              aren't shown a sign when you look at their board.
+            </li>
+            <li>You can switch off math tools such as the calculator and hints, never access supports.</li>
+            <li>
+              Goals for any student, with progress reports to print, paste, or download for Word or a spreadsheet. A
+              switch words a report as an IEP report when you need that.
+            </li>
+            <li>
+              With a school or district license, add co-teachers and case managers. A case manager sees only the
+              students on their caseload.
+            </li>
             <li>School and district admin accounts, and a data-privacy agreement your district signs.</li>
-            <li>Assign boards and lessons, each with the student's own accommodations.</li>
-            <li>Answers checked automatically, with partial credit for steps.</li>
-            <li>Leave comments, stickers or a voice note on a student's work.</li>
-            <li>Replay how a student got to their answer, step by step.</li>
-            <li>Starts with a pilot at one or two schools, after an independent security audit.</li>
+            <li>
+              <b>Built, not available yet:</b> case managers follow their students across classes, and admins can see
+              students' work (see “What it costs” and “Your students' privacy”).
+            </li>
+            <li>
+              If a class's teacher leaves, the school's admin can put another teacher on the class. It is written in the
+              access log.
+            </li>
+            <li>
+              Starts with a small pilot in one teacher's own classes, with students 13 and over, once the school
+              approves it.
+            </li>
           </ul>
         </div>
       </li>
@@ -798,14 +1218,12 @@
         <div class="marker" aria-hidden="true">4</div>
         <div class="phase-body">
           <div class="phase-top">
-            <h3>Phase 4: Live lessons</h3>
+            <h3>Phase 4: Group boards</h3>
             <span class="chip planned">Planned</span>
           </div>
           <ul>
-            <li>See every student's board, live.</li>
-            <li>Present your board to the class.</li>
-            <li>An “I'm stuck” button, locking screens, and showing a student's work without their name.</li>
-            <li>Quick checks, group boards, and a mode for aides who write for a student.</li>
+            <li>Group boards, where students work together on one board.</li>
+            <li>Live screens, quick checks and writing for a student are now part of Phase 3.</li>
           </ul>
         </div>
       </li>
@@ -838,14 +1256,14 @@
             <li>Spanish, then other languages.</li>
             <li>Tactile graphics for swell paper and embossers.</li>
             <li>Google Classroom, Canvas, Schoology and Clever.</li>
-            <li>Progress reports for IEP meetings.</li>
+            <li>Mastery by standard, and common mistakes across a class.</li>
             <li>
               An optional AI tutor that asks questions instead of giving answers. It stays off unless your district
               turns it on.
             </li>
             <li>
-              Ask an AI assistant to build a lesson board or a set of problems for you, right in MathCanvas. It never
-              sees your students' work.
+              Ask an AI assistant to build a lesson board or a set of problems for you, right in AbleMath. It never sees
+              your students' work.
             </li>
           </ul>
         </div>
@@ -856,98 +1274,157 @@
   <section aria-labelledby="cost-h">
     <h2 id="cost-h">What it costs</h2>
     <p class="section-intro">
-      Free for individual teachers and students, with some limits. Schools and districts can get a license for every
-      teacher and class, with admin accounts and a signed data-privacy agreement. MathCanvas is paid for by school
-      licenses, never by students' data or ads.
+      Everything AbleMath does today is free, and it stays free, as will new math and access tools. The classroom
+      features coming in Phase 3 will be paid. AbleMath is paid for by licenses, never by students' data or ads.
+    </p>
+    <p>
+      <b>Not available yet:</b> three plans. Their screens are built and tested on a computer; card payment is being
+      built. Each one includes the one before it.
+    </p>
+    <ul>
+      <li>
+        <b>Free:</b> the whiteboard as it is today. If you sign in, you can also be a student in any number of classes.
+      </li>
+      <li>
+        <b>Individual Educator, $60 a year or $7 a month:</b> for a teacher paying for themself. Classes, assignments,
+        live lessons, marking, supports, goals and IEP reports, and your boards saved online in folders. No limit on
+        classes or students. No co-teachers or case managers. You can try it free for 30 days with your real classes,
+        with no card.
+      </li>
+      <li>
+        <b>School or District license, about $40 per teacher per year:</b> adds co-teachers, case managers and admins.
+        Case managers and admins don't cost anything.
+      </li>
+    </ul>
+    <p>
+      If your school buys a license later, you move your classes into it, and the school then owns those records. The
+      unused part of your own subscription is refunded. If you stop paying, your classes can be read and downloaded but
+      not changed, until they are deleted on 31 August. Cards are paid through Stripe; schools can also pay by invoice.
+      A teacher first confirms that their school or district has approved AbleMath, and gets a document to print for the
+      administrator. A demo class with made-up students is free for everyone.
     </p>
   </section>
 
   <section aria-labelledby="privacy-h">
     <h2 id="privacy-h">Your students' privacy</h2>
     <p class="section-intro">
-      These promises hold for every phase above. MathCanvas starts in the US, but it's built to the strictest
+      These promises hold for every phase above. AbleMath starts in the US, but it's built to the strictest
       student-privacy rules: the toughest US state laws and Europe's GDPR.
     </p>
     <ul class="promises">
       <li>
-        <h3>Only a name</h3>
-        <p>Students join with a code or a QR card. No email, password, birthday or photo.</p>
+        <h3>Very little about a student</h3>
+        <p>
+          A name you type (we suggest a first name and last initial). No password, birthday or photo. With a card or
+          code, no email. In a class, their work, supports and goals are stored too. A student who signs in with their
+          school Google account also has their school email and Google name and account id stored.
+        </p>
       </li>
       <li>
-        <h3>Readable only by your class</h3>
+        <h3>Who can see the work</h3>
         <p>
-          Names and work are encrypted on the student's device. Only the student and their teachers hold the keys. Not
-          even MathCanvas can read them.
+          In the app, only the student, their class's teachers and aides, and a linked case manager can open it. In the
+          first version AbleMath's servers can read class work: it is encrypted on the way and where it's stored, but
+          not end-to-end. Teachers see class work only: a student's own boards stay on their device.
+        </p>
+        <p>
+          <b>Planned, with a school or district license:</b> school and district admins will be able to open every
+          student's work, supports, goals and reports. Each time is written in a log that only admins can read, not
+          teachers. A case manager will ask for a student, and an admin or one of the student's teachers approves.
         </p>
       </li>
       <li>
         <h3>No ads, no tracking</h3>
-        <p>Nothing is sold, shared or used to train AI.</p>
+        <p>
+          AbleMath sells no data and uses none to train AI. Read aloud uses a voice on the device by default. Voice
+          input, and an online read-aloud voice if you choose one, are the browser's own: they send what is said or read
+          to its maker (Google, Microsoft or Apple).
+        </p>
       </li>
       <li>
         <h3>Settings, not labels</h3>
-        <p>MathCanvas stores “read-aloud on”, never a diagnosis or the words “has an IEP”.</p>
+        <p>
+          AbleMath stores “read-aloud on”, never a diagnosis. Goals are just goals: nothing says IEP unless you choose
+          an IEP report, and that choice isn't saved.
+        </p>
       </li>
       <li>
         <h3>Deleted on schedule</h3>
         <p>
-          Everything is deleted at the end of the school year unless you keep it. Delete a student or a class in one
-          click. Families can download their child's work.
+          A class is deleted on 31 August, with warnings in the app (no email) from 1 August and 24 August. Its goals
+          and reports are deleted with it, so download them, and anything else you need to keep, first. Delete a student
+          or a class in one click. An account nobody uses for 2 years is deleted too, and a teacher removed from a
+          school has 30 days to download their own boards. Families get what you print or download. Backups can hold
+          deleted data for up to 30 days.
         </p>
       </li>
       <li>
         <h3>Works without an account</h3>
-        <p>MathCanvas keeps working on its own, offline, saving only on the device.</p>
+        <p>AbleMath keeps working on its own, offline, saving only on the device.</p>
       </li>
     </ul>
 
     <div class="lockbox">
       <p>
-        <b>How the encryption works, in short:</b> think of every student's work as a locked box. The student and their
-        teachers have keys. MathCanvas only carries the box, and can't open it. Anyone who broke into MathCanvas's
-        servers would find only locked boxes.
+        <b>The first version of classes:</b> names, class work and goals are encrypted on the way and on our servers,
+        and the server checks who may open each thing. It is not end-to-end encryption, so AbleMath's servers can read
+        them. Nobody at AbleMath is to look at them except to fix a problem a school reports, to do what your school
+        asks, to keep the service secure or because the law requires it. A look made with our tool for this is written
+        in your school's log, and we tell the school. The tool doesn't show boards or pictures, and nothing can
+        technically stop a look made without it.
       </p>
       <p>
-        It's built only from published, widely reviewed security standards, like the ones behind secure messaging apps,
-        and it will be checked by independent security experts before any school uses class features.
+        <b>Where we're headed, later:</b> think of every student's work as a locked box. The student and their teachers
+        have keys. AbleMath only carries the box, and can't open it. This end-to-end encryption is designed but not
+        built. It will use published, widely reviewed security standards, and will replace the first version once
+        independent experts have reviewed it.
       </p>
       <p>
-        <b>Lost a card or a device?</b> Print the student a new card, and all their work comes back on the new device. A
-        teacher who loses every device gets back in with their passkey, or with the school's recovery key, which your
-        school's admin keeps. If every key is lost, the work can't be recovered. That's the price of nobody else being
-        able to read it.
+        <b>Lost a card or a device?</b> In the first version, print the student a new card, and sign in again yourself
+        on another device: the work saved online is there. Later, with end-to-end encryption, getting back in will need
+        a key, such as your passkey or your school's recovery key, and if every key is lost, the work can't be
+        recovered.
       </p>
       <details>
         <summary>For your school's IT and privacy team</summary>
+        <p><b>The first version of classes</b></p>
         <ul>
           <li>
-            End-to-end encryption: AES-256-GCM for content; keys shared with HPKE (RFC 9180); class membership and key
-            rotation with Messaging Layer Security (RFC 9420), planned with OpenMLS, which has had an independent
-            security audit; a hybrid post-quantum key exchange once audited browser support is ready.
+            HTTPS in transit, encryption at rest, and access rules enforced by the server. No end-to-end encryption: the
+            server can read class content.
           </li>
           <li>
-            Each student's work sits in its own encrypted space, shared only with their teachers. A new device is let in
-            only when a teacher's device vouches for it, never on the server's word.
+            Teacher sign-in with Google first, then Microsoft; passkeys once the web address is settled. No student
+            passwords.
           </li>
+          <li>A log, which teachers can read, of who opened a student's work, exported or deleted.</li>
           <li>
-            A written threat model and recovery plan, to be reviewed by an independent cryptographer before any code
-            that handles keys is written.
-          </li>
-          <li>
-            Teacher sign-in with passkeys (WebAuthn/FIDO2) or school Google or Microsoft sign-in. No student passwords.
-          </li>
-          <li>
-            TLS 1.3, a strict Content-Security-Policy, no third-party scripts. Open source under the AGPL, version 3 or
-            later.
+            A strict Content-Security-Policy, no third-party scripts. Open source under the AGPL, version 3 or later.
           </li>
           <li>
             Hosted in the US on Cloudflare. Built to the GDPR and the strictest US state student-privacy laws (such as
-            California's SOPIPA, New York's Education Law 2-d and Illinois's SOPPA). Schools are told of a breach within
-            72 hours.
+            California's SOPIPA, New York's Education Law 2-d and Illinois's SOPPA). Our plan for telling schools of a
+            breach (within 72 hours) is a draft until a lawyer reviews it.
           </li>
           <li>
-            An independent security audit and penetration test before any pilot; a data-privacy agreement for your
-            district; FERPA and COPPA built in from the start.
+            Security checks against the OWASP ASVS standard, a data-privacy agreement for your district, and FERPA and
+            COPPA built in from the start.
+          </li>
+        </ul>
+        <p><b>Planned later: end-to-end encryption</b></p>
+        <ul>
+          <li>
+            AES-256-GCM for content; keys shared with HPKE (RFC 9180); class membership and key rotation with Messaging
+            Layer Security (RFC 9420), planned with OpenMLS, which has had an independent security audit; a hybrid
+            post-quantum key exchange once audited browser support is ready.
+          </li>
+          <li>
+            Each student's work in its own encrypted space, shared only with their teachers. A new device is let in only
+            when a teacher's device vouches for it, never on the server's word.
+          </li>
+          <li>
+            A written threat model and recovery plan, to be reviewed independently before any code that handles keys is
+            written.
           </li>
         </ul>
       </details>
@@ -956,9 +1433,50 @@
 
   <footer>
     <p>
-      <b>Last updated 9 December 2026.</b> This page is updated with every development: when something is finished,
-      changed or moved, it changes here too. If something here looks out of date, please tell the person who shared it
-      with you.
+      <b
+        >Last updated 31 December 2026 (the screens for the three plans are built and tested on a computer, not on the
+        preview yet; card payment is being built; before that: three plans with prices are decided; before that:
+        students signing in with their school Google account is built and tested on a computer, not tried on the preview
+        yet; before that: the app is now called AbleMath; before that: old accounts and boards are deleted on a
+        schedule; before that: a school's admin can give a class a new teacher; before that: your help on work shown to
+        the class starts hidden, with a button to show it; before that: read aloud uses a voice on the device by
+        default; before that: Phase 3: downloading a class, deletion warnings and deleting an account, tested on a
+        computer; before that: Phase 3: goals and progress reports, tested on a computer; before that: Phase 3: live
+        lessons, tested on a computer; AbleMath opens with no internet after one visit; before that: Phase 3: marking,
+        feedback on the board, replay and sharing, tested on a computer; before that: Phase 3: students can open and do
+        their assignments; before that: Phase 3 is planned: assignments, tests, live screens, goals and progress
+        reports, and three ways for students to join; nothing in it is available yet; before that: Phase 3 has started:
+        we are designing the paid classroom version; everything in AbleMath today stays free; before that: Cleaner
+        menus: the List and the Details are one Board panel with two tabs, every object’s details have the same sections
+        in the same order, one menu opens from ··· and from a right-click, + opens a menu you can search, the page
+        buttons sit beside undo and redo, geometry shapes have a short bar of Show, Style and Reset menus, and the
+        table, print and glossary screens are simpler; before that: Grid math is done: you can drag a term to another
+        box or pick it up and put it down with the keyboard, switches, dwell or your voice, say a sum into the boxes,
+        turn an equation into boxes and a row of boxes into an equation, and wire a row to a graph so the graph follows
+        it; before that: Algebra tiles you move by hand are done: a mat can follow its equation and the equation follows
+        the tiles, an equation mat shows a quiet ≠ until the sides match, and a frame builds a product like (x + 2)(x +
+        3); before that: Grid math: you can now type a whole equation and each term and sign lands in its own box, with
+        Enter for a new row; before that: a new tool that writes in the board’s grid boxes, one term to a box; before
+        that: Algebra tiles you move by hand: in the tile mode you drag tiles from a tray onto the mat, move them, turn
+        and flip them, and take them away; they snap to a matching side; before that: a mat of free tiles you open in a
+        tile mode; before that: Voice: the highlighted word keeps up with the voice as a text is read, and “and a graph”
+        or “at a graph” is understood as “add a graph”; the List and Details panels are never open together; before
+        that: Eye gaze fits the screen: the tools wrap instead of scrolling sideways, the big keyboard takes under half
+        the screen without pushing anything over the top bar, and turning a profile off puts your earlier settings back;
+        before that: One Color button: the bar over a selected object has a single Color button that opens the colors,
+        and a sticky note’s color and its writing’s color are two different buttons; before that: Step by step also
+        simplifies an expression, goes back a step, and never cuts the steps off the screen; before that: The calculator
+        shows its history as typeset math and the arrow keys bring back earlier sums; before that: Tidier bars and
+        menus: the context bar always sits over the key hint, its toggles are grouped, long menus scroll, and the zoom
+        buttons float on their own; before that: Connection points are small dots, and wires and shown equations follow
+        as you drag; before that: Color by voice: “make it red” colors what is selected; before that: Glossary cards: a
+        word from the glossary as a card on the board; before that: One System of Equations: the old system and the new
+        one are now a single object; before that: Sticky notes: colored notes you can place anywhere; before that: The
+        Function tool offers a single function or a system of functions; before that: Snap to grid: objects can land on
+        the board's grid; before that: no more “Put in the background”, locking does that job).</b
+      >
+      This page is updated with every development: when something is finished, changed or moved, it changes here too. If
+      something here looks out of date, please tell the person who shared it with you.
     </p>
   </footer>
 </main>

@@ -1,6 +1,13 @@
 import type { MathfieldElement } from "mathlive";
-import { Check, Hand, Keyboard } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { Check, Hand } from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 import type { CanvasController } from "../canvas";
 import {
   DEFAULT_EQUATION_FONT_SIZE,
@@ -8,22 +15,20 @@ import {
   DEFAULT_GRAPH_SIZE,
   DEFAULT_NUMBER_LINE_SIZE,
 } from "../doc/factories";
+import { NOTE_DEFAULT_SIZE, NOTE_MIN_SIZE } from "../doc/types";
 import { plainLetters } from "../math/mathlive-setup";
 import { Button } from "./base";
 import { focusField } from "./focusField";
 import { rememberedTextSize } from "../settings/settings";
-import type { InlineEdit, Placed } from "./inlineEdit";
+import { setEquationDraft } from "./canvasEditing";
+import { newSystemEdit, type InlineEdit, type Placed } from "./inlineEdit";
+import { functionKind } from "./system/functionKind";
 import type { PlacementTool } from "./tools";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { useKeyboardInset } from "./math/useKeyboardInset";
-
-/** What the island under a formula inserts (the canvas's Placing a formula). */
-const INSERTS = [
-  { name: "Fraction", shown: "a⁄b", latex: "\\frac{#@}{#?}" },
-  { name: "Power", shown: "x²", latex: "#@^{#?}" },
-  { name: "Square root", shown: "√", latex: "\\sqrt{#0}" },
-  { name: "Pi", shown: "π", latex: "\\pi" },
-] as const;
+import { bigKeyboardChosen } from "./math/keyboardPolicy";
+import { MathInsertKeys } from "./math/InsertKeys";
+import { visibleBoardArea } from "./visibleBoard";
 
 /** A drag shorter than this (screen pixels) is a click: the graph gets its default size. */
 const CLICK_SLOP = 8;
@@ -87,6 +92,10 @@ export function PlacementLayer(props: {
     if (!drag || !view) return;
     setDrag(null);
     const start = view.toScene(drag.x0, drag.y0);
+    if (tool === "formula" && functionKind() === "system") {
+      onPlace(newSystemEdit(start));
+      return;
+    }
     if (tool === "formula") {
       onPlace({
         kind: "formula",
@@ -99,6 +108,22 @@ export function PlacementLayer(props: {
     const zoom = view.getZoom();
     const dx = e.clientX - drag.x0;
     const dy = e.clientY - drag.y0;
+    // A sticky note: a click puts one of the usual size there, a drag draws the size.
+    if (tool === "note") {
+      if (Math.abs(dx) < CLICK_SLOP && Math.abs(dy) < CLICK_SLOP) {
+        onPlace({ kind: "note", position: start, size: { width: NOTE_DEFAULT_SIZE, height: NOTE_DEFAULT_SIZE } });
+        return;
+      }
+      onPlace({
+        kind: "note",
+        position: view.toScene(Math.min(drag.x0, e.clientX), Math.min(drag.y0, e.clientY)),
+        size: {
+          width: Math.max(NOTE_MIN_SIZE, Math.round(Math.abs(dx) / zoom)),
+          height: Math.max(NOTE_MIN_SIZE, Math.round(Math.abs(dy) / zoom)),
+        },
+      });
+      return;
+    }
     // The Graph tool's graphs are on the plane; the Number line tool's are number lines (the owner's request),
     // as long as they're dragged (their height is a row for each line, so only the drag's length counts).
     const line = tool === "numberLine";
@@ -162,12 +187,65 @@ export function InlineMathEditor(props: {
   onDone(latex: string, byKeyboard: boolean): void;
   /** A new graph only: finishes it with what's typed and opens it in Interactive graphing. */
   onInteractive?(latex: string): void;
+  /** The board, so the view can move to keep the formula above the keyboard (`bringIntoView`, T48). */
+  canvas?: RefObject<CanvasController | null>;
 }) {
-  const { edit, at, zoom } = props;
+  const { edit, zoom, canvas } = props;
+  const { at } = props;
+  // Where the editor is now: the board may move under it (the view pans to keep it above the keyboard).
+  const [pos, setPos] = useState(at);
+  // How far the edited object reaches below the field, so the island under the field never covers it (T48).
+  const [overhang, setOverhang] = useState(0);
   // On a phone the math keyboard is half the screen: the field moves up above it.
   const keyboardInset = useKeyboardInset();
   const field = useRef<MathfieldElement | null>(null);
   const holder = useRef<HTMLDivElement>(null);
+  // How tall the field and its island are (they grow with the button size), so the keyboard never covers the island.
+  const [holderHeight, setHolderHeight] = useState(96);
+  useLayoutEffect(() => {
+    const el = holder.current;
+    if (!el) return;
+    const measure = () => setHolderHeight(Math.max(96, Math.ceil(el.getBoundingClientRect().height)));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const objectId = edit.kind === "formula" ? edit.id : undefined;
+  useLayoutEffect(() => {
+    const c = canvas?.current;
+    const f = field.current?.getBoundingClientRect();
+    const box = objectId ? c?.screenBounds(objectId) : null;
+    if (!f || !box) return setOverhang(0);
+    const next = Math.max(0, Math.ceil(box.top + box.height - f.bottom)) + (box.top + box.height > f.bottom ? 8 : 0);
+    setOverhang((was) => (was === next ? was : next));
+  }, [canvas, objectId, pos, zoom, holderHeight]);
+  // With a keyboard up, the view pans so the formula, its object and its menu sit in the visible area above it and
+  // beside any open drawer, and the editor follows the board as it moves.
+  useEffect(() => {
+    const c = canvas?.current;
+    const el = holder.current;
+    if (!c || !el || !keyboardInset) return;
+    let frame = 0;
+    const follow = (until: number) => {
+      const p = c.toClient(edit.position);
+      setPos((was) => (Math.abs(was.x - p.x) < 0.5 && Math.abs(was.y - p.y) < 0.5 ? was : p));
+      if (performance.now() < until) frame = requestAnimationFrame(() => follow(until));
+    };
+    const here = c.toClient(edit.position);
+    const size = el.getBoundingClientRect();
+    const object = objectId ? c.screenBounds(objectId) : null;
+    const box = {
+      left: Math.min(here.x, object?.left ?? here.x),
+      top: Math.min(here.y, object?.top ?? here.y),
+      right: Math.max(here.x + size.width, object ? object.left + object.width : 0),
+      bottom: Math.max(here.y + holderHeight, object ? object.top + object.height : 0),
+    };
+    const area = visibleBoardArea();
+    if (area && c.bringIntoView(box, area, { zoom: false })) follow(performance.now() + 700);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the keyboard comes or changes height
+  }, [keyboardInset, holderHeight]);
   const finished = useRef(false);
   const finishRef = useRef<(byKeyboard: boolean) => void>(() => {});
   const [openedAt] = useState(() => performance.now());
@@ -193,7 +271,7 @@ export function InlineMathEditor(props: {
     el.value = edit.latex ?? "";
     if (edit.kind === "graph") el.placeholder = edit.display === "numberLine" ? "x>" : "y=";
     plainLetters(el);
-    el.mathVirtualKeyboardPolicy = "auto";
+    el.mathVirtualKeyboardPolicy = bigKeyboardChosen() ? "manual" : "auto";
     const finish = (byKeyboard: boolean) => {
       if (finished.current) return;
       finished.current = true;
@@ -211,9 +289,16 @@ export function InlineMathEditor(props: {
       // MathLive's on-screen keyboard keeps focus in the field; anything else is
       // "clicking away", except the Interactive graphing button beside it.
       requestAnimationFrame(() => {
-        if (!holder.current?.contains(document.activeElement)) finish(false);
+        const now = document.activeElement;
+        // The big keyboard's keys (reached with Tab) are part of typing here too.
+        if (!holder.current?.contains(now) && !now?.closest("[data-big-keyboard]")) finish(false);
       });
     };
+    // An equation being edited tells the graph linked to it what's typed, as it's typed.
+    const onInput = () => {
+      if (edit.kind === "formula" && edit.id) setEquationDraft(edit.id, el.value);
+    };
+    el.addEventListener("input", onInput);
     el.addEventListener("keydown", onKeyDown, true);
     el.addEventListener("focusout", onFocusOut);
     const stopReturn = onVirtualReturn(el, () => finish(true));
@@ -224,8 +309,10 @@ export function InlineMathEditor(props: {
     return () => {
       stopFocusing();
       stopReturn();
+      el.removeEventListener("input", onInput);
       el.removeEventListener("keydown", onKeyDown, true);
       el.removeEventListener("focusout", onFocusOut);
+      if (edit.kind === "formula" && edit.id) setEquationDraft(edit.id, null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one editor per edit
   }, []);
@@ -276,7 +363,10 @@ export function InlineMathEditor(props: {
             finishRef.current(true);
           }
         }}
-        style={{ left: at.x, top: keyboardInset ? Math.min(at.y, window.innerHeight - keyboardInset - 96) : at.y }}
+        style={{
+          left: pos.x,
+          top: keyboardInset ? Math.min(pos.y, window.innerHeight - keyboardInset - holderHeight - 8) : pos.y,
+        }}
       >
         <math-field
           ref={field}
@@ -290,38 +380,13 @@ export function InlineMathEditor(props: {
         <div
           role="toolbar"
           aria-label="Formula"
+          data-typing-island=""
           className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-1 shadow-(--mc-shadow)"
           // On a narrow screen it wraps rather than run off the edge.
-          style={{ maxWidth: Math.max(160, window.innerWidth - at.x - 8) }}
+          style={{ maxWidth: Math.max(160, window.innerWidth - pos.x - 8), marginTop: overhang || undefined }}
           onMouseDown={(e) => e.preventDefault()}
         >
-          {INSERTS.map((item) => (
-            <Button
-              key={item.name}
-              variant="quiet"
-              aria-label={item.name}
-              tooltip={item.name}
-              className="px-1.5 font-sans text-[1.0625rem]"
-              onClick={() => {
-                field.current?.executeCommand(["insert", item.latex]);
-                field.current?.focus();
-              }}
-            >
-              <span aria-hidden="true">{item.shown}</span>
-            </Button>
-          ))}
-          <Button
-            variant="quiet"
-            iconOnly
-            icon={<Keyboard size={20} />}
-            aria-label="Math keyboard"
-            onClick={() => {
-              const keyboard = window.mathVirtualKeyboard;
-              if (keyboard.visible) keyboard.hide();
-              else keyboard.show();
-              field.current?.focus();
-            }}
-          />
+          <MathInsertKeys target={() => field.current} graph={isGraph} />
           <span aria-hidden="true" className="mx-0.5 w-px self-stretch bg-line" />
           {interactive ? (
             <Button

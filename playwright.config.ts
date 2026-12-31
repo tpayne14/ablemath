@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // PW_PORT lets several checkouts run their own build at once; PW_CHROMIUM points at a Chromium already on the machine.
+// A server already on the port is never reused unless PW_REUSE_SERVER is set: with several checkouts sharing the default
+// port, a leftover server serves another checkout's older build, and tests for what is new fail as if the app were
+// broken (the Switch scanning section was missing that way). Now it stops with "port already used" instead.
 const PORT = Number(process.env.PW_PORT) || 4173;
 const CHROMIUM = process.env.PW_CHROMIUM || undefined;
 
@@ -17,6 +20,9 @@ const chromium = {
 
 export default defineConfig({
   testDir: "e2e",
+  // Opening with no internet needs a build with the service worker: playwright.offline.config.ts.
+  // The public site's test needs the build the site gets (`vite build` without VITE_CLASSES): the same config.
+  testIgnore: ["**/offline-open.spec.ts", "**/public-site.spec.ts"],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -26,25 +32,27 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    // Every test, on MathCanvas's own board (the only one since 1.8).
+    // Every test, on AbleMath's own board (the only one since 1.8).
     { name: "chromium", use: chromium },
-    // The new board in Safari's engine (iPads come first): board.spec.ts only. Only with PW_WEBKIT set, as in CI,
+    // The new board in Safari's engine (iPads come first): board.spec.ts, and dialogs on a phone (dialog-phone.spec.ts). Only with PW_WEBKIT set, as in CI,
     // which can download WebKit (`npx playwright install --with-deps webkit`); this container can't.
     ...(process.env.PW_WEBKIT
       ? [
           {
             name: "webkit-board",
             use: { ...devices["Desktop Safari"], viewport: { width: 1400, height: 900 } },
-            testMatch: /(^|[/])board\.spec\.ts$/,
+            testMatch: /(^|[/])(board|dialog-phone)\.spec\.ts$/,
           },
         ]
       : []),
   ],
-  // Tests run against a production build. `--mode e2e` only adds a read-only test hook.
+  // Tests run against a production build. `--mode e2e` only adds a read-only test hook. Built without VITE_CLASSES, as
+  // the public site is (src/classesOn.ts): tests of what has classes are in e2e-class/.
   webServer: {
     command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    env: { VITE_CLASSES: "" },
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: Boolean(process.env.PW_REUSE_SERVER) && !process.env.CI,
     timeout: 300_000,
   },
 });

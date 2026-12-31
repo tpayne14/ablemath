@@ -1,7 +1,12 @@
+import { STICKER_SIZE, type StickerKind } from "./stickers";
 import { nanoid } from "nanoid";
 import { parametersFor, parameterValues } from "../math/graph";
 import { numberLineRange, showsNumberLine } from "../math/numberLine";
 import { sizeOfPoints } from "./geometry";
+import { DEFAULT_TILE_UNIT } from "./tiles";
+import { defaultMatSize, migrateTiles } from "./tilePieces";
+import { DEFAULT_CALCULATOR_UNIT } from "./calculator";
+import { DEFAULT_XBOX_UNIT } from "./xbox";
 import { STROKE_COLORS } from "./palette";
 import {
   isLineKind,
@@ -17,21 +22,42 @@ import {
   type ObjectStyle,
   type Picture,
   type Point,
+  type Note,
+  type GlossaryCard,
+  GLOSSARY_CARD_DEFAULT_FONT_SIZE,
+  GLOSSARY_CARD_DEFAULT_WIDTH,
+  type NoteColor,
+  type Sticker,
+  NOTE_DEFAULT_SIZE,
   type Shape,
   type ShapeKind,
   type Size,
+  type System,
+  type SystemFunction,
   type Table,
+  type TileCounts,
+  type TileLayout,
+  type Tiles,
+  type XBox,
+  type Calculator,
+  type CalculatorLine,
+  type XBoxEntries,
+  NO_TILES,
   type TextBlock,
   type Viewport,
+  QUESTION_DEFAULT_SIZE,
+  type QuestionBox,
 } from "./types";
 
 export const DEFAULT_STYLE: ObjectStyle = {
   stroke: STROKE_COLORS[0]!.value,
   fill: null,
-  strokeWidth: 2,
+  strokeWidth: 1.5,
 };
 
 export const DEFAULT_FONT_SIZE = 28;
+/** A sticky note's writing is smaller than a text box's: a note holds a few lines. */
+export const DEFAULT_NOTE_FONT_SIZE = 22;
 export const DEFAULT_BOX_SIZE: Size = { width: 160, height: 100 };
 export const DEFAULT_LINE_LENGTH = 160;
 
@@ -55,6 +81,50 @@ export function createText(init: {
     style: DEFAULT_STYLE,
     text: init.text,
     fontSize: init.fontSize ?? DEFAULT_FONT_SIZE,
+  };
+}
+
+export function createNote(init: {
+  text?: string;
+  position: Point;
+  color?: NoteColor;
+  fontSize?: number;
+  size?: Size;
+  label?: string;
+  id?: string;
+}): Note {
+  return {
+    id: init.id ?? newId(),
+    type: "note",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    text: init.text ?? "",
+    fontSize: init.fontSize ?? DEFAULT_NOTE_FONT_SIZE,
+    size: init.size ?? { width: NOTE_DEFAULT_SIZE, height: NOTE_DEFAULT_SIZE },
+    color: init.color ?? "yellow",
+  };
+}
+
+export function createGlossaryCard(init: {
+  term: string;
+  position: Point;
+  width?: number;
+  fontSize?: number;
+  label?: string;
+  id?: string;
+}): GlossaryCard {
+  return {
+    id: init.id ?? newId(),
+    type: "glossaryCard",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    term: init.term,
+    width: init.width ?? GLOSSARY_CARD_DEFAULT_WIDTH,
+    fontSize: init.fontSize ?? GLOSSARY_CARD_DEFAULT_FONT_SIZE,
   };
 }
 
@@ -219,6 +289,108 @@ export function createTable(init: {
   };
 }
 
+/**
+ * A mat of algebra tiles (empty unless `counts` or `pieces` say). `counts` (and `right`, making an equation mat) are
+ * laid out in tidy rows, as an old count-only set was; `pieces` are placed as given.
+ */
+export function createTiles(init: {
+  position: Point;
+  counts?: Partial<TileCounts>;
+  /** An equation mat: the right side (`counts` is the left). */
+  right?: Partial<TileCounts>;
+  equation?: string;
+  matLayout?: TileLayout;
+  pieces?: Tiles["pieces"];
+  size?: Size;
+  equalsX?: number;
+  variable?: string;
+  unit?: number;
+  label?: string;
+  id?: string;
+}): Tiles {
+  const unit = init.unit ?? DEFAULT_TILE_UNIT;
+  const hasCounts = Boolean(init.counts) || Boolean(init.right);
+  const migrated = hasCounts
+    ? migrateTiles({
+        counts: { ...NO_TILES, ...init.counts },
+        ...(init.right ? { right: { ...NO_TILES, ...init.right } } : {}),
+        unit,
+      })
+    : null;
+  const matLayout: TileLayout = init.matLayout ?? migrated?.matLayout ?? "plain";
+  const empty = !init.pieces && !migrated;
+  const size = init.size ?? (empty || !migrated ? defaultMatSize(unit, matLayout) : migrated.size);
+  const equalsX = init.equalsX ?? migrated?.equalsX;
+  return {
+    id: init.id ?? newId(),
+    type: "tiles",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    pieces: init.pieces ?? migrated?.pieces ?? {},
+    matLayout,
+    ...(init.variable && init.variable !== "x" ? { variable: init.variable } : {}),
+    unit,
+    size,
+    ...(matLayout === "equation" ? { equalsX: equalsX ?? size.width / unit / 2 } : {}),
+    ...(matLayout === "area" ? { frameAt: { x: 5, y: 5 } } : {}),
+    ...(init.equation ? { equation: init.equation } : {}),
+  };
+}
+
+/** A guided X-box for a x² + b x + c. */
+export function createXBox(init: {
+  position: Point;
+  a: number;
+  b: number;
+  c: number;
+  entries?: XBoxEntries;
+  equation?: string;
+  unit?: number;
+  label?: string;
+  id?: string;
+}): XBox {
+  return {
+    id: init.id ?? newId(),
+    type: "xbox",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    a: init.a,
+    b: init.b,
+    c: init.c,
+    entries: init.entries ?? {},
+    unit: init.unit ?? DEFAULT_XBOX_UNIT,
+    ...(init.equation ? { equation: init.equation } : {}),
+  };
+}
+
+/** A scientific calculator, empty. */
+export function createCalculator(init: {
+  position: Point;
+  angle?: Calculator["angle"];
+  lines?: readonly CalculatorLine[];
+  input?: string;
+  unit?: number;
+  label?: string;
+  id?: string;
+}): Calculator {
+  return {
+    id: init.id ?? newId(),
+    type: "calculator",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    angle: init.angle ?? "degrees",
+    lines: init.lines ?? [],
+    input: init.input ?? "",
+    unit: init.unit ?? DEFAULT_CALCULATOR_UNIT,
+  };
+}
+
 /** A picture, its box `size` on the board. */
 export function createPicture(init: {
   position: Point;
@@ -241,7 +413,38 @@ export function createPicture(init: {
   };
 }
 
+export function createSticker(init: { position: Point; sticker: StickerKind; size?: Size; id?: string }): Sticker {
+  return {
+    id: init.id ?? newId(),
+    type: "sticker",
+    position: init.position,
+    rotation: 0,
+    label: "",
+    style: DEFAULT_STYLE,
+    sticker: init.sticker,
+    size: init.size ?? STICKER_SIZE,
+  };
+}
+
 /** A frame: a named box that holds other objects together. Its contents are marked by their `frameId`. */
+export function createQuestionBox(init: {
+  position: Point;
+  questionId: string;
+  size?: Size;
+  id?: string;
+}): QuestionBox {
+  return {
+    id: init.id ?? newId(),
+    type: "question",
+    position: init.position,
+    rotation: 0,
+    label: "",
+    style: DEFAULT_STYLE,
+    questionId: init.questionId,
+    size: init.size ?? QUESTION_DEFAULT_SIZE,
+  };
+}
+
 export function createFrame(init: { position: Point; size: Size; label?: string; id?: string }): Frame {
   return {
     id: init.id ?? newId(),
@@ -269,6 +472,31 @@ export function createEquation(init: {
     label: init.label ?? "",
     style: DEFAULT_STYLE,
     latex: init.latex,
+    fontSize: init.fontSize ?? DEFAULT_EQUATION_FONT_SIZE,
+  };
+}
+
+export function createSystem(init: {
+  /** The LaTeX of each function; two empty ones if none are given. */
+  functions?: readonly string[];
+  /** The functions with their ids, when they are known already (a system typed on the board); wins over `functions`. */
+  rows?: readonly SystemFunction[];
+  position: Point;
+  fontSize?: number;
+  label?: string;
+  id?: string;
+}): System {
+  const latexes = init.functions?.length ? init.functions : ["", ""];
+  return {
+    id: init.id ?? newId(),
+    type: "system",
+    position: init.position,
+    rotation: 0,
+    label: init.label ?? "",
+    style: DEFAULT_STYLE,
+    rows: init.rows?.length
+      ? init.rows.map((r) => ({ id: r.id, latex: r.latex }))
+      : latexes.map((latex) => ({ id: newId(), latex })),
     fontSize: init.fontSize ?? DEFAULT_EQUATION_FONT_SIZE,
   };
 }

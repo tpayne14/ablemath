@@ -120,26 +120,34 @@ const WINDOWS_CHROME = [
 ];
 
 describe("choosing a voice", () => {
-  it("prefers the most natural English voice for the device's English", () => {
-    expect(bestVoice(WINDOWS_CHROME, { lang: "en-us" })?.name).toBe("Google US English");
-    expect(bestVoice(WINDOWS_CHROME, { lang: "en-gb" })?.name).toBe("Google UK English Female");
-    const edge = [
-      voice("Microsoft David", "en-US", true, true),
-      voice("Microsoft Aria Online (Natural)", "en-US", false),
-    ];
-    expect(bestVoice(edge, { lang: "en-us" })?.name).toBe("Microsoft Aria Online (Natural)");
+  it("prefers the most natural English voice on this device", () => {
+    expect(bestVoice(WINDOWS_CHROME, { lang: "en-us" })?.name).toMatch(/^Microsoft David/);
+    const british = [...WINDOWS_CHROME, voice("Microsoft Hazel - English (Great Britain)", "en-GB")];
+    expect(bestVoice(british, { lang: "en-gb" })?.name).toMatch(/Hazel/);
     const mac = [voice("Albert", "en-US"), voice("Samantha", "en-US", true, true), voice("Ava (Enhanced)", "en-US")];
     expect(bestVoice(mac, { lang: "en-us" })?.name).toBe("Ava (Enhanced)");
   });
 
-  it("can keep to voices on this device", () => {
-    expect(bestVoice(WINDOWS_CHROME, { lang: "en-us", onDeviceOnly: true })?.name).toMatch(/^Microsoft David/);
+  it("never picks an online voice by itself, however natural", () => {
+    const edge = [
+      voice("Microsoft David", "en-US", true, true),
+      voice("Microsoft Aria Online (Natural)", "en-US", false),
+    ];
+    expect(bestVoice(edge, { lang: "en-us" })?.name).toBe("Microsoft David");
+    const onlyOnline = WINDOWS_CHROME.filter((v) => !v.localService);
+    expect(bestVoice(onlyOnline, { lang: "en-us" })).toBeUndefined();
+    expect(chooseVoice(onlyOnline, "")).toBeUndefined();
+    expect(chooseVoice(onlyOnline, "a voice that was uninstalled")).toBeUndefined();
+    // Not saying where it works counts as not on this device.
+    expect(bestVoice([{ ...voice("Unsaid", "en-US"), localService: undefined as unknown as boolean }])).toBeUndefined();
   });
 
   it("uses the chosen voice, or the most natural one when set to automatic", () => {
     expect(chooseVoice(WINDOWS_CHROME, "Microsoft Zira - English (United States)")?.name).toMatch(/Zira/);
-    expect(chooseVoice(WINDOWS_CHROME, "")?.name).toMatch(/^Google/);
-    expect(chooseVoice(WINDOWS_CHROME, "a voice that was uninstalled")?.name).toMatch(/^Google/);
+    expect(chooseVoice(WINDOWS_CHROME, "")?.name).toMatch(/^Microsoft David/);
+    expect(chooseVoice(WINDOWS_CHROME, "a voice that was uninstalled")?.name).toMatch(/^Microsoft David/);
+    // An online voice that was chosen in the picker is used.
+    expect(chooseVoice(WINDOWS_CHROME, "Google US English")?.name).toBe("Google US English");
   });
 
   it("says who an online voice sends the words to", () => {
@@ -295,7 +303,7 @@ describe("speak", () => {
     vi.useFakeTimers();
     const { spoken } = fakeSynth(() => WINDOWS_CHROME);
     const text = "y equals 2 x plus 1.";
-    speak(text, { rate: 1, voiceURI: "" });
+    speak(text, { rate: 1, voiceURI: "Google US English" });
     expect(spoken[0]!.voice?.name).toBe("Google US English");
 
     const word = () => text.slice(useReading.getState().wordStart, useReading.getState().wordEnd);
@@ -314,7 +322,7 @@ describe("speak", () => {
     const word = () => text.slice(useReading.getState().wordStart, useReading.getState().wordEnd);
     const wordAt = (ms: number) => {
       spoken.length = 0;
-      speak(text, { rate: 1, voiceURI: "" });
+      speak(text, { rate: 1, voiceURI: "Google US English" });
       spoken[0]!.onstart!();
       vi.advanceTimersByTime(ms);
       return word();
@@ -337,6 +345,43 @@ describe("speak", () => {
     vi.advanceTimersByTime(2000);
     // The estimate stopped: the highlight stays where the voice said it is.
     expect(text.slice(useReading.getState().wordStart, useReading.getState().wordEnd)).toBe("one");
+  });
+
+  it("keeps up across sentences: each starts on its first word and ends on its last, from boundaries alone (T43)", () => {
+    const { spoken } = fakeSynth(() => [voice("Boundary voice", "en-US")]);
+    const text = "First sentence here. Second one follows now.";
+    speak(text, { rate: 1, voiceURI: "" });
+    const word = () => text.slice(useReading.getState().wordStart, useReading.getState().wordEnd);
+    expect(spoken).toHaveLength(2);
+    const sayAll = (u: FakeUtteranceShape) => {
+      u.onstart!();
+      for (const m of u.text.matchAll(/\S+/g)) {
+        u.onboundary!({ charIndex: m.index, charLength: m[0].length, name: "word" });
+        expect(word()).toBe(m[0]);
+      }
+      u.onend!();
+    };
+    sayAll(spoken[0]!);
+    expect(useReading.getState().speaking).toBe(true);
+    sayAll(spoken[1]!);
+    expect(word()).toBe("now.");
+    expect(useReading.getState().speaking).toBe(false);
+    // The next sentence's first word is lit when it starts (the voice is known to report words by now).
+    spoken.length = 0;
+    speak(text, { rate: 1, voiceURI: "" });
+    spoken[0]!.onstart!();
+    expect(word()).toBe("First");
+  });
+
+  it("snaps an estimated highlight to the sentence's last word when the voice finishes it", () => {
+    vi.useFakeTimers();
+    const { spoken } = fakeSynth(() => WINDOWS_CHROME);
+    const text = "one two three four five six seven eight nine ten.";
+    speak(text, { rate: 1, voiceURI: "Google US English" });
+    spoken[0]!.onstart!();
+    vi.advanceTimersByTime(300);
+    spoken[0]!.onend!();
+    expect(text.slice(useReading.getState().wordStart, useReading.getState().wordEnd)).toBe("ten.");
   });
 
   it("hands each decimal to the voice whole, and highlights it whole", () => {
@@ -363,7 +408,7 @@ describe("speak", () => {
     vi.useFakeTimers();
     const { spoken } = fakeSynth(() => WINDOWS_CHROME);
     const text = "x equals 0.25 and y is 1.5, so the slope is -2.75.";
-    speak(text, { rate: 1, voiceURI: "" });
+    speak(text, { rate: 1, voiceURI: "Google US English" });
     expect(spoken.map((u) => u.text)).toEqual([text]);
     spoken[0]!.onstart!();
     const seen: string[] = [];
@@ -421,7 +466,7 @@ describe("speak", () => {
   it("carries on with a voice on this device when the online voice can't be reached", () => {
     const { spoken } = fakeSynth(() => WINDOWS_CHROME);
     const text = "First sentence. Second sentence.";
-    speak(text, { rate: 1, voiceURI: "" });
+    speak(text, { rate: 1, voiceURI: "Google US English" });
     expect(spoken).toHaveLength(2);
     spoken[0]!.onerror!({ error: "network" });
     expect(spoken).toHaveLength(4);
@@ -430,6 +475,36 @@ describe("speak", () => {
     // The abandoned queue's events no longer count.
     spoken[1]!.onend!();
     expect(useReading.getState().speaking).toBe(true);
+    window.dispatchEvent(new Event("online"));
+  });
+
+  it("reads nothing, and says why, where no voice is on this device", () => {
+    const { spoken } = fakeSynth(() => WINDOWS_CHROME.filter((v) => !v.localService));
+    expect(speak("Hello.", { rate: 1, voiceURI: "" })).toBe(false);
+    expect(sayBrief("x is 2", { rate: 1, voiceURI: "" })).toBe(false);
+    expect(spoken).toEqual([]);
+    expect(useReading.getState()).toMatchObject({ speaking: false, problem: "noDeviceVoice" });
+    stopSpeaking();
+    expect(useReading.getState().problem).toBeNull();
+  });
+
+  it("doesn't fall back to the browser's default voice when the voice list never arrives", async () => {
+    vi.useFakeTimers();
+    const { spoken } = fakeSynth(() => []);
+    speak("Hello.", { rate: 1, voiceURI: "" });
+    await vi.advanceTimersByTimeAsync(2500);
+    sayBrief("x is 2", { rate: 1, voiceURI: "" });
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(spoken).toEqual([]);
+    expect(useReading.getState().problem).toBe("noDeviceVoice");
+  });
+
+  it("stops and says so when a chosen online voice can't be reached and there's no other", () => {
+    const { spoken } = fakeSynth(() => WINDOWS_CHROME.filter((v) => !v.localService));
+    speak("Hello.", { rate: 1, voiceURI: "Google US English" });
+    spoken[0]!.onerror!({ error: "network" });
+    expect(spoken).toHaveLength(1);
+    expect(useReading.getState()).toMatchObject({ speaking: false, problem: "unreachable" });
     window.dispatchEvent(new Event("online"));
   });
 });

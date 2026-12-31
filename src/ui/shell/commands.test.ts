@@ -38,6 +38,14 @@ describe("typed math", () => {
   it("reads equations and expressions, with typed minus signs", () => {
     expect(parseTypedMath("2x+5=13")).toBe("2x+5=13");
     expect(parseTypedMath("y = 3x − 2")).toBe("y = 3x - 2");
+    // Cases typed as words
+    expect(parseTypedMath("y = x for x < 0 and 2 for x >= 0")).toBe("y=\\begin{cases}x&x<0\\\\2&x\\ge 0\\end{cases}");
+    expect(parseTypedMath("y = -x if x < 0 and 3 otherwise")).toBe(
+      "y=\\begin{cases}-x&x<0\\\\3&\\text{otherwise}\\end{cases}",
+    );
+    // Comparisons joined by and or or
+    expect(parseTypedMath("y > 7 and y < 9")).toBe("y > 7 \\land y < 9");
+    expect(parseTypedMath("x < -1 or x > 3")).toBe("x < -1 \\lor x > 3");
     expect(parseTypedMath("x^2")).toBe("x^2");
   });
 
@@ -48,14 +56,14 @@ describe("typed math", () => {
     expect(parseTypedMath("")).toBeNull();
   });
 
-  it("offers to add and to solve an equation", () => {
+  it("offers to add an equation and to go through it step by step", () => {
     const rows = rowsForText("2x+5=13");
-    expect(labels(rows)).toEqual(["Add the equation 2x+5=13", "Solve 2x+5=13"]);
+    expect(labels(rows)).toEqual(["Add the equation 2x+5=13", "Step by step on 2x+5=13"]);
     expect(rows[1]!.run).toEqual({ type: "typedMath", latex: "2x+5=13", solve: true });
   });
 
-  it("offers only to add an expression with no equals sign", () => {
-    expect(labels(rowsForText("x^2+1"))).toEqual(["Add the equation x^2+1"]);
+  it("offers step by step on an expression with no equals sign too (it is simplified)", () => {
+    expect(labels(rowsForText("x^2+1"))).toEqual(["Add the equation x^2+1", "Step by step on x^2+1"]);
   });
 
   it("makes “graph …” a plot command, which adds a graph or adds to the selected one", () => {
@@ -77,7 +85,42 @@ describe("rowsFor", () => {
     expect(row!.run).toMatchObject({ type: "board", command: { kind: "zoom", how: "in" } });
   });
 
+  it("reads a tool by name and a button to press, as spoken", () => {
+    expect(rowsFor("use the pen", all)[0]!.run).toMatchObject({
+      type: "board",
+      command: { kind: "tool", tool: "freehand" },
+    });
+    expect(rowsFor("press delete", all)[0]!.run).toMatchObject({
+      type: "board",
+      command: { kind: "press", name: "delete" },
+    });
+  });
+
+  it("suggests pressing the bar's buttons", () => {
+    expect(labels(matchSuggestions("press", all))).toEqual(
+      expect.arrayContaining(["Press Move and resize", "Press More"]),
+    );
+    const row = matchSuggestions("press more", all)[0]!;
+    expect(row.run).toMatchObject({ type: "board", command: { kind: "press", name: "More" } });
+  });
+
   it("is empty when nothing matches", () => {
     expect(rowsFor("qwertyuiop", all)).toEqual([]);
+  });
+});
+
+describe("choosing a suggestion from the command box (Step M8)", () => {
+  it("finds a row for each of the five by its number or its word", () => {
+    for (const [n, word] of [
+      [1, "one"],
+      [2, "two"],
+      [3, "three"],
+      [4, "four"],
+      [5, "five"],
+    ] as const) {
+      const rows = matchSuggestions(`choose suggestion ${word}`, allSuggestions());
+      expect(rows[0]?.run).toEqual({ type: "suggestion", n });
+      expect(matchSuggestions(`suggestion ${n}`, allSuggestions()).some((r) => r.run.type === "suggestion")).toBe(true);
+    }
   });
 });

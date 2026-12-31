@@ -1,4 +1,5 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { CLASSES_ON } from "../classesOn";
 import {
   GRAPH_SOUND_LENGTHS,
   TEXT_SCALES,
@@ -9,7 +10,7 @@ import {
   type MotionSetting,
   type ThemeSetting,
 } from "../settings/settings";
-import { ArrowLeft, Keyboard, Mic, Volume2, X } from "lucide-react";
+import { ArrowLeft, Keyboard, Mic, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { announce } from "../a11y/announcer";
 import { chooseVoice, isOnlineVoice, speak, speechSupported, useVoices, voiceProvider } from "../audio/speech";
@@ -25,8 +26,11 @@ import {
 } from "../voice/microphone";
 import { speechInputSupported } from "../voice/recognition";
 import { useVoice } from "../voice/voice";
-import { Button, Dialog, SegmentedControl, Switch } from "./base";
+import { Button, CloseButton, Dialog, SegmentedControl, Switch } from "./base";
+import { DWELL_TIMES } from "../access/dwell";
 import { MicMeter } from "./MicMeter";
+import { ProfilesSettings } from "./ProfilesSettings";
+import { ScanningSettings } from "./ScanningSettings";
 
 /** One section's controls, stacked. */
 function Section({ children }: { children: ReactNode }) {
@@ -52,9 +56,10 @@ function Segment<T extends string | number>(props: {
       <span id={id} className="text-(length:--mc-text-sm) text-muted">
         {props.legend}
       </span>
+      {/* The choices go onto more lines where they don't fit in one (a phone, large text). */}
       <SegmentedControl
         aria-labelledby={id}
-        className="self-start"
+        className="seg flex! max-w-full flex-wrap self-start [&>button]:min-w-(--mc-size-target) [&>button]:grow [&>button]:whitespace-normal [&_[data-reserve]]:after:whitespace-normal"
         options={props.options.map((o) => ({ value: String(o.value), label: o.label, style: o.style }))}
         value={String(props.value)}
         onValueChange={(v) => props.onChange(props.options.find((o) => String(o.value) === v)!.value)}
@@ -64,6 +69,13 @@ function Segment<T extends string | number>(props: {
   );
 }
 
+const REPEAT_GUARDS = [
+  { value: 0, label: "Off" },
+  { value: 500, label: "0.5 seconds" },
+  { value: 1000, label: "1 second" },
+  { value: 2000, label: "2 seconds" },
+] as const;
+
 const Divider = () => <div role="separator" className="border-0 border-t border-solid border-line" />;
 
 const SECTIONS = [
@@ -71,15 +83,17 @@ const SECTIONS = [
   { id: "reading", label: "Reading aloud" },
   { id: "voice", label: "Voice input" },
   { id: "keys", label: "Keys and shortcuts" },
+  { id: "scanning", label: "Switch scanning" },
   { id: "drawing", label: "Drawing" },
   { id: "sounds", label: "Graph sounds" },
   { id: "geometry", label: "Geometry" },
-  { id: "solving", label: "Solving" },
+  { id: "solving", label: "Step by step" },
+  { id: "profiles", label: "Profiles" },
   { id: "privacy", label: "Privacy" },
   { id: "about", label: "About and source code" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
-const LAST_SECTION = "mathcanvas-settings-section";
+const LAST_SECTION = "ablemath-settings-section";
 
 /** The section last used in this visit (sessionStorage), else the first. */
 function lastSection(): SectionId {
@@ -102,8 +116,11 @@ export function SettingsDialog({
   open,
   onClose,
   onShortcuts,
+  openAt,
 }: {
   open: boolean;
+  /** A section to open at, in place of the one last used. */
+  openAt?: SectionId;
   onClose(): void;
   /** "See all shortcuts" in Keys and shortcuts: the app closes Settings and opens the shortcuts dialog. */
   onShortcuts?(): void;
@@ -117,6 +134,10 @@ export function SettingsDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (!open) setSectionOpen(false);
+    else if (openAt) {
+      setSection(openAt);
+      setSectionOpen(true);
+    }
   }
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const current = SECTIONS.find((s) => s.id === section)!;
@@ -151,9 +172,7 @@ export function SettingsDialog({
       {({ titleId, close }) => {
         const showList = !phone || !sectionOpen;
         const showSection = !phone || sectionOpen;
-        const closeButton = (
-          <Button variant="quiet" iconOnly icon={<X size={20} />} aria-label="Close settings" onClick={close} />
-        );
+        const closeButton = <CloseButton aria-label="Close settings" onClick={close} />;
         return (
           <div className="grid min-h-0 flex-1 md:grid-cols-[13.75rem_minmax(0,1fr)]">
             {showList ? (
@@ -193,25 +212,30 @@ export function SettingsDialog({
               </nav>
             ) : null}
             {showSection ? (
-              <div className="flex min-h-0 min-w-0 flex-col">
+              <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
                 {/* On a phone the list (with the visible title) is behind the section: keep the dialog named. */}
                 {showList ? null : (
                   <h2 id={titleId} className="sr-only">
                     Settings
                   </h2>
                 )}
-                <header className="flex items-center justify-between gap-2 ps-7 pe-4 pt-4 pb-2 max-md:ps-3">
-                  <div className="flex min-w-0 items-center gap-2">
+                <header className="@container ps-7 pe-4 pt-4 pb-2 max-md:ps-3">
+                  {/* On a phone with large text the title goes under Back and Close. */}
+                  <div className="flex flex-wrap items-center justify-between gap-[max(0.5rem,var(--mc-size-gap))]">
                     {phone ? (
                       <Button icon={<ArrowLeft size={20} />} onClick={() => setSectionOpen(false)}>
                         Back
                       </Button>
                     ) : null}
-                    <h3 className="m-0 text-(length:--mc-text-lg) font-bold">{current.label}</h3>
+                    <h3
+                      className={`m-0 min-w-0 flex-1 text-(length:--mc-text-lg) font-bold ${phone ? "@max-[18rem]:order-last @max-[18rem]:basis-full" : ""}`}
+                    >
+                      {current.label}
+                    </h3>
+                    {closeButton}
                   </div>
-                  {phone ? null : closeButton}
                 </header>
-                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 pt-2 pb-6 max-md:px-4">
+                <div className="flex min-h-40 flex-1 flex-col gap-5 overflow-y-auto px-7 pt-2 pb-6 max-md:px-4">
                   <SectionBody id={section} open={open} onShortcuts={onShortcuts} />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-0 border-t border-solid border-line px-7 py-3 text-(length:--mc-text-sm) text-muted max-md:px-4">
@@ -280,10 +304,34 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             ]}
             caption="Reduce motion stops animated zooming and scrolling."
           />
+          <Switch
+            label="Color-coded terms"
+            description="Like terms look alike (3x and 5x the same color and line), and each side of an equation has its own pale tint. Every kind of term also has a line, so color is never the only cue."
+            checked={settings.colorTerms}
+            onCheckedChange={(colorTerms) => settings.update({ colorTerms })}
+          />
+          <Switch
+            label="Snap to grid"
+            description="Objects land on the board's gridlines as you move, draw, resize or nudge them (arrow keys move one grid step). Works only while the grid is shown (right-click the board, or Ctrl + '). Hold Alt to turn it off for one drag."
+            checked={settings.snapToGrid}
+            onCheckedChange={(snapToGrid) => settings.update({ snapToGrid })}
+          />
+          <Switch
+            label="Show wires"
+            description="The dashed wires between connected points. Turn off to see less on the board; the connections still work."
+            checked={settings.showWires}
+            onCheckedChange={(showWires) => settings.update({ showWires })}
+          />
+          <Switch
+            label="Show wire letters"
+            description="A letter at each end of a wire, so matching ends are clear where wires cross."
+            checked={settings.showWireLetters}
+            onCheckedChange={(showWireLetters) => settings.update({ showWireLetters })}
+          />
           <Divider />
           <Switch
             label="Accessible sizes"
-            description="Buttons 56 px and 8 px apart, with names under every tool. Also in the Aa menu."
+            description="Buttons 56 px and 8 px apart, with names under every tool. Also in the gear (Settings) menu."
             checked={settings.buttonSize !== "compact"}
             onCheckedChange={(on) => settings.update({ buttonSize: on ? "accessible" : "compact" })}
           />
@@ -329,8 +377,8 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
           <MicrophoneSettings open={open} />
           <p className="m-0 text-(length:--mc-text-sm) text-muted">
             Voice input uses your browser's speech recognition. Chrome and Edge send what you say to Google or Microsoft
-            to turn it into words. The microphone is on only while you hold the mic or test it, and nothing is sent
-            during a test.
+            to turn it into words, and Safari may send it to Apple. The microphone is on only while voice input is
+            listening or you are testing it, and nothing is sent during a test.
           </p>
         </Section>
       );
@@ -349,6 +397,29 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             checked={settings.keyHints}
             onCheckedChange={(keyHints) => settings.update({ keyHints })}
           />
+          <Segment<"auto" | "standard" | "big">
+            legend="On-screen math keyboard"
+            value={settings.mathKeyboard}
+            onChange={(mathKeyboard) => settings.update({ mathKeyboard })}
+            options={[
+              { value: "auto", label: "Automatic" },
+              { value: "standard", label: "Standard" },
+              { value: "big", label: "Big keys" },
+            ]}
+            caption={
+              settings.mathKeyboard === "big"
+                ? "Big keys: a large keyboard laid out like a real one, with ABC, 123 and Math tabs, one-tap fraction, exponent, square root and brackets, and (while solving) a key for each step. It also types into text boxes, and a switch or dwell can press every key."
+                : settings.mathKeyboard === "standard"
+                  ? "Standard: the keyboard that comes with the math box, even with switch scanning or dwell on."
+                  : "Automatic: the big keys come up when switch scanning or dwell is on; otherwise the keyboard that comes with the math box."
+            }
+          />
+          <Switch
+            label="Suggestions above the big keyboard"
+            description="A row above the big keys that offers the closing bracket, the likely next symbol and, while solving, the next step. Worked out on this device by simple rules, nothing is stored or sent. Needs the big keys."
+            checked={settings.mathSuggestions}
+            onCheckedChange={(mathSuggestions) => settings.update({ mathSuggestions })}
+          />
           {onShortcuts ? (
             <div>
               <Button icon={<Keyboard size={20} />} onClick={onShortcuts}>
@@ -366,6 +437,27 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             description="After you use a stylus, fingers move and zoom the board instead of drawing, so a hand resting on the screen leaves no marks. Off, fingers always draw."
             checked={settings.stylusOnly}
             onCheckedChange={(stylusOnly) => settings.update({ stylusOnly })}
+          />
+          <Segment<number>
+            legend="Ignore a repeated press"
+            value={settings.repeatGuardMs}
+            onChange={(repeatGuardMs) => settings.update({ repeatGuardMs })}
+            options={REPEAT_GUARDS}
+            caption="For a tremor or a switch that bounces: a second press on the same button within this time is ignored."
+          />
+          <Divider />
+          <Switch
+            label="Dwell to click"
+            description="Rest the pointer on a button, a menu item or an object to press it. For eye gaze, a head pointer or a mouse that can't click. Dwell never draws."
+            checked={settings.dwell}
+            onCheckedChange={(dwell) => settings.update({ dwell })}
+          />
+          <Segment<number>
+            legend="How long to rest"
+            value={settings.dwellMs}
+            onChange={(dwellMs) => settings.update({ dwellMs })}
+            options={DWELL_TIMES}
+            caption="A ring fills while it waits. Move away to cancel."
           />
         </Section>
       );
@@ -414,7 +506,9 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
     case "solving":
       return (
         <Section>
-          <p className="m-0 text-(length:--mc-text-sm) text-muted">For teachers. These will move to class settings.</p>
+          <p className="m-0 text-(length:--mc-text-sm) text-muted">
+            {CLASSES_ON ? "For teachers. These will move to class settings." : "For teachers."}
+          </p>
           <Switch
             label="Show right or wrong marks"
             description="A green check or a red X beside each line of a step-by-step solution. Off, Check still accepts the line and shows no mark."
@@ -429,19 +523,35 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
           />
         </Section>
       );
+    case "scanning":
+      return <ScanningSettings />;
+    case "profiles":
+      return <ProfilesSettings />;
     case "privacy":
       return (
         <Section>
           <p className="m-0">
-            MathCanvas has no accounts, no tracking and no ads. Your board is saved only in this browser on this device.
-            Use <strong>Save file</strong> to keep a copy or move it to another device.
+            AbleMath has no tracking and no ads. {CLASSES_ON ? "The board you use without signing in" : "Your board"} is
+            saved only in this browser, on this device. Use <strong>Save file</strong> to keep a copy or move it to
+            another device.
+          </p>
+          {CLASSES_ON ? (
+            <p className="m-0">
+              In a class you are signed in to, class work is also kept on AbleMath's server, and so are a teacher's My
+              boards.{" "}
+              <a href="/class/about-for-schools" target="_blank" rel="noopener" className="text-accent underline">
+                What is stored and who can see it (opens in a new tab)
+              </a>
+            </p>
+          ) : null}
+          <p className="m-0">
+            Reading aloud uses a voice on this device unless you choose another, so the words being read are not sent
+            anywhere. An online voice, if you choose one in Reading aloud, sends them to Google or Microsoft, the maker
+            of your browser.
           </p>
           <p className="m-0">
-            Online voices for reading aloud send the words being read to Google or Microsoft to turn them into speech.
-            Choose a voice marked "on this device" to keep everything here.
-          </p>
-          <p className="m-0">
-            Voice input sends what you say to Google or Microsoft in Chrome and Edge, only while you hold the mic.
+            Voice input sends what you say to the maker of your browser while the mic is on: Google or Microsoft in
+            Chrome and Edge, and Safari may send it to Apple.
           </p>
         </Section>
       );
@@ -449,12 +559,19 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
       return (
         <Section>
           <p className="m-0">
-            MathCanvas is free software, released under the GNU Affero General Public License, version 3 or any later
+            AbleMath is free software, released under the GNU Affero General Public License, version 3 or any later
             version. You can read, run and change its source code.
           </p>
+          {CLASSES_ON ? (
+            <p className="m-0">
+              <a href="/plans" target="_blank" rel="noopener" className="text-accent underline">
+                Plans and prices for classes (opens in a new tab)
+              </a>
+            </p>
+          ) : null}
           <p className="m-0">
             <a
-              href="https://github.com/tpayne14/mathcanvas"
+              href="https://github.com/tpayne14/ablemath"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-accent underline"
@@ -464,7 +581,7 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
           </p>
           <p className="m-0">
             <a
-              href="https://github.com/tpayne14/mathcanvas/blob/main/LICENSE"
+              href="https://github.com/tpayne14/ablemath/blob/main/LICENSE"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent underline"
@@ -522,12 +639,18 @@ function ReadingSettings() {
               onChange={(e) => settings.update({ voiceURI: e.target.value })}
               className="min-h-(--mc-size-target) w-full rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-2.5 text-(length:--mc-text-base) text-fg"
             >
-              <option value="">{automatic ? `Most natural: ${automatic.name}` : "Most natural voice available"}</option>
+              <option value="">
+                {automatic
+                  ? `Most natural on this device: ${automatic.name}`
+                  : voices.length
+                    ? "No voice on this device"
+                    : "Most natural voice on this device"}
+              </option>
               {online.length ? (
-                <optgroup label="Online voices">
+                <optgroup label="Online voices: the words are sent away">
                   {online.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI}>
-                      {voiceName(v)}, online
+                      {voiceName(v)}, online: sends the words to {voiceProvider(v)}
                     </option>
                   ))}
                 </optgroup>
@@ -545,7 +668,9 @@ function ReadingSettings() {
             <p id={voiceNoteId} className="text-sm text-muted">
               {current && isOnlineVoice(current)
                 ? `${current.name} is an online voice: the words being read are sent to ${voiceProvider(current)} to turn them into speech. Without the internet, a voice on this device reads instead.`
-                : "This voice works on this device: nothing is sent anywhere."}
+                : current
+                  ? "This voice works on this device: nothing is sent anywhere."
+                  : "This browser has no voice on this device, so reading aloud won't read unless you choose an online voice."}
             </p>
           </div>
           <Switch
@@ -608,8 +733,8 @@ function MicrophoneSettings({ open }: { open: boolean }) {
   if (tuned === false) {
     return (
       <p className="text-sm text-muted" data-testid="mic-untuned">
-        This browser's speech recognition listens to the microphone itself, so MathCanvas can't turn it up. If you have
-        to get close for it to hear you, turn the microphone up in your device's sound settings.
+        This browser's speech recognition listens to the microphone itself, so AbleMath can't turn it up. If you have to
+        get close for it to hear you, turn the microphone up in your device's sound settings.
       </p>
     );
   }
@@ -640,7 +765,7 @@ function MicrophoneSettings({ open }: { open: boolean }) {
         </select>
         {microphones.length ? null : (
           <p id={micNoteId} className="text-sm text-muted">
-            Your microphones are listed here once MathCanvas is allowed to use one: hold the mic, or test it below.
+            Your microphones are listed here once AbleMath is allowed to use one: hold the mic, or test it below.
           </p>
         )}
       </div>
@@ -653,7 +778,7 @@ function MicrophoneSettings({ open }: { open: boolean }) {
       />
       <MicTest open={open} onOpened={refresh} />
       <p className="m-0 text-(length:--mc-text-sm) text-muted">
-        MathCanvas turns on your browser's automatic volume and noise reduction for the microphone, and Mic sensitivity
+        AbleMath turns on your browser's automatic volume and noise reduction for the microphone, and Mic sensitivity
         turns it up further. If it still can't hear you, turn the microphone up in your device's sound settings.
       </p>
     </>

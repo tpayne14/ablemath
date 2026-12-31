@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createActions } from "../doc/actions";
 import { createWorkspaceStore } from "../doc/store";
+import { emptyDocument } from "../doc/types";
 import { DocumentFormatError } from "../doc/validate";
-import { exportFileName, parseDocumentFile, serializeDocument } from "./file";
+import { exportFileName, FILE_MAX_BYTES, parseDocumentFile, readBoardFile, serializeDocument } from "./file";
 
 function sampleDoc() {
   const store = createWorkspaceStore();
@@ -26,14 +27,20 @@ describe("export and import", () => {
     expect(parseDocumentFile(serializeDocument(doc))).toEqual(doc);
   });
 
+  it("still opens a file saved while the app was called MathCanvas", () => {
+    const doc = sampleDoc();
+    const old = serializeDocument(doc).replace('"format": "ablemath"', '"format": "mathcanvas"');
+    expect(parseDocumentFile(old)).toEqual(doc);
+  });
+
   it.each([
     ["not json", "{oops", /isn't valid JSON/],
-    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't a MathCanvas file/],
-    ["a newer version", JSON.stringify({ format: "mathcanvas", document: { schemaVersion: 2 } }), /version 2/],
+    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't an AbleMath file/],
+    ["a newer version", JSON.stringify({ format: "ablemath", document: { schemaVersion: 2 } }), /version 2/],
     [
       "an unknown object type",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -45,7 +52,7 @@ describe("export and import", () => {
     [
       "a picture that links to the web instead of being in the file",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -64,13 +71,13 @@ describe("export and import", () => {
     ],
     [
       "an order that names a missing object",
-      JSON.stringify({ format: "mathcanvas", document: { schemaVersion: 1, order: ["a"], objects: {} } }),
+      JSON.stringify({ format: "ablemath", document: { schemaVersion: 1, order: ["a"], objects: {} } }),
       /no such object/,
     ],
     [
       "a bad number",
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -87,7 +94,7 @@ describe("export and import", () => {
   it("fills in optional fields a hand-edited file left out", () => {
     const doc = parseDocumentFile(
       JSON.stringify({
-        format: "mathcanvas",
+        format: "ablemath",
         document: {
           schemaVersion: 1,
           order: ["a"],
@@ -135,7 +142,7 @@ describe("export and import", () => {
 
   it("opens a file whose frame ids point nowhere, leaving those objects in no frame", () => {
     const text = JSON.stringify({
-      format: "mathcanvas",
+      format: "ablemath",
       document: {
         schemaVersion: 1,
         order: ["a", "b", "f"],
@@ -156,7 +163,7 @@ describe("export and import", () => {
       position: { x: 0, y: 0 },
       rotation: 0,
       label: "",
-      style: { stroke: "#1e1e1e", fill: null, strokeWidth: 2 },
+      style: { stroke: "#1e1e1e", fill: null, strokeWidth: 1.5 },
       size: { width: 9, height: 9 },
     });
     expect(() => parseDocumentFile(text.replace('"frameId":"missing"', '"frameId":3'))).toThrow(
@@ -165,6 +172,24 @@ describe("export and import", () => {
   });
 
   it("names exported files by date", () => {
-    expect(exportFileName(new Date(2026, 10, 9, 8, 5))).toBe("mathcanvas-2026-11-09-0805.mathcanvas.json");
+    expect(exportFileName(new Date(2026, 10, 9, 8, 5))).toBe("ablemath-2026-11-09-0805.ablemath.json");
+  });
+});
+
+describe("opening a board file from the device", () => {
+  const file = (size: number, text: () => Promise<string>) => ({ size, text });
+
+  it("refuses one over 50 MB, in words, without reading it", async () => {
+    const read = vi.fn(async () => "{}");
+    await expect(readBoardFile(file(FILE_MAX_BYTES + 1, read))).rejects.toThrow(
+      "It is too big: a board file can be up to 50 MB.",
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("reads one at the limit", async () => {
+    const read = vi.fn(async () => serializeDocument(emptyDocument()));
+    await expect(readBoardFile(file(FILE_MAX_BYTES, read))).resolves.toBeTruthy();
+    expect(read).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,17 @@
+import { STICKER_MAX_SIZE, STICKER_MIN_SIZE } from "../../doc/stickers";
 import type { ObjectChange } from "../../doc/actions";
-import { isLineKind, type DocObject, type Point, type Shape } from "../../doc/types";
+import {
+  GLOSSARY_CARD_MAX_WIDTH,
+  GLOSSARY_CARD_MIN_FONT_SIZE,
+  GLOSSARY_CARD_MIN_WIDTH,
+  isLineKind,
+  NOTE_MIN_SIZE,
+  type DocObject,
+  type Point,
+  type Shape,
+  QUESTION_MIN_SIZE,
+} from "../../doc/types";
+import { tilesNeed } from "../../doc/tilePieces";
 import { equationSize, localBox, rotatePoint, rotationCenter } from "./drawing";
 import { toScreen, type ScreenPoint, type Viewport } from "./viewport";
 
@@ -64,10 +76,11 @@ export function handleLayout(obj: DocObject, view: Viewport, target: number): Ha
   // "Up" and "down" on the object, turned with it.
   const a = (obj.rotation * Math.PI) / 180;
   const up = { x: Math.sin(a), y: -Math.cos(a) };
-  const away = target + HANDLE_GAP;
   const topMiddle = { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 };
-  // A corner handle reaches target / 2 past the box, so the rotation handle clears it by the gap.
-  const reach = target / 2 + away;
+  // The rotation handle is close to the top edge (the owner, 17 December 2026, T15: its distance was too far, 52 px
+  // clear of the edge, now 30). The side handle in the middle of that edge reaches target / 2 above it, so the
+  // rotation handle's middle is a target and a gap above the edge: 8 px clear of that handle, and of the corners.
+  const reach = target + HANDLE_GAP;
   const mid = (p: ScreenPoint, q: ScreenPoint) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
   const roomy = (p: ScreenPoint, q: ScreenPoint) => Math.hypot(q.x - p.x, q.y - p.y) >= 2 * target + 2 * HANDLE_GAP;
   const which = sidesOf(obj);
@@ -76,6 +89,10 @@ export function handleLayout(obj: DocObject, view: Viewport, target: number): Ha
   if (which.includes("e") && roomy(tr, br)) sides.push({ side: "e", at: mid(tr, br) });
   if (which.includes("s") && roomy(bl, br)) sides.push({ side: "s", at: mid(bl, br) });
   if (which.includes("w") && roomy(tl, bl)) sides.push({ side: "w", at: mid(tl, bl) });
+  if (obj.type === "gridMath") {
+    // A block is as big as its rows make it and sits on the box grid: it is moved, never stretched or turned.
+    return { corners: [], points: [], sides: [], rotate: null };
+  }
   if (obj.type === "shape" && isLineKind(obj.kind)) {
     // A line or arrow is resized by its points, as in Excalidraw, not by a box round it; nor turned.
     return {
@@ -89,7 +106,10 @@ export function handleLayout(obj: DocObject, view: Viewport, target: number): Ha
     corners: [tl, tr, br, bl],
     points: [],
     sides,
-    rotate: obj.type === "frame" ? null : { x: topMiddle.x + up.x * reach, y: topMiddle.y + up.y * reach },
+    rotate:
+      obj.type === "frame" || obj.type === "question" || obj.type === "sticker"
+        ? null
+        : { x: topMiddle.x + up.x * reach, y: topMiddle.y + up.y * reach },
   };
 }
 
@@ -133,7 +153,12 @@ export function sidesOf(obj: DocObject): readonly Side[] {
     case "graph":
     case "table":
     case "frame":
+    case "note":
+    case "question":
       return ["n", "e", "s", "w"];
+    case "glossaryCard":
+      // Its height follows its content, so only its width is dragged.
+      return ["e", "w"];
     default:
       return [];
   }
@@ -206,7 +231,14 @@ export function cornerPoint(obj: DocObject, corner: Corner): Point {
  * as in Excalidraw) and geometry (its units stay square, the owner's request of 30 November 2026).
  */
 export const keepsProportions = (obj: DocObject) =>
-  obj.type === "text" || obj.type === "equation" || obj.type === "geometry";
+  obj.type === "text" ||
+  obj.type === "glossaryCard" ||
+  obj.type === "equation" ||
+  obj.type === "system" ||
+  obj.type === "geometry" ||
+  obj.type === "xbox" ||
+  obj.type === "calculator" ||
+  obj.type === "sticker";
 
 /**
  * Resizing by dragging corner `corner` to `pointer` (canvas units): the opposite corner stays where it
@@ -268,8 +300,23 @@ export function resizeChange(obj: DocObject, r: Resize): ObjectChange | null {
     const shift = r.side === "w" ? (b.maxX - b.minX) * r.sx - width : 0;
     return update({ width, position: tidyPoint({ x: r.position.x + shift, y: obj.position.y }) });
   }
+  if (obj.type === "glossaryCard") {
+    const width = Math.min(GLOSSARY_CARD_MAX_WIDTH, Math.max(GLOSSARY_CARD_MIN_WIDTH, tidy(obj.width * r.sx)));
+    if (r.side) {
+      // A side sets the width the lines wrap at; its writing stays the size it is.
+      const shift = r.side === "w" ? obj.width * r.sx - width : 0;
+      return update({ width, position: tidyPoint({ x: r.position.x + shift, y: obj.position.y }) });
+    }
+    // A corner scales the whole card, the writing with it (never under the least size).
+    const scale = Math.max(Math.min(r.sx, r.sy), GLOSSARY_CARD_MIN_FONT_SIZE / obj.fontSize);
+    const fontSize = tidy(obj.fontSize * scale);
+    const scaledWidth = Math.min(GLOSSARY_CARD_MAX_WIDTH, Math.max(GLOSSARY_CARD_MIN_WIDTH, tidy(obj.width * scale)));
+    if (fontSize === obj.fontSize && scaledWidth === obj.width) return null;
+    return update({ fontSize, width: scaledWidth, position: tidyPoint(r.position) });
+  }
   switch (obj.type) {
     case "text":
+    case "system":
     case "equation": {
       // Any size, not only whole ones, so the text grows smoothly with the pointer, as in Excalidraw. One
       // scale, kept above what the font and the wrap width can go down to, so the writing and its box
@@ -283,7 +330,7 @@ export function resizeChange(obj: DocObject, r: Resize): ObjectChange | null {
       const scaled = { ...obj, fontSize, ...(width ? { width } : {}) };
       const b = localBox(scaled);
       const size =
-        obj.type === "equation"
+        obj.type === "equation" || obj.type === "system"
           ? equationSize(scaled as typeof obj)
           : { width: b.maxX - b.minX, height: b.maxY - b.minY };
       let position = { x: r.middle.x - size.width / 2, y: r.middle.y - size.height / 2 };
@@ -295,6 +342,15 @@ export function resizeChange(obj: DocObject, r: Resize): ObjectChange | null {
         position = { x: r.fixed.x - turned.x, y: r.fixed.y - turned.y };
       }
       return update({ fontSize, ...(width ? { width } : {}), position: tidyPoint(position) });
+    }
+    case "note": {
+      // Its size is its least: the box it is drawn in (taller when its writing needs it) takes the stretch.
+      const b = localBox(obj);
+      const size = {
+        width: Math.max(NOTE_MIN_SIZE, tidy((b.maxX - b.minX) * r.sx)),
+        height: Math.max(NOTE_MIN_SIZE, tidy((b.maxY - b.minY) * r.sy)),
+      };
+      return update({ size, position: tidyPoint(r.position) });
     }
     case "freehand":
     case "shape": {
@@ -314,6 +370,24 @@ export function resizeChange(obj: DocObject, r: Resize): ObjectChange | null {
         unit: Math.max(1, tidy(obj.unit * scale)),
       });
     }
+    case "xbox": {
+      const unit = Math.max(24, tidy(obj.unit * Math.min(r.sx, r.sy)));
+      return update({ unit, position: tidyPoint(r.position) });
+    }
+    case "calculator": {
+      const unit = Math.max(16, tidy(obj.unit * Math.min(r.sx, r.sy)));
+      return update({ unit, position: tidyPoint(r.position) });
+    }
+    case "tiles": {
+      // A mat is a work area: resizing makes the area bigger or smaller (never so small it hides a tile), and the
+      // tiles keep their size and their places. Tiles are drawn at their own size, so nothing is stretched.
+      const needed = tilesNeed(obj);
+      const next = sized(obj.size, r);
+      return update({
+        size: { width: Math.max(next.width, needed.width), height: Math.max(next.height, needed.height) },
+        position: tidyPoint(r.position),
+      });
+    }
     case "table":
       // Its writing grows and shrinks with its cells, by the smaller stretch so it still fits.
       return update({
@@ -321,6 +395,28 @@ export function resizeChange(obj: DocObject, r: Resize): ObjectChange | null {
         position: tidyPoint(r.position),
         fontSize: Math.max(8, tidy(obj.fontSize * Math.min(r.sx, r.sy))),
       });
+    case "gridMath":
+      return update({});
+    case "sticker": {
+      const next = sized(obj.size, r);
+      return update({
+        size: {
+          width: Math.min(STICKER_MAX_SIZE.width, Math.max(STICKER_MIN_SIZE.width, next.width)),
+          height: Math.min(STICKER_MAX_SIZE.height, Math.max(STICKER_MIN_SIZE.height, next.height)),
+        },
+        position: tidyPoint(r.position),
+      });
+    }
+    case "question": {
+      const next = sized(obj.size, r);
+      return update({
+        size: {
+          width: Math.max(QUESTION_MIN_SIZE.width, next.width),
+          height: Math.max(QUESTION_MIN_SIZE.height, next.height),
+        },
+        position: tidyPoint(r.position),
+      });
+    }
     default:
       return update({ size: sized(obj.size, r), position: tidyPoint(r.position) });
   }

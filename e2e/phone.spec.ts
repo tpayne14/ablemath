@@ -1,6 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { addWithKeyboard, boardObjects, boardView, chooseShape, mathOnBoard, openApp, selectedIds } from "./helpers";
+import {
+  addWithKeyboard,
+  boardObjects,
+  boardView,
+  chooseShape,
+  mathOnBoard,
+  openApp,
+  openSettings,
+  selectedIds,
+  chooseBarColor,
+} from "./helpers";
 
 /** Phone screens (the owner's report from an iPhone, 5 December 2026): the editors that open over the board fit, and touch moves the board. */
 
@@ -46,7 +56,7 @@ test.describe("on a phone", () => {
     await addWithKeyboard(page, { kind: "Formula", latex: "5x=30", x: 20, y: 20 });
     await page
       .getByRole("toolbar", { name: /tools$/ })
-      .getByRole("button", { name: "Solve", exact: true })
+      .getByRole("button", { name: "Step by step", exact: true })
       .click();
     const field = page.getByTestId("solve-left");
     await expect(field).toBeVisible();
@@ -63,7 +73,7 @@ test.describe("on a phone", () => {
     await addWithKeyboard(page, { kind: "Formula", latex: "5x=30", x: 20, y: 20 });
     await page
       .getByRole("toolbar", { name: /tools$/ })
-      .getByRole("button", { name: "Solve", exact: true })
+      .getByRole("button", { name: "Step by step", exact: true })
       .click();
     const field = page.getByTestId("solve-left");
     await field.tap();
@@ -83,7 +93,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await openApp(page);
-    await page.getByRole("button", { name: "Display", exact: true }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     const panel = page.getByRole("group", { name: "Text, buttons and view" });
     await panel.getByRole("switch", { name: "Accessible sizes" }).click();
     await panel.getByRole("checkbox", { name: "Largest (64 px)" }).check();
@@ -180,8 +190,8 @@ test.describe("on a phone", () => {
   test("the command box is at the top, with its whole text field showing", async ({ page }) => {
     await openApp(page);
     // A search icon at the top left; it opens the field across the top.
-    await page.getByRole("button", { name: "What do you want to do?" }).tap();
-    const field_ = page.getByRole("combobox", { name: "What do you want to do?" });
+    await page.getByRole("button", { name: "What would you like to do?" }).tap();
+    const field_ = page.getByRole("combobox", { name: "What would you like to do?" });
     await expect(field_).toBeFocused();
     await page.keyboard.type("graph");
     await expect(page.getByRole("listbox", { name: "Things to do" })).toBeVisible();
@@ -208,13 +218,13 @@ test.describe("on a phone", () => {
     const box = (await floater.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
-    await floater.getByRole("button", { name: "Red", exact: true }).click();
+    await chooseBarColor(floater, "Red");
     await floater.getByRole("button", { name: "Thick", exact: true }).click();
     await floater.getByRole("button", { name: "Fill", exact: true }).click();
     await expect
       .poll(async () => (await boardObjects(page))[0])
       .toMatchObject({
-        style: { stroke: "#e03131", strokeWidth: 4 },
+        style: { stroke: "#e03131", strokeWidth: 3 },
       });
     expect(((await boardObjects(page))[0] as unknown as { style: { fill: string | null } }).style.fill).not.toBeNull();
     // Escape closes it and gives the focus back to the button.
@@ -278,8 +288,8 @@ test.describe("on a phone, with a coarse pointer", () => {
     expect(await visible()).toBe(false);
     await panel.locator("math-field").first().tap();
     await expect.poll(visible).toBe(true);
-    // A setting in the panel (a function's line style) takes the keyboard away.
-    await panel.getByRole("button", { name: /^Function 1: solid line/ }).tap();
+    // A setting in the panel (a function's options menu) takes the keyboard away.
+    await panel.getByRole("button", { name: /^Options for function 1/ }).tap();
     await expect.poll(visible, { timeout: 4000 }).toBe(false);
     // And it stays away: it used to come back on its own, and again after every press elsewhere.
     await page.waitForTimeout(1200);
@@ -345,5 +355,55 @@ test.describe("on a phone: tool colors and the graph editor's sections", () => {
     const card = page.getByTestId("graphing-card");
     await expect(card).toBeVisible();
     expect(await card.evaluate((el) => getComputedStyle(el).filter)).toContain("invert");
+  });
+
+  test("the context bar never covers the selected object, near the top, bottom and edges (item 61)", async ({
+    page,
+  }) => {
+    await openApp(page);
+    // Board positions chosen so the objects land near the top, the bottom and both sides of the phone's board.
+    for (const [x, y] of [
+      [200, 120],
+      [20, 300],
+      [260, 300],
+      [120, 520],
+      [120, 640],
+    ] as const) {
+      await addWithKeyboard(page, { kind: "Rectangle", x, y });
+      const [id] = await selectedIds(page);
+      const box = await page.locator(`[data-object-id="${id}"]`).first().boundingBox();
+      const bar = page
+        .getByRole("toolbar", { name: /tools$/ })
+        .filter({ has: page.getByRole("button", { name: "Delete" }) })
+        .first();
+      await expect(bar).toBeVisible();
+      await expect.poll(async () => (await bar.boundingBox())?.y ?? -1).toBeGreaterThan(0);
+      const barBox = (await bar.boundingBox())!;
+      const apart =
+        barBox.x + barBox.width <= box!.x ||
+        box!.x + box!.width <= barBox.x ||
+        barBox.y + barBox.height <= box!.y ||
+        box!.y + box!.height <= barBox.y;
+      expect(
+        apart,
+        `the bar ${JSON.stringify(barBox)} covers the object ${JSON.stringify(box)} added at ${x},${y}`,
+      ).toBe(true);
+    }
+  });
+
+  test("every settings menu and dialog closes with an X named Close, at its top right (item 59, T23)", async ({
+    page,
+  }) => {
+    await openApp(page);
+    const settings = await openSettings(page);
+    const close = settings.getByRole("button", { name: /^Close/ });
+    await expect(close).toHaveText("");
+    await expect(close.locator("svg")).toHaveCount(1);
+    const dialogBox = (await settings.boundingBox())!;
+    const closeBox = (await close.boundingBox())!;
+    expect(closeBox.x + closeBox.width).toBeGreaterThan(dialogBox.x + dialogBox.width - 80);
+    expect(closeBox.y).toBeLessThan(dialogBox.y + 80);
+    await close.click();
+    await expect(settings).toHaveCount(0);
   });
 });

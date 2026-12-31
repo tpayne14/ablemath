@@ -15,13 +15,37 @@
  * references, so the canvas still skips them.
  */
 import * as Y from "yjs";
+import { announce } from "../a11y/announcer";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { applyCommand, type Command } from "./commands";
+import { applyCommand, graphLinkOf, type Command } from "./commands";
 import { deepEqual } from "./equality";
-import { type DocObject, emptyDocument, type ObjectId, objectOf, type WorkspaceDocument } from "./types";
+import { currentPageId, stampAuthor } from "./pages";
+import { keepsTeachersWork, teacherLockOf, TEACHERS_SAYS, type TeacherLock } from "./teacherLock";
+import {
+  DEFAULT_PAGE_ID,
+  type DocObject,
+  emptyDocument,
+  type ObjectId,
+  objectOf,
+  pagesOf,
+  withoutGraphLink,
+  withPages,
+  type WorkspaceDocument,
+} from "./types";
 import { DocumentFormatError } from "./validate";
 import { writeDiff } from "./ydiff";
-import { compareOrder, LOAD_ORIGIN, objectEntries, objectsOf, readObject, toYDoc } from "./ydoc";
+import {
+  compareOrder,
+  LOAD_ORIGIN,
+  linksMapOf,
+  objectEntries,
+  objectsOf,
+  pagesMapOf,
+  readObject,
+  readPages,
+  toYDoc,
+} from "./ydoc";
+import { withValidLinks } from "./connections";
 
 export interface HistoryEntry {
   /** The command (for a merged burst, the latest one). */
@@ -51,6 +75,27 @@ export interface LogEntry {
 export interface WorkspaceState {
   readonly doc: WorkspaceDocument;
   readonly selection: readonly ObjectId[];
+  /**
+   * The page being looked at (Track D). View state, not part of the document, so two people on one board can be on
+   * different pages. It may name a page that's gone (another device deleted it): read it with `currentPageId`.
+   */
+  readonly page: ObjectId;
+  /**
+   * Whether the page's background is unlocked for editing (Track D, step D2): a teacher's view state, so it
+   * is not in the document. Off: the background is drawn under everything and nothing reaches it.
+   */
+  readonly editBackground: boolean;
+  /**
+   * An assignment's board as a student has it (teacherLock.ts): what the teacher placed can't be changed. Null:
+   * an ordinary board. View state, not part of the document.
+   */
+  readonly teacherLock: TeacherLock | null;
+  /**
+   * The board can't be changed from here at all (a student's work that is handed in and locked). View state: changes
+   * arriving from the server still come in. Every way to change the board goes through `execute`, `undo`, `redo`
+   * or `discard`, and each refuses while this is on (`load` is the app's startup restore and isn't used for this).
+   */
+  readonly readOnly: boolean;
   /** Undo steps, oldest first, in step with the UndoManager's undo stack. */
   readonly past: readonly HistoryEntry[];
   /** Redo steps, the next one to redo last, in step with its redo stack. */
@@ -72,6 +117,17 @@ export interface WorkspaceState {
    */
   discard(label: string): boolean;
   select(ids: readonly ObjectId[]): void;
+  /** Looks at another page of the board (nothing selected there). False if the board has no such page. */
+  setPage(id: ObjectId): boolean;
+  /** Unlocks (true) or locks (false) the background for editing. Nothing is selected afterwards. */
+  setEditBackground(on: boolean): void;
+  /**
+   * Turns the student's locks on or off. The history is cleared, so undo can't reach what came before them, and the
+   * background is locked again.
+   */
+  setTeacherLock(on: boolean): void;
+  /** Turns the whole-board lock on or off (`readOnly`). */
+  setReadOnly(on: boolean): void;
   /** Replaces the document without recording history (startup restore). */
   load(doc: WorkspaceDocument): void;
   /**
@@ -100,7 +156,7 @@ const AFTER = "after";
  * The origin of a repair after undo or redo (see `repair` in the store): not a
  * step of its own, so the UndoManager doesn't record it.
  */
-export const REPAIR_ORIGIN = Symbol("mathcanvas repair");
+export const REPAIR_ORIGIN = Symbol("ablemath repair");
 /** The type of the command that takes the step back, for the log. */
 const UNDO_TYPE = "undoType";
 
@@ -151,10 +207,12 @@ export function createWorkspaceStore(
   const ydoc = new Y.Doc();
   if (options.clientID !== undefined) ydoc.clientID = options.clientID;
   const objects = objectsOf(ydoc);
+  const pagesMap = pagesMapOf(ydoc);
+  const linksMap = linksMapOf(ydoc);
   /** This store's own changes: the only ones its UndoManager records. */
   const localOrigin = { store: "local" };
   // captureTimeout is never reached: steps merge only when execute doesn't call stopCapturing.
-  const undoManager = new Y.UndoManager(objects, {
+  const undoManager = new Y.UndoManager([objects, pagesMap, linksMap], {
     trackedOrigins: new Set([localOrigin]),
     captureTimeout: Number.POSITIVE_INFINITY,
   });
@@ -164,6 +222,10 @@ export function createWorkspaceStore(
   /** Ids whose Y.Map changed (or appeared or went) since the plain document was last rebuilt. */
   const dirty = new Set<ObjectId>();
   let orderDirty = false;
+  /** Whether the pages' Y.Map changed since the plain document was last rebuilt. */
+  let pagesDirty = false;
+  /** Whether the links' Y.Map changed since the plain document was last rebuilt. */
+  let linksDirty = false;
   /** True while the store itself is changing the Y.Doc: it rebuilds `doc` when it's done, in the same `set`. */
   let busy = false;
   /** The step execute is writing: put on the stack item the UndoManager adds or updates. */
@@ -182,13 +244,24 @@ export function createWorkspaceStore(
         if (event.keysChanged.has("z")) orderDirty = true;
       }
     }
-    // Someone else's change (later: storage, other people): show it now.
-    if (!busy) {
-      const state = store.getState();
-      const doc = rebuild(state.doc);
-      if (doc !== state.doc) store.setState({ doc, selection: pruneSelection(state.selection, doc) });
-    }
+    showOthers();
   });
+  pagesMap.observeDeep(() => {
+    pagesDirty = true;
+    showOthers();
+  });
+  linksMap.observeDeep(() => {
+    linksDirty = true;
+    showOthers();
+  });
+
+  /** Someone else's change (later: storage, other people): show it now. */
+  function showOthers() {
+    if (busy) return;
+    const state = store.getState();
+    const doc = rebuild(state.doc);
+    if (doc !== state.doc) store.setState({ doc, selection: pruneSelection(state.selection, doc) });
+  }
 
   undoManager.on("stack-item-added", ({ stackItem }) => {
     // Undo and redo move a step from one stack to the other: it keeps what it remembers.
@@ -219,11 +292,30 @@ export function createWorkspaceStore(
    * whole document when nothing in it differs.
    */
   function rebuild(previous: WorkspaceDocument, expected?: WorkspaceDocument): WorkspaceDocument {
-    if (dirty.size === 0 && !orderDirty) return previous;
+    const base = rebuildObjects(previous, expected);
+    const { links: held, ...bare } = base;
+    // The links are the Y.Doc's, never a saved copy's (`expected` may be from before a link arrived): none stored,
+    // none shown; the same objects as now and no change to the links' Y.Map, the links as they are; otherwise
+    // read again, since they hold only while both of their ends are there.
+    let links: WorkspaceDocument["links"];
+    if (!linksDirty && linksMap.size === 0) links = undefined;
+    else if (!linksDirty && base.objects === previous.objects) links = previous.links;
+    else links = withValidLinks(bare, linksMap.values()).links;
+    linksDirty = false;
+    if (expected && deepEqual(expected.links, links)) links = expected.links;
+    else if (deepEqual(previous.links, links)) links = previous.links;
+    if (links === held) return base;
+    return links ? { ...bare, links } : (bare as WorkspaceDocument);
+  }
+
+  function rebuildObjects(previous: WorkspaceDocument, expected?: WorkspaceDocument): WorkspaceDocument {
+    if (dirty.size === 0 && !orderDirty && !pagesDirty) return previous;
     let framesChanged = false;
+    let graphsChanged = false;
     for (const id of dirty) {
       const had = read.get(id);
       if (had?.obj.type === "frame") framesChanged = true;
+      if (had?.obj.type === "graph") graphsChanged = true;
       const value = objects.get(id);
       read.delete(id);
       if (value !== undefined) {
@@ -231,6 +323,7 @@ export function createWorkspaceStore(
           const entry = readObject(value, id);
           read.set(id, entry);
           if (entry.obj.type === "frame") framesChanged = true;
+          if (entry.obj.type === "graph") graphsChanged = true;
         } catch (error) {
           if (!(error instanceof DocumentFormatError)) throw error;
           console.warn(`An object on the board couldn't be read and was left out (${id}).`, error);
@@ -243,6 +336,13 @@ export function createWorkspaceStore(
     const affected = new Set(dirty);
     if (framesChanged) {
       for (const [id, { obj }] of read) if (obj.frameId !== undefined && dirty.has(obj.frameId)) affected.add(id);
+    }
+    // A graph that came or went changes whether the tables and equations linked to it are.
+    if (graphsChanged) {
+      for (const [id, { obj }] of read) {
+        const graph = graphLinkOf(obj);
+        if (graph !== undefined && dirty.has(graph)) affected.add(id);
+      }
     }
     dirty.clear();
 
@@ -258,6 +358,10 @@ export function createWorkspaceStore(
       if (obj.frameId !== undefined && read.get(obj.frameId)?.obj.type !== "frame") {
         const { frameId: _missing, ...rest } = obj;
         obj = rest as DocObject;
+      }
+      const link = graphLinkOf(obj);
+      if (link !== undefined && read.get(link)?.obj.type !== "graph") {
+        obj = withoutGraphLink(obj);
       }
       const hoped = expected && own(expected.objects, id);
       const was = own(previous.objects, id);
@@ -275,10 +379,25 @@ export function createWorkspaceStore(
       orderDirty = false;
     }
 
+    let pages = previous.pages;
+    if (pagesDirty) {
+      const stored = withPages(previous, readPages(pagesMap)).pages;
+      if (!deepEqual(stored, pages)) pages = stored;
+      pagesDirty = false;
+    }
+    if (expected && deepEqual(expected.pages, pages)) pages = expected.pages;
+
     const objectsRecord = Object.fromEntries(next) as Record<ObjectId, DocObject>;
-    if (expected && order === expected.order && sameObjects(objectsRecord, expected.objects)) return expected;
-    if (order === previous.order && sameObjects(objectsRecord, previous.objects)) return previous;
-    return { schemaVersion: 1, objects: objectsRecord, order };
+    if (
+      expected &&
+      order === expected.order &&
+      pages === expected.pages &&
+      sameObjects(objectsRecord, expected.objects)
+    )
+      return expected;
+    if (order === previous.order && pages === previous.pages && sameObjects(objectsRecord, previous.objects))
+      return previous;
+    return { schemaVersion: 1, objects: objectsRecord, order, ...(pages ? { pages } : {}) };
   }
 
   /** Runs `change` on the Y.Doc, then rebuilds the document once, sharing references with `expected`. */
@@ -403,6 +522,10 @@ export function createWorkspaceStore(
     return {
       doc: initial,
       selection: [],
+      page: DEFAULT_PAGE_ID,
+      editBackground: false,
+      teacherLock: null,
+      readOnly: false,
       past: [],
       future: [],
       lastEvent: null,
@@ -411,8 +534,15 @@ export function createWorkspaceStore(
 
       execute(command, label, options) {
         const state = get();
+        if (state.readOnly) return false;
+        // A student's additions are the student's, whatever the app's mode.
+        if (state.teacherLock) command = stampAuthor(command, true);
         const result = applyCommand(state.doc, command);
         if (!result.changed) return false;
+        if (state.teacherLock && !keepsTeachersWork(state.doc, result.doc, state.teacherLock)) {
+          announce(TEACHERS_SAYS);
+          return false;
+        }
         const now = Date.now();
         const last = state.past[state.past.length - 1];
         const merge =
@@ -451,6 +581,7 @@ export function createWorkspaceStore(
 
       undo() {
         const state = get();
+        if (state.readOnly) return false;
         const undone = takeBack();
         if (!undone) return nothingLeft();
         const { entry, undoType, doc } = undone;
@@ -466,6 +597,7 @@ export function createWorkspaceStore(
 
       discard(label) {
         const state = get();
+        if (state.readOnly) return false;
         const undone = takeBack();
         if (!undone) return nothingLeft();
         // What could be redone came after it, so it can't be any more.
@@ -483,6 +615,7 @@ export function createWorkspaceStore(
 
       redo() {
         const state = get();
+        if (state.readOnly) return false;
         const item = popStep("redo");
         if (!item) return nothingLeft();
         const entry = item.meta.get(ENTRY) as HistoryEntry;
@@ -504,6 +637,36 @@ export function createWorkspaceStore(
         const current = get().selection;
         if (next.length === current.length && next.every((id, i) => id === current[i])) return;
         set({ selection: [...next] });
+      },
+
+      setPage(id) {
+        const state = get();
+        if (!pagesOf(state.doc).some((p) => p.id === id)) return false;
+        if (id === currentPageId(state.doc, state.page)) return true;
+        set({ page: id, selection: [] });
+        return true;
+      },
+
+      setEditBackground(on) {
+        if (get().editBackground === on) return;
+        if (on && get().teacherLock) return announce(TEACHERS_SAYS);
+        set({ editBackground: on, selection: [] });
+      },
+
+      setTeacherLock(on) {
+        if (on === Boolean(get().teacherLock)) return;
+        undoManager.clear();
+        set({
+          teacherLock: on ? teacherLockOf(get().doc) : null,
+          editBackground: false,
+          selection: [],
+          ...history(),
+        });
+      },
+
+      setReadOnly(on) {
+        if (on === get().readOnly) return;
+        set({ readOnly: on, selection: [] });
       },
 
       load(doc) {

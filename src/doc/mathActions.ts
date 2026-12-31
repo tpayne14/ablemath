@@ -2,6 +2,7 @@ import { formatNumber, formatPair } from "../math/format";
 import { nextPointName, parametersFor } from "../math/graph";
 import { showsNumberLine } from "../math/numberLine";
 import { speakLatex } from "../math/speech";
+import { isSystemLatex, rowsOf } from "../math/systemRows";
 import type { Command } from "./commands";
 import {
   createGraphFunction,
@@ -16,28 +17,54 @@ import {
   numberLineRows,
 } from "./factories";
 import { displayName } from "./naming";
+import { canRemoveFunction, withFunctionAdded } from "./system";
 import type {
   DocObject,
+  Equation,
   Graph,
   GraphDisplay,
   GraphFunction,
+  GraphLabelPlace,
   GraphParameter,
   ObjectId,
   ObjectPatch,
+  System,
+  SystemFunction,
   Viewport,
 } from "./types";
+import { MAX_HINTS_USED, SYSTEM_FUNCTIONS_MAX } from "./types";
 
 /** Actions for equations and graphs (SPEC Phase 2). Each is one undoable command. */
 export interface MathActions {
+  /** Changes an equation. Written as a system (a cases environment, or "and" between two), it becomes a system of equations. */
   setLatex(id: ObjectId, latex: string): boolean;
+  /** Turns a system of equations back into one equation, its first function (the steps start over). One undo step. */
+  makeEquation(id: ObjectId): boolean;
+  /**
+   * Turns an equation into a system of equations (the same object: its id, place, steps and link), one function for
+   * each of `functions` (the equation's own rows, or the equation and an empty second function). One undo step.
+   */
+  makeSystem(id: ObjectId, functions?: readonly string[]): boolean;
   /** Adds a step to an equation being solved step by step, solving for `variable`. */
   addSolveStep(id: ObjectId, latex: string, variable: string): boolean;
   /** Takes back an equation's last step. */
   removeSolveStep(id: ObjectId): boolean;
   /** Takes away all of an equation's steps. */
   clearSolveSteps(id: ObjectId): boolean;
+  /** Goes back to the start: all the steps go, but the count of hints used stays. One undo step. */
+  backToStart(id: ObjectId): boolean;
+  /** Counts a hint asked for while solving an equation, solving for `variable`. */
+  countHint(id: ObjectId, variable: string): boolean;
   /** Changes the letter an equation is solved for. Its steps stay (they're checked for the new letter). */
   setSolveVariable(id: ObjectId, variable: string): boolean;
+  /** Changes one function of a system. One undo step. */
+  setSystemFunction(id: ObjectId, functionId: string, latex: string): boolean;
+  /** Adds an empty function to a system, at `index` (last by default); returns its id, or null (not a system, or full). */
+  addSystemFunction(id: ObjectId, index?: number): string | null;
+  /** Takes a function away from a system. A system keeps at least one, so the last can't go. */
+  removeSystemFunction(id: ObjectId, functionId: string): boolean;
+  /** Sets all of a system's functions at once (finishing editing it on the board): one undo step. */
+  setSystemRows(id: ObjectId, rows: readonly SystemFunction[]): boolean;
   setGraphFunctions(id: ObjectId, functions: readonly GraphFunction[], label?: string): boolean;
   addGraphFunction(id: ObjectId, latex: string): boolean;
   updateGraphFunction(id: ObjectId, functionId: string, change: Partial<Omit<GraphFunction, "id">>): boolean;
@@ -75,6 +102,11 @@ export interface MathActions {
   setGraphDisplay(id: ObjectId, display: GraphDisplay, slidersHeight: number): boolean;
   /** How thick a graph's lines are and how big its numbers, in board units. A number line's rows grow to fit. */
   setGraphLook(id: ObjectId, look: { lineWidth?: number; textSize?: number }): boolean;
+  /**
+   * Moves a function's label on a graph that shows its equations to a side and a place along it (0 to 1); null puts it
+   * back in the default column. One undo step. False if nothing changes.
+   */
+  setGraphLabel(id: ObjectId, fn: string, place: GraphLabelPlace | null): boolean;
 }
 
 /** What placing or changing pieces on a graph changes. */
@@ -118,13 +150,21 @@ export function squaredGraph(
 
 interface Context {
   get(id: ObjectId): DocObject | undefined;
+  /** Where the object stands in the board's stacking order. */
+  indexOf(id: ObjectId): number;
   execute(command: Command, label: string, coalesce?: string): boolean;
   /** The next automatic label for an object like this one ("Number line 2"). */
   autoLabel?(obj: DocObject): string;
+  /** The functions that equations linked to this graph add to it (Phase 2, step G4): their letters have sliders too. */
+  linked?(graph: Graph): readonly GraphFunction[];
 }
 
 /** An automatic label, which follows the graph when it changes between a graph and a number line. */
 const AUTO_GRAPH_LABEL = /^(?:Graph|Number line) \d+$/;
+
+/** What is solved step by step: an equation, or a system of equations (the object that replaced the cases-equation). */
+const isSolvable = (obj: DocObject | undefined): obj is Extract<DocObject, { type: "equation" | "system" }> =>
+  obj?.type === "equation" || obj?.type === "system";
 
 /** A patch being put together. */
 type Draft = { -readonly [K in keyof ObjectPatch]: ObjectPatch[K] };
@@ -135,19 +175,70 @@ function clampToRange(value: number, p: Pick<GraphParameter, "min" | "max">): nu
   return Math.min(p.max, Math.max(p.min, value));
 }
 
-export function createMathActions({ get, execute, autoLabel }: Context): MathActions {
+export function createMathActions({ get, indexOf, execute, autoLabel, linked }: Context): MathActions {
   const graph = (id: ObjectId): Graph | undefined => {
     const obj = get(id);
     return obj?.type === "graph" ? obj : undefined;
+  };
+  /**
+   * The graph with the sliders it shows: its own functions' letters, and those of the equations linked to it
+   * (a letter that has none yet starts at the usual value), so a slider on the board for any of them can be moved.
+   */
+  const slidered = (id: ObjectId): Graph | undefined => {
+    const g = graph(id);
+    const extra = g && linked ? linked(g) : [];
+    return g && extra.length ? { ...g, parameters: parametersFor([...g.functions, ...extra], g.parameters) } : g;
   };
   /** The label for a graph shown another way: a new automatic one if it had one ("Graph 2" → "Number line 1"). */
   const relabel = (g: Graph, display: GraphDisplay): string =>
     autoLabel && AUTO_GRAPH_LABEL.test(g.label) ? autoLabel({ ...g, display }) : g.label;
 
   const actions: MathActions = {
+    makeSystem(id, functions) {
+      const obj = get(id);
+      if (obj?.type !== "equation") return false;
+      const rows = functions ?? rowsOf(obj.latex);
+      if (rows.length < 1 || rows.length > SYSTEM_FUNCTIONS_MAX) return false;
+      const { latex: _was, ...rest } = obj;
+      const system: System = { ...rest, type: "system", rows: rows.map((latex) => ({ id: newId(), latex })) };
+      return execute(
+        {
+          type: "batch",
+          commands: [
+            { type: "delete", ids: [id] },
+            { type: "add", entries: [{ object: system, index: indexOf(id) }] },
+          ],
+        },
+        `Made ${displayName(obj)} a system of ${rows.length} equations`,
+      );
+    },
+
+    makeEquation(id) {
+      const obj = get(id);
+      if (obj?.type !== "system") return false;
+      const { rows: _rows, solving: _solving, ...rest } = obj;
+      const first = obj.rows.find((r) => r.latex.trim()) ?? obj.rows[0]!;
+      const equation: Equation = { ...rest, type: "equation", latex: first.latex };
+      return execute(
+        {
+          type: "batch",
+          commands: [
+            { type: "delete", ids: [id] },
+            { type: "add", entries: [{ object: equation, index: indexOf(id) }] },
+          ],
+        },
+        `Made ${displayName(obj)} one equation`,
+      );
+    },
+
     setLatex(id, latex) {
       const obj = get(id);
       if (obj?.type !== "equation") return false;
+      const written = isSystemLatex(latex) ? rowsOf(latex) : [];
+      if (written.length >= 2 && written.length <= SYSTEM_FUNCTIONS_MAX) {
+        const converted = actions.makeSystem(id, written);
+        if (converted) return true;
+      }
       const spoken = speakLatex(latex);
       return execute(
         { type: "update", id, patch: { latex } },
@@ -157,9 +248,9 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
 
     addSolveStep(id, latex, variable) {
       const obj = get(id);
-      if (obj?.type !== "equation" || !latex.trim()) return false;
+      if (!isSolvable(obj) || !latex.trim()) return false;
       const steps = obj.solving?.steps ?? [];
-      const solving = { variable, steps: [...steps, { id: newId(), latex }] };
+      const solving = { ...obj.solving, variable, steps: [...steps, { id: newId(), latex }] };
       return execute(
         { type: "update", id, patch: { solving } },
         `Added step ${steps.length + 1}, ${speakLatex(latex) || "a step"}, to ${displayName(obj)}`,
@@ -168,36 +259,106 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
 
     removeSolveStep(id) {
       const obj = get(id);
-      const steps = obj?.type === "equation" ? obj.solving?.steps : undefined;
-      if (obj?.type !== "equation" || !steps?.length) return false;
+      const steps = isSolvable(obj) ? obj.solving?.steps : undefined;
+      if (!isSolvable(obj) || !steps?.length) return false;
       const last = steps[steps.length - 1]!;
       const label = `Took back step ${steps.length}, ${speakLatex(last.latex) || "a step"}, from ${displayName(obj)}`;
-      if (steps.length === 1) return execute({ type: "update", id, patch: {}, clear: ["solving"] }, label);
+      // The last step goes, but the count of hints used stays with the equation.
+      if (steps.length === 1 && !obj.solving?.hintsUsed)
+        return execute({ type: "update", id, patch: {}, clear: ["solving"] }, label);
       return execute({ type: "update", id, patch: { solving: { ...obj.solving!, steps: steps.slice(0, -1) } } }, label);
     },
 
     clearSolveSteps(id) {
       const obj = get(id);
-      if (obj?.type !== "equation" || !obj.solving) return false;
+      if (!isSolvable(obj) || !obj.solving) return false;
       return execute(
         { type: "update", id, patch: {}, clear: ["solving"] },
         `Took away the steps from ${displayName(obj)}`,
       );
     },
 
+    backToStart(id) {
+      const obj = get(id);
+      if (!isSolvable(obj) || !obj.solving?.steps.length) return false;
+      const label = `Went back to the start of ${displayName(obj)}`;
+      if (!obj.solving.hintsUsed) return execute({ type: "update", id, patch: {}, clear: ["solving"] }, label);
+      return execute({ type: "update", id, patch: { solving: { ...obj.solving, steps: [] } } }, label);
+    },
+
+    countHint(id, variable) {
+      const obj = get(id);
+      if (!isSolvable(obj)) return false;
+      const solving = obj.solving ?? { variable, steps: [] };
+      const hintsUsed = Math.min(MAX_HINTS_USED, (solving.hintsUsed ?? 0) + 1);
+      return execute(
+        { type: "update", id, patch: { solving: { ...solving, hintsUsed } } },
+        `Hint ${hintsUsed} for ${displayName(obj)}`,
+      );
+    },
+
     setSolveVariable(id, variable) {
       const obj = get(id);
-      if (obj?.type !== "equation" || !obj.solving || obj.solving.variable === variable) return false;
+      if (!isSolvable(obj) || !obj.solving || obj.solving.variable === variable) return false;
       return execute(
         { type: "update", id, patch: { solving: { ...obj.solving, variable } } },
         `Solving ${displayName(obj)} for ${variable}`,
       );
     },
 
+    setSystemFunction(id, functionId, latex) {
+      const obj = get(id);
+      if (obj?.type !== "system") return false;
+      const row = obj.rows.find((r) => r.id === functionId);
+      if (!row || row.latex === latex) return false;
+      const n = obj.rows.indexOf(row) + 1;
+      const spoken = speakLatex(latex);
+      return execute(
+        { type: "update", id, patch: { rows: obj.rows.map((r) => (r.id === functionId ? { ...r, latex } : r)) } },
+        spoken
+          ? `Changed function ${n} of ${displayName(obj)} to ${spoken}`
+          : `Cleared function ${n} of ${displayName(obj)}`,
+      );
+    },
+
+    addSystemFunction(id, index) {
+      const obj = get(id);
+      if (obj?.type !== "system") return null;
+      const next = withFunctionAdded(obj, index);
+      if (next === obj) return null;
+      const added = next.rows.find((r) => !obj.rows.some((o) => o.id === r.id))!;
+      const ok = execute(
+        { type: "update", id, patch: { rows: next.rows } },
+        `Added function ${next.rows.indexOf(added) + 1} to ${displayName(obj)}`,
+      );
+      return ok ? added.id : null;
+    },
+
+    removeSystemFunction(id, functionId) {
+      const obj = get(id);
+      if (obj?.type !== "system" || !canRemoveFunction(obj)) return false;
+      const at = obj.rows.findIndex((r) => r.id === functionId);
+      if (at < 0) return false;
+      return execute(
+        { type: "update", id, patch: { rows: obj.rows.filter((r) => r.id !== functionId) } },
+        `Deleted function ${at + 1} from ${displayName(obj)}`,
+      );
+    },
+
+    setSystemRows(id, rows) {
+      const obj = get(id);
+      if (obj?.type !== "system" || rows.length < 1 || rows.length > SYSTEM_FUNCTIONS_MAX) return false;
+      return execute(
+        { type: "update", id, patch: { rows: rows.map((r) => ({ id: r.id, latex: r.latex })) } },
+        `Changed ${displayName(obj)}`,
+      );
+    },
+
     setGraphFunctions(id, functions, label) {
       const g = graph(id);
       if (!g) return false;
-      const parameters = parametersFor(functions, g.parameters);
+      // The letters of equations linked to the graph keep their sliders (and values) as its own are edited.
+      const parameters = parametersFor([...functions, ...(linked?.(g) ?? [])], g.parameters);
       const patch: Draft = { functions: [...functions], parameters };
       if (!g.display && functions.some((fn) => fn.latex.trim())) {
         // Its first function decides: an inequality in one variable makes it a number line.
@@ -268,7 +429,7 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
     },
 
     setParameter(id, name, value) {
-      const g = graph(id);
+      const g = slidered(id);
       const param = g?.parameters.find((p) => p.name === name);
       if (!g || !param) return false;
       const clamped = clampToRange(value, param);
@@ -281,7 +442,7 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
     },
 
     typeParameter(id, name, value) {
-      const g = graph(id);
+      const g = slidered(id);
       const param = g?.parameters.find((p) => p.name === name);
       if (!g || !param || !Number.isFinite(value)) return false;
       const next = { ...param, value, min: Math.min(param.min, value), max: Math.max(param.max, value) };
@@ -299,7 +460,7 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
     },
 
     setParameterRange(id, name, range) {
-      const g = graph(id);
+      const g = slidered(id);
       const param = g?.parameters.find((p) => p.name === name);
       if (!g || !param) return false;
       const next = { ...param, ...range };
@@ -422,6 +583,26 @@ export function createMathActions({ get, execute, autoLabel }: Context): MathAct
         ? `, showing x from ${formatNumber(v.xMin)} to ${formatNumber(v.xMax)} and y from ${formatNumber(v.yMin)} to ${formatNumber(v.yMax)}`
         : "";
       return execute({ type: "update", id, patch: squared }, `Made ${displayName(g)} square${view}`);
+    },
+
+    setGraphLabel(id, fn, place) {
+      const g = graph(id);
+      if (!g) return false;
+      const places = { ...g.labelPlaces };
+      if (place) {
+        const t = Math.min(1, Math.max(0, place.t));
+        places[fn] = { side: place.side, t };
+      } else delete places[fn];
+      const empty = Object.keys(places).length === 0;
+      const said = place
+        ? `Moved the label of ${displayName(g)} to the ${place.side}`
+        : `Put the label of ${displayName(g)} back in its place`;
+      return execute(
+        empty
+          ? { type: "update", id, patch: {}, clear: ["labelPlaces"] }
+          : { type: "update", id, patch: { labelPlaces: places } },
+        said,
+      );
     },
 
     setGraphLook(id, look) {

@@ -16,13 +16,15 @@ export function copiedMath(text: string): string[] {
         : []
       : o.type === "graph"
         ? o.functions.map((f) => f.latex).filter((l) => l.trim())
-        : [],
+        : o.type === "system"
+          ? o.rows.map((r) => r.latex).filter((l) => l.trim())
+          : [],
   );
 }
 
 /**
  * Pasting an equation or graph copied from the board into a math field (a
- * graph's function, a formula, the Add object dialog's math) puts in its math.
+ * graph's function, a formula, the Add menu's math field) puts in its math.
  * The board copies objects as JSON, which would otherwise land in the field
  * as a jumble of symbols. Several copied at once: in a graph's editor, the
  * first goes in the field and each other one becomes a function of its own;

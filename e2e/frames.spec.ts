@@ -14,6 +14,10 @@ import {
   outlineItems,
   outlineName,
   chooseShape,
+  openDetails,
+  openList,
+  chooseOption,
+  openDetailsSection,
 } from "./helpers";
 
 /**
@@ -120,7 +124,7 @@ function menuItem(page: Page, name: string) {
 async function wrapOnCanvas(page: Page, at: { x: number; y: number }) {
   const point = await toScreen(page, at.x, at.y);
   await page.mouse.click(point.x, point.y, { button: "right" });
-  await menuItem(page, "Wrap selection in frame").click();
+  await menuItem(page, "Put in a new frame").click();
 }
 
 const shotDir = process.env.FRAME_SHOTS;
@@ -136,7 +140,7 @@ test.describe("frames", () => {
     await dragOnCanvas(page, [320, 100], [440, 220]);
     await expect(outlineItems(page)).toHaveCount(2);
 
-    // Select both with a box drawn around them, then "Wrap selection in frame" from the right-click menu.
+    // Select both with a box drawn around them, then "Put in a new frame" from the right-click menu.
     // (On the new board a plain drag pans: Shift + drag draws the box.)
     const svg = (await boardKind(page)) === "svg";
     if (svg) await page.keyboard.down("Shift");
@@ -229,10 +233,10 @@ test.describe("frames", () => {
     expect(await lastAnnouncement(page)).toBe("Renamed Frame 1 to Problem 1");
     expect((await frames(page))[0]!.name).toBe("Problem 1");
 
-    // "Remove all elements from frame" from the right-click menu on the frame.
+    // "Take everything out of the frame" from the right-click menu on the frame.
     const label = (await frameName(page, "Problem 1").boundingBox())!;
     await page.mouse.click(label.x + 10, label.y + label.height / 2, { button: "right" });
-    await menuItem(page, "Remove all elements from frame").click();
+    await menuItem(page, "Take everything out of the frame").click();
     // Now in no frame, the shapes are listed in stacking order again, the frame (on top) last.
     await expect(outlineItems(page).last()).toHaveAccessibleDescription(/\. Nothing in it yet$/);
     expect(await lastAnnouncement(page)).toBe("Took 2 objects out of Problem 1");
@@ -269,6 +273,7 @@ test.describe("frames", () => {
     await outlineItems(page)
       .nth(2)
       .click({ modifiers: ["Shift"] });
+    await openDetails(page);
     await page.getByRole("button", { name: "Put in a new frame" }).click();
     await expect.poll(async () => (await frames(page)).length).toBe(1);
     const [frame] = await frames(page);
@@ -282,9 +287,12 @@ test.describe("frames", () => {
     await expect(page.getByRole("button", { name: /^Take out Rectangle 1$/ })).toBeVisible();
 
     // An object's details choose its frame.
+    await openList(page);
     await outlineItems(page).nth(1).click();
-    await expect(page.getByRole("combobox", { name: "Frame" })).toHaveValue(frame!.id);
-    await page.getByRole("combobox", { name: "Frame" }).selectOption({ label: "Not in a frame" });
+    await openDetails(page);
+    await openDetailsSection(page, "Position");
+    await expect(page.getByRole("button", { name: /^Frame: / })).toBeVisible();
+    await chooseOption(page, "Frame", "Not in a frame");
     await expect.poll(async () => (await frameScene(page)).find((e) => e.type === "embeddable")!.frameId).toBeNull();
     await page.keyboard.press("ControlOrMeta+Z");
     await expect
@@ -292,6 +300,7 @@ test.describe("frames", () => {
       .toBe(frame!.id);
 
     // Copy and paste the frame on the canvas: a second frame, with copies of what's in it.
+    await openList(page);
     await outlineItems(page).first().click();
     // Copy only once the board has the frame selected too (the outline's selection reaches it a moment later).
     await expect.poll(() => boardSelection(page)).toContain(frame!.id);

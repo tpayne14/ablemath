@@ -1,5 +1,6 @@
 import { useId, type ComponentPropsWithRef } from "react";
 import { guardedClick, isUnavailable } from "./behaviour";
+import { Tooltip } from "./Tooltip";
 import { FOCUS_RING, TARGET, TRANSITION, UNAVAILABLE } from "./styles";
 
 export type SwitchProps = Omit<
@@ -40,13 +41,14 @@ export function Switch(props: SwitchProps) {
     "aria-disabled": ariaDisabled,
     "aria-describedby": describedBy,
     onClick,
+    title,
     ...rest
   } = props;
   const id = useId();
   const labelId = `${id}-label`;
   const descriptionId = `${id}-description`;
   const unavailable = isUnavailable(disabled, ariaDisabled);
-  return (
+  const control = (
     <button
       type={type}
       role="switch"
@@ -55,10 +57,11 @@ export function Switch(props: SwitchProps) {
       aria-describedby={[description ? descriptionId : "", describedBy ?? ""].join(" ").trim() || undefined}
       aria-disabled={unavailable || undefined}
       onClick={guardedClick(unavailable, onClick, () => onCheckedChange(!checked))}
-      className={`group flex w-full items-center justify-between gap-4 rounded-(--mc-radius) px-3 py-2 text-start font-sans leading-tight text-(length:--mc-text-base) text-fg ${TARGET} ${TRANSITION} ${FOCUS_RING} ${UNAVAILABLE} not-aria-disabled:hover:bg-surface-2 ${className}`}
+      className={`group flex w-full shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-(--mc-radius) px-3 py-2 text-start font-sans leading-tight text-(length:--mc-text-base) text-fg ${TARGET} ${TRANSITION} ${FOCUS_RING} ${UNAVAILABLE} not-aria-disabled:hover:bg-surface-2 ${className}`}
       {...rest}
     >
-      <span className="flex flex-col gap-1">
+      {/* Beside the track while its longest word fits there; otherwise the track goes under the words. */}
+      <span className="flex min-w-min grow basis-0 flex-col gap-1">
         <span id={labelId} className="font-bold">
           {label}
         </span>
@@ -82,4 +85,6 @@ export function Switch(props: SwitchProps) {
       </span>
     </button>
   );
+  // `title` is the tooltip's words, never the browser's own `title` tooltip.
+  return title ? <Tooltip label={title}>{control}</Tooltip> : control;
 }

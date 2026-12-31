@@ -1,9 +1,11 @@
 import type { MathfieldElement } from "mathlive";
-import { Keyboard } from "lucide-react";
+import { Keyboard, Volume2 } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { plainLetters } from "../../math/mathlive-setup";
 import { Button } from "../base";
 import { FIELD_LOOK, FIELD_SIZE } from "../fields";
+import { bigKeyboardChosen, showMathKeyboard } from "./keyboardPolicy";
+import { sayWhereAmI } from "./whereAmI";
 
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -50,7 +52,7 @@ export function MathField({ label, value, onInput, onCommit, hint, fieldRef }: M
     if (!field) return;
     field.value = value;
     plainLetters(field);
-    field.mathVirtualKeyboardPolicy = "auto";
+    field.mathVirtualKeyboardPolicy = bigKeyboardChosen() ? "manual" : "auto";
     const onIn = () => handlers.current.onInput?.(field.value);
     const onChange = () => handlers.current.onCommit?.(field.value);
     // A modal dialog makes the rest of the page inert, so the math keyboard has
@@ -75,7 +77,7 @@ export function MathField({ label, value, onInput, onCommit, hint, fieldRef }: M
     const keyboard = window.mathVirtualKeyboard;
     if (keyboard && field) keyboard.container = field.closest("dialog") ?? document.body;
     field?.focus();
-    keyboard?.show();
+    showMathKeyboard(bigKeyboardChosen());
   };
 
   return (
@@ -100,6 +102,19 @@ export function MathField({ label, value, onInput, onCommit, hint, fieldRef }: M
           aria-label={`Math keyboard for ${label}`}
           tooltip="Show the math keyboard"
           onClick={showKeyboard}
+        />
+        <Button
+          icon={<Volume2 size={20} />}
+          iconOnly
+          // A speaker, as the top bar's Read aloud has (the owner, 17 December 2026, T2): it reads the formula out.
+          aria-label={`Read out where the cursor is in ${label}`}
+          tooltip="Read the formula out, and say where the cursor is (Alt + W)"
+          onClick={() => {
+            const field = ref.current;
+            if (!field) return;
+            field.focus();
+            sayWhereAmI(field);
+          }}
         />
       </div>
       {hint ? (

@@ -1,4 +1,49 @@
 import type { MathfieldElement } from "mathlive";
+import { MOTOR_PROFILE_IDS } from "../../settings/profiles";
+import { useSettings, type SettingsValues } from "../../settings/settings";
+import { hideBigKeyboard, showBigKeyboard, toggleBigKeyboard, useBigKeyboard } from "./bigKeyboard";
+
+/**
+ * Whether the big-key keyboard is available: when a motor need is on (switch scanning, dwell, or a motor profile: the Switch and
+ * Eye gaze profiles), or it was turned on by hand in Settings ("Big keys"). Everyone else uses the math
+ * box's own virtual keyboard. "Standard" in Settings keeps it away even with scanning or dwell on.
+ */
+export function bigKeyboardAvailable(
+  s: Pick<SettingsValues, "mathKeyboard" | "scanning" | "dwell" | "activeProfile">,
+): boolean {
+  if (s.mathKeyboard === "big") return true;
+  if (s.mathKeyboard === "standard") return false;
+  return s.scanning !== "off" || s.dwell || MOTOR_PROFILE_IDS.includes(s.activeProfile);
+}
+
+/** Whether the keyboard in use is the big-key one (see `bigKeyboardAvailable`). */
+export const bigKeyboardChosen = () => bigKeyboardAvailable(useSettings.getState());
+
+/**
+ * Brings up the math keyboard that is chosen: ours (big keys) or MathLive's. Ours also types into text boxes. With
+ * `toggle`, a second press puts it away again.
+ */
+export function showMathKeyboard(toggle = false): void {
+  if (bigKeyboardChosen()) {
+    window.mathVirtualKeyboard?.hide();
+    if (toggle) toggleBigKeyboard();
+    else showBigKeyboard();
+    return;
+  }
+  const keyboard = window.mathVirtualKeyboard;
+  if (toggle && keyboard?.visible) keyboard.hide();
+  else keyboard?.show();
+}
+
+/** Whether the keyboard that is chosen is showing now. */
+export const mathKeyboardShowing = () =>
+  bigKeyboardChosen() ? useBigKeyboard.getState().open : Boolean(window.mathVirtualKeyboard?.visible);
+
+/** Puts both keyboards away. */
+export function hideMathKeyboard(): void {
+  hideBigKeyboard();
+  window.mathVirtualKeyboard?.hide();
+}
 
 /**
  * Runs a math field's on-screen keyboard ourselves instead of leaving it to MathLive's "auto" policy.
@@ -15,14 +60,14 @@ export function manageKeyboard(field: MathfieldElement): () => void {
   const onPointerDown = (e: PointerEvent) => {
     tapped = e.pointerType !== "mouse" && coarse();
     // Already focused (so no focusin follows): a tap brings it up.
-    if (tapped && document.activeElement === field) window.mathVirtualKeyboard?.show();
+    if (tapped && document.activeElement === field) showMathKeyboard();
   };
   const onFocusIn = () => {
-    if (tapped) window.mathVirtualKeyboard?.show();
+    if (tapped) showMathKeyboard();
   };
   const onFocusOut = (e: FocusEvent) => {
     const next = e.relatedTarget as Element | null;
-    if (next?.closest?.("math-field, .ML__keyboard")) return;
+    if (next?.closest?.("math-field, .ML__keyboard, [data-big-keyboard]")) return;
     tapped = false;
     setTimeout(() => {
       if (!document.activeElement?.closest("math-field")) window.mathVirtualKeyboard?.hide();

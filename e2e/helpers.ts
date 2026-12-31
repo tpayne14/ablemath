@@ -26,29 +26,30 @@ const CANVAS_TOP = 140;
 
 export async function openDrawers(page: Page) {
   await page.addInitScript(() => {
-    const key = "mathcanvas-settings";
+    const key = "ablemath-settings";
     const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":6}');
-    saved.state = { listOpen: true, detailsOpen: true, ...saved.state };
+    // The Board panel starts open on the List tab (Track Q, Q5); a test that works in Details uses `openDetails`.
+    saved.state = { boardPanel: { open: true, tab: "list" }, ...saved.state };
     localStorage.setItem(key, JSON.stringify(saved));
   });
 }
 
 export async function openApp(page: Page) {
-  // The List and Details drawers start closed (the new shell), but most tests work in them: open them unless
-  // the page's saved settings already say otherwise. A test of the shell itself uses `openShell`.
+  // The Board panel starts closed (the new shell), but most tests work in it: open it unless the page's saved
+  // settings already say otherwise. A test of the shell itself uses `openShell`.
   await openDrawers(page);
   await page.goto("/");
   // Drawing tools are enabled once the canvas has loaded its scene.
   await expect(page.getByRole("button", { name: "Shapes" })).toBeEnabled({ timeout: 30_000 });
 }
 
-/** Opens the app as a new visitor sees it: nothing saved, so both drawers are closed. */
+/** Opens the app as a new visitor sees it: nothing saved, so the Board panel is closed. */
 export async function openShell(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Shapes" })).toBeEnabled({ timeout: 30_000 });
 }
 
-/** The board the page shows: Excalidraw, or MathCanvas's own (`?canvas=svg`). */
+/** The board the page shows: Excalidraw, or AbleMath's own (`?canvas=svg`). */
 export async function boardKind(page: Page): Promise<"excalidraw" | "svg"> {
   await expect(page.locator("#canvas-region").locator(".excalidraw, .mc-board").first()).toBeAttached();
   return (await page.locator("#canvas-region .mc-board").count()) ? "svg" : "excalidraw";
@@ -84,12 +85,12 @@ export async function focusBoard(page: Page) {
 
 /**
  * The document's objects in `doc.order` (bottom first), read through the store's read-only e2e hook
- * (`window.__mathcanvas`, `vite build --mode e2e` only). Board-neutral: it's what either board draws.
+ * (`window.__ablemath`, `vite build --mode e2e` only). Board-neutral: it's what either board draws.
  */
 export async function boardObjects(page: Page): Promise<DocObject[]> {
   return page.evaluate(() => {
     type State = { doc: { order: string[]; objects: Record<string, unknown> } };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     const { doc } = hook.workspace.store.getState();
     return doc.order.map((id) => doc.objects[id]) as DocObject[];
   });
@@ -99,7 +100,7 @@ export async function boardObjects(page: Page): Promise<DocObject[]> {
 export async function selectedIds(page: Page): Promise<ObjectId[]> {
   return page.evaluate(() => {
     type State = { selection: string[] };
-    const hook = (window as unknown as { __mathcanvas: { workspace: { store: { getState(): State } } } }).__mathcanvas;
+    const hook = (window as unknown as { __ablemath: { workspace: { store: { getState(): State } } } }).__ablemath;
     return [...hook.workspace.store.getState().selection];
   });
 }
@@ -235,6 +236,67 @@ export async function boardSelection(page: Page): Promise<string[]> {
     .evaluateAll((els) => els.map((el) => (el as SVGElement).dataset.selectedId ?? ""));
 }
 
+/** The Board panel: its one top-bar button, and the panel itself. */
+export const boardPanelButton = (page: Page) => page.getByRole("button", { name: "Board panel", exact: true });
+export const boardPanel = (page: Page) => page.locator("#board-panel");
+
+/**
+ * Opens the Board panel if it is shut, and shows one of its tabs (Track Q, Q5). Pressed with the keyboard, not the
+ * pointer, so the tests that count every pointer press (Track A, M and D, "no mouse") can use it too.
+ */
+export async function openBoardPanel(page: Page, tab: "List" | "Details") {
+  const button = boardPanelButton(page);
+  if ((await button.getAttribute("aria-expanded")) !== "true") {
+    await button.focus();
+    await page.keyboard.press("Enter");
+  }
+  const wanted = boardPanel(page).getByRole("tab", { name: new RegExp(`^${tab}`) });
+  if ((await wanted.getAttribute("aria-selected")) !== "true") {
+    await wanted.focus();
+    await page.keyboard.press("Enter");
+  }
+}
+
+/** Opens the Board panel on its List tab (it stays open if it is). */
+export async function openList(page: Page) {
+  await openBoardPanel(page, "List");
+}
+
+/** Opens the Board panel on its Details tab. */
+export async function openDetails(page: Page) {
+  await openBoardPanel(page, "Details");
+}
+
+/**
+ * Opens one of the Details tab's collapsible sections (Look, Words, Listen and read, Links or Position) if it is
+ * shut, and returns it (Track Q, Q6). Open the Details tab first.
+ */
+export async function openDetailsSection(page: Page, name: string, options: { optional?: boolean } = {}) {
+  const header = page.locator("#details-region").getByRole("button", { name, exact: true });
+  if (options.optional && (await header.count()) === 0) return header;
+  if ((await header.getAttribute("aria-expanded")) === "false") {
+    // With the keyboard, not the pointer, so the tests that count every pointer press can use it too.
+    await header.focus();
+    await page.keyboard.press("Enter");
+  }
+  return header;
+}
+
+/**
+ * Chooses one of the choices of a Details field that used to be a native select: a segmented control (a radio group
+ * named by the label) or a menu button named "Label: current value" that opens a menu of radio items.
+ */
+export async function chooseOption(scope: Page | Locator, label: string, option: string | RegExp) {
+  const radios = scope.getByRole("radiogroup", { name: label, exact: true });
+  if ((await radios.count()) > 0) {
+    await radios.getByRole("radio", { name: option, exact: typeof option === "string" }).click();
+    return;
+  }
+  await scope.getByRole("button", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`) }).click();
+  const page = "page" in scope && typeof scope.page === "function" ? scope.page() : (scope as Page);
+  await page.getByRole("menuitemradio", { name: option, exact: typeof option === "string" }).click();
+}
+
 export function outlineItems(page: Page) {
   return page.getByRole("listbox", { name: /Outline/ }).getByRole("option");
 }
@@ -248,7 +310,7 @@ export async function lastAnnouncement(page: Page, priority: "polite" | "asserti
 /** Chooses an item from the ☰ menu. */
 export async function chooseFromMenu(page: Page, item: string) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("button", { name: item, exact: true }).click();
+  await page.getByTestId("main-menu").getByRole("button", { name: item, exact: true }).click();
 }
 
 /** Opens Settings on one of its sections (they show one at a time) and returns the dialog. */
@@ -275,37 +337,200 @@ export async function dragOnCanvas(page: Page, from: [number, number], to: [numb
   await page.mouse.up();
 }
 
-/** Adds an object through the Add object dialog using only the keyboard. */
+/** The Add menu's search box: it is there while the menu is open. */
+export const addSearch = (page: Page) => page.getByRole("combobox", { name: "Search what to add" });
+
+/** Opens the Add menu from the + button with the keyboard, and returns its search box. */
+export async function openAddMenu(page: Page) {
+  const search = addSearch(page);
+  // Under load the first Enter can be lost while the page is still settling: try again until the menu is open.
+  await expect(async () => {
+    if (!(await search.isVisible())) {
+      await page.getByRole("button", { name: "Add object" }).focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(search).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
+  return search;
+}
+
+/** What the old dialog's tiles were called, and what the Add menu calls them. */
+const ADD_NAMES: Record<string, string> = { Formula: "Equation", Note: "Sticky note" };
+
+/** Opens the Add menu, searches for a kind by name and chooses the first match with Enter. */
+export async function chooseAdd(page: Page, kind: string) {
+  const search = await openAddMenu(page);
+  await search.fill(ADD_NAMES[kind] ?? kind);
+  await page.keyboard.press("Enter");
+  await expect(search).toBeHidden();
+}
+
+/** Types into the text being edited in place on the board, then finishes it with Escape. */
+async function typeIntoBoardText(page: Page, text: string) {
+  const editor = page.locator("#canvas-region [contenteditable=true], #canvas-region textarea").first();
+  await expect(editor).toBeFocused({ timeout: 10_000 });
+  await page.keyboard.type(text);
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+}
+
+/**
+ * Types the new object's place into Details, Position, then puts the Board panel back as it was and the focus on the
+ * board. The new object is selected, as the Add menu leaves it.
+ */
+export async function setPositionWithKeyboard(page: Page, at: { x?: number; y?: number }) {
+  const button = boardPanelButton(page);
+  // On a portrait phone the Board panel's button is in the Settings panel, and the panel covers the board.
+  const phone = (await button.count()) === 0 || !(await button.isVisible());
+  const wasOpen = !phone && (await button.getAttribute("aria-expanded")) === "true";
+  const wasTab = wasOpen
+    ? (await boardPanel(page).getByRole("tab", { selected: true }).textContent())?.startsWith("Details")
+      ? "Details"
+      : "List"
+    : null;
+  if (phone) {
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Board panel", exact: true }).click();
+    const tab = boardPanel(page).getByRole("tab", { name: /^Details/ });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+  } else await openDetails(page);
+  await openDetailsSection(page, "Position");
+  for (const [name, value] of [
+    ["X", at.x],
+    ["Y", at.y],
+  ] as const) {
+    if (value === undefined) continue;
+    const field = page.locator("#details-region").getByRole("spinbutton", { name, exact: true });
+    await field.focus();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(String(value));
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue(String(value));
+  }
+  if (phone) await boardPanel(page).getByRole("button", { name: "Close" }).click();
+  else if (!wasOpen) {
+    await button.focus();
+    await page.keyboard.press("Enter");
+  } else if (wasTab === "List") await openList(page);
+  await boardElement(page).focus();
+}
+
+/**
+ * Puts the board's view back where it was. On a touch screen the math keyboard comes up with a new graph or equation's
+ * field and the app pans the board to keep the field in sight (the view settles within a moment, and how soon the
+ * keyboard arrives depends on how busy the machine is); the typed X and Y are board coordinates, so a test that then
+ * aims at the object's screen position needs the view as it was. The wheel pans it, one pixel per pixel.
+ */
+async function restoreView(page: Page, before: { scrollX: number; scrollY: number }) {
+  const board = (await page.locator("#canvas-region .mc-board").boundingBox())!;
+  // The empty middle of the board's right half, clear of the zoom bar, the dock and the drawer.
+  await page.mouse.move(board.x + board.width * 0.6, board.y + board.height * 0.7);
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const now = await boardView(page);
+        const [dx, dy] = [before.scrollX - now.scrollX, before.scrollY - now.scrollY];
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return true;
+        // Only wheel once a pan in progress has stopped, or the two would add up.
+        const here = `${now.scrollX},${now.scrollY}`;
+        if (here === last) await page.mouse.wheel(-dx * now.zoom, -dy * now.zoom);
+        last = here;
+        return false;
+      },
+      { message: "the board's view goes back to where it was" },
+    )
+    .toBe(true);
+}
+
+/**
+ * Adds an object through the Add menu using only the keyboard (Track Q, Q10): + opens it, the kind's name is typed
+ * in its search box, Enter adds it, `text` or `latex` is typed into what opens, and `x` and `y` are typed into
+ * Details, Position.
+ */
 export async function addWithKeyboard(
   page: Page,
   options: { kind: string; text?: string; latex?: string; x?: number; y?: number },
 ) {
-  await page.getByRole("button", { name: "Add object" }).focus();
+  const kind = ADD_NAMES[options.kind] ?? options.kind;
+  const view = await boardView(page);
+  await chooseAdd(page, kind);
+  const math = kind === "Equation" || kind === "Graph" || kind === "Number line";
+  if (math) {
+    // The math field opens on the board where the object goes; Enter makes it.
+    const field = page.getByTestId("inline-math");
+    await expect(field).toBeVisible();
+    if (options.latex !== undefined) await typeMath(page, field, options.latex);
+    await page.keyboard.press("Enter");
+    await expect(field).toBeHidden();
+  } else if (kind === "System of equations") {
+    const rows = page.getByTestId("inline-system-row");
+    await expect(rows.first()).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(rows.first()).toBeHidden();
+  } else if (kind === "Text" || kind === "Sticky note") {
+    await typeIntoBoardText(page, options.text ?? "");
+  } else if (kind === "Table") {
+    // Its cells open for typing: leave them as they are.
+    const cells = page.getByRole("group", { name: /^Editing the table/ });
+    await expect(cells).toBeVisible();
+    await expect(cells.locator("input:focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(cells).toBeHidden();
+  } else if (options.text !== undefined) {
+    // A shape's words: Enter on the selected shape opens them. The app hands focus to the new object's row in the List
+    // a few frames after the menu closes (`addFromMenu`); take the board's focus after that, not before, or Enter
+    // lands on the row and opens its Details instead.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+        ),
+    );
+    await boardElement(page).focus();
+    await page.keyboard.press("Enter");
+    await typeIntoBoardText(page, options.text);
+  }
+  if (options.x !== undefined || options.y !== undefined) {
+    await setPositionWithKeyboard(page, options);
+    await restoreView(page, view);
+  }
+}
+
+/** Adds a system of two equations from the Add menu: its two functions are typed where it goes. */
+export async function addSystem(page: Page, first: string, second: string, at?: { x: number; y: number }) {
+  const view = await boardView(page);
+  await chooseAdd(page, "System of equations");
+  const rows = page.getByTestId("inline-system-row");
+  await expect(rows.first()).toBeVisible();
+  await typeMath(page, rows.nth(0), first);
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Add object" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("radio", { name: options.kind, exact: true }).focus();
-  await page.keyboard.press("Space");
-  if (options.text !== undefined) {
-    await dialog.getByRole("textbox").focus();
-    await page.keyboard.type(options.text);
-  }
-  if (options.latex !== undefined) {
-    await typeMath(page, dialog.locator("math-field"), options.latex);
-  }
-  if (options.x !== undefined) {
-    await dialog.getByRole("spinbutton", { name: "X", exact: true }).focus();
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type(String(options.x));
-  }
-  if (options.y !== undefined) {
-    await dialog.getByRole("spinbutton", { name: "Y", exact: true }).focus();
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type(String(options.y));
-  }
-  await dialog.getByRole("button", { name: /^Add the / }).focus();
+  await typeMath(page, rows.nth(1), second);
   await page.keyboard.press("Enter");
-  await expect(dialog).toBeHidden();
+  await expect(rows.first()).toBeHidden();
+  if (at) {
+    await setPositionWithKeyboard(page, at);
+    await restoreView(page, view);
+  }
+}
+
+/**
+ * Waits for the transitions and animations that end (a dialog fading in) to have ended: axe measures the contrast of
+ * what is painted, and words half faded in fail it. Ones that repeat for ever are left running.
+ */
+async function settled(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity).length,
+      ),
+    )
+    .toBe(0);
 }
 
 /**
@@ -313,6 +538,7 @@ export async function addWithKeyboard(
  * are attached to the report so they stay visible without failing the build.
  */
 export async function expectAccessible(page: Page, testInfo: TestInfo, label: string) {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
@@ -575,20 +801,102 @@ export async function pickShape(page: Page, shape: string) {
   await page.keyboard.press("Escape");
 }
 
-/** Opens a shape's "More options" panel (the bar under it has the main choices), if it isn't open. */
-export async function openMoreOptions(menu: Locator) {
-  const more = menu.getByRole("button", { name: "More options" });
-  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+/**
+ * Opens one of a shape bar's menus ("Show", "Style" or "Reset") if it isn't open, and gives it. Choosing a Show or Style
+ * item leaves the menu open, so several can be changed in a row.
+ */
+export async function openShapeMenu(menu: Locator, which: "Show" | "Style" | "Reset") {
+  const button = menu.getByTestId(`figure-${which.toLowerCase()}`);
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  return menu.page().getByRole("menu", { name: which });
+}
+
+/** Chooses a color in a shape bar's Color menu. */
+export async function chooseShapeColor(menu: Locator, color: string) {
+  await menu.getByTestId("figure-color").click();
+  await menu.page().getByRole("menuitemcheckbox", { name: color, exact: true }).click();
+}
+
+/** Opens a shape bar's Exact… side panel (what needs typing), if it isn't open, and gives it. */
+export async function openExact(menu: Locator) {
+  const button = menu.getByTestId("figure-exact");
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  const panel = menu.page().getByTestId("figure-exact-panel");
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/** Chooses a checkable or one-of item in a shape bar's menu, opening the menu first. */
+export async function chooseShapeItem(menu: Locator, which: "Show" | "Style" | "Reset", item: string | RegExp) {
+  const list = await openShapeMenu(menu, which);
+  const options = { name: item, exact: typeof item === "string" } as const;
+  await list
+    .getByRole("menuitem", options)
+    .or(list.getByRole("menuitemcheckbox", options))
+    .or(list.getByRole("menuitemradio", options))
+    .click();
+  return list;
 }
 
 /** Opens Geometry's "Snap and labels" panel (closed to start with, so the figure has the room), if it isn't open. */
 /** Waits for the figure in Geometry mode to stop gliding with the board's zoom, so what is measured next holds still. */
 export async function zoomSettled(page: Page) {
-  await expect(page.locator("[data-zooming]")).toHaveCount(0);
+  // `data-layout-stale`: the room it has just changed and the glide hasn't begun, so it is about to move.
+  await expect(page.locator("[data-zooming], [data-layout-stale]")).toHaveCount(0);
 }
 
 export async function openSnapPanel(page: Page) {
   const button = page.getByTestId("snap-labels-button");
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
   await zoomSettled(page);
+}
+
+/**
+ * Puts the selected objects on the page's locked background, the way an imported worksheet or a template sits there.
+ * There is no button for it any more ("Put in the background" went, because locking does the same job), so a test that
+ * needs a worksheet behind the page goes through the workspace.
+ */
+export async function putSelectionBehind(page: Page) {
+  await page.evaluate(() => {
+    const { workspace } = (
+      window as unknown as {
+        __ablemath: {
+          workspace: {
+            store: { getState(): { selection: string[] } };
+            actions: { setBackground(ids: string[], on: boolean): boolean };
+          };
+        };
+      }
+    ).__ablemath;
+    workspace.actions.setBackground(workspace.store.getState().selection, true);
+  });
+}
+
+/** Opens a context bar's Color button and chooses a color in its flyout (the bars show one Color button, T42). */
+export async function chooseBarColor(scope: Page | Locator, color: string) {
+  const page = "page" in scope && typeof scope.page === "function" ? scope.page() : (scope as Page);
+  await scope.getByRole("button", { name: /^(Color|Text color): / }).click();
+  await page.getByTestId("color-flyout").getByRole("button", { name: color, exact: true }).click();
+}
+
+/** In the table editor's bar: open the Row or Column menu and choose one of its items. */
+export async function chooseTableBarItem(editor: Locator, menu: "Row" | "Column", item: string) {
+  await editor.getByRole("group", { name: "Table actions" }).getByRole("button", { name: menu, exact: true }).click();
+  await editor.page().getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/** Chooses a kind from the Add menu that opens the browser's file chooser (Picture, Worksheet), and gives it the file. */
+export async function addWithFile(
+  page: Page,
+  kind: string,
+  files: string | { name: string; mimeType: string; buffer: Buffer },
+) {
+  // The listener goes up first: Playwright takes the chooser over only once it is listening, which is not instant.
+  const chooser = page.waitForEvent("filechooser");
+  const search = await openAddMenu(page);
+  await search.fill(kind);
+  await expect(page.getByRole("group", { name: "Add", exact: true }).getByRole("option").first()).toHaveText(kind);
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles(files);
+  await expect(search).toBeHidden();
 }

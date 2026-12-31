@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createActions } from "./actions";
 import { anchorPoint, attachmentPoints, BINDING_GAP, canJoin, edgePoint, nearestAnchor, snapEnds } from "./bindings";
-import { createFrame, createGraph, createShape, createText } from "./factories";
+import { createFrame, createFreehand, createGraph, createShape, createText } from "./factories";
 import { createWorkspaceStore } from "./store";
 import type { Shape, WorkspaceDocument } from "./types";
 import { validateDocument } from "./validate";
@@ -39,6 +39,15 @@ describe("edge points", () => {
     expect(edgePoint(b, { x: 500, y: 25 })).toEqual({ x: 100 + BINDING_GAP, y: 25 });
     expect(edgePoint(b, { x: 50, y: -400 })).toEqual({ x: 50, y: -BINDING_GAP });
     expect(edgePoint(b, { x: 50, y: 25 })).toEqual({ x: 50, y: 50 + BINDING_GAP });
+  });
+});
+
+describe("moving to a typed position", () => {
+  it("keeps the coordinate left out as it is now, so X then Y typed in quick succession both land", () => {
+    const { actions, store } = joined();
+    actions.moveTo("b", { x: 100 });
+    actions.moveTo("b", { y: 200 });
+    expect(store.getState().doc.objects.b!.position).toEqual({ x: 100, y: 200 });
   });
 });
 
@@ -102,6 +111,29 @@ describe("joined arrows", () => {
     expect(canJoin(createFrame({ position: { x: 0, y: 0 }, size: { width: 10, height: 10 } }))).toBe(true);
     expect(canJoin(createGraph({ position: { x: 0, y: 0 } }))).toBe(true);
     expect(canJoin(createShape({ kind: "arrow", position: { x: 0, y: 0 } }))).toBe(false);
+    expect(
+      canJoin(
+        createFreehand({
+          points: [
+            { x: 0, y: 0 },
+            { x: 40, y: 10 },
+          ],
+          position: { x: 0, y: 0 },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      canJoin(
+        createFreehand({
+          points: [
+            { x: 0, y: 0 },
+            { x: 40, y: 10 },
+          ],
+          position: { x: 0, y: 0 },
+          highlighter: true,
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("snap their ends onto what they're joined to when drawn", () => {
