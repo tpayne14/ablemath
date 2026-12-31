@@ -1,5 +1,6 @@
 import { PanelRight, Users, Volume2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import { CLASSES_ON } from "../../classesOn";
 import { ToolButton, Tooltip } from "../base";
 import { ISLAND } from "../base/styles";
 import { MainMenu, type MenuItem } from "../MainMenu";
@@ -103,7 +104,7 @@ export function TopCorners(props: TopCornersProps) {
               onSelect={props.onTogglePanel}
               className={`shrink-0 ${OPEN}`}
             />
-            {mode === "teacher" ? (
+            {CLASSES_ON && mode === "teacher" ? (
               <ToolButton
                 ref={classRef}
                 nameBySize

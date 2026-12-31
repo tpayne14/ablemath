@@ -6,6 +6,7 @@ import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { CLASS_AREA_PATH, CLASSES_ON } from "./classesOn";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { workspace } from "./doc/workspace";
 import { AbleMathDB } from "./persistence/autosave";
@@ -36,10 +37,13 @@ if (import.meta.env.VITE_SW_ON) startServiceWorker();
 const root = document.getElementById("root")!;
 
 // Classes (/class, /join) and the plans (/plans) are their own area, downloaded only there: the free app downloads none of src/class and
-// sends nothing to /api.
-if (/^\/(class|join|plans)(\/|$)/.test(window.location.pathname)) {
+// sends nothing to /api. Without classes (src/classesOn.ts) those addresses are the board, and the area isn't built.
+const classAddress = CLASS_AREA_PATH.test(window.location.pathname);
+if (CLASSES_ON && classAddress) {
   void import("./class/start").then(({ start }) => start(root));
 } else {
+  // The query and the part after # go too: a joining link's code is no use here.
+  if (classAddress) window.history.replaceState(null, "", "/");
   createRoot(root).render(
     <StrictMode>
       <ErrorBoundary scope="app">

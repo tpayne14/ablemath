@@ -3,7 +3,8 @@ import base from "./playwright.config";
 
 // Opening and reloading with no internet (e2e/offline-open.spec.ts and e2e-class/offline-open.spec.ts), against one
 // build that has the service worker (the other suites' builds don't): the free app under `vite preview`, and the class
-// area on the test bench, which has a server. PW_OFFLINE_PORT picks the first port; the bench takes the next.
+// area on the test bench, which has a server. And the public site (e2e/public-site.spec.ts): exactly the build it gets,
+// without classes. PW_OFFLINE_PORT picks the first port; the bench takes the next, the public site the one after.
 const PORT = Number(process.env.PW_OFFLINE_PORT || process.env.PW_PORT) || 4573;
 const chromium = base.projects![0]!;
 const reuseExistingServer = Boolean(process.env.PW_REUSE_SERVER) && !process.env.CI;
@@ -31,6 +32,12 @@ export default defineConfig({
       testMatch: "e2e-class/offline-open.spec.ts",
       use: { ...chromium.use, baseURL: `http://localhost:${PORT + 1}` },
     },
+    {
+      ...chromium,
+      name: "public-site",
+      testMatch: "e2e/public-site.spec.ts",
+      use: { ...chromium.use, baseURL: `http://localhost:${PORT + 2}` },
+    },
   ],
   // Started one after the other, so the bench finds the build made.
   webServer: [
@@ -45,6 +52,14 @@ export default defineConfig({
       command: "node scripts/dev-class.mjs",
       env: { ...built, BENCH_DIST: "dist-offline", PW_CLASS_PORT: String(PORT + 1) },
       url: `http://localhost:${PORT + 1}`,
+      reuseExistingServer,
+      timeout: 300_000,
+    },
+    {
+      // As CI's deploy job builds `main`: a production build, VITE_CLASSES empty.
+      command: `npx vite build --outDir dist-public && npx vite preview --outDir dist-public --port ${PORT + 2} --strictPort`,
+      env: { VITE_CLASSES: "", VITE_SW: "" },
+      url: `http://localhost:${PORT + 2}`,
       reuseExistingServer,
       timeout: 300_000,
     },

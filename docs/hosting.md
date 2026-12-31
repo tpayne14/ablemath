@@ -56,11 +56,17 @@ Signing in to classes is set up for the preview's pages.dev address only, not fo
 - **Roll back:** in the Cloudflare dashboard, go to **Workers & Pages → ablemath → Deployments**, open an earlier deployment's menu and choose **Rollback to this deployment**.
 - **Cost:** both free plans are enough. GitHub gives private repositories 2,000 Actions minutes a month, and each push uses roughly 5 to 10.
 
+## What the public site has
+
+**ablemath.app (built from `main`) has only the free app**, until the owner switches classes on for production (the owner's decision, 31 December 2026). No classes, no accounts, no plans or prices, and no link to any of them; `/class`, `/join` and `/plans` show the free board at `/`; nothing is sent to `/api`, and no server is bound to it (`functions/api/[[path]].ts` answers 404, and `scripts/deploy-api.mjs` never touches production).
+
+There is one switch, `VITE_CLASSES=on` at build time (`src/classesOn.ts`). CI sets it for the `redesign` preview only (`.github/workflows/ci.yml`). Without it the class area isn't in the built files and the service worker has no class pages. `e2e/public-site.spec.ts` (run by `npm run test:e2e-offline`) builds the site as `main` gets it and checks this on every push. `npm run dev` is the public site too; `npm run dev:class` has classes.
+
 ## Opening with no internet
 
-After one visit, the app opens and reloads with no internet (`/`, the class pages and the joining pages). A service worker does it (`src/pwa/sw.ts`, built with `vite-plugin-pwa`, which is Workbox).
+After one visit, the app opens and reloads with no internet (`/`, and in a build with classes the class pages and the joining pages). A service worker does it (`src/pwa/sw.ts`, built with `vite-plugin-pwa`, which is Workbox).
 
-- **What it keeps:** the files of the build, listed when it is built: the page, scripts (the parts loaded later too: the canvas, the math engine, PDF worksheets, braille, the class area, QR codes), styles, `.woff2` fonts, the icon and the braille rule files. About 14 MB, downloaded in the background after the first visit. A copy of the page fetched from `/join` is kept too, so the joining pages have their own headers (the camera).
+- **What it keeps:** the files of the build, listed when it is built: the page, scripts (the parts loaded later too: the canvas, the math engine, PDF worksheets, braille, the class area, QR codes), styles, `.woff2` fonts, the icon and the braille rule files. About 14 MB, downloaded in the background after the first visit. With classes, a copy of the page fetched from `/join` is kept too, so the joining pages have their own headers (the camera).
 - **What it never keeps:** anything from `/api` (sign-in, classes, students, cards, boards, answers, marks), or anything else not in the build. There is no runtime caching. Boards and work not yet sent are kept by the app itself (IndexedDB and localStorage), not by the service worker.
 - **New versions:** the browser checks on each visit (and hourly in a page left open) and downloads a new version in the background. The page says **"A new version of AbleMath is ready. Reload to use it."** with **Reload** and **Later**. It never reloads by itself. With other AbleMath tabs open, Reload asks for them to be closed first. Otherwise the new version is used once every tab has been closed and the app is opened again. So after a deploy, a page shows the old version until then.
 - **Headers:** `/sw.js` is sent with `Cache-Control: no-cache`, so a new version is noticed.

@@ -78,7 +78,8 @@ jobs:
 
   e2e-offline:
     # Opening and reloading with no internet (playwright.offline.config.ts): a build of its own, with the service
-    # worker that the other suites' builds leave out, run as the free app and on the class test bench.
+    # worker that the other suites' builds leave out, run as the free app and on the class test bench. Also the public
+    # site (e2e/public-site.spec.ts): the build `main` gets, checked to hold no classes (src/classesOn.ts).
     name: e2e (offline)
     needs: check
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
@@ -241,8 +242,8 @@ jobs:
             exit 1
           fi
       - run: npm ci
-      # A production build: unlike the e2e build, it has no test hooks. Only the redesign preview offers classes from
-      # the board's menu; the public test link (main) doesn't until they are switched on.
+      # A production build: unlike the e2e build, it has no test hooks. Only the redesign preview has classes: the public
+      # site (main) is built without them until the owner switches them on (docs/hosting.md, "What the public site has").
       - run: npm run build
         env:
           VITE_CLASSES: ${{ github.ref_name == 'redesign' && 'on' || '' }}

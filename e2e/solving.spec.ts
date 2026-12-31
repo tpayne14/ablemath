@@ -181,7 +181,9 @@ test.describe("solving step by step, on the board", () => {
     await page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await dialog.getByRole("button", { name: "Step by step" }).click();
-    await expect(dialog).toContainText("For teachers. These will move to class settings.");
+    await expect(dialog).toContainText("For teachers.");
+    // The public site's build: nothing about classes (src/classesOn.ts).
+    await expect(dialog).not.toContainText("class settings");
     await dialog.getByRole("switch", { name: "Show right or wrong marks" }).click();
     await dialog.getByRole("switch", { name: "Allow hints" }).click();
     await page.keyboard.press("Escape");

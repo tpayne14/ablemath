@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appPage } from "./pages";
 
 describe("which navigations the service worker answers", () => {
@@ -16,5 +16,18 @@ describe("which navigations the service worker answers", () => {
     for (const path of ["/api", "/api/me", "/api/auth/start", "/assets/x-1.js", "/sw.js", "/favicon.svg", "/x.json"]) {
       expect(appPage(path), path).toBeNull();
     }
+  });
+});
+
+describe("in a build without classes (the public site)", () => {
+  it("has no class pages to answer with, and still has the board", async () => {
+    vi.stubEnv("VITE_CLASSES", "");
+    vi.resetModules();
+    const { appPage: without } = await import("./pages");
+    for (const path of ["/class", "/class/about-for-schools", "/join", "/join/work/abc123", "/plans"]) {
+      expect(without(path), path).toBeNull();
+    }
+    expect(without("/")).toBe("index.html");
+    vi.unstubAllEnvs();
   });
 });

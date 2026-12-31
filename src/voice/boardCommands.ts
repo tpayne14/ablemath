@@ -4,6 +4,7 @@
  * everything else goes through the workspace's actions, so each change is one
  * undo step and is announced like any other.
  */
+import { CLASSES_ON } from "../classesOn";
 import { createSticker } from "../doc/factories";
 import { STICKER_SIZE, STICKER_WORDS } from "../doc/stickers";
 import { describeLink, effectiveLinks, linkKey, linksOf, portKey, portLabel } from "../doc/connections";
@@ -80,6 +81,9 @@ import { pressButton } from "./pressCommands";
 import { editChosenColor, resetColors } from "./colorSlotCommands";
 import { CALCULATOR_OFF, HINTS_OFF } from "../ui/classRules";
 import { spokenToLatex } from "./spokenMath";
+
+/** For a command that only means something where there are classes (src/classesOn.ts). */
+const NOT_HERE = "That isn't something you can do here.";
 
 export interface BoardContext {
   readonly workspace: Workspace;
@@ -436,11 +440,14 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
     case "stuck":
       return ctx.stuck
         ? { ok: true, message: ctx.stuck(command.on), announce: true }
-        : { ok: false, message: "Asking your teacher for help is only in class work." };
+        : {
+            ok: false,
+            message: CLASSES_ON ? "Asking your teacher for help is only in class work." : NOT_HERE,
+          };
     case "teacherMarks":
       return ctx.teacherMarks
         ? { ok: true, message: ctx.teacherMarks(command.show), announce: true }
-        : { ok: false, message: "Your teacher's marks are only in class work." };
+        : { ok: false, message: CLASSES_ON ? "Your teacher's marks are only in class work." : NOT_HERE };
     case "read": {
       const objects = command.what === "selection" ? selected(doc, selection) : [];
       if (objects.length) {

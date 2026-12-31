@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { headersFor, parseHeaders } from "./scripts/pages-headers";
 
@@ -49,7 +49,7 @@ function sreOwnMathmaps(): Plugin {
  * The service worker (src/pwa/sw.ts): every file of the build is kept on the device, so AbleMath opens with no
  * internet. Nothing else is ever cached (docs/hosting.md, "Opening with no internet").
  */
-function serviceWorker() {
+function serviceWorker(classes: boolean) {
   return VitePWA({
     strategies: "injectManifest",
     srcDir: "src/pwa",
@@ -64,14 +64,17 @@ function serviceWorker() {
       maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
       dontCacheBustURLsMatching: /^assets\//,
       rollupFormat: "iife",
-      // The same page fetched from /join, so it comes with that path's headers (the camera, for scanning a card).
-      manifestTransforms: [
-        (entries) => {
-          const page = entries.find((entry) => entry.url === "index.html");
-          if (!page) throw new Error("index.html is missing from the service worker's files");
-          return { manifest: [...entries, { ...page, url: "join" }], warnings: [] };
-        },
-      ],
+      // With classes, the same page fetched from /join too, so it comes with that path's headers (the camera, for
+      // scanning a card). Without, there are no joining pages (src/classesOn.ts).
+      manifestTransforms: !classes
+        ? []
+        : [
+            (entries) => {
+              const page = entries.find((entry) => entry.url === "index.html");
+              if (!page) throw new Error("index.html is missing from the service worker's files");
+              return { manifest: [...entries, { ...page, url: "join" }], warnings: [] };
+            },
+          ],
     },
   });
 }
@@ -80,12 +83,16 @@ export default defineConfig(({ command, mode }) => {
   // On in a production build (and so in `vite preview`); off in the dev server, and in the e2e and class-bench builds
   // (`--mode e2e`) unless a test asks with VITE_SW=on.
   const offline = command === "build" && (mode !== "e2e" || process.env.VITE_SW === "on");
+  // Classes, accounts and plans are in the build only when asked for (src/classesOn.ts). Written into the code as a
+  // constant, so the class area is left out of a build without them.
+  const classes = loadEnv(mode, process.cwd(), "VITE_").VITE_CLASSES === "on";
   return {
-    plugins: [react(), tailwindcss(), pagesHeaders(), sreOwnMathmaps(), offline && serviceWorker()],
+    plugins: [react(), tailwindcss(), pagesHeaders(), sreOwnMathmaps(), offline && serviceWorker(classes)],
     define: {
       // Excalidraw reads this at runtime; Vite has no `process` global.
       "process.env.IS_PREACT": JSON.stringify("false"),
       "import.meta.env.VITE_SW_ON": JSON.stringify(offline),
+      "import.meta.env.VITE_CLASSES": JSON.stringify(classes ? "on" : ""),
     },
     build: {
       chunkSizeWarningLimit: 3000,

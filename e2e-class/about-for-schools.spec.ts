@@ -2,9 +2,9 @@
  * The page for a school administrator (Phase 3, S1a): reached by keyboard from the page without a license, printed
  * with its button, nothing asked of the server.
  */
-import { button, checkScreen, heading, link, press, tabTo } from "../e2e-class/helpers";
-import { openShell } from "./helpers";
-import { expect, test } from "./test";
+import { button, checkScreen, heading, link, press, tabTo } from "./helpers";
+import { openShell } from "../e2e/helpers";
+import { expect, test } from "../e2e/test";
 
 const TITLE = "AbleMath: information for school review";
 

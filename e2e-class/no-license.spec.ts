@@ -1,11 +1,11 @@
 /**
  * Without a license (Phase 3, K1b): the Class button's page and the demo class, by keyboard only, with nothing sent to
- * the server and nothing kept on the device. The free app, with no server behind it at all.
+ * the server and nothing kept on the device. On the class bench (a build with classes), where a server is there to be asked.
  */
 import type { Page } from "@playwright/test";
-import { button, checkScreen, heading, link, press, tabTo, type } from "../e2e-class/helpers";
-import { openShell } from "./helpers";
-import { expect, test } from "./test";
+import { button, checkScreen, heading, link, press, tabTo, type } from "./helpers";
+import { openShell } from "../e2e/helpers";
+import { expect, test } from "../e2e/test";
 
 const KEPT = () =>
   Promise.all([indexedDB.databases()]).then(([dbs]) => ({

@@ -1,4 +1,5 @@
 /** What the Class button opens for someone without a license: the paid version in a few lines, and the demo class. */
+import { CLASSES_ON } from "../../classesOn";
 import { LICENSE_PATH } from "../../persistence/teacherDevice";
 import { ShellKeyHint } from "../../ui/shell/KeyHint";
 import { DEMO_CLASS } from "../logic/demo/names";
@@ -33,7 +34,7 @@ export function License() {
         <Go to={{ name: "about-for-schools" }}>{LICENSE.forSchools}</Go>
       </p>
       {/* Off until classes are switched on: there is no server to sign in to. */}
-      {import.meta.env.VITE_CLASSES === "on" ? (
+      {CLASSES_ON ? (
         <p className="m-0">
           <a href="/class" className={LINK}>
             {LICENSE.signIn}

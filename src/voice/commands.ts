@@ -19,6 +19,7 @@
  * as math said into a field, and always lands in a field to check before it's
  * placed.
  */
+import { CLASSES_ON } from "../classesOn";
 import { colorByName } from "../doc/palette";
 import type { PageTarget } from "../doc/pages";
 import { templateNamed, type TemplateId } from "../doc/templates";
@@ -1627,8 +1628,12 @@ export const VOICE_COMMANDS: { readonly where: string; readonly rows: readonly [
       ],
       ["“plot y equals x squared”", "Add a function to the selected graph, or start a new graph with it"],
       ["“add graph”", "Start a new graph"],
-      ["“I'm stuck”, “I'm not stuck”", "In class work: tell your teacher you need help, or take it back"],
-      ["“hide marks”, “show marks”", "In class work: put your teacher's help and marks out of view, or back"],
+      ...(CLASSES_ON
+        ? ([
+            ["“I'm stuck”, “I'm not stuck”", "In class work: tell your teacher you need help, or take it back"],
+            ["“hide marks”, “show marks”", "In class work: put your teacher's help and marks out of view, or back"],
+          ] as [string, string][])
+        : []),
       [
         "“add a note”, “add a yellow note”, “new sticky note”",
         "A sticky note in the middle of the view, open for typing (or with the words you say after it)",

@@ -21,7 +21,8 @@ const chromium = {
 export default defineConfig({
   testDir: "e2e",
   // Opening with no internet needs a build with the service worker: playwright.offline.config.ts.
-  testIgnore: "**/offline-open.spec.ts",
+  // The public site's test needs the build the site gets (`vite build` without VITE_CLASSES): the same config.
+  testIgnore: ["**/offline-open.spec.ts", "**/public-site.spec.ts"],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -45,9 +46,11 @@ export default defineConfig({
         ]
       : []),
   ],
-  // Tests run against a production build. `--mode e2e` only adds a read-only test hook.
+  // Tests run against a production build. `--mode e2e` only adds a read-only test hook. Built without VITE_CLASSES, as
+  // the public site is (src/classesOn.ts): tests of what has classes are in e2e-class/.
   webServer: {
     command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    env: { VITE_CLASSES: "" },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: Boolean(process.env.PW_REUSE_SERVER) && !process.env.CI,
     timeout: 300_000,

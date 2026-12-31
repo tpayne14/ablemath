@@ -3,6 +3,7 @@ dist/
 dist-e2e/
 dist-class
 dist-offline/
+dist-public/
 playwright-report/
 test-results/
 blob-report/

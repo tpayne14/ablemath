@@ -1,5 +1,6 @@
 import { Minus, PanelRight, Plus, Settings, Users } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { CLASSES_ON } from "../../classesOn";
 import { useSettings, type ThemeSetting } from "../../settings/settings";
 import { announce } from "../../a11y/announcer";
 import { Button, SegmentedControl, Switch, ToolButton } from "../base";
@@ -224,7 +225,7 @@ export function AaMenu({
               >
                 Board panel
               </Button>
-              {mode === "teacher" ? (
+              {CLASSES_ON && mode === "teacher" ? (
                 <Button
                   icon={<Users size={20} />}
                   onClick={() => {
