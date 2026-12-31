@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-- **Admins: the first admin of a school or district, and district admins managing their schools** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr).
+Nothing right now.
 
 ---
 
@@ -54,7 +54,7 @@ From 22 December 2026 (the owner's decision) an Opus session plans and Sonnet su
 
 ## Done
 
-- **Test pass with made-up people, and the UI list** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): six bugs fixed (students now see typed marks; the dock no longer covers Hand in; and four smaller); [`ui-inventory.md`](../ui-inventory.md) lists every screen in 21 batches for the UI work, with the test pass's ten layout and wording issues. Still building: inviting the first admin, and district admins managing their schools.
+- **Test pass with made-up people, and the UI list** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): six bugs fixed (students now see typed marks; the dock no longer covers Hand in; and four smaller); [`ui-inventory.md`](../ui-inventory.md) lists every screen in 21 batches for the UI work, with the test pass's ten layout and wording issues. Then: the owner invites the first admin of a school or district from the Licenses page, and a district admin manages each school's people.
 - **Account tiers** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): Free, Individual Educator (trial, Stripe built and off) and School and District licenses, with co-teachers, case managers by caseload, admins and their own log, folders, moving a class into a school. On the preview. Plan: [`tiers-plan.md`](../tiers-plan.md).
 - **The public site has only the free app** (31 December 2026, the owner's decision): one switch (`src/classesOn.ts`); a build without it has no class code, and `e2e/public-site.spec.ts` checks it on every push. Reaches ablemath.app with the next pull request to `main`.
 - **Student accounts** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): students sign in with their school Google account; every account's `/class` has "Classes I teach" and "Classes I'm in"; a teacher adds a student by school email; papers updated. Plan: [`student-accounts-plan.md`](../student-accounts-plan.md). Server, screens and papers done; still to try with real Google on the preview.
