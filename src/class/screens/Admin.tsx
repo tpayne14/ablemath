@@ -90,9 +90,12 @@ export function AdminOrganization({ me, organizationId }: { me: MeBody; organiza
       <Hint context={HINT} />
       <Go to={{ name: "admin" }}>All your schools and districts</Go>
       <p className="m-0">{licenseWords(organization.license)}</p>
-      <p className="m-0">
-        <Go to={{ name: "school", organizationId }}>People and invitations</Go>
-      </p>
+      {/* The people page is for someone who directly administers this one: a district admin has no page for its schools. */}
+      {me.organizations.some((o) => o.id === organizationId && o.admin) ? (
+        <p className="m-0">
+          <Go to={{ name: "school", organizationId }}>People and invitations</Go>
+        </p>
+      ) : null}
       <Requests requests={caseload.data?.toAnswer ?? []} onAnswered={caseload.reload} />
 
       <section aria-labelledby="teachers-heading" className={`${STACK} items-stretch!`}>

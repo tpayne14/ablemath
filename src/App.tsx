@@ -1917,7 +1917,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const phoneDrawerOpen = phone && (panelOpen || classOpen);
   const boardInert = phoneDrawerOpen || covered;
   // The Board panel floats over the board and moves nothing, so it doesn't change where the corners sit.
-  const cornersBesideDock = wideScreen && buttonSize === "compact";
+  // A keeper's own controls (Hand in) need the room the dock would take, so the corners go above it.
+  const cornersBesideDock = wideScreen && buttonSize === "compact" && !keeper?.controls;
   const panelButton = useRef<HTMLButtonElement>(null);
   // Large text and buttons on a short or narrow screen: the floating rows become two scrolling trays (useCramped).
   const shellArea = useRef<HTMLDivElement>(null);

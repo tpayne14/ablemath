@@ -19,7 +19,7 @@ import { Hint } from "./goals/fields";
 import { useAction, useLoad } from "./hooks";
 import { Confirm, Go, LIST, NameField, PRIMARY_LINK, Problem, ROW, STACK, WRAP } from "./ui";
 import { focusHeading } from "./focus";
-import { NAME_PROBLEMS } from "./words";
+import { NAME_PROBLEMS, sentence } from "./words";
 
 type Asking = {
   what: "actions" | "join" | "rename" | "supports" | "helpers" | "record" | "unlink" | "take-out" | "delete";
@@ -172,7 +172,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
           onClose={close}
           onSaved={async (name) => {
             close();
-            setSaid(`Renamed to ${name}.`);
+            setSaid(sentence(`Renamed to ${name}`));
             await reload();
           }}
           onReload={reload}
@@ -302,7 +302,9 @@ function Rename({
       else if (outcome.kind === "failed") throw new ApiFailure(outcome.failure);
       else if (outcome.now) {
         setVersion(outcome.now.version);
-        setError(`Someone else changed this name. It is now ${outcome.now.name}. Save again to use yours.`);
+        setError(
+          `${sentence(`Someone else changed this name. It is now ${outcome.now.name}`)} Save again to use yours.`,
+        );
         await onReload();
       } else {
         await onReload();

@@ -2,7 +2,7 @@
  * What fills a question box: its name, its words and, by the set's mode, the teacher's view, the answering controls or
  * the verdicts. On the board it scrolls inside the box, and opens larger in a dialog, which follows the text size.
  */
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import { announce } from "../../../a11y/announcer";
@@ -79,10 +79,14 @@ export function QuestionContent({
   );
 }
 
+const unchanging = () => () => {};
+
 /** How a teacher sees a student's card: the answer is theirs, and the teacher's mark is said under it. */
 export interface Looking {
   theirs?: boolean;
   note?(id: string): string | null;
+  /** Says when a note may have changed. */
+  watch?(listener: () => void): () => void;
 }
 
 export function QuestionCard({
@@ -92,6 +96,7 @@ export function QuestionCard({
   where,
   theirs,
   note,
+  watch = unchanging,
 }: QuestionCardProps & { set: QuestionSetStore } & Looking) {
   const id = object.questionId;
   const mode = useStore(store, (s) => s.mode);
@@ -105,7 +110,7 @@ export function QuestionCard({
         : ""}
     </p>
   );
-  const marked = note?.(id);
+  const marked = useSyncExternalStore(watch, () => note?.(id) ?? null);
   const said = marked ? <p className="m-0 [overflow-wrap:anywhere]">{marked}</p> : null;
   if (where === "dialog")
     return (
@@ -152,7 +157,15 @@ export function QuestionCard({
               <Editor set={store} id={id} name={name} onClose={() => setOpen(null)} />
             ) : (
               <Dialog open onClose={() => setOpen(null)} title={name} bodyClassName="my-(--mc-size-gap)">
-                <QuestionCard set={store} object={object} name={name} where="dialog" theirs={theirs} note={note} />
+                <QuestionCard
+                  set={store}
+                  object={object}
+                  name={name}
+                  where="dialog"
+                  theirs={theirs}
+                  note={note}
+                  watch={watch}
+                />
               </Dialog>
             ),
             document.body,

@@ -25,6 +25,11 @@ describe("access log words", () => {
     }
   });
 
+  it("ends with one period when the name brings its own", () => {
+    expect(logWords(line("export", { target: { kind: "student", name: "Priya R." } }))).toMatch(/Priya R\.$/);
+    expect(logWords(line("export", { target: { kind: "student", name: "Priya R." } }))).not.toContain("..");
+  });
+
   it("names who did what, a deleted account and AbleMath", () => {
     expect(logWords(line("open_work"))).toBe("Ms. Priyanka Oyelaran opened Rhys Vantongeren's work.");
     expect(logWords(line("export", { actor: { kind: "deleted", name: null } }))).toBe(

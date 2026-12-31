@@ -44,8 +44,8 @@ function about(board: Listed): string {
   return [
     `Changed ${day(board.updatedAt)}`,
     size(board.used),
-    board.waiting ? "has changes waiting to send" : "",
-    board.onDevice ? "opens without internet" : "needs internet the first time",
+    board.waiting ? "Has changes waiting to send" : "",
+    board.onDevice ? "Opens without internet" : "Needs internet the first time",
   ]
     .filter(Boolean)
     .join(". ");

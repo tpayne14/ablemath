@@ -15,6 +15,7 @@ import type { OpenWork } from "../../logic/work/open";
 import { showingIn, studentRooms } from "../../logic/live/rooms";
 import { allowedTools } from "../../logic/live/tools";
 import { watchSignedIn } from "../../logic/student";
+import { teacherMarkWords } from "../marking/words";
 import { createQuestionSlot } from "../questions/slot";
 import { Go, Problem, Screen, WRAP } from "../ui";
 import { pathOf } from "../../logic/router";
@@ -67,7 +68,12 @@ function Kept({ open, studentId }: { open: OpenWork; studentId: string }) {
 
   useEffect(() => {
     if (viewing) return;
-    setQuestionSlot(createQuestionSlot(open.set));
+    // The teacher's typed marks and comments, said under each question, unless the student put them out of view.
+    const note = (id: string) => {
+      const { teacherHidden, view } = open.state();
+      return teacherHidden ? null : teacherMarkWords(view.teacher[id]);
+    };
+    setQuestionSlot(createQuestionSlot(open.set, { note, watch: open.subscribe }));
     return () => setQuestionSlot(null);
   }, [open, viewing]);
 
@@ -86,7 +92,9 @@ function Kept({ open, studentId }: { open: OpenWork; studentId: string }) {
   const words = ranOut ? TIMES_UP : said.words;
   // The teacher's help and marks, unless the student put them out of view.
   const hidden = state.teacherHidden;
-  const theirs = Boolean(state.marks || state.help);
+  const typed = Object.keys(view.teacher).length > 0;
+  const theirs = Boolean(state.marks || state.help || typed);
+  const whole = hidden ? null : teacherMarkWords(view.teacher[""]);
   const marked = state.marks && !hidden ? MARKS_SHOWN : null;
   // Said once, when they first appear.
   useEffect(() => {
@@ -189,6 +197,7 @@ function Kept({ open, studentId }: { open: OpenWork; studentId: string }) {
         {ended ? <span>{ended}</span> : null}
         {helped ? <span>{helped}</span> : null}
         {marked ? <span>{marked}</span> : null}
+        {whole ? <span>{whole}</span> : null}
         {time && !ranOut && timeShown ? <span>{timeWords(time, extra, isPaused)}</span> : null}
       </div>
     ),
@@ -203,6 +212,7 @@ function Kept({ open, studentId }: { open: OpenWork; studentId: string }) {
         <span className={`min-w-0 ${WRAP}`}>{words}</span>
         {ended ? <span className={`min-w-0 ${WRAP}`}>{ended}</span> : null}
         {marked ? <span className={`min-w-0 ${WRAP}`}>{marked}</span> : null}
+        {whole ? <span className={`min-w-0 ${WRAP}`}>{whole}</span> : null}
         {/* Its name says what a press does, so it isn't also a pressed toggle: read out, that would be both. */}
         {theirs ? (
           <Button
