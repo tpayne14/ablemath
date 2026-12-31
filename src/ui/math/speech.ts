@@ -9,9 +9,13 @@ import type { MathfieldElement } from "mathlive";
 
 /** The words of an announcement, with speech markup taken out. */
 export function cleanSpeech(text: string): string {
-  return text
-    .replace(/<break[^>]*\/?>/gi, ", ")
-    .replace(/<[^>]*>/g, "")
+  let plain = text.replace(/<break[^>]*\/?>/gi, ", ");
+  let previous: string;
+  do {
+    previous = plain;
+    plain = plain.replace(/<[^>]*>/g, "");
+  } while (plain !== previous);
+  return plain
     .replace(/[<>]/g, "") // whatever overlapping or unfinished markup leaves behind
     .replace(/'([A-Za-z0-9])'/g, "$1")
     .replace(/\s+/g, " ")
