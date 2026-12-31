@@ -4,6 +4,7 @@
  */
 import fc from "fast-check";
 import { APPROVAL_VERSION } from "../../shared/classes";
+import { seeding } from "./d1";
 import type { AccessRequest, Action, Actor, ClassStatus, Decision, Facts, StaffRole } from "../src/access/rules";
 
 export const TODAY = "2027-03-15";
@@ -562,5 +563,6 @@ export function statements(world: World): [string, ...unknown[]][] {
 }
 
 export async function seed(db: D1Database, world: World): Promise<void> {
-  await db.batch(statements(world).map(([sql, ...values]) => db.prepare(sql).bind(...values)));
+  const into = seeding(db);
+  await into.batch(statements(world).map(([sql, ...values]) => into.prepare(sql).bind(...values)));
 }

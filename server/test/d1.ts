@@ -17,6 +17,46 @@ export async function migrationStatements(): Promise<string[]> {
     .filter(Boolean);
 }
 
+/**
+ * For putting test data in: the same `prepare`, `bind`, `run` and `batch`, but the whole batch goes to the database in
+ * one call, its values written into the SQL. Miniflare's D1 makes a blocking round trip for every `prepare` and `bind`
+ * (some 5 ms each), which was most of the time of the access tests. What the server under test does is not touched.
+ */
+export function seeding(db: D1Database): D1Database {
+  const literal = (value: unknown): string => {
+    if (value === null) return "NULL";
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    if (value instanceof Uint8Array) return `X'${Buffer.from(value).toString("hex")}'`;
+    // One statement a line is what `exec` takes, so no value may hold a line break.
+    if (typeof value === "string" && !/[\n\r\0]/.test(value)) return `'${value.replaceAll("'", "''")}'`;
+    throw new Error(`Not a value to seed with: ${String(value)}`);
+  };
+  interface Seeded {
+    text: string;
+    bind(...values: unknown[]): Seeded;
+    run(): Promise<unknown>;
+  }
+  const statement = (sql: string, text: string): Seeded => ({
+    text,
+    bind: (...values) =>
+      statement(
+        sql,
+        sql.replace(/\?(\d*)/g, (_, n: string) => {
+          if (!n || Number(n) > values.length) throw new Error(`Seeding needs numbered, bound values: ${sql}`);
+          return literal(values[Number(n) - 1]);
+        }),
+      ),
+    run: () => db.exec(`${text};`),
+  });
+  return {
+    prepare: (sql: string) => {
+      const line = sql.replace(/\s*\n\s*/g, " ");
+      return statement(line, line);
+    },
+    batch: (statements: Seeded[]) => db.exec(statements.map((s) => `${s.text};`).join("\n")),
+  } as unknown as D1Database;
+}
+
 export interface WorkerSetup {
   script?: string;
   /** Variables and secrets. */

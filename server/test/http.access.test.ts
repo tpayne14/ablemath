@@ -11,7 +11,7 @@ import type { AccessRequest, Actor } from "../src/access/rules";
 import { assigned, KEYS, QUESTION, QUESTIONS, seedAssigned, withAssignmentBoards } from "./assigned";
 import { bundleWorker } from "./build";
 import { Browser, SITE, type Reply } from "./client";
-import { startWorker } from "./d1";
+import { seeding, startWorker } from "./d1";
 import {
   actors,
   classNameOf,
@@ -121,17 +121,19 @@ const askers = (world: World) =>
   });
 
 async function fill(world: World) {
+  // Rows go in through `seeding`, a batch at a time: it is what keeps putting the school back quick.
+  const into = seeding(db);
   await seed(db, dated(world));
   const pictures = await mf.getR2Bucket("PICTURES");
   for (const board of world.boards ?? []) {
-    await db
+    await into
       .prepare("INSERT INTO board_pictures VALUES (?1, ?2, 'image/png', ?3, 0, 1)")
       .bind(board.id, PICTURE, PNG.byteLength)
       .run();
     await pictures.put(`boards/${board.id}/${PICTURE}`, PNG);
   }
   const session = (who: string, kind: "staff" | "student") =>
-    db
+    into
       .prepare(
         `INSERT INTO sessions (token_hash, kind, user_id, student_id, shared_device, created_at, expires_at)
          VALUES (?1, ?2, ?3, ?4, 0, ?6, ?5)`,
@@ -144,16 +146,16 @@ async function fill(world: World) {
         Date.now() + 86_400_000,
         Date.now(),
       );
-  await seedAssigned(db, world);
+  await seedAssigned(into, world);
   if (world.students.length) {
-    await db.batch(
+    await into.batch(
       world.students.flatMap((s) => [
-        db
+        into
           .prepare(
             "INSERT INTO goals (id, organization_id, student_id, made_by, made_at, body) VALUES (?1,?2,?3,'x',1,?4)",
           )
           .bind(goalId(s.id), s.org, s.id, JSON.stringify({ ...GOAL, text: goalText(s.id) })),
-        db
+        into
           .prepare("INSERT INTO goal_points (id, goal_id, at, by_user, source, body) VALUES (?1,?2,1,'x','typed',?3)")
           .bind(pointId(s.id), goalId(s.id), JSON.stringify({ value: 1, outOf: 2 })),
       ]),
@@ -161,42 +163,42 @@ async function fill(world: World) {
   }
   const extra = [
     ...askers(world).map((a) =>
-      db
+      into
         .prepare("INSERT INTO caseload_requests VALUES (?1, ?2, ?3, ?4, 0)")
         .bind(askId(a.student), a.org, a.student, a.user),
     ),
     ...(world.boards ?? []).map((b) =>
-      db
+      into
         .prepare(
           `INSERT INTO board_folders (id, organization_id, owner_id, name, created_at) VALUES (?1, ?2, ?3, ?4, 0)`,
         )
         .bind(folderId(b.id), b.org, b.owner, `Folder ${boardNameOf(b.id)}`),
     ),
   ];
-  if (extra.length) await db.batch(extra);
+  if (extra.length) await into.batch(extra);
   // Every assignment has a share link, to try copying with.
   const shares = assigned(world).assignments.map((a) =>
-    db
+    into
       .prepare("INSERT INTO assignment_shares VALUES (?1, ?2, ?3, 0, NULL)")
       .bind(createHash("sha256").update(token(a.id)).digest("hex"), a.id, a.owner),
   );
-  if (shares.length) await db.batch(shares);
+  if (shares.length) await into.batch(shares);
   const pictured = assigned(world).works;
   if (pictured.length) {
-    await db.batch(
+    await into.batch(
       pictured.map((w) =>
-        db.prepare("INSERT INTO work_pictures VALUES (?1, ?2, 'image/png', 12, 1, 0)").bind(w.id, PICTURE),
+        into.prepare("INSERT INTO work_pictures VALUES (?1, ?2, 'image/png', 12, 1, 0)").bind(w.id, PICTURE),
       ),
     );
     for (const w of pictured) await pictures.put(`boards/${w.id}/${PICTURE}`, PNG);
   }
-  await db.batch([
-    db.prepare("DELETE FROM sessions"),
-    db.prepare("DELETE FROM invitations"),
+  await into.batch([
+    into.prepare("DELETE FROM sessions"),
+    into.prepare("DELETE FROM invitations"),
     ...world.users.map((u) => session(u, "staff")),
     ...world.students.map((s) => session(s.id, "student")),
     ...[...world.orgs, null].map((org) =>
-      db
+      into
         .prepare(
           `INSERT INTO invitations (id, email, organization_id, created_at, expires_at)
            VALUES (?1, 'waiting@example.test', ?2, 0, ?3)`,
@@ -205,10 +207,10 @@ async function fill(world: World) {
     ),
     // Students have been told what teachers can see, and someone waits at each class's door.
     ...world.students.map((s) =>
-      db.prepare("INSERT INTO student_notices VALUES (?1, ?2, 0)").bind(s.id, NOTICE_VERSION),
+      into.prepare("INSERT INTO student_notices VALUES (?1, ?2, 0)").bind(s.id, NOTICE_VERSION),
     ),
     ...world.classes.map((c) =>
-      db
+      into
         .prepare(
           `INSERT INTO join_requests (id, token_hash, class_id, organization_id, name, shared_device, created_at,
              expires_at) VALUES (?1, ?2, ?3, ?4, ?5, 1, 0, ?6)`,
