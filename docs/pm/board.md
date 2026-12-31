@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-- **Account tiers, steps T3 (screens) and T4 (Stripe); T1 and T2 done** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): Free, Individual Educator, and School and District licenses, with co-teachers, case managers by caseload and admins who see everything. Plan: [`tiers-plan.md`](../tiers-plan.md). Stripe stays off until its keys exist.
+- **Test pass with made-up people, then a list of every screen for the UI work** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): the whole class app walked through on a local server; then `docs/ui-inventory.md`.
 
 ---
 
@@ -54,6 +54,8 @@ From 22 December 2026 (the owner's decision) an Opus session plans and Sonnet su
 
 ## Done
 
+- **Account tiers** (31 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): Free, Individual Educator (trial, Stripe built and off) and School and District licenses, with co-teachers, case managers by caseload, admins and their own log, folders, moving a class into a school. On the preview. Plan: [`tiers-plan.md`](../tiers-plan.md).
+- **The public site has only the free app** (31 December 2026, the owner's decision): one switch (`src/classesOn.ts`); a build without it has no class code, and `e2e/public-site.spec.ts` checks it on every push. Reaches ablemath.app with the next pull request to `main`.
 - **Student accounts** (30 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): students sign in with their school Google account; every account's `/class` has "Classes I teach" and "Classes I'm in"; a teacher adds a student by school email; papers updated. Plan: [`student-accounts-plan.md`](../student-accounts-plan.md). Server, screens and papers done; still to try with real Google on the preview.
 - **The owner's decisions of 27 December 2026** (27 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): read aloud uses on-device voices by default; a school admin can list the school's classes and add or remove a teacher, logged, also after a license ends; a teacher's help on shown work starts hidden, with Show help and Hide help; staff data deleted on a schedule (accounts unused 2 years, a removed member's boards after 30 days, a space a year after its license and last class). Waiting on the owner: the company's name, domain and contact address.
 - **Phase 3, S1: papers and safety** (26 December 2026, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): S1a to S1f, the administrator's document and page, drafts for a lawyer, the ASVS check and its fixes, the gap fixes and true privacy wording.
