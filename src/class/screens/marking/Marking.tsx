@@ -153,7 +153,7 @@ function Marked({
     [marking],
   );
   const set = useMemo(() => lookSet(work), [work]);
-  const offered = offers(work, can);
+  const offered = offers(work, { mark: can.mark, change: can.mark });
   const [asking, setAsking] = useState<"back" | "late" | null>(null);
   const [said, setSaid] = useState("");
   const action = useAction();

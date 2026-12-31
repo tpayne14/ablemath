@@ -3,8 +3,9 @@ export const LICENSE = {
   heading: "Classes are part of the paid version",
   what: "With classes you can give assignments, see students' boards while they work, keep goals and make progress reports. Your boards are also saved online.",
   unchanged: "Nothing on your board changes. Everything on it today stays free, including every access support.",
-  howHeading: "How a school gets it",
-  price: "It costs a set price per teacher per year, or one price for a whole school.",
+  howHeading: "How to get it",
+  price:
+    "A teacher can buy it for $60 a year or $7 a month, after a free 30-day trial. Schools pay per teacher per year.",
   school: "A school or district can ask for an invoice or a contract.",
   contact: "Contact: support@ablemath.app.",
   demo: "Try the demo class",

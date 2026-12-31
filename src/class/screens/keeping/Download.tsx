@@ -149,7 +149,7 @@ export function DownloadRecord({
   c: Pick<ClassBody, "id" | "name">;
   userId: string;
   student: Pick<StudentBody, "id" | "name">;
-  returnFocus: RefObject<HTMLElement | null>;
+  returnFocus?: RefObject<HTMLElement | null>;
   onClose(): void;
 }) {
   const { state, start, close } = useDownload(c, userId, student);

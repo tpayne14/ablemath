@@ -13,7 +13,9 @@ import { LogList } from "./keeping/AccessLog";
 import { ReadOnly, ReadOnlyNotice } from "./keeping/readOnly";
 import { useReadOnly } from "./keeping/useReadOnly";
 import { YearEndWarning } from "./keeping/Warning";
-import { isOpen, may } from "../logic/permissions";
+import { isOpen, may, onlyAdmin } from "../logic/permissions";
+import { isOwnSpace } from "../logic/tiers";
+import { MoveClass } from "./MoveClass";
 import { navigate, type Route } from "../logic/router";
 import { AddStudents } from "./AddStudents";
 import { Work } from "./assignments/Work";
@@ -75,6 +77,12 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
             This class has ended, so it can only be read. It is deleted on {day(c.deleteOn)}.
           </p>
         ) : null}
+        {onlyAdmin(c) ? (
+          <p className="m-0 flex flex-wrap items-center gap-(--mc-size-gap)">
+            You are looking as an admin: nothing can be changed here.{" "}
+            <Go to={{ name: "admin-organization", organizationId: c.organizationId }}>Back to the admin page</Go>
+          </p>
+        ) : null}
         <nav aria-label="Class">
           <ul className="m-0 mb-4 flex list-none flex-wrap gap-(--mc-size-gap) border-0 border-b border-solid border-line p-0 pb-2">
             {tab("work", "Work")}
@@ -84,13 +92,13 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
             {may(c).change ? tab("joining", "Joining") : null}
             {tab("people", "People")}
             {c.role ? tab("class-settings", "Class settings") : null}
-            {may(c).manage ? tab("access-log", "Access log") : null}
+            {may(c).see ? tab("access-log", "Access log") : null}
           </ul>
         </nav>
         {page === "work" ? <Work me={me} c={c} /> : null}
         {page === "live" ? <LiveTab me={me} c={c} /> : null}
         {page === "goals" ? <GoalsTab me={me} c={c} /> : null}
-        {page === "students" ? <Students c={c} userId={me.user.id} /> : null}
+        {page === "students" ? <Students c={c} userId={me.user.id} own={isOwnSpace(me, c.organizationId)} /> : null}
         {page === "add-students" ? <AddStudents c={c} /> : null}
         {page === "joining" ? <JoiningTab c={c} /> : null}
         {page === "people" ? <People c={c} school={school} /> : null}
@@ -102,7 +110,7 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
 }
 
 function ClassLog({ c }: { c: ClassBody }) {
-  if (!may(c).manage) return <p>Only teachers and co-teachers see the access log.</p>;
+  if (!may(c).see) return <p>Only teachers, co-teachers and admins see the access log.</p>;
   return <LogList load={(before) => api.classAccessLog(c.id, before)} />;
 }
 
@@ -160,6 +168,7 @@ function Settings({ me, loaded, c }: { me: MeBody; loaded: Loaded<ClassBody>; c:
           </Button>
         </form>
       ) : null}
+      <MoveClass me={me} c={c} loaded={loaded} />
       <h2 className="m-0 text-(length:--mc-text-lg)">Keep a copy, end or delete</h2>
       <Button
         aria-disabled={other.busy}

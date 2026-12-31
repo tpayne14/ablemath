@@ -2,7 +2,7 @@
  * The one way the class area talks to the server (docs/phase3-plan.md, section 2): the same address as the page, the
  * session cookie the browser keeps, every answer checked by shared/, and one kind of failure.
  */
-import { parseErrorBody, type ApiErrorCode } from "../../../shared/api";
+import { parseErrorBody, type ApiErrorCode, type ErrorReason } from "../../../shared/api";
 import { studentHeaders } from "./acting";
 
 /**
@@ -14,7 +14,11 @@ export type Failure = ApiErrorCode | "offline" | "unavailable" | "bad_response" 
 
 export class ApiFailure extends Error {
   override name = "ApiFailure";
-  constructor(readonly code: Failure) {
+  constructor(
+    readonly code: Failure,
+    /** What more the server said, on the two refusals that say it (shared/api.ts). */
+    readonly reason?: ErrorReason,
+  ) {
     super(code);
   }
 }
@@ -63,7 +67,8 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
 async function refusal(response: Response, type: string): Promise<ApiFailure> {
   if (type.includes("application/json")) {
     try {
-      return new ApiFailure(parseErrorBody(await response.json()).error.code);
+      const refused = parseErrorBody(await response.json());
+      return new ApiFailure(refused.error.code, refused.reason);
     } catch {
       return new ApiFailure("bad_response");
     }

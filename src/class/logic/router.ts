@@ -9,6 +9,15 @@ export type Route =
   | { name: "license" }
   /** What a school administrator reads before approving a pilot. */
   | { name: "about-for-schools" }
+  /** The three tiers and their prices, at /plans: open to anyone. */
+  | { name: "plans" }
+  /** A case manager's students, and asking for one. */
+  | { name: "caseload" }
+  /** One student of the caseload, across their classes. */
+  | { name: "caseload-student"; studentId: string }
+  /** What an admin sees; with an organization, that school or district. */
+  | { name: "admin" }
+  | { name: "admin-organization"; organizationId: string }
   /** In the demo class, a screen it doesn't have. */
   | { name: "not-in-demo" }
   | { name: "new-class" }
@@ -66,6 +75,8 @@ const RESERVED = [
   "account",
   "licenses",
   "as",
+  "caseload",
+  "admin",
 ];
 const CLASS_PAGES = {
   "": "students",
@@ -108,6 +119,8 @@ const DEMO_SCREENS = new Set<Route["name"]>([
   "report",
   "marking",
   "approval-document",
+  "caseload",
+  "caseload-student",
   "not-found",
 ]);
 
@@ -121,6 +134,7 @@ function parse(pathname: string): Route {
   const [area, first, second, extra] = pathname.split("/").slice(1);
   const rest = pathname.split("/").slice(2).filter(Boolean);
   if (area === "join" && rest.length === 0) return { name: "join" };
+  if (area === "plans" && rest.length === 0) return { name: "plans" };
   // /join/work/:id, a student's piece of work: only that address, nothing deeper.
   if (area === "join" && first === "work" && second && ID.test(second) && rest.length === 2)
     return { name: "student-work", workId: second };
@@ -166,6 +180,10 @@ function parse(pathname: string): Route {
     return { name: rest.length === 5 ? "report" : "goal", classId: first, studentId: extra, goalId };
   }
   if (area !== "class" || extra !== undefined) return { name: "not-found" };
+  if (first === "caseload" && !second) return { name: "caseload" };
+  if (first === "caseload" && second && ID.test(second)) return { name: "caseload-student", studentId: second };
+  if (first === "admin" && !second) return { name: "admin" };
+  if (first === "admin" && second && ID.test(second)) return { name: "admin-organization", organizationId: second };
   if (!first) return { name: "classes" };
   if (first === "new" && !second) return { name: "new-class" };
   if (first === "invite" && !second) return { name: "invitations" };
@@ -205,6 +223,16 @@ function plainPath(route: Route): string {
       return "/class/licenses";
     case "about-for-schools":
       return "/class/about-for-schools";
+    case "plans":
+      return "/plans";
+    case "caseload":
+      return "/class/caseload";
+    case "caseload-student":
+      return `/class/caseload/${route.studentId}`;
+    case "admin":
+      return "/class/admin";
+    case "admin-organization":
+      return `/class/admin/${route.organizationId}`;
     case "delete-account":
       return "/class/account";
     case "access-log":

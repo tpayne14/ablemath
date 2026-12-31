@@ -557,6 +557,11 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             version. You can read, run and change its source code.
           </p>
           <p className="m-0">
+            <a href="/plans" target="_blank" rel="noopener" className="text-accent underline">
+              Plans and prices for classes (opens in a new tab)
+            </a>
+          </p>
+          <p className="m-0">
             <a
               href="https://github.com/tpayne14/ablemath"
               target="_blank"

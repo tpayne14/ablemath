@@ -53,16 +53,29 @@ describe("a class's name and dates", () => {
 describe("what is offered", () => {
   it("follows the role, and ends with the class", () => {
     const offered = (c: Parameters<typeof may>[0]) => may(c, NOW);
-    const all = { change: true, manage: true, live: true, mark: true, goalsChange: true, goalsAdd: true };
+    const all = {
+      change: true,
+      manage: true,
+      see: true,
+      live: true,
+      mark: true,
+      supports: true,
+      goalsChange: true,
+      goalsAdd: true,
+    };
     expect(offered(cls())).toEqual(all);
-    // A case manager sets goals and records data, and nothing else is offered here yet.
-    const caseManager = { ...all, change: false, manage: false, live: false, mark: false };
-    expect(offered(cls({ role: null }))).toEqual(caseManager);
+    // A case manager marks, and changes supports and goals; never the class or the live screens.
+    const caseManager = { ...all, change: false, manage: false, see: false, live: false };
+    expect(offered(cls({ role: null, as: "case-manager" }))).toEqual(caseManager);
+    // An admin reads, and is offered nothing that changes anything.
+    const admin = { ...caseManager, see: true, mark: false, supports: false, goalsChange: false, goalsAdd: false };
+    expect(offered(cls({ role: null, as: "admin" }))).toEqual(admin);
     expect(offered(cls({ status: "ended" }))).toEqual({
       ...all,
       change: false,
       live: false,
       mark: false,
+      supports: false,
       goalsChange: false,
       goalsAdd: false,
     });

@@ -1,6 +1,7 @@
 /** My boards: the teacher's boards saved online, and the one on this device if they want a copy of it there. */
 import { useEffect, useState, type FormEvent } from "react";
 import type { MeBody } from "../../../../shared/auth";
+import type { FolderBody } from "../../../../shared/boards";
 import { announce } from "../../../a11y/announcer";
 import { downloadDocument } from "../../../persistence/file";
 import { Button, Dialog } from "../../../ui/base";
@@ -19,12 +20,20 @@ import {
 } from "../../logic/boards/library";
 import { localBoard, noteTold, wasTold } from "../../logic/boards/local";
 import { navigate } from "../../logic/router";
+import { childrenOf, folderOfBoard } from "../../logic/folders";
+import { api } from "../../logic/endpoints";
+import { focusHeading } from "../focus";
+import { Hint } from "../goals/fields";
+import { FolderList, FolderName, FolderPath, MoveDialog } from "./Folders";
 import { useAction, useLoad } from "../hooks";
 import { Confirm, Go, LIST, NameField, Problem, ROW, Screen, Select, WRAP } from "../ui";
 import { roomWords, size } from "./words";
 
 type Open =
   | { what: "new" }
+  | { what: "new-folder" }
+  | { what: "folder-menu" | "folder-rename" | "folder-move" | "folder-delete"; folder: FolderBody }
+  | { what: "move"; board: Listed }
   | { what: "menu" | "rename" | "delete" | "remove"; board: Listed; gone?: boolean }
   | { what: "local" };
 
@@ -153,6 +162,17 @@ export function MyBoards({ me }: { me: MeBody }) {
   const [open, setOpen] = useState<Open | null>(null);
   const [notice, setNotice] = useState("");
   const action = useAction();
+  // Without internet there are no folders here: every board is listed.
+  const tree = useLoad("folders", () => api.folders(userId));
+  const folders = tree.failure ? [] : (tree.data?.folders ?? []);
+  const [current, setCurrent] = useState<string | null>(null);
+  const openFolder = folders.find((f) => f.id === current);
+  // A folder that is gone (deleted elsewhere) shows the top.
+  const here = openFolder ? openFolder.id : null;
+  const goto = (id: string | null) => {
+    setCurrent(id);
+    focusHeading();
+  };
   // What waits from boards that aren't open goes now, and again when the internet is back.
   useEffect(() => {
     const send = () => void sendAll(userId).then(() => reload(), console.warn);
@@ -170,12 +190,20 @@ export function MyBoards({ me }: { me: MeBody }) {
     setNotice(said);
     announce(said);
     void reload();
+    void tree.reload();
   };
   const act = (what: () => Promise<unknown>, said: string) =>
-    void action.run(what).then((ok) => (ok ? done(said) : void reload()));
+    void action.run(what).then((ok) => {
+      if (ok) return done(said);
+      void reload();
+      void tree.reload();
+    });
   const add = (name: string, organizationId: string, content?: Uint8Array) =>
     void action.run(async () => {
       const made = await newBoard(userId, organizationId, name, content);
+      // Into the folder that is open, if it is of the same space.
+      if (openFolder && openFolder.organizationId === organizationId && !content)
+        await api.moveBoard(userId, made.id, openFolder.id);
       // A copy of the board on this device is made to be looked at later; a new board, to work on now.
       if (content) done(`Added ${made.name} to My boards`);
       else navigate({ name: "board", boardId: made.id });
@@ -184,7 +212,9 @@ export function MyBoards({ me }: { me: MeBody }) {
     void action.run(async () => void downloadDocument(await copyOnDevice(userId, board.id)));
 
   const room = data?.room;
-  const current = open && "board" in open ? open.board : null;
+  const chosen = open && "board" in open ? open.board : null;
+  const folder = open && "folder" in open ? open.folder : null;
+  const shown = data?.boards.filter((b) => (tree.failure ? true : folderOfBoard(folders, b.folderId) === here)) ?? [];
   return (
     <Screen heading="My boards" notice={notice}>
       {data?.failure ? (
@@ -202,15 +232,29 @@ export function MyBoards({ me }: { me: MeBody }) {
             : `${size(room.used)} of ${size(room.limit)} used.`}
         </p>
       ) : null}
-      <p className="m-0">
+      <Hint context={{ kind: "mode", mode: "folders" }} />
+      <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
         <Button variant="primary" onClick={() => setOpen({ what: "new" })}>
           New board
         </Button>
+        <Button aria-haspopup="dialog" onClick={() => setOpen({ what: "new-folder" })}>
+          New folder
+        </Button>
       </p>
+      <FolderPath folders={folders} current={here} onOpen={goto} />
+      <FolderList
+        folders={folders}
+        current={here}
+        onOpen={goto}
+        onOptions={(f) => setOpen({ what: "folder-menu", folder: f })}
+      />
       <LocalBoard userId={userId} onAdd={(content) => add("From this device", me.organizations[0]!.id, content)} />
       {data && data.boards.length === 0 ? <p>No boards online yet.</p> : null}
+      {data && data.boards.length > 0 && !shown.length && !childrenOf(folders, here).length ? (
+        <p>Nothing in here yet.</p>
+      ) : null}
       <ul className={LIST} aria-label="Boards">
-        {data?.boards.map((board) => (
+        {shown.map((board) => (
           <li key={board.id} className={ROW}>
             <Go to={{ name: "board", boardId: board.id }}>{board.name}</Go>
             <span className={`text-muted ${WRAP}`}>{about(board)}</span>
@@ -255,39 +299,128 @@ export function MyBoards({ me }: { me: MeBody }) {
           failure={action.failure}
         />
       ) : null}
-      {open?.what === "menu" && current ? (
+      {open?.what === "new-folder" ? (
+        <FolderName
+          heading="New folder"
+          confirm="Make it"
+          start=""
+          places={openFolder ? undefined : me.organizations}
+          onDone={(name, organizationId) =>
+            act(
+              () => api.makeFolder(userId, openFolder?.organizationId ?? organizationId, openFolder?.id ?? null, name),
+              `Made the folder ${name}`,
+            )
+          }
+          onClose={close}
+          busy={action.busy}
+          failure={action.failure}
+        />
+      ) : null}
+      {open?.what === "folder-menu" && folder ? (
+        <Dialog open title="Folder options" onClose={close}>
+          <div className="flex flex-col items-start gap-(--mc-size-gap)">
+            <p className={`m-0 font-bold ${WRAP}`}>{folder.name}</p>
+            <Button onClick={() => setOpen({ what: "folder-rename", folder })}>Rename</Button>
+            <Button onClick={() => setOpen({ what: "folder-move", folder })}>Move</Button>
+            <Button variant="danger" onClick={() => setOpen({ what: "folder-delete", folder })}>
+              Delete
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
+      {open?.what === "folder-rename" && folder ? (
+        <FolderName
+          heading="Rename folder"
+          confirm="Rename"
+          start={folder.name}
+          onDone={(name) => {
+            const now = folders.find((f) => f.id === folder.id) ?? folder;
+            act(() => api.changeFolder(userId, now.id, { name, version: now.version }), `Renamed to ${name}`);
+          }}
+          onClose={close}
+          busy={action.busy}
+          failure={action.failure}
+        />
+      ) : null}
+      {open?.what === "folder-move" && folder ? (
+        <MoveDialog
+          heading="Move folder"
+          folders={folders}
+          organizationId={folder.organizationId}
+          moving={folder.id}
+          from={folder.parentId}
+          onMove={(parentId) => {
+            const now = folders.find((f) => f.id === folder.id) ?? folder;
+            act(() => api.changeFolder(userId, now.id, { parentId, version: now.version }), `Moved ${now.name}`);
+          }}
+          onClose={close}
+          busy={action.busy}
+          failure={action.failure}
+        />
+      ) : null}
+      {open?.what === "folder-delete" && folder ? (
+        <Confirm
+          heading="Delete this folder?"
+          confirm="Delete folder"
+          busy={action.busy}
+          failure={action.failure}
+          onClose={close}
+          onConfirm={() => act(() => api.deleteFolder(userId, folder.id), `Deleted the folder ${folder.name}`)}
+        >
+          <p className={WRAP}>
+            Only the folder <b>{folder.name}</b> goes. The boards and folders in it move up to where it was.
+          </p>
+        </Confirm>
+      ) : null}
+      {open?.what === "move" && chosen ? (
+        <MoveDialog
+          heading="Move to folder"
+          folders={folders}
+          organizationId={chosen.organizationId}
+          moving={null}
+          from={folderOfBoard(folders, chosen.folderId)}
+          onMove={(to) => act(() => api.moveBoard(userId, chosen.id, to), `Moved ${chosen.name}`)}
+          onClose={close}
+          busy={action.busy}
+          failure={action.failure}
+        />
+      ) : null}
+      {open?.what === "menu" && chosen ? (
         <Dialog open title="Board options" onClose={close}>
           <div className="flex flex-col items-start gap-(--mc-size-gap)">
             {/* A name can be long: it is in the part that scrolls, not in the title. */}
-            <p className={`m-0 font-bold ${WRAP}`}>{current.name}</p>
-            <Button onClick={() => setOpen({ what: "rename", board: current })}>Rename</Button>
+            <p className={`m-0 font-bold ${WRAP}`}>{chosen.name}</p>
+            <Button onClick={() => setOpen({ what: "rename", board: chosen })}>Rename</Button>
+            {tree.failure ? null : (
+              <Button onClick={() => setOpen({ what: "move", board: chosen })}>Move to folder</Button>
+            )}
             <Button
               aria-disabled={action.busy}
               onClick={() =>
-                act(
-                  () => duplicateBoard(userId, current, `Copy of ${current.name}`.slice(0, 200)),
-                  `Copied ${current.name}`,
-                )
+                act(async () => {
+                  const made = await duplicateBoard(userId, chosen, `Copy of ${chosen.name}`.slice(0, 200));
+                  if (chosen.folderId) await api.moveBoard(userId, made.id, chosen.folderId);
+                }, `Copied ${chosen.name}`)
               }
             >
               Duplicate
             </Button>
-            <Button variant="danger" onClick={() => setOpen({ what: "delete", board: current })}>
+            <Button variant="danger" onClick={() => setOpen({ what: "delete", board: chosen })}>
               Delete
             </Button>
             <Problem failure={action.failure} />
           </div>
         </Dialog>
       ) : null}
-      {open?.what === "rename" && current ? (
+      {open?.what === "rename" && chosen ? (
         <Naming
           heading="Rename board"
           confirm="Rename"
-          start={current.name}
+          start={chosen.name}
           // The newest version of it, so that trying again after "someone else changed this first" can work.
           onDone={(name) =>
             act(
-              () => renameBoard(userId, data?.boards.find((b) => b.id === current.id) ?? current, name),
+              () => renameBoard(userId, data?.boards.find((b) => b.id === chosen.id) ?? chosen, name),
               `Renamed to ${name}`,
             )
           }
@@ -296,32 +429,32 @@ export function MyBoards({ me }: { me: MeBody }) {
           failure={action.failure}
         />
       ) : null}
-      {open?.what === "delete" && current ? (
+      {open?.what === "delete" && chosen ? (
         <Confirm
           heading="Delete this board?"
           confirm="Delete board"
-          onConfirm={() => act(() => deleteBoard(userId, current.id), `Deleted ${current.name}`)}
+          onConfirm={() => act(() => deleteBoard(userId, chosen.id), `Deleted ${chosen.name}`)}
           onClose={close}
           busy={action.busy}
           failure={action.failure}
         >
           <p className={WRAP}>
-            <b>{current.name}</b> is deleted online and from this device, and can't be brought back.
-            {current.waiting ? " It has changes on this device that were never sent: they go too." : ""}
+            <b>{chosen.name}</b> is deleted online and from this device, and can't be brought back.
+            {chosen.waiting ? " It has changes on this device that were never sent: they go too." : ""}
           </p>
         </Confirm>
       ) : null}
-      {open?.what === "remove" && current ? (
+      {open?.what === "remove" && chosen ? (
         <Confirm
           heading="Remove from this device?"
           confirm="Remove it"
-          onConfirm={() => act(() => removeFromDevice(userId, current.id), `Removed ${current.name}`)}
+          onConfirm={() => act(() => removeFromDevice(userId, chosen.id), `Removed ${chosen.name}`)}
           onClose={close}
           busy={action.busy}
           failure={action.failure}
         >
           <p className={WRAP}>
-            <b>{current.name}</b> isn't online any more, so this is the last of it. Save a copy first if you want it.
+            <b>{chosen.name}</b> isn't online any more, so this is the last of it. Save a copy first if you want it.
           </p>
         </Confirm>
       ) : null}

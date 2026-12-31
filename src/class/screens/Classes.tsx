@@ -6,14 +6,31 @@ import { Button, Field } from "../../ui/base";
 import { checkForm, emptyForm, formOf, type ClassForm, type FormProblem } from "../logic/classForm";
 import { api } from "../logic/endpoints";
 import { classesImIn, studentOnly } from "../logic/account";
-import { keptDraft, makeClass, placesForClasses } from "../logic/newClass";
+import { keep, keptDraft, makeClass, placesForClasses } from "../logic/newClass";
+import { mayStartTeaching, startsTrial } from "../logic/tiers";
+import { refreshMe, useSession } from "../logic/session";
+import { TierNotice } from "./TierNotice";
 import { isOpen } from "../logic/permissions";
 import { inDemo, navigate } from "../logic/router";
 import type { Failure } from "../logic/api";
 import { Hint } from "./goals/fields";
 import { useLoad } from "./hooks";
 import { YearEndWarning } from "./keeping/Warning";
-import { Go, LINK, LIST, NameField, PRIMARY_LINK, Problem, ROW, Screen, Select, STACK, WRAP } from "./ui";
+import {
+  CHECK,
+  CHECKBOX,
+  Go,
+  LINK,
+  LIST,
+  NameField,
+  PRIMARY_LINK,
+  Problem,
+  ROW,
+  Screen,
+  Select,
+  STACK,
+  WRAP,
+} from "./ui";
 import { day, ROLES } from "./words";
 
 function when(c: ClassBody): string {
@@ -35,6 +52,7 @@ export function Classes({ me }: { me: MeBody }) {
   return (
     <Screen heading="Your classes">
       <YearEndWarning me={me} />
+      <TierNotice me={me} />
       <Problem failure={failure} onRetry={() => void reload()} />
       {imIn.length || !none ? <Hint context={{ kind: "mode", mode: "myClasses" }} /> : null}
       {student ? null : (
@@ -56,7 +74,7 @@ export function Classes({ me }: { me: MeBody }) {
                 <Go to={{ name: "students", classId: c.id }}>{c.name}</Go>
                 <span className={`text-muted ${WRAP}`}>
                   {[
-                    c.role ? ROLES[c.role] : "Case manager",
+                    c.role ? ROLES[c.role] : c.as === "admin" ? "Admin" : "Case manager",
                     several ? me.organizations.find((o) => o.id === c.organizationId)?.name : "",
                     when(c),
                   ]
@@ -84,6 +102,23 @@ export function Classes({ me }: { me: MeBody }) {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+      {student && mayStartTeaching(me) ? (
+        <section aria-labelledby="start-heading" className={STACK}>
+          <h2 id="start-heading" className="m-0 text-(length:--mc-text-lg)">
+            Teach with AbleMath
+          </h2>
+          {me.trial?.used ? (
+            <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
+              See plans
+            </Go>
+          ) : (
+            <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
+              Start a free 30-day trial
+            </Go>
+          )}
+          <p className={`m-0 ${WRAP}`}>Make real classes. No card needed.</p>
         </section>
       ) : null}
       {none ? (
@@ -152,21 +187,48 @@ export function NewClass({ me }: { me: MeBody }) {
   const [problem, setProblem] = useState<FormProblem | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adult, setAdult] = useState(keptDraft()?.confirmAdult ?? false);
+  /** The server asked for the statement, though `me` didn't say the trial would start. */
+  const [asked, setAsked] = useState(false);
+  const [needsAdult, setNeedsAdult] = useState(false);
+  const trial = asked || startsTrial(me, organizationId);
+  const ownOnly = !places.length && me.user.age13 === true;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const checked = checkForm(form);
     if ("problem" in checked) return setProblem(checked.problem);
     setProblem(null);
+    setFailure(null);
+    if (trial && !adult) return setNeedsAdult(true);
     setBusy(true);
-    const made = await makeClass({ organizationId, ...checked.details });
+    const draft = { organizationId, ...checked.details, ...(trial && { confirmAdult: true }) };
+    const made = await makeClass(draft);
+    if (made.kind === "made") {
+      // The trial that may have just started, and a space that may be new.
+      await refreshMe();
+      navigate({ name: "students", classId: made.value.id });
+    } else if (made.kind === "needs-approval") {
+      // A new teacher's own space exists only now.
+      await refreshMe();
+      const now = useSession.getState().session;
+      const own =
+        organizationId ||
+        (now.status === "signed-in"
+          ? now.me.organizations.find((o) => o.kind === "individual" && o.admin)?.id
+          : undefined);
+      if (own) {
+        keep({ ...draft, organizationId: own });
+        navigate({ name: "approval", organizationId: own });
+      } else setFailure("bad_response");
+    } else if (made.kind === "confirm-adult") {
+      setAsked(true);
+      setNeedsAdult(true);
+    } else setFailure(made.failure);
     setBusy(false);
-    if (made.kind === "made") navigate({ name: "students", classId: made.value.id });
-    else if (made.kind === "needs-approval") navigate({ name: "approval", organizationId });
-    else setFailure(made.failure);
   };
 
-  if (!places.length) {
+  if (!places.length && !ownOnly) {
     return (
       <Screen heading="New class">
         <p>You can't make classes. Ask your school's admin.</p>
@@ -189,6 +251,26 @@ export function NewClass({ me }: { me: MeBody }) {
           />
         ) : null}
         <ClassFields form={form} onChange={setForm} problem={problem} />
+        {trial ? (
+          <>
+            <p className={`m-0 ${WRAP}`}>Your free 30-day trial starts when you make this class. No card is needed.</p>
+            <label className={CHECK}>
+              <input
+                type="checkbox"
+                className={CHECKBOX}
+                checked={adult}
+                aria-describedby={needsAdult && !adult ? "adult-first" : undefined}
+                onChange={(e) => setAdult(e.target.checked)}
+              />
+              <span>I'm a teacher or tutor, 18 or older</span>
+            </label>
+            {needsAdult && !adult ? (
+              <p id="adult-first" role="alert" className="m-0 text-danger">
+                Tick the box first.
+              </p>
+            ) : null}
+          </>
+        ) : null}
         <p className="m-0 text-muted">The class and everything in it is deleted on the August 31 that ends its year.</p>
         <Problem failure={failure} />
         <Button type="submit" variant="primary" aria-disabled={busy}>

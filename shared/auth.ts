@@ -17,6 +17,8 @@ export interface ProvidersBody {
   testSite?: true;
   /** Present where anyone 13 or older may make a free account: ask them, and add &age13=1 to /api/auth/start. */
   signUp?: "open";
+  /** Present where card payment is on. */
+  billing?: true;
 }
 
 /** A student record the account is linked to (they signed in as a student), and its open classes. */

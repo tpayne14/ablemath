@@ -9,7 +9,7 @@
  *
  * Two request headers, both only for tests: X-Bench-Set picks which set of made-up people the provider's page offers,
  * X-Bench-Address stands in for the visitor's address (so tests running together don't share a rate limit),
- * X-Bench-Now (milliseconds) is the day the year-end list in `me` is worked out for (server/test/entry.ts), and
+ * X-Bench-Sign-Up opens sign-up as the preview does, X-Bench-Now (milliseconds) is the day the year-end list in `me` is worked out for (server/test/entry.ts), and
  * X-Bench-No-Server makes /api answer as it does before the server exists.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -212,6 +212,7 @@ export async function startBench({ port, dist }: { port: number; dist: string })
       headers.set(name, Array.isArray(value) ? value.join(", ") : value);
     }
     if (req.headers["x-bench-test-site"]) headers.set("x-bench-test-site", "on");
+    if (req.headers["x-bench-sign-up"]) headers.set("x-bench-sign-up", "open");
     if (req.headers["x-bench-now"]) headers.set("x-bench-now", String(req.headers["x-bench-now"]));
     headers.set("CF-Connecting-IP", String(req.headers["x-bench-address"] ?? "127.0.0.1"));
     const method = req.method ?? "GET";

@@ -8,7 +8,8 @@ import { ApiFailure } from "../logic/api";
 import { save } from "../logic/changes";
 import { api } from "../logic/endpoints";
 import type { PrintedCard } from "../logic/joining";
-import { may } from "../logic/permissions";
+import { caseManages, may, onlyAdmin } from "../logic/permissions";
+import { NEEDS_SCHOOL } from "./planWords";
 import { CardSheet } from "./CardSheet";
 import { DownloadRecord } from "./keeping/Download";
 import { useReadOnly } from "./keeping/useReadOnly";
@@ -25,13 +26,14 @@ type Asking = {
   student: StudentBody;
 };
 
-export function Students({ c, userId }: { c: ClassBody; userId: string }) {
+export function Students({ c, userId, own = false }: { c: ClassBody; userId: string; own?: boolean }) {
   const { data, failure, reload } = useLoad(c.id, () => api.students(c.id));
   const [asking, setAsking] = useState<Asking | null>(null);
   const [said, setSaid] = useState("");
   const action = useAction();
   const allowed = may(c);
   const { ro, off } = useReadOnly();
+  const reaches = caseManages(c) || onlyAdmin(c);
   // The row's button, where focus goes back when a dialog about that student closes.
   const opener = useRef<HTMLElement | null>(null);
 
@@ -88,7 +90,7 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
               <span className="font-bold">{student.name}</span>
               <SignsIn student={student} />
             </span>
-            {allowed.manage ? (
+            {allowed.manage || reaches ? (
               <Button
                 iconOnly
                 icon={<MoreHorizontal size={20} />}
@@ -119,8 +121,12 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
                 ["delete", "Delete the student"],
               ] as const
             )
-              // An ended class: only the download is left. Unlinking is for a student who has an email.
-              .filter(([what]) => allowed.change || what === "record")
+              // An ended class: only the download is left. Unlinking is for a student who has an email. A case manager
+              // changes supports, an admin reads them and says who the case managers are.
+              .filter(([what]) => !caseManages(c) || what === "supports" || what === "record")
+              .filter(([what]) => !onlyAdmin(c) || what === "supports" || what === "helpers" || what === "record")
+              .filter(([what]) => reaches || allowed.change || what === "record")
+              .filter(([what]) => what !== "helpers" || !own)
               .filter(([what]) => what !== "unlink" || asking.student.email)
               .map(([what, words]) => (
                 <Button
@@ -132,13 +138,20 @@ export function Students({ c, userId }: { c: ClassBody; userId: string }) {
                   {words}
                 </Button>
               ))}
+            {own && allowed.change ? (
+              <p className={`m-0 ${WRAP}`}>
+                {NEEDS_SCHOOL} <Go to={{ name: "plans" }}>See plans</Go>
+              </p>
+            ) : null}
           </div>
         </Dialog>
       ) : null}
       {asking?.what === "record" ? (
         <DownloadRecord c={c} userId={userId} student={asking.student} returnFocus={opener} onClose={close} />
       ) : null}
-      {asking?.what === "supports" ? <Supports student={asking.student} userId={userId} onClose={close} /> : null}
+      {asking?.what === "supports" ? (
+        <Supports student={asking.student} userId={userId} onClose={close} readOnly={onlyAdmin(c)} />
+      ) : null}
       {asking?.what === "join" ? (
         <JoinWays
           classId={c.id}
@@ -329,13 +342,13 @@ function Rename({
 }
 
 /** Who else in the school sees this student, and only this student. */
-function CaseManagers({
+export function CaseManagers({
   student,
   returnFocus,
   onClose,
 }: {
-  student: StudentBody;
-  returnFocus: RefObject<HTMLElement | null>;
+  student: Pick<StudentBody, "id" | "name">;
+  returnFocus?: RefObject<HTMLElement | null>;
   onClose(): void;
 }) {
   const { data, failure, reload } = useLoad(student.id, () => api.caseManagers(student.id));
@@ -358,7 +371,7 @@ function CaseManagers({
   return (
     <Dialog open title={`Case managers for ${student.name}`} returnFocus={returnFocus} onClose={onClose}>
       <div className={STACK}>
-        <p className="m-0">A case manager sees only the students linked to them.</p>
+        <p className="m-0">A case manager sees the students on their caseload, in every class of theirs.</p>
         <Problem failure={failure} onRetry={() => void reload()} />
         {data && data.caseManagers.length === 0 ? <p className="m-0">None yet.</p> : null}
         <ul className={`${LIST} w-full`} aria-label="Case managers">

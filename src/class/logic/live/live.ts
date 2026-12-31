@@ -32,7 +32,7 @@ const sinceOf = (room: LiveStore["room"]) =>
 
 export interface LiveOptions {
   classId: string;
-  /** Who is signed in: the teacher's or aide's user id, or the student's id. */
+  /** Who is signed in: the teacher's or co-teacher's user id, or the student's id. */
   as: string;
   calls?: Pick<typeof api, "liveStuck" | "liveAnswer">;
   connect?: (url: string) => SocketLike;

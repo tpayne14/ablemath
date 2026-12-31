@@ -110,6 +110,26 @@ export function createDemoServer(demo: Demo = makeDemo()) {
     const [first, id, second, third] = part;
     if (first === "auth" && id === "me") return json(DEMO_ME);
     if (first === "auth" && id === "providers") return json({ providers: [] });
+    // An example caseload: one student of the demo class.
+    if (first === "caseload") {
+      const [one] = demo.students;
+      return json(
+        id === "students"
+          ? { students: [] }
+          : {
+              students: [
+                {
+                  id: one!.id,
+                  name: one!.name,
+                  organizationId: demo.c.organizationId,
+                  classes: [{ id: demo.c.id, name: demo.c.name }],
+                },
+              ],
+              requests: [],
+              toAnswer: [],
+            },
+      );
+    }
     if (first === "classes") {
       if (!id) return json({ classes: [demo.c] });
       if (id !== demo.c.id) return missing();
