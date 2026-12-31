@@ -357,3 +357,51 @@ test("the demo class shows the plans and an example caseload", async ({ page }, 
   await expect(page.getByRole("list", { name: "Students on your caseload" }).getByRole("listitem")).toHaveCount(1);
   await checkEverywhere(page, testInfo, "demo-caseload");
 });
+
+test("the owner invites a district's admin, who then invites a teacher into one of its schools", async ({
+  page,
+  people,
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  await signedIn(page, people, "owner");
+  const district = await api<{ id: string }>(page, "POST", "licenses/districts", {
+    name: `South District ${people.set}`,
+  });
+  await api(page, "PUT", `organizations/${people.school.id}/district`, { districtId: district.id });
+  await page.goto("/class/licenses");
+  // The list grows with every test on this bench: too long to Tab through.
+  await page.getByLabel("Find a school").fill(`South District ${people.set}`);
+  await page.getByRole("button", { name: `Invite an admin for South District ${people.set}` }).click();
+  const dialog = page.getByRole("dialog");
+  await type(page, dialog.getByLabel("Email address"), "nobody");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("doesn't look like an email address");
+  await type(page, dialog.getByLabel("Email address"), people.people.stranger.person.email!);
+  await checkEverywhere(page, testInfo, "licenses-invite-admin");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Invited" })).toBeVisible();
+  await expect(page.getByText(`Admin invited: ${people.people.stranger.person.email}`)).toBeVisible();
+  await checkEverywhere(page, testInfo, "licenses-invited");
+
+  // The new admin signs in, and opens a school of the district they don't belong to.
+  const { other, close } = await otherBrowser(browser, page, people, "stranger");
+  await press(other, link(other, "Admin"));
+  await press(other, other.getByRole("main").getByRole("link", { name: `South District ${people.set}` }));
+  await expect(other.getByRole("list", { name: "Schools" })).toContainText(people.school.name);
+  await checkEverywhere(other, testInfo, "admin-district-schools");
+  await press(other, link(other, `People and invitations, ${people.school.name}`));
+  await expect(heading(other, people.school.name)).toBeVisible();
+  await expect(other.getByRole("list", { name: "People" })).toContainText(people.people.staff.person.name!);
+  await type(other, other.getByLabel("Email address"), "new.teacher@example.test");
+  await press(other, button(other, "Invite"));
+  await expect(other.getByRole("list", { name: "Waiting invitations" })).toContainText("new.teacher@example.test");
+  await checkEverywhere(other, testInfo, "district-admin-school-people");
+  await close();
+
+  // Signed in now, so no longer waiting.
+  await page.reload();
+  await page.getByLabel("Find a school").fill(`South District ${people.set}`);
+  await expect(page.getByRole("list", { name: "Organizations" })).toContainText(`South District ${people.set}`);
+  await expect(page.getByText(`Admin invited: ${people.people.stranger.person.email}`)).toHaveCount(0);
+});

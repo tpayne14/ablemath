@@ -324,6 +324,17 @@ describe("access rules", () => {
     expect(does(manager!, { action: "log.see", classId: "class" })).toBe("no");
     expect(does(districtAdmin!, { action: "teachers.manage", organizationId: "school" })).toBe("yes");
     expect(does(schoolAdmin!, { action: "teachers.manage", organizationId: "district" })).toBe("no");
+    // A district admin manages a school's people as its own admin does; another district's admin doesn't.
+    for (const manage of [
+      { action: "teachers.manage", organizationId: "school" },
+      { action: "invitations.manage", organizationId: "school" },
+      { action: "staff.assign", classId: "class" },
+    ] as const) {
+      expect(does(districtAdmin!, manage)).toBe("yes");
+      expect(does(schoolAdmin!, manage)).toBe("yes");
+      expect(does(otherAdmin!, manage)).toBe("no");
+      expect(does(idle!, manage)).toBe("no");
+    }
   });
 
   it("counts the day in the westernmost US states", () => {

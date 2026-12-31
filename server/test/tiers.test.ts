@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { APPROVAL_VERSION } from "../../shared/classes";
 import { parseErrorBody } from "../../shared/api";
+import { parseAllLicenses } from "../../shared/replies";
 import { todayFor } from "../src/access/dates";
 import { deleteStudentAccounts } from "../src/retention";
 import { Browser, GOOGLE_BINDINGS, type Reply } from "./client";
@@ -318,6 +319,73 @@ describe("admins and districts", () => {
     expect(new Set(lines.map((l) => l.target.kind))).toEqual(new Set(["class", "student", "teacher", "organization"]));
     expect(code(await s.tess.browser.get(`/api/admin/access-log?organization=${s.org}`))).toEqual(NOT_FOUND);
     expect(await count("access_log", "actor_id IN (?1, ?2)", s.ada.id, s.chief.id)).toBe(0);
+  });
+});
+
+describe("a district admin and the people of its schools", () => {
+  it("invites, removes and staffs as the school's admin does, and no other district's admin can", async () => {
+    const olive = await school.teacher(await school.organization(), "olive");
+    const make = async (name: string) =>
+      ok(await olive.browser.post("/api/licenses/districts", { name }), 201).id as unknown as string;
+    const district = await make("A district");
+    const otherDistrict = await make("Another district");
+    const org = await school.organization();
+    ok(await olive.browser.send("PUT", `/api/organizations/${org}/district`, { districtId: district }));
+    const chief = await school.teacher(district, "chief", { admin: true });
+    const sol = await school.teacher(otherDistrict, "sol", { admin: true });
+    const ada = await school.teacher(org, "ada", { admin: true });
+    const tess = await school.teacher(org, "tess");
+    const amy = await school.teacher(org, "amy");
+    const made = await makeClass(tess.browser, org, "Algebra 1");
+    const members = `/api/organizations/${org}/members`;
+    const invite = { email: "new@example.test", organizationId: org, admin: true };
+
+    for (const path of [members, `/api/invitations?organization=${org}`, `/api/organizations/${org}/access-log`]) {
+      ok(await chief.browser.get(path));
+      expect(code(await sol.browser.get(path))).toEqual(NOT_FOUND);
+    }
+    expect(code(await sol.browser.post("/api/invitations", invite))).toEqual(NOT_FOUND);
+    expect(code(await sol.browser.send("DELETE", `${members}/${amy.id}`))).toEqual(NOT_FOUND);
+    const staff = `/api/classes/${made.id}/school-staff`;
+    expect(code(await sol.browser.post(staff, { userId: amy.id, role: "co-teacher" }))).toEqual(NOT_FOUND);
+
+    const invitation = ok(await chief.browser.post("/api/invitations", invite), 201);
+    expect(code(await sol.browser.post(`/api/invitations/${invitation.id as unknown as string}/withdraw`))).toEqual(
+      NOT_FOUND,
+    );
+    ok(await chief.browser.post(`/api/invitations/${invitation.id as unknown as string}/withdraw`));
+    ok(await chief.browser.post(staff, { userId: amy.id, role: "co-teacher" }), 201);
+    // The school's log names the district's admin, who isn't one of its members.
+    const log = ok(await ada.browser.get(`/api/organizations/${org}/access-log`));
+    const lines = log.lines as unknown as { action: string; actor: { name: string | null } }[];
+    expect(lines.find((l) => l.action === "staff_assign")?.actor.name).toBe("chief");
+    ok(await chief.browser.send("DELETE", `${staff}/${amy.id}`));
+    ok(await chief.browser.send("DELETE", `${members}/${amy.id}`));
+    // The school keeps an admin of its own, whoever asks.
+    expect((await chief.browser.send("DELETE", `${members}/${ada.id}`)).status).toBe(409);
+    // A school's admin still reaches only their own school.
+    expect(code(await ada.browser.get(`/api/organizations/${district}/members`))).toEqual(NOT_FOUND);
+  });
+
+  it("is invited by the app's owner, whose list shows who is waiting", async () => {
+    const id = await school.organization();
+    const boss = await school.teacher(id, "olive");
+    const district = ok(await boss.browser.post("/api/licenses/districts", { name: "A district" }), 201)
+      .id as unknown as string;
+    const invited = ok(
+      await boss.browser.post("/api/invitations", {
+        email: "chief@example.test",
+        organizationId: district,
+        admin: true,
+      }),
+      201,
+    );
+    const listed = async () =>
+      parseAllLicenses((await boss.browser.get("/api/licenses")).json).organizations.find((o) => o.id === district)!
+        .adminInvitations;
+    expect(await listed()).toEqual([invited]);
+    ok(await boss.browser.post(`/api/invitations/${invited.id as unknown as string}/withdraw`));
+    expect(await listed()).toEqual([]);
   });
 });
 

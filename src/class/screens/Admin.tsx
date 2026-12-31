@@ -90,11 +90,11 @@ export function AdminOrganization({ me, organizationId }: { me: MeBody; organiza
       <Hint context={HINT} />
       <Go to={{ name: "admin" }}>All your schools and districts</Go>
       <p className="m-0">{licenseWords(organization.license)}</p>
-      {/* The people page is for someone who directly administers this one: a district admin has no page for its schools. */}
-      {me.organizations.some((o) => o.id === organizationId && o.admin) ? (
-        <p className="m-0">
-          <Go to={{ name: "school", organizationId }}>People and invitations</Go>
-        </p>
+      <p className="m-0">
+        <Go to={{ name: "school", organizationId }}>People and invitations</Go>
+      </p>
+      {organization.kind === "district" ? (
+        <DistrictSchools schools={schools.filter((s) => s.id !== organizationId)} />
       ) : null}
       <Requests requests={caseload.data?.toAnswer ?? []} onAnswered={caseload.reload} />
 
@@ -152,6 +152,27 @@ export function AdminOrganization({ me, organizationId }: { me: MeBody; organiza
       <AdminStudents me={me} organizationId={organizationId} schoolName={schoolName} />
       <AdminLog key={changes} organizationId={organizationId} />
     </Screen>
+  );
+}
+
+function DistrictSchools({ schools }: { schools: readonly Organization[] }) {
+  return (
+    <section aria-labelledby="schools-heading" className={`${STACK} items-stretch!`}>
+      <h2 id="schools-heading" className="m-0 text-(length:--mc-text-lg)">
+        Schools
+      </h2>
+      {schools.length ? null : <p className="m-0">No schools yet.</p>}
+      <ul className={LIST} aria-labelledby="schools-heading">
+        {schools.map((s) => (
+          <li key={s.id} className={ROW}>
+            <Go to={{ name: "admin-organization", organizationId: s.id }}>{s.name}</Go>
+            <Go to={{ name: "school", organizationId: s.id }} label={`People and invitations, ${s.name}`}>
+              People and invitations
+            </Go>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

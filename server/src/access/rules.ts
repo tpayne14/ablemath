@@ -194,11 +194,19 @@ const ADMIN_READS: ReadonlySet<Action> = new Set<Action>([
   "people.see",
   "caselinks.see",
 ]);
+/**
+ * Whoever runs this organization: its own admin, or an admin of the district it is under, who may do in each of its
+ * schools whatever that school's admin can. The one place that says so.
+ */
+function administers(facts: Facts): boolean {
+  const member = facts.membership?.organizationId === facts.organizationId && facts.membership.admin;
+  return member || facts.district?.admin === true;
+}
+
 /** An admin of this school, or of its district. A space of one's own has no admins in this sense. */
 function isAdmin(facts: Facts): boolean {
   if (facts.organizationKind !== "school" && facts.organizationKind !== "district") return false;
-  const member = facts.membership?.organizationId === facts.organizationId && facts.membership.admin;
-  return member || facts.district?.admin === true;
+  return administers(facts);
 }
 
 export function decide(actor: Actor | null, request: AccessRequest, facts: Facts | null): Decision {
@@ -208,8 +216,7 @@ export function decide(actor: Actor | null, request: AccessRequest, facts: Facts
 
   if (request.action === "invitations.manage") {
     // The app's owner, or the organization's (or its district's) admin.
-    const admin =
-      org !== null && ((facts.membership?.organizationId === org && facts.membership.admin) || !!facts.district?.admin);
+    const admin = org !== null && administers(facts);
     return when(actor.kind === "user" && request.organizationId === org && (facts.owner || admin));
   }
   if (request.action === "license.grant") {
@@ -255,8 +262,7 @@ export function decide(actor: Actor | null, request: AccessRequest, facts: Facts
   ) {
     // Only an admin of the organization or of its district. Nothing here reaches a student or their work.
     if (request.action === "classes.organization" && !isAdmin(facts)) return DENY;
-    const member = facts.membership?.organizationId === org && facts.membership.admin;
-    return when(actor.kind === "user" && request.organizationId === org && (member || !!facts.district?.admin));
+    return when(actor.kind === "user" && request.organizationId === org && administers(facts));
   }
 
   // Whoever asks must belong to the organization of what they ask about, or to its district.

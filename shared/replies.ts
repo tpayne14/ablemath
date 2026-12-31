@@ -181,6 +181,7 @@ export const parseAllLicenses = (value: unknown): { organizations: LicensedOrgan
       name: text(item.name),
       kind: among(item.kind, KINDS),
       districtId: maybe(item.districtId, text),
+      adminInvitations: list(item.adminInvitations, parseInvitation),
       ...parseOrganizationLicenses(entry),
     };
   }),
