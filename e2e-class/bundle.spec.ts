@@ -9,6 +9,8 @@ test("the production build holds nothing of the bench", async () => {
   test.setTimeout(300_000);
   const out = await mkdtemp(path.join(tmpdir(), "ablemath-production-"));
   const modules = new Set<string>();
+  // With classes, as the preview is built: the most that can be in the app (without them: e2e/public-site.spec.ts).
+  process.env.VITE_CLASSES = "on";
   try {
     await build({
       logLevel: "error",

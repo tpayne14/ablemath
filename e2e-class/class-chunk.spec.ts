@@ -1,6 +1,7 @@
-// docs/phase3-plan.md, section 2: the class area is loaded on demand, so the board downloads none of src/class.
-import { openApp } from "./helpers";
-import { expect, test } from "./test";
+// docs/phase3-plan.md, section 2: the class area is loaded on demand, so the board downloads none of src/class, even in
+// a build with classes. (A build without them, the public site, has none to download: e2e/public-site.spec.ts.)
+import { openApp } from "../e2e/helpers";
+import { expect, test } from "../e2e/test";
 
 test("a visit to / downloads no src/class chunk", async ({ page, context }) => {
   const scripts: { path: string; content: Promise<string> }[] = [];
@@ -23,15 +24,6 @@ test("a visit to / downloads no src/class chunk", async ({ page, context }) => {
   expect(await fromClass()).toEqual([]);
   // The check can see them: the class area is one.
   await page.goto("/class");
-  await expect(page.getByRole("heading", { name: "Classes aren't available here yet" })).toBeVisible();
-  expect((await fromClass()).length).toBeGreaterThan(0);
-});
-
-// The test link: built without VITE_CLASSES, so the board offers no classes until they are switched on.
-test("the board's menu has no Classes item in a build that doesn't ask for it", async ({ page }) => {
-  await openApp(page);
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const menu = page.getByTestId("main-menu");
-  await expect(menu.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
-  await expect(menu.getByRole("button", { name: "Classes" })).toHaveCount(0);
+  await expect(page.locator("[data-class-area]")).toBeVisible();
+  await expect.poll(async () => (await fromClass()).length).toBeGreaterThan(0);
 });

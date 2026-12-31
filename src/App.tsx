@@ -132,6 +132,7 @@ import { useBigKeyboard } from "./ui/math/bigKeyboard";
 import { chooseSuggestion, lastMathField } from "./ui/math/prediction";
 import { DwellKeyboardPanel, ScanPanel } from "./ui/shell/ScanPanel";
 import { ShellKeyHint } from "./ui/shell/KeyHint";
+import { CLASSES_ON } from "./classesOn";
 import { LICENSE_PATH, teacherRemembered } from "./persistence/teacherDevice";
 import { useCramped } from "./ui/shell/useCramped";
 import { isOverFloatingUi } from "./ui/floatingUi";
@@ -214,7 +215,8 @@ function isTextEntry(target: EventTarget | null): boolean {
 
 /** Two taps this close together in time (ms) and place (px) on the same equation or graph are a double-tap. */
 /** The class panel over the board: downloaded only for a teacher who was signed in on this device. */
-const ClassPanel = lazy(() => import("./class/screens/panel/ClassPanel"));
+// Without classes there is no panel to load, and nothing opens it (src/classesOn.ts).
+const ClassPanel = CLASSES_ON ? lazy(() => import("./class/screens/panel/ClassPanel")) : null;
 
 /** A drawer on a phone starts under the top row (menu, search, Aa), which stays on screen over it. */
 /**
@@ -1769,8 +1771,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       dialog: true,
     },
     // Its own area, loaded only there (src/main.tsx): choosing it leaves the board, which is saved on the device.
-    // Off (the public test link) until classes are switched on: VITE_CLASSES=on in the build.
-    ...(import.meta.env.VITE_CLASSES === "on" && !keeper
+    // Not on the public site until classes are switched on (src/classesOn.ts).
+    ...(CLASSES_ON && !keeper
       ? [{ label: "Classes", icon: <GraduationCap size={20} />, onSelect: () => window.location.assign("/class") }]
       : []),
   ];
@@ -2483,7 +2485,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   }}
                 />
               ) : null}
-              {classOpen ? (
+              {classOpen && ClassPanel ? (
                 <Suspense fallback={null}>
                   <ClassPanel
                     onClose={() => setClassOpen(false)}

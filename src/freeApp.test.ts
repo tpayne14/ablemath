@@ -1,4 +1,4 @@
-// The free app downloads none of src/class. The browser test (e2e/class-chunk.spec.ts) sees the class area's screens
+// The free app downloads none of src/class. The browser test (e2e-class/class-chunk.spec.ts) sees the class area's screens
 // in a download; this also sees any small part of it pulled into the board's own file.
 import { describe, expect, it } from "vitest";
 

@@ -1,4 +1,5 @@
 /** /plans: the three tiers and their prices. It asks the server nothing. */
+import { CLASSES_ON } from "../../classesOn";
 import { ShellKeyHint } from "../../ui/shell/KeyHint";
 import { SCHOOL_LICENSE_MAILTO } from "../logic/billing";
 import { Subscribe } from "./Billing";
@@ -51,7 +52,7 @@ export function Plans() {
         <div className={`${STACK} items-stretch!`}>
           <Subscribe />
           {/* Off until classes are switched on: there is no server to sign in to. */}
-          {import.meta.env.VITE_CLASSES === "on" ? (
+          {CLASSES_ON ? (
             <Go to={{ name: "classes" }} className={LINK}>
               {PLANS.startTrial}
             </Go>

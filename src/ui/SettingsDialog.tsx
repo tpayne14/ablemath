@@ -1,4 +1,5 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { CLASSES_ON } from "../classesOn";
 import {
   GRAPH_SOUND_LENGTHS,
   TEXT_SCALES,
@@ -505,7 +506,9 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
     case "solving":
       return (
         <Section>
-          <p className="m-0 text-(length:--mc-text-sm) text-muted">For teachers. These will move to class settings.</p>
+          <p className="m-0 text-(length:--mc-text-sm) text-muted">
+            {CLASSES_ON ? "For teachers. These will move to class settings." : "For teachers."}
+          </p>
           <Switch
             label="Show right or wrong marks"
             description="A green check or a red X beside each line of a step-by-step solution. Off, Check still accepts the line and shows no mark."
@@ -528,16 +531,19 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
       return (
         <Section>
           <p className="m-0">
-            AbleMath has no tracking and no ads. The board you use without signing in is saved only in this browser, on
-            this device. Use <strong>Save file</strong> to keep a copy or move it to another device.
+            AbleMath has no tracking and no ads. {CLASSES_ON ? "The board you use without signing in" : "Your board"} is
+            saved only in this browser, on this device. Use <strong>Save file</strong> to keep a copy or move it to
+            another device.
           </p>
-          <p className="m-0">
-            In a class you are signed in to, class work is also kept on AbleMath's server, and so are a teacher's My
-            boards.{" "}
-            <a href="/class/about-for-schools" target="_blank" rel="noopener" className="text-accent underline">
-              What is stored and who can see it (opens in a new tab)
-            </a>
-          </p>
+          {CLASSES_ON ? (
+            <p className="m-0">
+              In a class you are signed in to, class work is also kept on AbleMath's server, and so are a teacher's My
+              boards.{" "}
+              <a href="/class/about-for-schools" target="_blank" rel="noopener" className="text-accent underline">
+                What is stored and who can see it (opens in a new tab)
+              </a>
+            </p>
+          ) : null}
           <p className="m-0">
             Reading aloud uses a voice on this device unless you choose another, so the words being read are not sent
             anywhere. An online voice, if you choose one in Reading aloud, sends them to Google or Microsoft, the maker
@@ -556,11 +562,13 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             AbleMath is free software, released under the GNU Affero General Public License, version 3 or any later
             version. You can read, run and change its source code.
           </p>
-          <p className="m-0">
-            <a href="/plans" target="_blank" rel="noopener" className="text-accent underline">
-              Plans and prices for classes (opens in a new tab)
-            </a>
-          </p>
+          {CLASSES_ON ? (
+            <p className="m-0">
+              <a href="/plans" target="_blank" rel="noopener" className="text-accent underline">
+                Plans and prices for classes (opens in a new tab)
+              </a>
+            </p>
+          ) : null}
           <p className="m-0">
             <a
               href="https://github.com/tpayne14/ablemath"

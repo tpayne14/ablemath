@@ -27,11 +27,8 @@ test.describe("Settings", () => {
     );
     await nav.getByRole("button", { name: "Privacy" }).click();
     await expect(dialog.getByText("saved only in this browser, on this device")).toBeVisible();
-    await expect(dialog.getByText("class work is also kept on AbleMath's server")).toBeVisible();
-    await expect(dialog.getByRole("link", { name: /What is stored and who can see it/ })).toHaveAttribute(
-      "href",
-      "/class/about-for-schools",
-    );
+    // This build is the public site's: nothing about classes (with them: e2e-class/about-for-schools.spec.ts).
+    await expect(dialog.getByRole("link")).toHaveCount(0);
     await expect(dialog.getByText("Reading aloud uses a voice on this device unless you choose another")).toBeVisible();
     await expect(dialog.getByText("to the maker of your browser while the mic is on")).toBeVisible();
     // Closing returns focus, and opening again lands on the section used last.

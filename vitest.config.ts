@@ -13,6 +13,9 @@ export default defineConfig({
           environment: "jsdom",
           include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
           setupFiles: ["src/test/setup.ts"],
+          // The unit tests see the whole app, classes too (src/classesOn.ts). The public build is tested in the browser
+          // (e2e/public-site.spec.ts).
+          env: { VITE_CLASSES: "on" },
           // Stylesheets are skipped, except the design tokens, which tokens.test.ts reads to check their contrast.
           css: { include: [/src\/design\/tokens\.css/] },
         },

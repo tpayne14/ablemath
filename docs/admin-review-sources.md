@@ -7,7 +7,7 @@ For whoever changes [`admin-review.md`](admin-review.md) (shown in the app at `/
 - Draft, no lawyer has checked it: `src/class/screens/Approval.tsx:87`, `docs/admin-review.md:3`
 - Classes aren't in use with real students; production has no server or database yet: `server/wrangler.jsonc:1`, `server/wrangler.jsonc:9`
 - The school has to approve first (a single teacher confirms it before making a class; a school account is not asked in the app): `server/src/access/rules.ts:196`, `server/src/access/rules.ts:193`
-- The board alone needs no account and sends nothing to our server: `src/main.tsx:38`, `e2e/no-license.spec.ts:54`
+- The board alone needs no account and sends nothing to our server: `src/main.tsx:38`, `e2e/public-site.spec.ts`, `e2e-class/no-license.spec.ts`
 - Class work is sent to and stored on the server: `server/migrations/0007_assignments.sql:100`, `server/src/routes/work.ts:387`
 - Teachers sign in with Google (the only provider offered): `server/src/auth/providers.ts:24`, `server/src/auth/providers.ts:4`
 - Students join by QR card, personal code or class code; no account, email or password: `server/migrations/0004_joining.sql:6`, `server/migrations/0004_joining.sql:16`, `server/migrations/0004_joining.sql:24`, `server/migrations/0001_base.sql:20`

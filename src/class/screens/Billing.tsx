@@ -3,6 +3,7 @@
  * space is paid for by card.
  */
 import { useEffect, useState } from "react";
+import { CLASSES_ON } from "../../classesOn";
 import type { MeBody, ProvidersBody } from "../../../shared/auth";
 import { Button } from "../../ui/base";
 import { openBillingPortal, refundUnused, askToSubscribe, startCheckout, type Plan } from "../logic/billing";
@@ -17,7 +18,7 @@ import { CHECK, CHECKBOX, Go, LINK, Problem, STACK, WRAP } from "./ui";
 function usePayer() {
   const [payer, setPayer] = useState<{ site: ProvidersBody | null; me: MeBody | null } | null>(null);
   useEffect(() => {
-    if (import.meta.env.VITE_CLASSES !== "on") return;
+    if (!CLASSES_ON) return;
     let gone = false;
     void Promise.all([api.providers().catch(() => null), api.me().catch(() => null)]).then(([site, me]) => {
       if (!gone) setPayer({ site, me });
