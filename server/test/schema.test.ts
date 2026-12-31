@@ -43,9 +43,14 @@ describe("the database", () => {
       // Another organization's student into this class, under either organization.
       run("INSERT INTO enrollments VALUES (?1, ?2, ?3, 0, NULL)", klass, a, other),
       run("INSERT INTO enrollments VALUES (?1, ?2, ?3, 0, NULL)", klass, b, other),
-      // A teacher who isn't a member there.
-      run("INSERT INTO case_links VALUES (?1, ?2, ?3, 0)", b, teacher, other),
-      run("INSERT INTO case_links VALUES (?1, ?2, ?3, 0)", a, teacher, other),
+      // A student into a caseload under another organization than their own. (Who the case manager is, is the access
+      // rules' to check: they may belong to the school's district.)
+      run(
+        "INSERT INTO caseloads (organization_id, user_id, student_id, approved_at) VALUES (?1, ?2, ?3, 0)",
+        a,
+        teacher,
+        other,
+      ),
       run("UPDATE class_staff SET organization_id = ?1", b),
       // Moving things that are used.
       run("UPDATE classes SET organization_id = ?1", b),
@@ -97,7 +102,7 @@ describe("the database", () => {
     await seed(db, world);
     await run("DELETE FROM students WHERE id = ?1", student);
     await run("DELETE FROM classes WHERE id = ?1", klass);
-    for (const table of ["class_staff", "enrollments", "case_links"]) {
+    for (const table of ["class_staff", "enrollments", "caseloads"]) {
       expect(await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first("n"), table).toBe(0);
     }
   });

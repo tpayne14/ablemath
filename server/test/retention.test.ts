@@ -91,11 +91,10 @@ describe("an unused account", () => {
     const andy = await school.teacher(org, "andy");
     const made = await makeClass(tess.browser, org);
     await tess.browser.post(`/api/classes/${made.id}/staff`, { email: cole.email, role: "co-teacher" });
-    await tess.browser.post(`/api/classes/${made.id}/staff`, { email: andy.email, role: "aide" });
     for (const who of [tess, cole, andy]) await setUsed(who.id, 0);
     // Past its day, but still there.
     await school.db.prepare("UPDATE classes SET delete_on = '2028-08-31'").run();
-    // The aide doesn't teach it.
+    // Andy doesn't teach it.
     expect(await deleteUnusedAccounts(school.db, now)).toBe(1);
     expect(await users()).toBe(2);
     await school.db.prepare("DELETE FROM classes").run();
@@ -248,8 +247,12 @@ describe("a space whose license ended", () => {
   const run = (when = now) => deleteEndedSpaces(school.db, when);
   async function space(startsOn: string, endsOn: string, name = "tess") {
     const org = await school.organization("school", { licensed: false });
+    // Their board is made under a license of today; then only the one asked for is left.
+    await school.license(org);
+    const who = await withBoard(org, name);
+    await school.db.prepare("DELETE FROM licenses WHERE organization_id = ?1").bind(org).run();
     await school.license(org, startsOn, endsOn);
-    return { org, who: await withBoard(org, name) };
+    return { org, who };
   }
 
   it("goes a year after, with everything of it, and not its people's accounts", async () => {

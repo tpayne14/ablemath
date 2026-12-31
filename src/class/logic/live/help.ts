@@ -1,5 +1,5 @@
 /**
- * A student's board opened from the live screens to help: what the teacher or aide writes goes on the work's `help`
+ * A student's board opened from the live screens to help: what the teacher or co-teacher writes goes on the work's `help`
  * layer, their own, saved through F3's queue, and the student's board lies under it, read and never written. The
  * student sees it at once and can't change it. Their answers are read (never written) so the question boxes show them.
  * Logic only.

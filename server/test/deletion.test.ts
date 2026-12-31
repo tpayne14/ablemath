@@ -133,7 +133,7 @@ describe("deleting", () => {
     const { tess, made, sam, lee, workId } = await setUp();
     expect(await mentions(sam.id, "Zebedee")).toEqual([
       "access_log.target_id",
-      "case_links.student_id",
+      "caseloads.student_id",
       "enrollments.student_id",
       "goal_points.body",
       "goals.body",

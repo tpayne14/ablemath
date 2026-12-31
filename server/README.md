@@ -1,6 +1,6 @@
 # The AbleMath server
 
-The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google, by invitation only; students may sign in with their school Google account too (see Students who sign in with Google), or join with a card or code.
+The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase3-plan.md), section 2). Nothing is deployed yet. Teachers sign in with Google (by invitation, unless sign-up is open: see Account tiers); students may sign in with their school Google account too (see Students who sign in with Google), or join with a card or code.
 
 | Where                                                  | What                                                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ The API Worker `ablemath-api` for classes ([`docs/phase3-plan.md`](../docs/phase
 
 The app sends the browser to `/api/auth/start?provider=google&return=/class` with a link or `location.assign`, never a form or `fetch`. It comes back to that page signed in, or with `?sign-in=not-invited`, `unverified-email`, `denied` or `failed`. The redirect address to register with Google is `https://<the site>/api/auth/callback/google`, one for each address the site is used at.
 
-The Worker needs `GOOGLE_CLIENT_ID` and `OWNER_EMAILS` (variables) and `GOOGLE_CLIENT_SECRET` (a secret: `wrangler secret put GOOGLE_CLIENT_SECRET`). Locally, put all three in `server/.dev.vars`, which git ignores. Google allows `http://localhost:8788/api/auth/callback/google` as a redirect address for testing.
+The Worker needs `GOOGLE_CLIENT_ID` and `OWNER_EMAILS` (variables; `SIGN_UP` too, to open sign-up) and `GOOGLE_CLIENT_SECRET` (a secret: `wrangler secret put GOOGLE_CLIENT_SECRET`). Locally, put all three in `server/.dev.vars`, which git ignores. Google allows `http://localhost:8788/api/auth/callback/google` as a redirect address for testing.
 
 ## Inviting the first person
 
@@ -115,7 +115,7 @@ Changing requests send JSON and the site's `Origin`. A request that names a pers
 | `work/:id/updates`, `…/history`, `…/pictures`, `…/pictures/:pictureId` (`?layer=work\|marks\|help`)               | Its board, and the teacher's marks and help on it                                            |
 | `boards/:id/live`, `work/:id/live` (`?layer=work\|marks\|help`)                                                   | A socket that says there is something new (see Live)                                         |
 | `work/:id/marks`, `…/return`, `…/accept-late`                                                                     | Marking, sending back, counting what arrived after a test's time                             |
-| `classes/:id/live` (a socket), `…/live/pause`, `…/tools`, `…/show`, `…/show-help`, `…/question`, `…/clear-stuck`  | The class's room, for its teacher, co-teacher or aide                                        |
+| `classes/:id/live` (a socket), `…/live/pause`, `…/tools`, `…/show`, `…/show-help`, `…/question`, `…/clear-stuck`  | The class's room, for its teachers                                                           |
 | `classes/:id/live/stuck`, `…/answer`                                                                              | A student, for themself                                                                      |
 | `classes/:id/shown/updates?after=`                                                                                | What is shown to the class, read-only, naming nobody                                         |
 | `classes/:id/shown/answers`                                                                                       | The shown work’s questions and latest answers, naming nobody                                 |
@@ -125,7 +125,7 @@ Changing requests send JSON and the site's `Origin`. A request that names a pers
 
 ## Goals
 
-A student's goals and their data points ([`shared/goals.ts`](../shared/goals.ts)), for the class's teacher, co-teacher and aide and a linked case manager. **A student never gets any of it**, and neither does a school admin; refusals are `404 not_found`. Seeing is `goals.see`; adding, changing and removing a point `goals.add` (aides too); making, changing, ending and deleting a goal and linking questions `goals.change` (not an aide). What is readable about a goal or point is in one `body` field, so end-to-end encryption can replace it.
+A student's goals and their data points ([`shared/goals.ts`](../shared/goals.ts)), for the class's teacher and co-teachers and the student's case managers. **A student never gets any of it**; an admin reads and changes nothing; other refusals are `404 not_found`. Seeing is `goals.see`; adding, changing and removing a point `goals.add`; making, changing, ending and deleting a goal and linking questions `goals.change`. What is readable about a goal or point is in one `body` field, so end-to-end encryption can replace it.
 
 | Under `/api/students/:studentId`                        |                                                                                                                   |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -139,19 +139,40 @@ A student's goals and their data points ([`shared/goals.ts`](../shared/goals.ts)
 | `POST`, `DELETE goals/:id/links {givenId, questionIds}` | Link or unlink questions given to this student, in a class whose work you may see; unlinking removes their points |
 | `POST goal-exports`                                     | Called as a report or file is made, for the access log                                                            |
 
-**Points from linked questions** (`server/src/goals.ts`) are brought up to date whenever the goals are read. A question counts once a teacher or aide has marked it (points, or done or not), or once the work is handed in or a test's time is up and the computer could check it. There is one point a goal, work and question; it follows the mark, and one someone removed isn't made again. Its value is points out of the question's points, or 1 or 0 out of 1. The time taken is known only for work of one question (first open to hand-in, less the class's pauses), so only such work gives a goal about time a point. A goal about help takes no links. When what was given is taken back, the points stay, without the work's ids.
+**Points from linked questions** (`server/src/goals.ts`) are brought up to date whenever the goals are read. A question counts once a teacher or case manager has marked it (points, or done or not), or once the work is handed in or a test's time is up and the computer could check it. There is one point a goal, work and question; it follows the mark, and one someone removed isn't made again. Its value is points out of the question's points, or 1 or 0 out of 1. The time taken is known only for work of one question (first open to hand-in, less the class's pauses), so only such work gives a goal about time a point. A goal about help takes no links. When what was given is taken back, the points stay, without the work's ids.
 
 Opening a student's goals is written to the access log (once an hour a person), as are each export and each deleted goal. Goals, links and points go with their student.
 
+## Account tiers
+
+The plan is [`docs/tiers-plan.md`](../docs/tiers-plan.md) (step T2 is built; payment by card is T4).
+
+- **Free account.** With `SIGN_UP=open` (`invited` is the default; the preview deploy sets `open`), anyone with a verified address may make one, after saying they are 13 or older (`auth/start?age13=1`). Only `users.age13_confirmed_at` is kept: no birth year. `auth/providers` then says `signUp: "open"`. A free account that signed up is not a student's account: it goes only when unused for 2 years.
+- **Individual Educator** (a license of tier `educator` on a teacher's own space) and the **30-day trial** (tier `trial`): the teacher's own classes, with no co-teachers or case managers. Asking for either is `403 {"error":{"code":"forbidden"},"reason":"needs-school-license"}`, said only to someone who teaches there. The trial starts with the first class, once an account: `POST classes {name, confirmAdult: true}` (a teacher or tutor, 18 or older; without it `400` with `reason: "confirm-adult"`), with no `organizationId` for someone with no space yet, which is made then. The approval is still asked for first (`409 approval_needed`; the space is then in `auth/me`). When it ends, it is like any ended license.
+- **School** and **district**. A district is an organization with schools under it (one level). Its license covers them. The owner makes one with `POST licenses/districts {name}` and puts a school under it with `PUT organizations/:id/district {districtId|null}`. Its admins are invited as any organization's.
+- **Co-teachers** (aides became co-teachers) may do what a teacher may with a class, but not delete it. **Case managers** have a caseload of students, seen in every class of each: everything a teacher sees of that student, and their supports, goals, reports and marks; never the roster, the class's settings, or anyone else. A case manager asks (`POST caseload/requests`) and an admin or a teacher of the student answers; either may add one directly.
+- **Admins** read everything of their school (a district's: of its schools) through the routes teachers use, and change nothing of a class they aren't staff of. Every such read of a class, student or teacher is written to `admin_access_log` (once an hour for the same one), which admins read at `GET admin/access-log`; teachers never see it, and nothing of it goes in the access log. Its lines go when the access log's would.
+
+| Under `/api`                                                                                     |                                                                                        |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `GET caseload`, `GET caseload/students?q=`                                                       | One's caseload, requests, and requests to answer; students of one's school or district |
+| `POST caseload/requests`, `…/:id/approve`, `…/:id/decline`, `DELETE caseload/:studentId/:userId` | Asking, answering (or taking back), and ending                                         |
+| `GET admin/organizations`, `organizations/:id/students`, `…/teachers`, `…/teachers/:userId`      | What an admin sees of who is there                                                     |
+| `GET admin/access-log?organization=`                                                             | What admins have read                                                                  |
+| `GET folders`, `POST folders`, `PATCH`, `DELETE folders/:id`, `PUT boards/:id/folder`            | Folders for My boards: one's own; making, changing and filling them takes a license    |
+| `POST classes/:id/move {organizationId}`                                                         | A teacher's own class into a school they belong to, with its students, work and log    |
+
+**Moving a class** takes the school's license. A student also in a class that stays is copied; the rest of them move, or join the record the school already has for them (the same account or school email). Goals move when the student's last class does. Both spaces log `class_move`.
+
 ## Licenses
 
-A school or an individual teacher's space needs a live license to make classes and to change them. There is no payment here: the app's owner switches one on by hand, on the **Licenses** page (`/class/licenses`) or through the endpoints below.
+A school, a district or a teacher's own space needs a live license to make classes, to change them, and to save to My boards. Payment isn't taken here yet: the app's owner switches one on by hand, on the **Licenses** page (`/class/licenses`) or through the endpoints below.
 
 | Under `/api`                                  |                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET licenses`                                | The owner: every organization (its id, name and kind) and its licenses         |
+| `GET licenses`                                | The owner: every organization (id, name, kind, district) and its licenses      |
 | `GET organizations/:id/licenses`              | The owner, or the organization's admin (who isn't sent the owner's note)       |
-| `POST organizations/:id/licenses`             | The owner: `{startsOn, endsOn, note?}`, whole days, both included              |
+| `POST organizations/:id/licenses`             | The owner: `{startsOn, endsOn, note?, tier?}`, whole days, both included       |
 | `PATCH organizations/:id/licenses/:licenseId` | The owner: the same body. One that was ended can't be changed (`409 conflict`) |
 | `POST …/licenses/:licenseId/end`              | The owner: ends it now, or cancels one not yet started. The body is `{}`       |
 
@@ -176,7 +197,9 @@ No license yet and one that has ended are the same: no new classes, and the clas
 | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST classes`, `PATCH classes/:id`, `POST classes/:id/end`, `…/reopen`                                                               |
 | `POST classes/:id/students`, `…/students/matches`, `PATCH students/:id`, `PUT students/:id/profile`                                   |
-| `POST classes/:id/staff`, `POST students/:id/case-managers`                                                                           |
+| `POST classes/:id/staff`, `POST students/:id/case-managers`, `POST caseload/requests`, `…/approve`                                    |
+| `POST boards`, `PATCH boards/:id`, `…/updates`, `…/pictures`, `PUT boards/:id/folder`, `POST folders`, `PATCH folders/:id`            |
+| `POST assignments`, `PATCH assignments/:id`, `POST assignments/:id/share`, `POST shared/copy`                                         |
 | `POST classes/:id/cards`, `…/students/:studentId/card`, `…/code`, `POST classes/:id/code`, `…/waiting/:requestId`, `POST join/class`  |
 | `POST assignments/:id/give`, `PATCH given/:id`, `POST given/:id/correct`, `…/students`                                                |
 | `POST work/:id/open` (the first time: opening what was opened before only reads), `…/answers`, `…/hand-in`, `…/updates`, `…/pictures` |
@@ -184,11 +207,11 @@ No license yet and one that has ended are the same: no new classes, and the clas
 | `POST classes/:id/live/pause`, `…/tools`, `…/question`, `…/clear-stuck`, `…/show`, `…/stuck`, `…/answer`                              |
 | `POST students/:id/goals`, `PATCH …/:goalId`, `POST …/end`, `…/points`, `PATCH …/points/:pointId`, `POST …/links`                     |
 
-**Still works:** a school admin putting a teacher on a class (`POST classes/:id/school-staff`, so the school can download its records), everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, and a teacher's own boards and assignments (they aren't a class's). A device holding a student's work that is refused keeps it, as after any failure.
+**Still works:** a school admin putting a teacher on a class (`POST classes/:id/school-staff`, so the school can download its records), everything read (lists, work, keys, goals, `export`, the access logs), every `DELETE` (deleting, cancelling a card, code or share link, taking someone's access away), signing in and out, a student signing in by card or code and confirming the notice, signing a student out, `goal-exports`, invitations, the approval, licenses, declining a caseload request, and moving a class into a school (the school's license is what counts). A device holding a student's work that is refused keeps it, as after any failure.
 
 ## A school admin and a class's staff
 
-So that a class whose teacher has left isn't stranded, a school's admin (not the admin of a space of one's own) can:
+So that a class whose teacher has left isn't stranded, a school's or district's admin (not the admin of a space of one's own) can:
 
 | Under `/api`                                   |                                                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -196,7 +219,7 @@ So that a class whose teacher has left isn't stranded, a school's admin (not the
 | `POST classes/:id/school-staff {userId, role}` | Make a current member of the school its `teacher` or `co-teacher`, ended or not, with or without a live license (`staff.assign`) |
 | `DELETE classes/:id/school-staff/:userId`      | Take anyone off its staff (`staff.assign`). `409 last_teacher` if no teacher or co-teacher would be left                         |
 
-This opens nothing else of the class: an admin still can't read its students, work, marks or goals. An admin **may** put themself on a class; they then have what any teacher has, and the access log line says they added themself. Every change writes a `staff_assign` or `staff_remove` line in the same batch, naming the person and (while it exists) the class, which the school's admin reads in the school's log and the class's teachers in the class's. When a class is deleted these lines stay in the school's log without the class. To replace a teacher who has left: add the new one, then remove the old one; the class's work counts toward the new teacher's space (a co-teacher's where there is no teacher). It works after the license has ended, so that a stranded class can be given someone to download its records; the class stays read-only otherwise (the new teacher can read, download and delete).
+An admin reads the class anyway (see Account tiers) but can't change it. An admin **may** put themself on a class; they then have what any teacher has, and the access log line says they added themself. Every change writes a `staff_assign` or `staff_remove` line in the same batch, naming the person and (while it exists) the class, which the school's admin reads in the school's log and the class's teachers in the class's. When a class is deleted these lines stay in the school's log without the class. To replace a teacher who has left: add the new one, then remove the old one; the class's work counts toward the new teacher's space (a co-teacher's where there is no teacher). It works after the license has ended, so that a stranded class can be given someone to download its records; the class stays read-only otherwise (the new teacher can read, download and delete).
 
 ## Keeping and deleting
 
@@ -210,8 +233,8 @@ The same daily run deletes what nothing else removes ([`src/retention.ts`](src/r
 
 - **A student's account** (`student_accounts`) is deleted once it has no membership now or in the last 30 days, no linked record in an open class, no invitation waiting and no sign-in used in the last day. The student records stay with their classes. `DELETE me` works for it as for anyone and never deletes a student record.
 - **An account unused for 2 years** (732 days: 2 years and the day by which the note of use may be behind) is deleted as deleting one's own does (below), with the same guards, and its `account_delete` lines say AbleMath did it. It waits while they are the teacher or co-teacher of a class not yet deleted, or the only admin of a school (or of a space of their own with a class or another member). A sign-in in the last 30 days before that day keeps the account, and `me` says so for as long as that sign-in lasts: `unused: {deleteOn}`.
-- **A member removed from a school** (not from a teacher's own space) keeps their own boards and assignments there for 30 days. For those days they can still read them (`board.see`), never change them, and `me` lists them: `leaving: [{organizationId, name, deleteOn, boards: [{id, name}]}]`, which the app shows with downloads. Then they are deleted; the account stays. Coming back within 30 days keeps them.
-- **A space** (school or teacher's own) is deleted once it has had a license, none has run for a year or is still to come (one ended early counts from then), it has no class, and no class of it was deleted in the last year. Its memberships, boards, assignments, students, licenses and access log go with it; its people's accounts stay. A space that never had a license is kept.
+- **A member removed from a school** (not from a teacher's own space) keeps their own boards and assignments there for 30 days. For those days they can still read them (`board.see`), never change them, and `me` lists them: `leaving: [{organizationId, name, deleteOn, boards: [{id, name}]}]`, which the app shows with downloads. Then they are deleted; the account stays. Coming back within 30 days keeps them. Folders go with their boards' owner.
+- **A space** (school, teacher's own, or a district with no schools) is deleted once it has had a license, none has run for a year or is still to come (one ended early counts from then), it has no class, and no class of it was deleted in the last year. Its memberships, boards, assignments, students, licenses and access log go with it; its people's accounts stay. A space that never had a license is kept.
 
 A class that was ended can be **reopened** by its teacher or co-teacher (`POST classes/:id/reopen {version}`), with a live license, until the day it is deleted. A last day that has passed is cleared.
 
@@ -219,10 +242,10 @@ A class that was ended can be **reopened** by its teacher or co-teacher (`POST c
 
 Who opened a student's work or goals, exported or deleted, when a license was switched on, changed or ended (`license_on`, `license_change`, `license_end`: the app's owner, who has no name there unless they belong to the organization), and when an account was deleted (`account_delete`, one line in each organization it belonged to, naming no one). Ids only in the table; the license and account lines are in the organization's log, not a class's. Newest first, `?limit=` 1 to 100 (50), and `?before=` the last page's `next`.
 
-| Under `/api`                       |                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GET classes/:id/access-log`       | The class's teacher and co-teacher: the class's lines and its students' goals', with their names |
-| `GET organizations/:id/access-log` | The admin: all of the organization's, with no student named; a class only on `staff_…` lines     |
+| Under `/api`                       |                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET classes/:id/access-log`       | The class's teachers and co-teachers (and an admin): the class's and its students' goals' lines |
+| `GET organizations/:id/access-log` | The admin: all of the organization's, with no student named; a class only on `staff_…` lines    |
 
 A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}` (plus `className` and, when someone added or removed themself, `self`, on `staff_…` lines), in codes for the screens to word ([`shared/accessLog.ts`](../shared/accessLog.ts)). An actor is `staff` (named only if they belong or belonged to the organization), `deleted` (a deleted account) or `system` (the yearly deletion). A target that no longer exists has no name.
 
@@ -235,7 +258,7 @@ A line is `{id, at, actor: {kind, name}, action, target: {kind, name}, classId}`
 
 (The daily run uses the same deletion for an account unused for 2 years: Keeping and deleting.)
 
-Otherwise, in one batch: their boards and assignments (rooms and pictures after), share links, sessions, memberships, case links and invitations. A space of their own goes with them, with its licenses and access log, only if it holds nothing of anyone else's: where someone else's board or assignment is left (a member since removed), the space stays without them. Nothing of another person's is ever deleted. Classes, given assignments, students' work, marks and goals stay. Their access log lines keep the action, with the actor as a deleted account. Elsewhere a random id of theirs remains on what they gave or made, naming no one.
+Otherwise, in one batch: their boards and assignments (rooms and pictures after), share links, sessions, memberships, caseloads, folders, the trial's note and invitations. A space of their own goes with them, with its licenses and access log, only if it holds nothing of anyone else's: where someone else's board or assignment is left (a member since removed), the space stays without them. Nothing of another person's is ever deleted. Classes, given assignments, students' work, marks and goals stay. Their access log lines keep the action, with the actor as a deleted account. Elsewhere a random id of theirs remains on what they gave or made, naming no one.
 
 ## Live
 
@@ -295,13 +318,13 @@ A work takes 200 hand-ins at most (`409 limit`); the list of what was handed in 
 
 `offline` marks work sent two minutes or more after it was made; `late` marks a first hand-in after the due date.
 
-**The work's board** is a room of its own, begun from the given board at the first look. Students write in the `work` layer. Teachers, co-teachers and aides have two layers over it, each a room of its own, that a student never writes: `help` (what is written on the board in a live lesson; the student reads it at once, rebuilt as below, and nothing more is taken from anyone once the work locks) and `marks`, which students read once they may know the answers, and only as it is now: it is rebuilt without anything erased or written over. Staff and the history keep everything. Every change keeps who made it. After a lock, the student's changes made before it still arrive (marked late in the history), and nothing else is taken (`409 locked`). The room counts toward the 1 GB of the class's teacher, or of its co-teacher if it has no teacher (a class keeps one of the two, so students' work always counts toward someone's limit); a full teacher never stops answers or handing in.
+**The work's board** is a room of its own, begun from the given board at the first look. Students write in the `work` layer. Teachers and co-teachers have two layers over it, each a room of its own, that a student never writes: `help` (what is written on the board in a live lesson; the student reads it at once, rebuilt as below, and nothing more is taken from anyone once the work locks) and `marks`, which students read once they may know the answers, and only as it is now: it is rebuilt without anything erased or written over. Staff and the history keep everything. Every change keeps who made it. After a lock, the student's changes made before it still arrive (marked late in the history), and nothing else is taken (`409 locked`). The room counts toward the 1 GB of the class's teacher, or of its co-teacher if it has no teacher (a class keeps one of the two, so students' work always counts toward someone's limit); a full teacher never stops answers or handing in.
 
 **History.** Unlike a teacher's board, a student's is never merged: each change keeps its place, the server's time and the device's. Changes by one person within 5 seconds of each other (by both clocks) are joined, for at most 20 seconds or 64 KB, and every 200 entries a snapshot is kept for opening quickly. Measured with the app's own document code: a 70-minute assignment with 800 pen strokes and 20 typed equations made 1,185 changes, kept as 131 entries of 1.28 MB, the same bytes as merged, so about 15 such assignments fit under one board's 20 MB. The snapshot is a second copy, not counted.
 
 **The class grid** (`GET /api/given/:id`) reads answers only for work whose kept result is out of date. Measured on a computer (workerd and a local D1), 36 students with 20 questions and 100 answers each: about 10 ms with results kept, 70 ms working them all out; with 2,000 answers each, 15 ms and 300 ms.
 
-**Opening a student's work** (its view, board or history) by a teacher or aide writes one access log line an hour.
+**Opening a student's work** (its view, board or history) by a teacher or case manager writes one access log line an hour.
 
 ## The class's room
 

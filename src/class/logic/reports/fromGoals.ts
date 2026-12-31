@@ -82,7 +82,7 @@ const givenOfWorks = (goal: Pick<GoalWithData, "points">) => {
   return (workId: string) => map.get(workId);
 };
 
-/** The teacher's and aides' comments on the linked questions and on the whole of those works. */
+/** The teacher's and co-teachers' comments on the linked questions and on the whole of those works. */
 export function commentsOf(goal: Pick<GoalWithData, "points" | "links">, works: readonly StaffWork[]): string[] {
   const givenOf = givenOfWorks(goal);
   return works.flatMap((work) =>

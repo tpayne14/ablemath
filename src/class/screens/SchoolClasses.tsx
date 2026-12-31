@@ -73,7 +73,7 @@ export function SchoolClasses({
               {c.name}
               {c.ended ? " (ended)" : ""}
             </h3>
-            {c.staff.some((p) => p.role !== "aide") ? null : <p className="m-0 font-bold">No teacher</p>}
+            {c.staff.length ? null : <p className="m-0 font-bold">No teacher</p>}
             <ul className={`${LIST} w-full`} aria-label={`Staff of ${c.name}`}>
               {c.staff.map((person) => (
                 <li key={person.userId} className={ROW}>

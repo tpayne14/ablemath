@@ -2,7 +2,8 @@
  * Puts the classes server on the preview, from CI (docs/hosting.md, "Classes on the preview"). It never touches
  * production: it can only write things named for the preview, and it stops if production has a server bound to it.
  *
- * Only invited people can make an account, and there is nobody to send the first invitation, so it also invites the
+ * Anyone may make a free account on the preview (SIGN_UP=open in server/wrangler.jsonc), but the owner's own space
+ * and the first invitations come from an invitation, and there is nobody to send the first one, so it also invites the
  * addresses in OWNER_EMAILS to the preview (once: not if they have an account or an invitation still good).
  *
  *   node scripts/deploy-api.mjs          make or find the storage, deploy the Worker, bind it to the Pages preview
@@ -295,6 +296,7 @@ export function previewConfig(source, databaseId, clientId) {
   const wrong =
     config.name !== PREVIEW.worker ||
     config.vars.TEST_SITE !== "on" ||
+    config.vars.SIGN_UP !== "open" ||
     config.env !== undefined ||
     config.routes !== undefined ||
     config.route !== undefined ||

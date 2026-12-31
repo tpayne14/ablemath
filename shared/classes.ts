@@ -23,8 +23,10 @@ export interface ClassBody {
   endsOn: string | null;
   /** When the class and everything in it is deleted. */
   deleteOn: string;
-  /** The asker's role; null for a case manager. */
-  role: "teacher" | "co-teacher" | "aide" | null;
+  /** The asker's role; null for a case manager or an admin. */
+  role: "teacher" | "co-teacher" | null;
+  /** Sent when `role` is null: how they reach it. */
+  as?: "case-manager" | "admin";
   version: number;
 }
 
@@ -42,12 +44,14 @@ export interface StaffBody {
   userId: string;
   name: string;
   email: string;
-  role: "teacher" | "co-teacher" | "aide";
+  role: "teacher" | "co-teacher";
 }
 
-/** A class as its school's admin sees it: who teaches and helps, never a student. */
+/** A class in an admin's list of classes: who teaches it. */
 export interface SchoolClassBody {
   id: string;
+  /** Its school (a district's list covers several). */
+  organizationId: string;
   name: string;
   /** Ended, or past its last day. */
   ended: boolean;
@@ -104,8 +108,22 @@ export function parseClassDetails(value: unknown): ClassDetails {
   return details;
 }
 
-export function parseNewClass(value: unknown): ClassDetails & { organizationId: string } {
-  return { organizationId: id(record(value).organizationId, "organizationId"), ...parseClassDetails(value) };
+/**
+ * `organizationId` null or left out: in a space of one's own. `confirmAdult`: "I'm a teacher or tutor, 18 or older",
+ * needed to start the free trial.
+ */
+export function parseNewClass(value: unknown): ClassDetails & { organizationId: string | null; confirmAdult: boolean } {
+  const body = record(value);
+  return {
+    organizationId: body.organizationId == null ? null : id(body.organizationId, "organizationId"),
+    confirmAdult: body.confirmAdult === true,
+    ...parseClassDetails(value),
+  };
+}
+
+/** The school a class moves into. */
+export function parseClassMove(value: unknown): { organizationId: string } {
+  return { organizationId: id(record(value).organizationId, "organizationId") };
 }
 
 export function parseApproval(value: unknown): { version: string } {
@@ -153,8 +171,8 @@ export function parseEmail(value: unknown): string {
   return textField(record(value), "email", 320).toLowerCase();
 }
 
-export function parseStaff(value: unknown): { email: string; role: "co-teacher" | "aide" } {
+export function parseStaff(value: unknown): { email: string; role: "co-teacher" } {
   const role = record(value).role;
-  if (role !== "co-teacher" && role !== "aide") throw new ApiFormatError("role should be co-teacher or aide.");
+  if (role !== "co-teacher") throw new ApiFormatError("role should be co-teacher.");
   return { email: parseEmail(value), role };
 }

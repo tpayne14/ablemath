@@ -55,10 +55,8 @@ describe("what is offered", () => {
     const offered = (c: Parameters<typeof may>[0]) => may(c, NOW);
     const all = { change: true, manage: true, live: true, mark: true, goalsChange: true, goalsAdd: true };
     expect(offered(cls())).toEqual(all);
-    // An aide records data but sets no goals; a case manager does both, and nothing else here.
-    const aide = { ...all, change: false, manage: false, goalsChange: false };
-    expect(offered(cls({ role: "aide" }))).toEqual(aide);
-    const caseManager = { ...aide, live: false, mark: false, goalsChange: true };
+    // A case manager sets goals and records data, and nothing else is offered here yet.
+    const caseManager = { ...all, change: false, manage: false, live: false, mark: false };
     expect(offered(cls({ role: null }))).toEqual(caseManager);
     expect(offered(cls({ status: "ended" }))).toEqual({
       ...all,

@@ -36,7 +36,7 @@ const LABELS: Record<Role, [label: string, name: string]> = {
   teacher: ["Teacher with a space of their own", "Ms. Priyanka Oyelaran-Whitfield"],
   admin: ["School admin", "Mr. Bartholomew Castellanos-Nakamura"],
   staff: ["Teacher at the school", "Maximiliano-Alexander V."],
-  aide: ["Aide at the school", "Anneliese Vanderschoot-Abubakar"],
+  second: ["Second teacher at the school", "Anneliese Vanderschoot-Abubakar"],
   case: ["Case manager at the school", "Thaddeus Okonkwo-Lindqvist"],
   owner: ["The app's owner", "Rosalind Ferreira-Dunmore"],
   invited: ["Invited, no account yet", "Cassiopeia Brandt-Mwangi"],
@@ -59,7 +59,9 @@ async function seed(db: D1Database, set: number): Promise<BenchSet> {
     };
   }
   const statements: D1PreparedStatement[] = [
-    db.prepare("INSERT INTO organizations VALUES (?1, 'school', ?2, ?3)").bind(school.id, school.name, now),
+    db
+      .prepare("INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, 'school', ?2, ?3)")
+      .bind(school.id, school.name, now),
   ];
   const account = (role: Role) => {
     const id = newId();
@@ -67,7 +69,9 @@ async function seed(db: D1Database, set: number): Promise<BenchSet> {
     people[role].userId = id;
     statements.push(
       db
-        .prepare("INSERT INTO users VALUES (?1, 'google', ?2, ?3, ?4, ?5, ?5)")
+        .prepare(
+          "INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at) VALUES (?1, 'google', ?2, ?3, ?4, ?5, ?5)",
+        )
         .bind(id, person.sub, person.email, person.name, now),
     );
     return id;
@@ -76,7 +80,9 @@ async function seed(db: D1Database, set: number): Promise<BenchSet> {
   const license = (organizationId: string) =>
     statements.push(
       db
-        .prepare("INSERT INTO licenses VALUES (?1, ?2, '2000-01-01', '2999-12-31', 'bench', ?3, NULL, '')")
+        .prepare(
+          "INSERT INTO licenses (id, organization_id, starts_on, ends_on, made_by, made_at, ended_at, note) VALUES (?1, ?2, '2000-01-01', '2999-12-31', 'bench', ?3, NULL, '')",
+        )
         .bind(newId(), organizationId, now),
     );
   license(school.id);
@@ -90,13 +96,15 @@ async function seed(db: D1Database, set: number): Promise<BenchSet> {
     const space = newId();
     const userId = account(role);
     statements.push(
-      db.prepare("INSERT INTO organizations VALUES (?1, 'individual', ?2, ?3)").bind(space, LABELS[role][1], now),
+      db
+        .prepare("INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, 'individual', ?2, ?3)")
+        .bind(space, LABELS[role][1], now),
     );
     license(space);
     member(space, userId, true);
   }
   member(school.id, account("admin"), true);
-  for (const role of ["staff", "aide", "case"] as const) member(school.id, account(role), false);
+  for (const role of ["staff", "second", "case"] as const) member(school.id, account(role), false);
   statements.push(
     db
       .prepare("INSERT INTO invitations (id, email, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)")

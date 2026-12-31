@@ -32,7 +32,7 @@ beforeEach(async () => {
   [tess, ada] = [await school.teacher(org, "tess"), await school.teacher(org, "ada")];
   made = await makeClass(tess.browser, org, "Unmistakable Algebra");
   sam = (await addStudents(tess.browser, made.id, "Zebedee Q."))[0]!;
-  await tess.browser.post(`/api/classes/${made.id}/staff`, { email: ada.email, role: "aide" });
+  await tess.browser.post(`/api/classes/${made.id}/staff`, { email: ada.email, role: "co-teacher" });
 });
 
 /** A browser that isn't signed in, at an address of its own. */
@@ -368,8 +368,10 @@ describe("who may, and for how long", () => {
       ["GET", `/api/classes/${made.id}/waiting`, undefined],
       ["GET", `/api/classes/${made.id}/joins`, undefined],
     ];
+    // A teacher of the school who isn't on this class.
+    const bea = await school.teacher(org, "bea");
     for (const [method, path, body] of paths) {
-      expect(code(await ada.browser.send(method, path, body)), path).toEqual(NOT_FOUND);
+      expect(code(await bea.browser.send(method, path, body)), path).toEqual(NOT_FOUND);
     }
     await tess.browser.post(`/api/classes/${made.id}/end`, { version: 1 });
     for (const [method, path, body] of paths) {

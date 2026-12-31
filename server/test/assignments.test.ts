@@ -87,7 +87,7 @@ beforeEach(async () => {
   tess = await school.teacher(org, "tess");
   ada = await school.teacher(org, "ada");
   klass = (await makeClass(tess.browser, org)).id;
-  await tess.browser.post(`/api/classes/${klass}/staff`, { email: ada.email, role: "aide" });
+  await tess.browser.post(`/api/classes/${klass}/staff`, { email: ada.email, role: "co-teacher" });
   const [a, b] = await addStudents(tess.browser, klass, "Sam S.", "Lee M.");
   sam = await student(a!.id);
   lee = await student(b!.id);
@@ -326,7 +326,6 @@ describe("a key that is held back", () => {
     await open(sam.browser, samWork);
     await handIn(sam.browser, samWork, [entry("number", { text: SECRET.number })]);
     expect((await see(sam.browser, samWork)).key).toBe("held");
-    expect((await ada.browser.send("PATCH", `/api/given/${given}`, { released: true })).status).toBe(404);
     ok(await tess.browser.send("PATCH", `/api/given/${given}`, { released: true }));
     const view = await see(sam.browser, samWork);
     expect(view.key).toMatchObject({ results: { [qid("number")]: { verdict: "right" } } });
@@ -586,8 +585,6 @@ describe("a test", () => {
     expect((await open(sam.browser, samWork)).timeLeft).toBe(0);
     let seen = await review(samWork);
     expect([seen.results[qid("number")]!.verdict, seen.afterTime, seen.offline]).toEqual(["wrong", true, true]);
-    // The teacher judges: an aide can't.
-    expect((await ada.browser.post(`/api/work/${samWork}/accept-late`, { accept: true })).status).toBe(404);
     ok(await tess.browser.post(`/api/work/${samWork}/accept-late`, { accept: true }));
     seen = await review(samWork);
     expect(seen.results[qid("number")]!.verdict).toBe("right");
@@ -1077,7 +1074,6 @@ describe("supports", () => {
 
   it("are set by a teacher only, and a student reads what applies to their own work", async () => {
     const at = `/api/students/${sam.id}/profile`;
-    expect((await ada.browser.send("PUT", at, profile)).status).toBe(404);
     expect((await sam.browser.send("PUT", at, profile)).status).toBe(404);
     ok(await tess.browser.send("PUT", at, profile));
     expect((await tess.browser.send("PUT", at, profile)).status).toBe(409);

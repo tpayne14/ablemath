@@ -1,6 +1,6 @@
 /**
  * The class's live screens (docs/pm/phase3-handoff.md, step L1b): the socket, the changes to what the class's room
- * holds, and reading what is shown. Who may is the rules' live.run (the class's teachers and aides) and live.join (a
+ * holds, and reading what is shown. Who may is the rules' live.run (the class's teachers and co-teachers) and live.join (a
  * student, for themself). Content never travels over the socket: what is shown is read here.
  */
 import { API_HEADERS } from "../../../shared/api";
@@ -27,7 +27,7 @@ const PAGE_BYTES = 4 * 1024 * 1024;
 
 const room = (context: RouteContext) => classRoomFor(context.env, context.params.classId!);
 
-/** The signed-in teacher or aide, once they may run this class's live screens. */
+/** The signed-in teacher or co-teacher, once they may run this class's live screens. */
 async function staff(context: RouteContext): Promise<string> {
   const userId = await requireUser(context);
   await requireAccess(context, { action: "live.run", classId: context.params.classId! });

@@ -1,13 +1,14 @@
 /** What handlers share: the signed-in actor, and asking the access rules. */
 import { NOTICE_VERSION } from "../../shared/join";
 import { authorize, type AccessRequest, type Actor } from "./access";
+import { logAdminRead } from "./adminLog";
 import { ApiError, type RouteContext } from "./app";
 import { isTestSite, ownerEmails } from "./env";
 import { requireLicense } from "./licenses";
 import { approvalVersion } from "../../shared/classes";
 import { sessionOf } from "./sessions";
 
-/** The signed-in teacher or aide. A student's session is answered as a refusal is. */
+/** The signed-in teacher or co-teacher. A student's session is answered as a refusal is. */
 export async function requireUser({ requireSession }: RouteContext): Promise<string> {
   const { actor } = await requireSession();
   if (actor.kind !== "user") throw new ApiError("not_found");
@@ -41,11 +42,21 @@ export async function requireAccess(
     context.note("access_refused");
     throw new ApiError("not_found");
   }
+  // Reading only because they are an admin: written down where admins alone read it, never in the teachers' log.
+  if (decision.admin && actor.kind === "user") {
+    context.adminRead = true;
+    await logAdminRead(context.env.DB, actor.userId, request, context.now);
+  }
   // Only now, so that "no license" says nothing to someone who may not know the thing is there.
   if (context.needsLicense && !reading) {
     if ("classId" in request) await requireLicense(context.env.DB, { classId: request.classId }, context.now);
     else if ("studentId" in request)
       await requireLicense(context.env.DB, { studentId: request.studentId }, context.now);
+    // My boards, and the assignments made on them, are part of what a license is for.
+    else if (request.action === "board.create")
+      await requireLicense(context.env.DB, { organizationId: request.organizationId }, context.now);
+    else if (request.action === "board.change")
+      await requireLicense(context.env.DB, { boardId: request.boardId }, context.now);
   }
   return actor;
 }

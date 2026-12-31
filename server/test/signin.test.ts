@@ -67,7 +67,10 @@ async function invite(email: string, organizationId: string | null = null, { adm
 
 async function school(name = "A school") {
   const organization = newId();
-  await db.prepare("INSERT INTO organizations VALUES (?1, 'school', ?2, 0)").bind(organization, name).run();
+  await db
+    .prepare("INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, 'school', ?2, 0)")
+    .bind(organization, name)
+    .run();
   return organization;
 }
 

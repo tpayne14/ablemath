@@ -178,7 +178,6 @@ describe("students", () => {
     const other = await makeClass(tess.browser, org, "Geometry");
     const [sam] = await addStudents(tess.browser, made.id, "Sam K.");
     const [ivy] = await addStudents(tess.browser, other.id, "Ivy Q.");
-    await tess.browser.post(`/api/classes/${made.id}/staff`, { email: ada.email, role: "aide" });
     const at = (classId: string, studentId: string) => `/api/classes/${classId}/students/${studentId}/export`;
     expect(code(await ada.browser.get(at(made.id, sam!.id)))).toEqual([404, "not_found"]);
     expect(code(await cole.browser.get(at(made.id, sam!.id)))).toEqual([404, "not_found"]);
@@ -191,29 +190,23 @@ describe("students", () => {
 });
 
 describe("people", () => {
-  it("adds co-teachers and aides of the same organization, and always keeps a teacher", async () => {
+  it("adds co-teachers of the same organization, and always keeps a teacher", async () => {
     const made = await makeClass(tess.browser, org);
     const staff = `/api/classes/${made.id}/staff`;
     const outsider = await school.teacher(await school.organization(), "olive");
-    expect(code(await tess.browser.post(staff, { email: outsider.email, role: "aide" }))).toEqual([404, "not_found"]);
-    expect(code(await tess.browser.post(staff, { email: tess.email, role: "aide" }))).toEqual([409, "last_teacher"]);
-    expect(code(await tess.browser.send("DELETE", `${staff}/${tess.id}`))).toEqual([409, "last_teacher"]);
-
-    expect((await tess.browser.post(staff, { email: ada.email.toUpperCase(), role: "aide" })).status).toBe(201);
-    // An aide sees the class and changes nothing.
-    expect((await ada.browser.get(`/api/classes/${made.id}/students`)).status).toBe(200);
-    expect(code(await ada.browser.post(`/api/classes/${made.id}/students`, { students: [{ name: "A" }] }))).toEqual([
+    expect(code(await tess.browser.post(staff, { email: outsider.email, role: "co-teacher" }))).toEqual([
       404,
       "not_found",
     ]);
-    expect(code(await ada.browser.get(staff))).toEqual([404, "not_found"]);
+    expect(code(await tess.browser.send("DELETE", `${staff}/${tess.id}`))).toEqual([409, "last_teacher"]);
 
+    expect((await tess.browser.post(staff, { email: ada.email.toUpperCase(), role: "co-teacher" })).status).toBe(201);
     await tess.browser.post(staff, { email: cole.email, role: "co-teacher" });
     expect((await cole.browser.send("DELETE", `${staff}/${tess.id}`)).status).toBe(200);
     expect(code(await tess.browser.get(`/api/classes/${made.id}`))).toEqual([404, "not_found"]);
     expect(((await cole.browser.get(staff)).json as { staff: { role: string }[] }).staff.map((s) => s.role)).toEqual([
       "co-teacher",
-      "aide",
+      "co-teacher",
     ]);
   });
 

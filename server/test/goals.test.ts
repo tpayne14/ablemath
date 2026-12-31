@@ -42,7 +42,7 @@ beforeEach(async () => {
   aide = await school.teacher(org, "ada");
   casey = await school.teacher(org, "casey");
   klass = (await makeClass(tess.browser, org)).id;
-  ok(await tess.browser.post(`/api/classes/${klass}/staff`, { email: aide.email, role: "aide" }));
+  ok(await tess.browser.post(`/api/classes/${klass}/staff`, { email: aide.email, role: "co-teacher" }));
   const [a, b] = await addStudents(tess.browser, klass, "Sam S.", "Lee M.");
   ok(await tess.browser.post(`/api/students/${a!.id}/case-managers`, { email: casey.email }));
   sam = await student(a!.id);
@@ -122,7 +122,7 @@ const mark = (work: string, question: string | null, value: object) =>
 const points = async () => (await only()).points;
 
 describe("who may", () => {
-  it("lets staff and a linked case manager see and add data, and only leads and the case manager set goals", async () => {
+  it("lets staff and a case manager see and add data and set goals", async () => {
     const goal = await makeGoal();
     for (const who of [tess, aide, casey]) {
       expect((await read(who.browser)).map((g) => g.id)).toEqual([goal.id]);
@@ -130,16 +130,6 @@ describe("who may", () => {
     }
     expect((await points()).map((p) => p.by).sort()).toEqual([tess.id, aide.id, casey.id].sort());
     await makeGoal(casey.browser);
-    // An aide records data; they don't set goals.
-    const at = goalsOf(sam.id);
-    for (const reply of [
-      await aide.browser.post(at, { body: body() }),
-      await aide.browser.send("PATCH", `${at}/${goal.id}`, { body: body(), version: 1 }),
-      await aide.browser.post(`${at}/${goal.id}/end`, { version: 1 }),
-      await aide.browser.send("DELETE", `${at}/${goal.id}`),
-      await link(aide.browser, goal, (await give()).given, "number"),
-    ])
-      expect(reply.status).toBe(404);
   });
 
   it("refuses everyone else with the same answer as for nothing", async () => {
@@ -155,7 +145,7 @@ describe("who may", () => {
     const unlinked = await school.teacher(org, "uma");
     ok(await bea.browser.post(`/api/students/${kim!.id}/case-managers`, { email: unlinked.email }));
     const nothing = (await tess.browser.get(goalsOf("nobody0000000000000000"))).text;
-    for (const who of [other, admin, bea, unlinked, sam, lee]) {
+    for (const who of [other, bea, unlinked, sam, lee]) {
       for (const reply of [
         await who.browser.get(at),
         await who.browser.post(at, { body: body() }),
@@ -167,6 +157,14 @@ describe("who may", () => {
         expect(reply.text).toBe(nothing);
       }
     }
+    // The school's admin reads them, and changes nothing.
+    expect((await admin.browser.get(at)).status).toBe(200);
+    for (const reply of [
+      await admin.browser.post(at, { body: body() }),
+      await typed(admin.browser, goal, 1),
+      await admin.browser.send("DELETE", `${at}/${goal.id}`),
+    ])
+      expect(reply.text).toBe(nothing);
     expect((await read())[0]!.points).toEqual([]);
   });
 
@@ -384,7 +382,7 @@ describe("goals and points", () => {
     ok(await tess.browser.send("DELETE", `${goalsOf(sam.id)}/${goal.id}`));
     const { results } = await school.db
       .prepare(
-        "SELECT actor_id, action, target_kind, target_id FROM access_log WHERE action <> 'open_work' ORDER BY at, rowid",
+        "SELECT actor_id, action, target_kind, target_id FROM access_log WHERE action NOT IN ('open_work', 'case_add') ORDER BY at, rowid",
       )
       .all();
     expect(results).toEqual([

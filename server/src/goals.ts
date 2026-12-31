@@ -3,7 +3,7 @@
  * up to date whenever the goals are read, so whatever changed since (a mark, a hand-in, a correction, a test's time
  * running out) is counted once, by one piece of code.
  *
- * A question counts once the teacher or aide has marked it (points, or done or not), or once the work is handed in (or
+ * A question counts once the teacher or co-teacher has marked it (points, or done or not), or once the work is handed in (or
  * a test's time is up) and the computer could check it. A student never reads any of this (the rules' goals.see).
  */
 import type { GoalBody, PointBody } from "../../shared/goals";
@@ -144,7 +144,7 @@ export async function syncGoalPoints(db: D1Database, studentId: string, now: num
       if (before) gone.push(before.id);
       continue;
     }
-    // What a teacher or aide added to the point stays.
+    // What a teacher or co-teacher added to the point stays.
     const old = before ? (JSON.parse(before.body) as PointBody) : undefined;
     const body = JSON.stringify({
       ...derived.body,

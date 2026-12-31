@@ -46,7 +46,7 @@ export const NAME_PROBLEMS: Record<NameProblem | "quote" | "needs-header" | "ema
   "email-twice": "has an email that is on a line above",
 };
 
-export const ROLES = { teacher: "Teacher", "co-teacher": "Co-teacher", aide: "Aide" } as const;
+export const ROLES = { teacher: "Teacher", "co-teacher": "Co-teacher" } as const;
 
 /** A date as "June 10, 2027", whatever the device's time zone. */
 export const day = (date: string) =>

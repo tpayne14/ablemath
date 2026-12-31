@@ -1,6 +1,7 @@
 /** A class's students (docs/phase3-plan.md, step B3). A display name is the only thing kept that identifies one. */
 import { parseNames, parseStudentRename, parseStudentsToAdd, type StudentToAdd } from "../../../shared/classes";
 import { nameKey, ROSTER_MAX } from "../../../shared/roster";
+import { authorize } from "../access";
 import { enrollableStudents, visibleRoster } from "../access/lists";
 import { ApiError, json, type Route } from "../app";
 import { retryCleanups } from "../boards";
@@ -11,18 +12,14 @@ import { classesOf, disconnect, disconnectStudents } from "../liveRooms";
 import { logStudent, userWithEmail } from "../studentLinks";
 import { findClass } from "./classes";
 
-/** Staff of the class (not a case manager alone) also see each student's school email and whether they sign in. */
+/** Staff of the class and admins (not a case manager alone) also see each student's school email and whether they sign in. */
 async function withSignIn<T extends { id: string }>(
   db: D1Database,
   userId: string,
   classId: string,
   students: T[],
 ): Promise<(T & { email?: string | null; signsIn?: "google" | null })[]> {
-  const staff = await db
-    .prepare("SELECT 1 AS found FROM class_staff WHERE class_id = ?1 AND user_id = ?2 AND removed_at IS NULL")
-    .bind(classId, userId)
-    .first();
-  if (!staff) return students;
+  if (!(await authorize(db, { kind: "user", userId }, { action: "people.see", classId })).allowed) return students;
   const { results } = await db
     .prepare(
       `SELECT s.value AS id, u.email AS linked, e.email AS added FROM json_each(?1) s
@@ -268,7 +265,7 @@ export const studentRoutes: readonly Route[] = [
       const userId = await requireUser(context);
       const studentId = context.params.studentId!;
       // A teacher or co-teacher of one of their open classes, as for any change to the class.
-      await requireAccess(context, { action: "profile.change", studentId });
+      await requireAccess(context, { action: "student.change", studentId });
       const { env, now } = context;
       const linked = `EXISTS (SELECT 1 FROM student_links WHERE student_id = ?1)
         OR EXISTS (SELECT 1 FROM student_emails WHERE student_id = ?1)`;
@@ -288,7 +285,7 @@ export const studentRoutes: readonly Route[] = [
       await requireUser(context);
       const { name, version } = parseStudentRename(context.body);
       const studentId = context.params.studentId!;
-      await requireAccess(context, { action: "profile.change", studentId });
+      await requireAccess(context, { action: "student.change", studentId });
       const result = await context.env.DB.prepare(
         "UPDATE students SET display_name = ?3, version = version + 1 WHERE id = ?1 AND version = ?2",
       )

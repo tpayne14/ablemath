@@ -50,7 +50,7 @@ const chosen = new Map<string, string>();
 type Open = null | { what: "pause" | "show" | "tools" | "ask" } | { what: "tile"; tile: TileData };
 
 export function LiveTab({ me, c }: { me: MeBody; c: ClassBody }) {
-  if (!may(c).live) return <p>The live screens are for the class's teachers and aides, while the class is running.</p>;
+  if (!may(c).live) return <p>The live screens are for the class's teachers, while the class is running.</p>;
   return <Live key={c.id} me={me} c={c} />;
 }
 

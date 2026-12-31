@@ -1,5 +1,5 @@
 // Students' goals and reports (handoff step R1c): a goal with linked questions, points from marked work and typed, the
-// graph, the aide, the report with and without its format switch, its four outputs, keyboard only, and each screen
+// graph, the report with and without its format switch, its four outputs, keyboard only, and each screen
 // checked. Found by role and name, with made-up students.
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
@@ -13,7 +13,6 @@ import {
   heading,
   link,
   LONG_NAME,
-  otherBrowser,
   press,
   schoolClass,
   signedIn,
@@ -167,42 +166,6 @@ test("a goal gets points from linked questions that are marked, and from typing;
   await page.goto(`/class/${made.id}/goals`);
   await expect(page.getByRole("list", { name: `${LONG_NAME}'s goals` })).toContainText("Goal met");
   await checkScreen(page, testInfo, "goals-tab");
-});
-
-test("an aide adds a data point but makes no goal", async ({ page, people, browser }) => {
-  test.setTimeout(240_000);
-  const { made, student, goalId } = await setUp(page, people);
-  await api(page, "POST", `classes/${made.id}/staff`, { email: people.people.aide.person.email, role: "aide" });
-  const { other: aide, close } = await otherBrowser(browser, page, people, "aide");
-  await aide.goto(`/class/${made.id}/goals`);
-  await expect(aide.getByRole("list", { name: `${LONG_NAME}'s goals` })).toBeVisible();
-  await expect(button(aide, "Add a goal")).toHaveCount(0);
-  await aide.goto(goalPath(made.id, student.id, goalId));
-  for (const name of ["Change the goal", "End the goal", "Delete the goal", "Link questions"])
-    await expect(button(aide, name)).toHaveCount(0);
-  await aide.getByRole("textbox", { name: "Number right" }).fill("1");
-  await aide.getByRole("textbox", { name: "Out of" }).fill("2");
-  await button(aide, "Add the point").click();
-  await expect(aide.getByRole("table", { name: "Data points, newest first" })).toContainText("50% correct");
-
-  // The server refuses a goal too.
-  const reply = await aide.evaluate(async (path) => {
-    const body = {
-      text: "No",
-      measure: { kind: "percent" },
-      start: { value: 0, at: "2027-01-01" },
-      target: { value: 1, by: "2027-02-01" },
-      notes: "",
-    };
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    });
-    return response.status;
-  }, `/api/students/${student.id}/goals`);
-  expect(reply).toBe(404);
-  await close();
 });
 
 test("a report: the format switch, the preview, print, copy, Word and CSV", async ({

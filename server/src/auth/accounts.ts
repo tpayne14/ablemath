@@ -2,9 +2,12 @@
  * Who a sign-in belongs to. An account is the provider and its subject id, never an email address: two providers with
  * one address are two accounts. An address only matches an invitation or a student's school email, and only when the
  * provider vouches for it. A new account is made for an invitation, for a student a teacher added by that address, or
- * for a sign-in started with a class code that is open. Someone with none of these leaves nothing behind.
+ * for a sign-in started with a class code that is open; and, where sign-up is open (the SIGN_UP setting), for any
+ * verified address whose owner said they are 13 or older. Anyone else leaves nothing behind. An account made through
+ * a class is a student's only (student_accounts, retention.ts); a free account signed up for is not.
  */
 import { todayFor } from "../access/dates";
+import { licensed } from "../licenses";
 import { newId } from "../ids";
 import { linkFromEmail } from "../studentLinks";
 import type { Provider } from "./providers";
@@ -16,10 +19,8 @@ const PENDING = "accepted_at IS NULL AND withdrawn_at IS NULL AND expires_at > ?
 /** SQL: the class code `code` is open (?now, ?today) for a class that is open, in a space with a live license. */
 const openCode = (code: string, now: string, today: string) =>
   `EXISTS (SELECT 1 FROM class_codes k JOIN classes c ON c.id = k.class_id
-     JOIN licenses l ON l.organization_id = c.organization_id AND l.ended_at IS NULL AND l.starts_on <= ${today}
-       AND l.ends_on >= ${today}
      WHERE k.code = ${code} AND k.closes_at > ${now} AND c.status = 'active' AND c.delete_on >= ${today}
-       AND (c.ends_on IS NULL OR c.ends_on >= ${today}))`;
+       AND (c.ends_on IS NULL OR c.ends_on >= ${today}) AND ${licensed("c.organization_id", today)})`;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -30,6 +31,8 @@ export async function accountFor(
   now: number,
   /** The class code the sign-in started with, if any (already normalized). */
   joinCode: string | null = null,
+  /** `age13`: they said they are 13 or older. `open`: anyone may sign up. */
+  { age13 = false, open = false }: { age13?: boolean; open?: boolean } = {},
 ): Promise<SignedIn> {
   const subject = typeof claims.sub === "string" && claims.sub.length <= 255 ? claims.sub : "";
   if (!subject) return { refused: "failed" };
@@ -62,6 +65,9 @@ export async function accountFor(
       ).results
     : [];
   const today = todayFor(now);
+  const signingUp = open && age13 && verified;
+  // Whether a class is why the account may be made: then it is a student's only, unless invited.
+  let throughClass = emailed.length > 0;
 
   if (!existing) {
     if (!verified) return { refused: "unverified-email" };
@@ -71,7 +77,8 @@ export async function accountFor(
         .prepare(`SELECT 1 AS found WHERE ${openCode("?1", "?2", "?3")}`)
         .bind(joinCode, now, today)
         .first()) !== null;
-    if (invitations.length === 0 && emailed.length === 0 && !joining) return { refused: "not-invited" };
+    throughClass ||= joining;
+    if (invitations.length === 0 && !throughClass && !signingUp) return { refused: "not-invited" };
   }
 
   const userId = existing?.id ?? newId();
@@ -86,9 +93,9 @@ export async function accountFor(
              (SELECT 1 FROM invitations WHERE email = ?7 AND accepted_at IS NULL AND withdrawn_at IS NULL
               AND expires_at > ?6)
              OR EXISTS (SELECT 1 FROM student_emails WHERE email = ?7)
-             OR ${openCode("?8", "?6", "?9")}`,
+             OR ${openCode("?8", "?6", "?9")} OR ?10`,
         )
-        .bind(userId, provider.id, subject, email, name, now, address, joinCode, today),
+        .bind(userId, provider.id, subject, email, name, now, address, joinCode, today, Number(signingUp)),
     );
   } else if (verified) {
     statements.push(db.prepare("UPDATE users SET email = ?2, name = ?3 WHERE id = ?1").bind(userId, email, name));
@@ -140,7 +147,14 @@ export async function accountFor(
     );
   }
   for (const { student_id } of emailed) statements.push(...linkFromEmail(db, student_id, userId, address, now));
-  if (!existing) {
+  if (age13) {
+    statements.push(
+      db
+        .prepare("UPDATE users SET age13_confirmed_at = COALESCE(age13_confirmed_at, ?2) WHERE id = ?1")
+        .bind(userId, now),
+    );
+  }
+  if (!existing && throughClass) {
     // Made as a student's only, unless an invitation just made them a member.
     statements.push(
       db

@@ -36,8 +36,16 @@ export const API_ERROR_CODES = [
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
+/**
+ * Beside the code, on two refusals only. "needs-school-license" (403): co-teachers and case managers aren't part of a
+ * teacher's own license. "confirm-adult" (400): the free trial needs "I'm a teacher or tutor, 18 or older".
+ */
+export const ERROR_REASONS = ["needs-school-license", "confirm-adult"] as const;
+export type ErrorReason = (typeof ERROR_REASONS)[number];
+
 export interface ApiErrorBody {
   error: { code: ApiErrorCode };
+  reason?: ErrorReason;
 }
 
 export interface HealthBody {
@@ -74,7 +82,8 @@ export function parseErrorBody(value: unknown): ApiErrorBody {
   const code = record(record(value).error).code;
   const known = API_ERROR_CODES.find((candidate) => candidate === code);
   if (!known) throw new ApiFormatError("error.code is not a known code.");
-  return errorBody(known);
+  const reason = ERROR_REASONS.find((candidate) => candidate === record(value).reason);
+  return { ...errorBody(known), ...(reason && { reason }) };
 }
 
 export function parseHealthBody(value: unknown): HealthBody {

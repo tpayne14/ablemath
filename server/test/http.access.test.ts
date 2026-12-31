@@ -24,6 +24,7 @@ import {
   type World,
   TODAY,
   boardNameOf,
+  kindOf,
 } from "./world";
 
 let mf: Miniflare;
@@ -71,6 +72,10 @@ interface Call {
   /** Rights that depend on who asks (a student's own), beside `needs`. */
   needsOf?: (actor: Actor | null) => AccessRequest[];
   headers?: Record<string, string>;
+  /** `absent`, where it depends on who asks. */
+  absentFor?: (actor: Actor) => boolean;
+  /** A school's feature: in a teacher's own space `org`, whoever may do `gate` is told it needs a school license. */
+  school?: { org: string | undefined; gate: AccessRequest[] };
   /** Sets apart two calls of one endpoint that need different rights. */
   variant?: string;
   /** For grouping: the endpoint. */
@@ -100,6 +105,20 @@ const GOAL = {
 const requestId = (classId: string) => id(`ask${classId.replaceAll("_", "")}`);
 const waiterName = (classId: string) => `Waiter ${classId.replaceAll("_", "")}`;
 const invitationId = (org: string | null) => id(`invite${org ? org.replaceAll("_", "") : "own"}`);
+const askId = (studentId: string) => id(`req${studentId.replaceAll("_", "")}`);
+const folderId = (boardId: string) => id(`f${boardId.replaceAll("_", "")}`);
+const NEEDS_SCHOOL = '403 {"error":{"code":"forbidden"},"reason":"needs-school-license"}';
+
+/** Who is waiting to have each student on their caseload: a member of the school who hasn't. */
+const askers = (world: World) =>
+  world.students.flatMap((s) => {
+    const user = world.users.find(
+      (u) =>
+        world.members.some((m) => m.org === s.org && m.user === u && !m.removed) &&
+        !world.links.some((l) => l.user === u && l.student === s.id),
+    );
+    return user ? [{ org: s.org, student: s.id, user }] : [];
+  });
 
 async function fill(world: World) {
   await seed(db, dated(world));
@@ -140,6 +159,21 @@ async function fill(world: World) {
       ]),
     );
   }
+  const extra = [
+    ...askers(world).map((a) =>
+      db
+        .prepare("INSERT INTO caseload_requests VALUES (?1, ?2, ?3, ?4, 0)")
+        .bind(askId(a.student), a.org, a.student, a.user),
+    ),
+    ...(world.boards ?? []).map((b) =>
+      db
+        .prepare(
+          `INSERT INTO board_folders (id, organization_id, owner_id, name, created_at) VALUES (?1, ?2, ?3, ?4, 0)`,
+        )
+        .bind(folderId(b.id), b.org, b.owner, `Folder ${boardNameOf(b.id)}`),
+    ),
+  ];
+  if (extra.length) await db.batch(extra);
   // Every assignment has a share link, to try copying with.
   const shares = assigned(world).assignments.map((a) =>
     db
@@ -224,7 +258,7 @@ function calls(world: World): Call[] {
       body: { students: [{ name: "Another" }] },
     });
     add("POST /api/classes/:classId/students/matches", at, { needs: of("class.change"), body: { names: ["Pupil"] } });
-    add("GET /api/classes/:classId/staff", at, { needs: of("people.manage") });
+    add("GET /api/classes/:classId/staff", at, { needs: [{ action: "people.see", classId }] });
     const joining: AccessRequest[] = [{ action: "join.manage", classId }];
     add("POST /api/classes/:classId/cards", at, { needs: joining, body: { kind: "own" } });
     add("POST /api/classes/:classId/code", at, { needs: joining, body: {} });
@@ -248,12 +282,13 @@ function calls(world: World): Call[] {
       add("POST /api/classes/:classId/students/:studentId/code", one, { needs: card, body: {} });
       add("DELETE /api/classes/:classId/students/:studentId/code", one, { needs: card, body: {} });
       add("GET /api/classes/:classId/students/:studentId/export", one, {
-        needs: [...of("class.export"), { action: "work.see", classId, studentId }],
+        needs: [{ action: "record.export", classId, studentId }],
       });
     }
     for (const user of world.users) {
       add("POST /api/classes/:classId/staff", at, {
         needs: of("class.change"),
+        school: { org: classOrg(classId), gate: of("class.change") },
         body: { email: emailOf(user), role: "co-teacher" },
         absent: !member(classOrg(classId), user),
       });
@@ -284,30 +319,148 @@ function calls(world: World): Call[] {
       });
     }
   }
+  const district = (org: string) => world.under?.[org];
+  const belongs = (org: string, user: string) => member(org, user) || member(district(org), user);
+  const linked = (user: string, studentId: string) =>
+    world.links.some((l) => l.user === user && l.student === studentId);
   for (const { id: studentId, org } of students) {
     const at = { studentId };
+    const links: AccessRequest[] = [{ action: "caselinks.manage", studentId }];
     add("PATCH /api/students/:studentId", at, {
-      needs: [{ action: "profile.change", studentId }],
+      needs: [{ action: "student.change", studentId }],
       body: { name: "New", version: 1 },
     });
     add("DELETE /api/students/:studentId", at, { needs: [{ action: "student.delete", studentId }], body: {} });
-    add("GET /api/students/:studentId/case-managers", at, { needs: [{ action: "caselinks.manage", studentId }] });
+    add("GET /api/students/:studentId/case-managers", at, { needs: [{ action: "caselinks.see", studentId }] });
     add("POST /api/students/:studentId/sign-out", at, { needs: [{ action: "student.signout", studentId }], body: {} });
     for (const user of world.users) {
       add("POST /api/students/:studentId/case-managers", at, {
-        needs: [{ action: "profile.change", studentId }],
+        needs: links,
+        school: { org, gate: links },
         body: { email: emailOf(user) },
-        absent: !member(org, user),
+        absent: !belongs(org, user),
       });
       add(
         "DELETE /api/students/:studentId/case-managers/:userId",
         { studentId, userId: user },
         {
-          needs: [{ action: "caselinks.manage", studentId }],
+          needs: links,
+          body: {},
+        },
+      );
+      // The case manager may also take a student off their own caseload.
+      add(
+        "DELETE /api/caseload/:studentId/:userId",
+        { studentId, userId: user },
+        {
+          needs: [],
+          needsOf: (actor) => (actor?.kind === "user" && actor.userId === user && linked(user, studentId) ? [] : links),
           body: {},
         },
       );
     }
+    add(
+      "POST /api/caseload/requests",
+      {},
+      {
+        needs: [{ action: "caseload.ask", studentId }],
+        school: { org, gate: [{ action: "caselinks.see", studentId }] },
+        body: { studentId },
+      },
+    );
+    const asker = askers(world).find((a) => a.student === studentId);
+    const requestId = askId(studentId);
+    add(
+      "POST /api/caseload/requests/:requestId/approve",
+      { requestId },
+      {
+        needs: links,
+        body: {},
+        absent: !asker || !belongs(org, asker.user),
+      },
+    );
+    add(
+      "POST /api/caseload/requests/:requestId/decline",
+      { requestId },
+      {
+        needs: [],
+        needsOf: (actor) => (actor?.kind === "user" && actor.userId === asker?.user ? [] : links),
+        body: {},
+        absent: !asker,
+      },
+    );
+  }
+  for (const classId of classIds) {
+    for (const organizationId of [...world.orgs, id("noorg")]) {
+      const from = classOrg(classId);
+      add(
+        "POST /api/classes/:classId/move",
+        { classId },
+        {
+          needs: [{ action: "class.delete", classId }],
+          body: { organizationId },
+          // Only its teacher, out of a space of their own, into a school they are a member of.
+          absentFor: (actor) =>
+            actor.kind !== "user" ||
+            !from ||
+            kindOf(world, from) !== "individual" ||
+            !world.orgs.includes(organizationId) ||
+            kindOf(world, organizationId) !== "school" ||
+            !member(organizationId, actor.userId) ||
+            !world.staff.some(
+              (w) => w.classId === classId && w.user === actor.userId && w.role === "teacher" && !w.removed,
+            ),
+        },
+      );
+    }
+  }
+  for (const organizationId of [...world.orgs, id("noorg")]) {
+    const needs: AccessRequest[] = [{ action: "classes.organization", organizationId }];
+    const at = { organizationId };
+    add("GET /api/organizations/:organizationId/students", at, { needs });
+    add("GET /api/organizations/:organizationId/teachers", at, { needs });
+    for (const user of world.users) {
+      add(
+        "GET /api/organizations/:organizationId/teachers/:userId",
+        { organizationId, userId: user },
+        {
+          needs,
+          absent:
+            !member(organizationId, user) && !world.orgs.some((o) => district(o) === organizationId && member(o, user)),
+        },
+      );
+    }
+    add(
+      "GET /api/admin/access-log",
+      {},
+      {
+        needs: [{ action: "log.organization", organizationId }],
+        query: `?organization=${organizationId}`,
+      },
+    );
+    add(
+      "POST /api/folders",
+      {},
+      {
+        needs: [{ action: "board.create", organizationId }],
+        body: { organizationId, parentId: null, name: "New folder" },
+      },
+    );
+  }
+  for (const board of world.boards ?? []) {
+    const at = { folderId: folderId(board.id), boardId: board.id };
+    const notTheirs = (actor: Actor) =>
+      actor.kind !== "user" || actor.userId !== board.owner || !member(board.org, board.owner);
+    add("PATCH /api/folders/:folderId", at, {
+      needs: [],
+      body: { name: "New", version: 1 },
+      absentFor: notTheirs,
+    });
+    add("DELETE /api/folders/:folderId", at, { needs: [], body: {}, absentFor: notTheirs });
+    add("PUT /api/boards/:boardId/folder", at, {
+      needs: [{ action: "board.change", boardId: board.id }],
+      body: { folderId: null },
+    });
   }
   for (const organizationId of [...world.orgs, id("noorg")]) {
     add(
@@ -433,7 +586,8 @@ function calls(world: World): Call[] {
     const { classId, studentId } = work;
     const see: AccessRequest[] = [{ action: "work.see", classId, studentId }];
     const write: AccessRequest[] = [{ action: "work.write", classId, studentId }];
-    const teach: AccessRequest[] = [...see, { action: "assignments.manage", classId }];
+    const teach: AccessRequest[] = [{ action: "work.manage", classId, studentId }];
+    const mark: AccessRequest[] = [{ action: "work.mark", classId, studentId }];
     const empty = { entries: [], sentAt: 1 };
     add("GET /api/work/:workId", at, { needs: see, students: true });
     add("POST /api/work/:workId/open", at, { needs: write, students: "only", body: {} });
@@ -458,7 +612,7 @@ function calls(world: World): Call[] {
       query: "?id=picture-0000003",
     });
     add("GET /api/work/:workId/pictures/:pictureId", at, { needs: see, students: true });
-    add("PUT /api/work/:workId/marks", at, { needs: write, body: { marks: [{ questionId: QUESTION, points: 1 }] } });
+    add("PUT /api/work/:workId/marks", at, { needs: mark, body: { marks: [{ questionId: QUESTION, points: 1 }] } });
     add("POST /api/work/:workId/return", at, { needs: teach, body: {} });
     add("POST /api/work/:workId/accept-late", at, { needs: teach, body: { accept: true } });
   }
@@ -616,6 +770,8 @@ function foreign(world: World, actor: Actor): string[] {
       ? world.members.filter((m) => m.user === actor.userId && !m.removed).map((m) => m.org)
       : world.students.filter((s) => s.id === actor.studentId).map((s) => s.org),
   );
+  // A district's people reach its schools.
+  for (const [school, district] of Object.entries(world.under ?? {})) if (home.has(district)) home.add(school);
   const { assignments, givens, works } = assigned(world);
   return [
     ...[...assignments, ...givens, ...works].filter((x) => !home.has(x.org)).map((x) => x.id),
@@ -652,7 +808,12 @@ async function snapshot(): Promise<string> {
     "class_staff",
     "students",
     "enrollments",
-    "case_links",
+    "caseloads",
+    "caseload_requests",
+    "admin_access_log",
+    "board_folders",
+    "student_moves",
+    "licenses",
     "sessions",
     "access_log",
     "boards",
@@ -678,6 +839,7 @@ async function snapshot(): Promise<string> {
 }
 
 /** A school where every endpoint has someone who may use it, so that side is exercised every run. */
+const [district, chief] = [id("org2"), id("user3")];
 const [org, other, teacher, aide, outsider, one, two] = [
   "org0",
   "org1",
@@ -688,12 +850,17 @@ const [org, other, teacher, aide, outsider, one, two] = [
   "student1",
 ].map(id) as [string, string, string, string, string, string, string];
 const full: World = {
-  orgs: [org, other],
-  users: [teacher, aide, outsider],
+  orgs: [org, other, district],
+  users: [teacher, aide, outsider, chief],
+  districts: [district],
+  under: { [org]: district },
   members: [
+    { org: district, user: chief, admin: true, removed: false },
     { org, user: teacher, admin: true, removed: false },
     { org, user: aide, admin: false, removed: false },
     { org: other, user: outsider, admin: true, removed: false },
+    // Also teaches at the school, so has somewhere to move a class of their own to.
+    { org, user: outsider, admin: false, removed: false },
   ],
   personal: [other],
   approvals: [{ org: other, user: outsider, current: true }],
@@ -705,7 +872,7 @@ const full: World = {
   ],
   staff: [
     { classId: id("class0"), org, user: teacher, role: "teacher", removed: false },
-    { classId: id("class0"), org, user: aide, role: "aide", removed: false },
+    { classId: id("class0"), org, user: aide, role: "co-teacher", removed: false },
     { classId: id("class1"), org: other, user: outsider, role: "teacher", removed: false },
     { classId: id("class2"), org, user: teacher, role: "teacher", removed: false },
   ],
@@ -761,7 +928,12 @@ describe("every endpoint, as everyone", () => {
                 ? call.students !== "only"
                 : actor?.kind === "student" && !!call.students && hasOpenClass(world, actor.studentId);
             const ok = may && !call.mismatch && answers.every((a) => a.allowed);
-            if (ok) {
+            const needsSchool =
+              may &&
+              !!call.school?.org &&
+              kindOf(world, call.school.org) === "individual" &&
+              call.school.gate.every((need) => expected(world, actor, need).allowed);
+            if (ok && !needsSchool) {
               allowed.push([actor!, call]);
               continue;
             }
@@ -771,9 +943,11 @@ describe("every endpoint, as everyone", () => {
             const want =
               !actor || (actor.kind === "student" && !hasOpenClass(world, actor.studentId))
                 ? '401 {"error":{"code":"signed_out"}}'
-                : approval
-                  ? '409 {"error":{"code":"approval_needed"}}'
-                  : `404 ${NOT_FOUND}`;
+                : needsSchool
+                  ? NEEDS_SCHOOL
+                  : approval
+                    ? '409 {"error":{"code":"approval_needed"}}'
+                    : `404 ${NOT_FOUND}`;
             refused.push(async () => check(actor, call, await send(browserFor(actor), call), want));
           }
         }
@@ -787,7 +961,8 @@ describe("every endpoint, as everyone", () => {
         const tried = new Set<string>();
         let dirty = false;
         for (const [actor, call] of allowed) {
-          const kind = `${JSON.stringify(actor)} ${call.endpoint} ${!!call.absent} ${!!call.empty} ${call.variant ?? ""}`;
+          const absent = !!call.absent || !!call.absentFor?.(actor);
+          const kind = `${JSON.stringify(actor)} ${call.endpoint} ${absent} ${!!call.empty} ${call.variant ?? ""}`;
           if (tried.has(kind)) continue;
           if (dirty) await fill(world);
           dirty = call.method !== "GET";
@@ -800,7 +975,7 @@ describe("every endpoint, as everyone", () => {
           } else if (call.empty) {
             check(actor, call, reply, '400 {"error":{"code":"bad_request"}}');
             tried.add(kind);
-          } else if (call.absent) {
+          } else if (absent) {
             check(actor, call, reply, `404 ${NOT_FOUND}`);
             tried.add(kind);
           } else if (reply.status === 404 || reply.status >= 500 || reply.status === 401 || reply.status === 400) {
@@ -816,12 +991,26 @@ describe("every endpoint, as everyone", () => {
         // The lists, which name nothing in their address.
         await fill(world);
         for (const actor of everyone) {
-          for (const path of ["/api/assignments", "/api/student/work", "/api/student/supports"]) {
+          const lists = [
+            "/api/assignments",
+            "/api/student/work",
+            "/api/student/supports",
+            "/api/folders",
+            "/api/caseload",
+            "/api/caseload/students?q=Pupil",
+            "/api/admin/organizations",
+          ];
+          for (const path of lists) {
             const reply = await browserFor(actor).get(path);
             const theirs = actor ? foreign(world, actor) : [];
             if (theirs.some((t) => reply.text.includes(t))) wrong.push(`${path} gave another school's`);
             const student = actor?.kind === "student" && hasOpenClass(world, actor.studentId);
-            const allowedHere = path === "/api/assignments" ? actor?.kind === "user" : student;
+            const administers = world.orgs.some(
+              (organizationId) => expected(world, actor, { action: "classes.organization", organizationId }).allowed,
+            );
+            const allowedHere = path.startsWith("/api/student/")
+              ? student
+              : actor?.kind === "user" && (path !== "/api/admin/organizations" || administers);
             if ((reply.status === 200) !== !!allowedHere) wrong.push(`${path} answered ${actor?.kind} ${reply.status}`);
             if (student && path === "/api/student/work") {
               const mine = assigned(world)
@@ -849,8 +1038,12 @@ describe("every endpoint, as everyone", () => {
           const reply = await browserFor(actor).get("/api/classes");
           if (actor?.kind === "user") {
             const seen = (reply.json as { classes: { id: string }[] }).classes.map((c) => c.id).sort();
+            // What an admin may read isn't in their list: they have it from the admin's screens.
             const may = world.classes
-              .filter((c) => expected(world, actor, { action: "class.see", classId: c.id }).allowed)
+              .filter((c) => {
+                const answer = expected(world, actor, { action: "class.see", classId: c.id });
+                return answer.allowed && !answer.admin;
+              })
               .map((c) => c.id)
               .sort();
             if (JSON.stringify(seen) !== JSON.stringify(may)) wrong.push(`class list of ${actor.userId}: ${seen}`);

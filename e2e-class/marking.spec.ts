@@ -1,5 +1,5 @@
 // Marking students' work (handoff step Q4a): the class's grid and its CSV, marking one student's work, sending it back,
-// an aide, a test's late answers, keyboard only, and each screen checked. Found by role and name.
+// a test's late answers, keyboard only, and each screen checked. Found by role and name.
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import {
@@ -10,7 +10,6 @@ import {
   giveWork,
   heading,
   link,
-  otherBrowser,
   press,
   schoolClass,
   signedIn,
@@ -312,25 +311,6 @@ test("signed out while marking, the page stays with what was typed until they si
   await expect(page.getByRole("status").filter({ hasText: "All marks saved." })).toBeVisible();
   await page.reload();
   await expect(comment).toHaveValue("Held for later.");
-});
-
-test("an aide marks, and can't send back", async ({ page, people, browser }) => {
-  test.setTimeout(240_000);
-  const { made, work } = await setUp(page, browser, people);
-  await api(page, "POST", `classes/${made.id}/staff`, {
-    email: people.people.aide.person.email,
-    role: "aide",
-  });
-  const { other, close } = await otherBrowser(browser, page, people, "aide");
-  await other.goto(`/class/${made.id}/work/${work("Ana R.")}`);
-  await expect(heading(other, "Ana R.: Doubles")).toBeVisible();
-  const first = other.getByRole("region", { name: "Question 1" });
-  await first.getByRole("radio", { name: "Done" }).check();
-  await expect(other.getByRole("status").filter({ hasText: "All marks saved." })).toBeVisible();
-  await other.reload();
-  await expect(first.getByRole("radio", { name: "Done" })).toBeChecked();
-  await expect(button(other, "Send back to fix")).toHaveCount(0);
-  await close();
 });
 
 test("a test is not sent back, and what came after its time is counted only if the teacher says", async ({

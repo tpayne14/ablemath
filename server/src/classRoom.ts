@@ -217,7 +217,7 @@ export class ClassRoom extends DurableObject<Env> {
   }
 
   /**
-   * A teacher or aide wrote on a student's work, on the help layer: the wall is told; and if the class is being shown
+   * A teacher or co-teacher wrote on a student's work, on the help layer: the wall is told; and if the class is being shown
    * that help, everyone that what is shown is new.
    */
   async helped(workId: string): Promise<void> {

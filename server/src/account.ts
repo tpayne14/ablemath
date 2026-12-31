@@ -29,9 +29,9 @@ const onlyAdminOf = (user: string) => `SELECT m.organization_id FROM organizatio
 const othersIn = (user: string) => `EXISTS (SELECT 1 FROM organization_members p
   WHERE p.organization_id = o.id AND p.user_id <> ${user} AND p.removed_at IS NULL)`;
 
-/** SQL: a school `user` alone runs, or a space of their own that still has a class or another member. */
+/** SQL: a school or district `user` alone runs, or a space of their own that still has a class or another member. */
 export const onlyAdmin = (user: string, today: string) => `EXISTS (SELECT 1 FROM organizations o
-  WHERE o.id IN (${onlyAdminOf(user)}) AND (o.kind = 'school'
+  WHERE o.id IN (${onlyAdminOf(user)}) AND (o.kind IN ('school', 'district')
   OR ${othersIn(user)}
   OR EXISTS (SELECT 1 FROM classes c WHERE c.organization_id = o.id AND c.delete_on >= ${today})))`;
 
@@ -100,8 +100,12 @@ export async function deleteAccount(
     bound(`UPDATE access_log SET actor_id = '${DELETED_ACTOR}' WHERE actor_id = ?1 AND ${allowed}`),
     bound(`UPDATE access_log SET target_id = '${DELETED_ACTOR}'
       WHERE target_kind = 'staff' AND target_id = ?1 AND ${allowed}`),
+    // In the admins' log too, they are "a deleted account".
+    bound(`UPDATE admin_access_log SET admin_id = '${DELETED_ACTOR}' WHERE admin_id = ?1 AND ${allowed}`),
+    bound(`UPDATE admin_access_log SET target_id = '${DELETED_ACTOR}'
+      WHERE target_kind = 'teacher' AND target_id = ?1 AND ${allowed}`),
     bound(`DELETE FROM organizations WHERE id IN (${OWN_SPACES}) AND ${allowed}`),
-    // Sessions, memberships, class roles, case links and approvals go with the user.
+    // Sessions, memberships, class roles, caseloads, folders, the trial's record and approvals go with the user.
     bound(`DELETE FROM users WHERE id = ?1 AND ${allowed}`),
   ]);
   if (byRun) return;

@@ -277,7 +277,7 @@ test("a teacher no longer in the class can't give to it or see what was given", 
   await signedIn(page, people, "staff");
   const made = await schoolClass(page, people, "Algebra 1", ["Bo K."]);
   await api(page, "POST", `classes/${made.id}/staff`, {
-    email: people.people.admin.person.email,
+    email: people.people.second.person.email,
     role: "co-teacher",
   });
   const context = await browser.newContext({
@@ -285,7 +285,7 @@ test("a teacher no longer in the class can't give to it or see what was given", 
     extraHTTPHeaders: { "x-bench-set": String(people.set), "x-bench-address": `10.77.${people.set}.1` },
   });
   const other = await context.newPage();
-  await signIn(other, people.people.admin);
+  await signIn(other, people.people.second);
   const me = await api<{ user: { id: string } }>(other, "GET", "auth/me");
   await other.goto(`/class/${made.id}/work`);
   await expect(other.getByText("Nothing has been given to this class yet.")).toBeVisible();

@@ -23,9 +23,16 @@ export interface Env {
   OWNER_EMAILS?: string;
   /** "on" on the preview alone (wrangler.jsonc): a site for made-up students, with its own approval statement. */
   TEST_SITE?: string;
+  /**
+   * Who may make an account: "invited" (the default: invitations, students' school emails and class codes), or "open"
+   * (also any verified Google address whose owner says they are 13 or older). "open" on the preview (wrangler.jsonc).
+   */
+  SIGN_UP?: string;
 }
 
 export const isTestSite = (env: Env) => env.TEST_SITE === "on";
+
+export const openSignUp = (env: Env) => env.SIGN_UP === "open";
 
 export function ownerEmails(env: Env): string[] {
   return (env.OWNER_EMAILS ?? "")

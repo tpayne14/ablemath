@@ -75,7 +75,7 @@ export interface WorkState {
   supports: Supports | null;
   /** The teacher's marks on the board, once the student may see them and there are some; else null. */
   marks: WorkspaceDocument | null;
-  /** What a teacher or aide wrote on the board to help, shown at once; else null. */
+  /** What a teacher or co-teacher wrote on the board to help, shown at once; else null. */
   help: WorkspaceDocument | null;
   /** The student put the teacher's help and marks out of view (for this work, in this tab). */
   teacherHidden: boolean;

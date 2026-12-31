@@ -74,7 +74,7 @@ const toPoint = (row: PointRow): GoalPoint => ({
   body: JSON.parse(row.body) as PointBody,
 });
 
-/** The signed-in teacher, aide or case manager, once the rules allow this for the student. */
+/** The signed-in teacher, case manager or admin, once the rules allow this for the student. */
 async function allowed(context: RouteContext, action: "goals.see" | "goals.add" | "goals.change") {
   const userId = await requireUser(context);
   const studentId = context.params.studentId!;
@@ -147,14 +147,17 @@ export const goalRoutes: readonly Route[] = [
            WHERE g.student_id = ?1 ORDER BY l.added_at, l.given_id, l.question_id`,
         ).bind(studentId),
       ]);
-      const organizationId = await organizationOf(env.DB, studentId);
-      await env.DB.prepare(
-        `INSERT INTO access_log (id, organization_id, actor_kind, actor_id, action, target_kind, target_id, at)
-         SELECT ?1, ?2, 'staff', ?3, 'open_goals', 'student', ?4, ?5 WHERE NOT EXISTS
-           (SELECT 1 FROM access_log WHERE actor_id = ?3 AND action = 'open_goals' AND target_id = ?4 AND at > ?6)`,
-      )
-        .bind(newId(), organizationId, userId, studentId, now, now - LOG_AGAIN_AFTER)
-        .run();
+      // An admin's reading is in the admins' log alone.
+      if (!context.adminRead) {
+        const organizationId = await organizationOf(env.DB, studentId);
+        await env.DB.prepare(
+          `INSERT INTO access_log (id, organization_id, actor_kind, actor_id, action, target_kind, target_id, at)
+           SELECT ?1, ?2, 'staff', ?3, 'open_goals', 'student', ?4, ?5 WHERE NOT EXISTS
+             (SELECT 1 FROM access_log WHERE actor_id = ?3 AND action = 'open_goals' AND target_id = ?4 AND at > ?6)`,
+        )
+          .bind(newId(), organizationId, userId, studentId, now, now - LOG_AGAIN_AFTER)
+          .run();
+      }
       const pointRows = points!.results as unknown as PointRow[];
       const linkRows = links!.results as unknown as { goal_id: string; given_id: string; question_id: string }[];
       return json({
@@ -380,15 +383,16 @@ export const goalRoutes: readonly Route[] = [
     async handler(context) {
       const { userId, studentId } = await allowed(context, "goals.see");
       const { env, now } = context;
-      await logStatement(
-        env.DB,
-        staffLine(await organizationOf(env.DB, studentId), userId, {
-          action: "export_goals",
-          targetKind: "student",
-          targetId: studentId,
-        }),
-        now,
-      ).run();
+      if (!context.adminRead)
+        await logStatement(
+          env.DB,
+          staffLine(await organizationOf(env.DB, studentId), userId, {
+            action: "export_goals",
+            targetKind: "student",
+            targetId: studentId,
+          }),
+          now,
+        ).run();
       return json({ status: "ok" });
     },
   },

@@ -3,12 +3,15 @@ import type { HealthBody } from "../../shared/api";
 import { json, type Route } from "./app";
 import { accessLogRoutes } from "./routes/accessLog";
 import { accountRoutes } from "./routes/account";
+import { adminRoutes } from "./routes/admin";
 import { assignmentRoutes } from "./routes/assignments";
 import { authRoutes } from "./routes/auth";
 import { boardRoutes } from "./routes/boards";
 import { cardRoutes } from "./routes/cards";
+import { caseloadRoutes } from "./routes/caseload";
 import { classRoutes } from "./routes/classes";
 import { goalRoutes } from "./routes/goals";
+import { folderRoutes } from "./routes/folders";
 import { givenRoutes } from "./routes/given";
 import { invitationRoutes } from "./routes/invitations";
 import { joinRoutes } from "./routes/join";
@@ -30,11 +33,14 @@ export const routes: readonly Route[] = [
   ...classRoutes,
   ...studentRoutes,
   ...peopleRoutes,
+  ...caseloadRoutes,
+  ...adminRoutes,
   ...schoolClassRoutes,
   ...memberRoutes,
   ...joinRoutes,
   ...cardRoutes,
   ...boardRoutes,
+  ...folderRoutes,
   ...assignmentRoutes,
   ...shareRoutes,
   ...givenRoutes,

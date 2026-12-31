@@ -21,6 +21,9 @@ export const ACTION_LABELS: Record<Action, string> = {
   student_link: "Linked a student's Google account",
   student_unlink: "Unlinked a student's Google account",
   student_email: "Added a student's school email",
+  class_move: "A class moved into a school",
+  case_add: "Added a case manager",
+  case_remove: "Removed a case manager",
 };
 
 const NOUNS: Record<LogLineBody["target"]["kind"], string> = {
@@ -69,6 +72,9 @@ const WHAT: Record<Action, (target: string | null, line: LogLineBody) => string>
   student_link: (name) => `linked ${name ? `${name}'s` : "a student's"} Google account`,
   student_unlink: (name) => `unlinked ${name ? `${name}'s` : "a student's"} Google account`,
   student_email: (name) => `added a school email for ${name ?? NOUNS.student}`,
+  class_move: (name) => `moved ${name ?? NOUNS.class} into a school`,
+  case_add: (name) => `added a case manager for ${name ?? NOUNS.student}`,
+  case_remove: (name) => `removed a case manager of ${name ?? NOUNS.student}`,
 };
 
 export const logWords = (line: LogLineBody) => `${who(line)} ${WHAT[line.action](line.target.name, line)}.`;

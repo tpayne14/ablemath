@@ -166,7 +166,7 @@ describe("deploying the preview's server", () => {
       expect(config).toMatchObject({
         name: "ablemath-api-preview",
         workers_dev: false,
-        vars: { GOOGLE_CLIENT_ID: ENV.GOOGLE_CLIENT_ID, TEST_SITE: "on" },
+        vars: { GOOGLE_CLIENT_ID: ENV.GOOGLE_CLIENT_ID, TEST_SITE: "on", SIGN_UP: "open" },
         d1_databases: [{ database_name: "ablemath-preview", database_id: "db-uuid" }],
         r2_buckets: [{ bucket_name: "ablemath-pictures-preview", jurisdiction: "us" }],
       });
@@ -332,10 +332,22 @@ describe("what the script may write", () => {
   it("marks the preview, and only the preview, as a test site", () => {
     const source = parseJsonc(WRANGLER_JSONC) as { vars?: object; env: { preview: { vars?: object } } };
     expect(source.vars).toBeUndefined();
-    expect(previewConfig(source, "id", "client").vars).toEqual({ TEST_SITE: "on", GOOGLE_CLIENT_ID: "client" });
+    expect(previewConfig(source, "id", "client").vars).toEqual({
+      TEST_SITE: "on",
+      SIGN_UP: "open",
+      GOOGLE_CLIENT_ID: "client",
+    });
     const unmarked = structuredClone(source);
     delete unmarked.env.preview.vars;
     expect(() => previewConfig(unmarked, "id", "client")).toThrow(/Stopping/);
+  });
+
+  it("opens sign-up on the preview, and only there", () => {
+    const source = parseJsonc(WRANGLER_JSONC) as { vars?: object; env: { preview: { vars: { SIGN_UP?: string } } } };
+    expect(previewConfig(source, "id", "client").vars).toMatchObject({ SIGN_UP: "open" });
+    expect(source.vars).toBeUndefined();
+    delete source.env.preview.vars.SIGN_UP;
+    expect(() => previewConfig(source, "id", "client")).toThrow(/Stopping/);
   });
 
   it("reads the configuration's comments and trailing commas without eating strings", () => {

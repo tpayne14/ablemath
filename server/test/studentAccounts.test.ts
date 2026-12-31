@@ -393,7 +393,7 @@ describe("acting as a student", () => {
     const { b, org, made, tess } = await linked();
     const userId = (await me(b)).user.id;
     await school.join(org, userId);
-    const add = await tess.browser.post(`/api/classes/${made.id}/staff`, { email: maya.email, role: "aide" });
+    const add = await tess.browser.post(`/api/classes/${made.id}/staff`, { email: maya.email, role: "co-teacher" });
     expect(add.status).toBe(409);
     const ada = await school.teacher(org, "ada", { admin: true });
     const assign = await ada.browser.post(`/api/classes/${made.id}/school-staff`, { userId, role: "teacher" });
@@ -419,7 +419,9 @@ describe("acting as a student", () => {
           const browsers: Browser[] = [];
           for (const [i, id] of users.entries()) {
             await school.db
-              .prepare("INSERT INTO users VALUES (?1, 'microsoft', ?1, ?2, 'U', 0, ?3)")
+              .prepare(
+                "INSERT INTO users (id, provider, subject, email, name, created_at, last_used_at) VALUES (?1, 'microsoft', ?1, ?2, 'U', 0, ?3)",
+              )
               .bind(id, `u${i}@example.test`, Date.now())
               .run();
             browsers.push(await sessionFor(school.mf, school.db, { userId: id }));

@@ -54,7 +54,7 @@ export function addWorks(
     .bind(givenId, organizationId, JSON.stringify(rows), JSON.stringify(half));
 }
 
-/** The given, once the rules allow this of the signed-in teacher or aide for its class. */
+/** The given, once the rules allow this of the signed-in teacher or co-teacher for its class. */
 async function given(context: RouteContext, action: "class.see" | "assignments.manage" | "answerkey.get") {
   const userId = await requireUser(context);
   const row = await context.env.DB.prepare("SELECT * FROM givens WHERE id = ?1")

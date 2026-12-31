@@ -26,12 +26,12 @@ const classLog = () => `/api/classes/${s.made.id}/access-log`;
 const orgLog = () => `/api/organizations/${s.org}/access-log`;
 
 describe("a class's access log", () => {
-  it("is read by its teacher and co-teacher alone", async () => {
+  it("is read by its teachers, co-teachers and the school's admin", async () => {
     const elsewhere = await school.organization();
     const sol = await school.teacher(elsewhere, "sol", { admin: true });
-    for (const who of [s.andy.browser, s.ada.browser, sol.browser, s.kid])
-      expect(code(await who.get(classLog()))).toEqual([404, "not_found"]);
-    for (const who of [s.tess.browser, s.cole.browser]) expect((await who.get(classLog())).status).toBe(200);
+    for (const who of [sol.browser, s.kid]) expect(code(await who.get(classLog()))).toEqual([404, "not_found"]);
+    for (const who of [s.tess.browser, s.cole.browser, s.andy.browser, s.ada.browser])
+      expect((await who.get(classLog())).status).toBe(200);
   });
 
   it("names the staff and the students, goals opened included, newest first", async () => {

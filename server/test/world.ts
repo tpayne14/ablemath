@@ -1,6 +1,6 @@
 /**
- * Made-up schools for the access property tests, and a second statement of docs/phase3-plan.md section 3, written on
- * its own (a table and "which hats does this person wear here"), to compare src/access against.
+ * Made-up schools and districts for the access property tests, and a second statement of docs/phase3-plan.md section 3
+ * as the account tiers changed it (docs/tiers-plan.md, section 1), written on its own (a table and "which hats does this person wear here"), to compare src/access against.
  */
 import fc from "fast-check";
 import { APPROVAL_VERSION } from "../../shared/classes";
@@ -17,7 +17,11 @@ export interface World {
   staff: { classId: string; org: string; user: string; role: StaffRole; removed: boolean }[];
   students: { id: string; org: string }[];
   enrollments: { classId: string; org: string; student: string; removed: boolean }[];
+  /** Caseloads: a case manager and a student of the school `org`. */
   links: { org: string; user: string; student: string }[];
+  /** Organizations that are districts, and which district each school is under. A district has no classes. */
+  districts?: string[];
+  under?: Record<string, string>;
   /** Organizations that are one teacher's own space; the others are schools. */
   personal?: string[];
   /** Who has confirmed their school's approval; `current`: the wording in force, not an older one. */
@@ -62,7 +66,7 @@ export function worlds(size: Size): fc.Arbitrary<World> {
           endsOn: fc.constantFrom(null, null, "2027-06-10", TODAY, "2027-03-14"),
           deleteOn: fc.constantFrom("2027-08-31", "2027-08-31", TODAY, "2027-03-14"),
           staff: list(
-            often(fc.record({ role: fc.constantFrom<StaffRole>("teacher", "co-teacher", "aide"), removed: mostly(5) })),
+            often(fc.record({ role: fc.constantFrom<StaffRole>("teacher", "co-teacher"), removed: mostly(5) })),
             size.users,
           ),
           enrolled: list(often(fc.record({ removed: mostly(5) })), size.students),
@@ -73,12 +77,18 @@ export function worlds(size: Size): fc.Arbitrary<World> {
       owners: list(mostly(3), size.users),
       boards: list(list(mostly(2), size.orgs), size.users),
       personal: list(mostly(2), size.orgs),
+      // The first organization may be a district, with some of the schools under it.
+      district: mostly(1),
+      under: list(mostly(1), size.orgs),
       approvals: list(list(often(fc.boolean()), size.orgs), size.users),
     })
     .map((raw) => {
       const orgs = Array.from({ length: size.orgs }, (_, o) => id(`org${o}`));
       const users = Array.from({ length: size.users }, (_, u) => id(`user${u}`));
-      const students = raw.students.map((s, i) => ({ id: id(`student${i}`), org: orgs[s.org]! }));
+      const district = raw.district ? orgs[0]! : null;
+      // A district has no students or classes: what would be there goes to the next organization.
+      const placed = (o: number) => orgs[district && o === 0 ? 1 : o]!;
+      const students = raw.students.map((s, i) => ({ id: id(`student${i}`), org: placed(s.org) }));
       const members = raw.members.flatMap((row, u) =>
         row.flatMap((m, o) => (m ? [{ org: orgs[o]!, user: users[u]!, ...m }] : [])),
       );
@@ -95,7 +105,14 @@ export function worlds(size: Size): fc.Arbitrary<World> {
         links: [],
         owners,
       };
-      world.personal = orgs.filter((_, o) => raw.personal[o]);
+      world.districts = district ? [district] : [];
+      world.personal = orgs.filter((o, i) => raw.personal[i] && o !== district);
+      world.under = Object.fromEntries(
+        orgs.flatMap((o, i) =>
+          district && o !== district && raw.under[i] && !world.personal!.includes(o) ? [[o, district]] : [],
+        ),
+      );
+      const belongs = (o: string, u: string) => isMember(o, u) || (!!world.under![o] && isMember(world.under![o]!, u));
       world.approvals = raw.approvals.flatMap((row, u) =>
         row.flatMap((current, o) =>
           current !== null && isMember(orgs[o]!, users[u]!) ? [{ org: orgs[o]!, user: users[u]!, current }] : [],
@@ -108,7 +125,7 @@ export function worlds(size: Size): fc.Arbitrary<World> {
       );
       raw.classes.forEach((c, i) => {
         const classId = id(`class${i}`);
-        const at = orgs[c.org]!;
+        const at = placed(c.org);
         world.classes.push({ id: classId, org: at, status: c.status, endsOn: c.endsOn, deleteOn: c.deleteOn });
         c.staff.forEach((s, u) => {
           if (s && isMember(at, users[u]!)) world.staff.push({ classId, org: at, user: users[u]!, ...s });
@@ -121,7 +138,7 @@ export function worlds(size: Size): fc.Arbitrary<World> {
       raw.students.forEach((s, i) => {
         const at = students[i]!.org;
         s.linked.forEach((linked, u) => {
-          if (linked && isMember(at, users[u]!))
+          if (linked && belongs(at, users[u]!))
             world.links.push({ org: at, user: users[u]!, student: students[i]!.id });
         });
       });
@@ -148,6 +165,7 @@ export function requests(world: World): AccessRequest[] {
   const orgIds = [...world.orgs, id("noorg")];
   return [
     ...classIds.flatMap((classId) => [
+      { action: "people.see", classId } as const,
       { action: "class.change", classId } as const,
       { action: "class.see", classId } as const,
       { action: "class.delete", classId } as const,
@@ -164,11 +182,17 @@ export function requests(world: World): AccessRequest[] {
         { action: "roster.see", classId, studentId } as const,
         { action: "work.see", classId, studentId } as const,
         { action: "work.write", classId, studentId } as const,
+        { action: "work.mark", classId, studentId } as const,
         { action: "join.student", classId, studentId } as const,
         { action: "live.join", classId, studentId } as const,
+        { action: "work.manage", classId, studentId } as const,
+        { action: "record.export", classId, studentId } as const,
       ]),
     ]),
     ...studentIds.flatMap((studentId) => [
+      { action: "student.change", studentId } as const,
+      { action: "caselinks.see", studentId } as const,
+      { action: "caseload.ask", studentId } as const,
       { action: "profile.change", studentId } as const,
       { action: "profile.see", studentId } as const,
       { action: "student.delete", studentId } as const,
@@ -220,11 +244,10 @@ export function factsFromWorld(world: World, actor: Actor, request: AccessReques
   const self = actor.kind === "student" ? world.students.find((s) => s.id === actor.studentId) : undefined;
 
   const aboutOrganization = "organizationId" in request && organizationId !== null;
-  const needsKind = aboutOrganization || (request.action === "staff.assign" && organizationId !== null);
   return {
     today: TODAY,
     organizationId,
-    organizationKind: needsKind ? kindOf(world, organizationId!) : null,
+    organizationKind: organizationId === null ? null : kindOf(world, organizationId),
     approved:
       aboutOrganization && !!world.approvals?.some((a) => a.org === organizationId && a.user === userId && a.current),
     owner:
@@ -232,6 +255,7 @@ export function factsFromWorld(world: World, actor: Actor, request: AccessReques
       userId !== null &&
       world.owners.includes(userId),
     membership: member && organizationId ? { organizationId, admin: member.admin } : null,
+    district: districtMember(world, organizationId, userId),
     self: self ? { studentId: self.id, organizationId: self.org } : null,
     student: student
       ? {
@@ -258,49 +282,69 @@ export function factsFromWorld(world: World, actor: Actor, request: AccessReques
   };
 }
 
-const kindOf = (world: World, org: string) => (world.personal?.includes(org) ? "individual" : "school");
+export const kindOf = (world: World, org: string) =>
+  world.districts?.includes(org) ? "district" : world.personal?.includes(org) ? "individual" : "school";
+
+/** Their membership of the district the organization is under. */
+function districtMember(world: World, org: string | null, userId: string | null) {
+  const district = org === null ? undefined : world.under?.[org];
+  const found = world.members.find((m) => m.org === district && m.user === userId && !m.removed);
+  return found ? { admin: found.admin } : null;
+}
 
 // The second statement of the table. A "hat" is what someone is towards the very thing asked about.
 
-type Hat = StaffRole | "caseManager" | "themself" | "admin" | "owner" | "member" | "boardOwner";
+type Hat = StaffRole | "caseManager" | "themself" | "admin" | "owner" | "member" | "boardOwner" | "reader";
+
+const LEADS = { teacher: "yes", "co-teacher": "yes" } as const;
+/** An admin of a school or district reads, and changes nothing of a class or a student. */
+const READ = { ...LEADS, reader: "yes" } as const;
 
 export const TABLE: Record<Action, Partial<Record<Hat, "yes" | "recorded">>> = {
-  "roster.see": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes", themself: "yes" },
-  "class.change": { teacher: "yes", "co-teacher": "yes" },
-  "profile.change": { teacher: "yes", "co-teacher": "yes" },
-  "profile.see": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes" },
-  "assignments.manage": { teacher: "yes", "co-teacher": "yes" },
-  "work.see": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes", themself: "yes" },
-  "work.write": { teacher: "yes", "co-teacher": "yes", aide: "recorded", themself: "yes" },
-  "answerkey.get": { teacher: "yes", "co-teacher": "yes", aide: "yes" },
-  "goals.see": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes" },
-  "goals.add": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes" },
-  "goals.change": { teacher: "yes", "co-teacher": "yes", caseManager: "yes" },
-  "class.see": { teacher: "yes", "co-teacher": "yes", aide: "yes", caseManager: "yes" },
-  "class.delete": { teacher: "yes", "co-teacher": "yes" },
-  "class.export": { teacher: "yes", "co-teacher": "yes" },
-  "people.manage": { teacher: "yes", "co-teacher": "yes" },
-  "student.delete": { teacher: "yes", "co-teacher": "yes" },
-  "student.enroll": { teacher: "yes", "co-teacher": "yes" },
-  "caselinks.manage": { teacher: "yes", "co-teacher": "yes" },
+  "roster.see": { ...READ, caseManager: "yes", themself: "yes" },
+  "class.change": LEADS,
+  "profile.change": { ...LEADS, caseManager: "yes" },
+  "student.change": LEADS,
+  "profile.see": { ...READ, caseManager: "yes" },
+  "assignments.manage": LEADS,
+  "work.see": { ...READ, caseManager: "yes", themself: "yes" },
+  "work.write": { ...LEADS, themself: "yes" },
+  "work.mark": { ...LEADS, caseManager: "recorded" },
+  "work.manage": { ...LEADS, caseManager: "yes" },
+  "record.export": { ...READ, caseManager: "yes" },
+  "answerkey.get": { ...READ, caseManager: "yes" },
+  "goals.see": { ...READ, caseManager: "yes" },
+  "goals.add": { ...LEADS, caseManager: "yes" },
+  "goals.change": { ...LEADS, caseManager: "yes" },
+  "class.see": { ...READ, caseManager: "yes" },
+  "class.delete": LEADS,
+  "class.export": READ,
+  "people.see": READ,
+  "people.manage": LEADS,
+  "student.delete": LEADS,
+  "student.enroll": LEADS,
+  "caselinks.see": READ,
+  // An admin says yes or no to case managers too.
+  "caselinks.manage": READ,
+  "caseload.ask": { member: "yes" },
   "board.see": { boardOwner: "yes" },
   "board.change": { boardOwner: "yes" },
   "board.create": { member: "yes" },
   "class.create": { member: "yes" },
-  "join.manage": { teacher: "yes", "co-teacher": "yes" },
-  "join.student": { teacher: "yes", "co-teacher": "yes" },
-  "live.run": { teacher: "yes", "co-teacher": "yes", aide: "yes" },
+  "join.manage": LEADS,
+  "join.student": LEADS,
+  "live.run": LEADS,
   "live.join": { themself: "yes" },
-  "student.signout": { teacher: "yes", "co-teacher": "yes" },
+  "student.signout": LEADS,
   "approval.confirm": { admin: "yes" },
   "invitations.manage": { admin: "yes", owner: "yes" },
   "teachers.manage": { admin: "yes" },
   "license.manage": { admin: "yes" },
   "license.grant": { owner: "yes" },
-  "class.reopen": { teacher: "yes", "co-teacher": "yes" },
-  "log.see": { teacher: "yes", "co-teacher": "yes" },
+  "class.reopen": LEADS,
+  "log.see": READ,
   "log.organization": { admin: "yes" },
-  // A school's admin only, never in a space of one's own (below).
+  // A school's or district's admin only, never in a space of one's own (below).
   "classes.organization": { admin: "yes" },
   "staff.assign": { admin: "yes" },
 };
@@ -309,8 +353,11 @@ export const TABLE: Record<Action, Partial<Record<Hat, "yes" | "recorded">>> = {
 const CHANGES = new Set<Action>([
   "class.change",
   "profile.change",
+  "student.change",
   "assignments.manage",
   "work.write",
+  "work.mark",
+  "work.manage",
   "goals.add",
   "goals.change",
   "join.manage",
@@ -318,6 +365,11 @@ const CHANGES = new Set<Action>([
   "live.run",
   "live.join",
 ]);
+
+/** What only an admin gets: a read, marked so that it goes in the admins' log (saying yes to a case manager isn't). */
+const ADMIN_ONLY = new Set<Action>(
+  (Object.keys(TABLE) as Action[]).filter((a) => TABLE[a].reader && a !== "caselinks.manage"),
+);
 
 export function expected(world: World, actor: Actor | null, request: AccessRequest): Decision {
   const no: Decision = { allowed: false };
@@ -361,43 +413,62 @@ export function expected(world: World, actor: Actor | null, request: AccessReque
   if (request.action === "license.grant") return no;
 
   if (actor.kind === "user") {
-    const member = world.members.find((m) => m.org === org && m.user === actor.userId && !m.removed);
-    if (!member) return no;
-    if (member.admin) hats.add("admin");
-    if (request.action === "board.create") hats.add("member");
-    if ("boardId" in request && world.boards?.some((b) => b.id === request.boardId && b.owner === actor.userId)) {
+    const direct = world.members.find((m) => m.org === org && m.user === actor.userId && !m.removed);
+    const above = districtMember(world, org, actor.userId);
+    if (!direct && !above) return no;
+    const kind = kindOf(world, org);
+    // An admin of the school or district: a teacher's own space has none in this sense.
+    const admin = kind !== "individual" && (!!direct?.admin || !!above?.admin);
+    if (direct?.admin || above?.admin) hats.add("admin");
+    if (direct && request.action === "board.create") hats.add("member");
+    if (
+      direct &&
+      "boardId" in request &&
+      world.boards?.some((b) => b.id === request.boardId && b.owner === actor.userId)
+    ) {
       hats.add("boardOwner");
     }
     // Making a class: any member of a school; in a space of one's own only its teacher, once approval is confirmed.
-    const personal = kindOf(world, org) === "individual";
-    if (request.action === "approval.confirm" && !personal) return no;
-    if ((request.action === "classes.organization" || request.action === "staff.assign") && personal) return no;
+    if (request.action === "approval.confirm" && !(kind === "individual" && direct?.admin)) return no;
+    if (request.action === "classes.organization" && !admin) return no;
+    if (request.action === "staff.assign" && !(admin && kind === "school")) return no;
     if (request.action === "class.create") {
-      if (personal && !member.admin) return no;
+      if (!direct || kind === "district" || (kind === "individual" && !direct.admin)) return no;
       const confirmed = world.approvals?.some((a) => a.org === org && a.user === actor.userId && a.current);
-      if (personal && !confirmed) return { allowed: false, needsApproval: true };
+      if (kind === "individual" && !confirmed) return { allowed: false, needsApproval: true };
       hats.add("member");
     }
-    // A case manager sees a class one of their students is in.
-    const theirs = (l: World["links"][number]) =>
-      l.user === actor.userId &&
-      world.enrollments.some((e) => e.student === l.student && !e.removed && e.classId === classId);
-    if (request.action === "class.see" && world.links.some(theirs)) hats.add("caseManager");
+    if (request.action === "caseload.ask" && kind === "school") hats.add("member");
+    const onCaseload = (student: string) => world.links.some((l) => l.user === actor.userId && l.student === student);
+    const theirClass = (c: string) =>
+      world.enrollments.some((e) => e.classId === c && !e.removed && onCaseload(e.student));
+    // A case manager sees a class one of their students is in, and its key, to mark their work.
+    if ((request.action === "class.see" || request.action === "answerkey.get") && classId && theirClass(classId))
+      hats.add("caseManager");
+    // A class role counts only for a member of the class's own school.
+    const roleIn = (c: string) =>
+      direct ? world.staff.find((s) => s.classId === c && s.user === actor.userId && !s.removed)?.role : undefined;
     // Deleting a student takes them out of every class, so every one must be one's own.
-    const leadsIn = (c: string) =>
-      world.staff.some((s) => s.classId === c && s.user === actor.userId && !s.removed && s.role !== "aide");
-    if (request.action === "student.delete" && !usable.every((c) => leadsIn(c.id))) return no;
+    const all = usable.every((c) => !!roleIn(c.id));
     for (const c of usable) {
-      const staff = world.staff.find((s) => s.classId === c.id && s.user === actor.userId && !s.removed);
-      if (staff) hats.add(staff.role);
+      const role = roleIn(c.id);
+      if (role && (request.action !== "student.delete" || all)) hats.add(role);
     }
-    if (world.links.some((l) => l.user === actor.userId && l.student === studentId)) hats.add("caseManager");
+    // Of a student's own things, in the classes they are in (an open one where something changes).
+    // Goals need no class at all; supports an open one; work, the class they are in.
+    const needsOne = request.action === "profile.change" || !!classId;
+    if (studentId && onCaseload(studentId) && (!needsOne || usable.length > 0)) hats.add("caseManager");
+    if (admin && !(classId && studentId && usable.length === 0)) hats.add("reader");
   } else {
     if (actor.studentId !== studentId) return no;
     if (usable.length > 0) hats.add("themself");
   }
 
   const answers = [...hats].map((hat) => TABLE[request.action][hat]);
+  // Only because they are an admin.
+  const without = [...hats].filter((hat) => hat !== "reader").map((hat) => TABLE[request.action][hat]);
+  if (hats.has("reader") && ADMIN_ONLY.has(request.action) && !without.includes("yes") && !without.includes("recorded"))
+    return { allowed: true, recorded: false, admin: true };
   if (answers.includes("yes")) return { allowed: true, recorded: false };
   return answers.includes("recorded") ? { allowed: true, recorded: true } : no;
 }
@@ -408,14 +479,18 @@ export function statements(world: World): [string, ...unknown[]][] {
     ["DELETE FROM boards"],
     ["DELETE FROM organizations"],
     ["DELETE FROM users"],
-    ...world.orgs.map((o): [string, ...unknown[]] => [
-      "INSERT INTO organizations (id, kind, name, created_at) VALUES (?1, ?2, 'A school', 0)",
-      o,
-      kindOf(world, o),
-    ]),
+    // Districts first: their schools refer to them.
+    ...[...world.orgs]
+      .sort((a, b) => Number(kindOf(world, b) === "district") - Number(kindOf(world, a) === "district"))
+      .map((o): [string, ...unknown[]] => [
+        "INSERT INTO organizations (id, kind, name, created_at, district_id) VALUES (?1, ?2, 'A school', 0, ?3)",
+        o,
+        kindOf(world, o),
+        world.under?.[o] ?? null,
+      ]),
     // Every organization is licensed: what a missing or ended license refuses is tested apart (licenses.test.ts).
     ...world.orgs.map((o): [string, ...unknown[]] => [
-      "INSERT INTO licenses VALUES (?1, ?1, '2000-01-01', '2999-12-31', 'owner', 0, NULL, '')",
+      "INSERT INTO licenses (id, organization_id, starts_on, ends_on, made_by, made_at, ended_at, note) VALUES (?1, ?1, '2000-01-01', '2999-12-31', 'owner', 0, NULL, '')",
       o,
     ]),
     ...world.users.map((u): [string, ...unknown[]] => [
@@ -478,7 +553,7 @@ export function statements(world: World): [string, ...unknown[]][] {
       e.removed ? 1 : null,
     ]),
     ...world.links.map((l): [string, ...unknown[]] => [
-      "INSERT INTO case_links VALUES (?1, ?2, ?3, 0)",
+      "INSERT INTO caseloads (organization_id, user_id, student_id, approved_at) VALUES (?1, ?2, ?3, 0)",
       l.org,
       l.user,
       l.student,
