@@ -5076,10 +5076,15 @@
         const t = TOOLS[k];
         return `<button class="tool" data-tool="${k}" aria-pressed="${state.tool === k}" title="${esc(t.label)}">${icon(t.icon)}<span class="tool-label">${esc(t.label)}</span></button>`;
       };
+      // Grid math stands with Text and Math, in the courses that have it.
+      const writing = ws.tools.filter((k) => k === "gridmath");
       dock.innerHTML =
-        ["select", "pen", "highlight", "shape", "text", "math"].map(btn).join("") +
+        ["select", "pen", "highlight", "shape", "text", "math", ...writing].map(btn).join("") +
         `<div class="dock-label">${esc(ws.name)}</div>` +
-        ws.tools.map(btn).join("");
+        ws.tools
+          .filter((k) => !writing.includes(k))
+          .map(btn)
+          .join("");
     }
     function setTool(k) {
       state.tool = k;

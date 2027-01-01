@@ -9,11 +9,13 @@ import { TOOL_INFO, type AppTool } from "../tools";
 import { isShapeTool, type ShapeTool } from "./shapeTools";
 import { workspaceOf, workspaceTools } from "./workspaces";
 
-/** Select and Move, then the drawing tools, then Text and Formula: the tools every workspace has. */
+/** Select and Move, then the drawing tools, then Text and Formula (the text and function group): every workspace has them. */
 const POINTERS: readonly AppTool[] = ["select", "hand"];
 const DRAWING: readonly AppTool[] = ["freehand", "highlighter", "eraser"];
 // Note is reached from Text: its bar offers Text box or Sticky note (the dock has no room for another button).
 const WRITING: readonly AppTool[] = ["text", "formula"];
+// Grid math stands with them in the courses that have it (the owner, 1 January 2027).
+const WITH_WRITING: readonly AppTool[] = ["gridMath"];
 
 export interface ToolDockProps {
   tool: AppTool;
@@ -44,7 +46,8 @@ export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, 
   const [addOpen, setAddOpen] = useState(false);
   const addMenuId = useId();
   const others = workspaceTools(workspace.id);
-  const inline = others.filter((t) => !isShapeTool(t));
+  const writing = [...WRITING, ...others.filter((t) => WITH_WRITING.includes(t))];
+  const inline = others.filter((t) => !isShapeTool(t) && !WITH_WRITING.includes(t));
   const hasShapes = others.some(isShapeTool);
 
   // The shape the Shapes button stands for: the last one used (Rectangle to start).
@@ -110,7 +113,7 @@ export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, 
           />
         ) : null}
         {divider}
-        {WRITING.map(button)}
+        {writing.map(button)}
         {inline.length ? divider : null}
         {workspace.id === "all" ? null : (
           // The course's name, then only its tools. The other tools stay reachable from the command box and by key.

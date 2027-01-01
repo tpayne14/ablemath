@@ -144,11 +144,11 @@ test.describe("the shell", () => {
       "Shapes",
       "Text",
       "Formula",
+      "Grid math",
       "Graph",
       "Number line",
       "Geometry",
       "Table",
-      "Grid math",
       "Add object",
     ]);
     // A tool far down the dock is chosen by pressing it, and by its letter.
