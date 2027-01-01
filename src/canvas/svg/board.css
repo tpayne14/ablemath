@@ -928,6 +928,46 @@ rect.mc-handle-dot {
     2px 2px var(--mc-bg);
 }
 
+/* The chosen wire: solid and thick, with a square at its middle, so it is told by shape and not color alone. */
+.mc-wire[data-selected] {
+  stroke-width: 5px;
+  stroke-dasharray: none;
+}
+
+.mc-wire-handle {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(calc(1 / var(--mc-zoom, 1)));
+  transform-origin: 0 0;
+}
+
+.mc-wire-handle button {
+  position: absolute;
+  left: calc(max(44px, var(--mc-size-target)) / -2);
+  top: calc(max(44px, var(--mc-size-target)) / -2);
+  width: max(44px, var(--mc-size-target));
+  height: max(44px, var(--mc-size-target));
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  pointer-events: auto;
+}
+
+.mc-wire-handle button span {
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--mc-accent);
+  background: var(--mc-bg);
+}
+
+.mc-wire-handle button:focus-visible {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+
 @media (forced-colors: active) {
   .mc-wire {
     stroke: Highlight;

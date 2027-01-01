@@ -7,10 +7,19 @@
 import { CLASSES_ON } from "../classesOn";
 import { createSticker } from "../doc/factories";
 import { STICKER_SIZE, STICKER_WORDS } from "../doc/stickers";
-import { describeLink, effectiveLinks, linkKey, linksOf, portKey, portLabel } from "../doc/connections";
+import {
+  describeLink,
+  effectiveLinks,
+  linkKey,
+  linksOf,
+  portKey,
+  portLabel,
+  wireName,
+  wiresOfObject,
+} from "../doc/connections";
 import { graphFrame, labelsOf, linkBetween, refusalBetween } from "../canvas/svg/connectionPoints";
 import { placeOf } from "../canvas/svg/labelPlaces";
-import { openConnectDialog, toggleEquations, useConnectMode } from "../ui/connectMode";
+import { clearWire, openConnectDialog, toggleEquations, useConnectMode } from "../ui/connectMode";
 import { endFocus, moveFocus, startFocus } from "../ui/focusMode";
 import { announce } from "../a11y/announcer";
 import { endParts, nextPart, previousPart, repeatPart, startParts } from "../audio/parts";
@@ -499,21 +508,24 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
       const key = portKey(end.port);
       const mine = effectiveLinks(doc).filter((l) => portKey(l.from) === key || portKey(l.to) === key);
       if (!mine.length) return { ok: false, message: `${portLabel(doc, end.port)} isn't connected.` };
-      const stored = new Set(linksOf(doc).map(linkKey));
       let undone = 0;
-      for (const link of mine) {
-        if (stored.has(linkKey(link)) || doc.objects[link.to.object]?.type === "tiles") {
-          if (actions.disconnect(link)) undone++;
-        } else {
-          const source = [link.from.object, link.to.object].find((id) => doc.objects[id]?.type !== "graph");
-          if (source && actions.unlinkGraph(source)) undone++;
-        }
-      }
+      for (const link of mine) if (actions.disconnect(link)) undone++;
       return undone
         ? { ok: true, message: `Disconnected ${portLabel(doc, end.port)}`, announce: true }
         : { ok: false, message: `${portLabel(doc, end.port)} couldn't be disconnected.` };
     }
     case "connectDialog": {
+      // "Disconnect" with a wire chosen is that wire's Disconnect.
+      const chosen = useConnectMode.getState().wire;
+      if (command.mode === "disconnect" && chosen) {
+        const link = wiresOfObject(doc, chosen.from).find((l) => linkKey(l) === chosen.key);
+        if (link) {
+          const name = wireName(doc, link);
+          if (!actions.disconnect(link)) return { ok: false, message: `${name} couldn't be disconnected.` };
+          clearWire();
+          return { ok: true, message: `Disconnected. ${name} is gone`, announce: true };
+        }
+      }
       const only = selection.length === 1 ? doc.objects[selection[0]!] : undefined;
       if (
         !only ||
@@ -640,6 +652,15 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
     }
 
     case "delete": {
+      // A chosen wire is what "delete" is about, as the Delete key is.
+      const wire = useConnectMode.getState().wire;
+      if (wire && !selection.length) {
+        const link = wiresOfObject(doc, wire.from).find((l) => linkKey(l) === wire.key);
+        if (link && actions.disconnect(link)) {
+          clearWire();
+          return { ok: true, message: `Disconnected. ${wireName(doc, link)} is gone`, announce: true };
+        }
+      }
       const objects = selected(doc, selection);
       if (!objects.length)
         return { ok: false, message: "Nothing is selected. Select something first, like “select graph 1”." };
@@ -1565,12 +1586,6 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
       const only = selection.length === 1 ? doc.objects[selection[0]!] : undefined;
       if (only?.type !== "equation" && only?.type !== "system" && only?.type !== "table") {
         return { ok: false, message: "Select the equation, system or table first, like “select equation 1”." };
-      }
-      if (only.type === "system") {
-        const link = linksOf(doc).find((l) => l.from.object === only.id);
-        if (!link || !actions.disconnect(link))
-          return { ok: true, message: `${displayName(only)} isn't linked to a graph`, announce: true };
-        return { ok: true, message: lastChange(ctx, `Unlinked ${displayName(only)}`), announce: false };
       }
       if (!actions.unlinkGraph(only.id)) {
         return { ok: true, message: `${displayName(only)} isn't linked to a graph`, announce: true };

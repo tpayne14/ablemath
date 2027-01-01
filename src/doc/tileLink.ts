@@ -204,7 +204,24 @@ export function followTileLinks(
       // The tiles say something else: the equation is written from them (in their letter).
       const counts = tileCountsOf(mat);
       if (Boolean(counts.right) !== Boolean(form.right)) continue;
-      out.push({ id: eq.id, patch: { latex: latexOfMat(mat) } });
+      const latex = latexOfMat(mat);
+      out.push({ id: eq.id, patch: { latex } });
+      // The equation may be on other mats too: they follow what was just written, in the same step.
+      const written = formOf(latex);
+      if ("error" in written) continue;
+      for (const other of links) {
+        if (other.from.object !== eq.id || other.to.object === mat.id) continue;
+        const also = objectOf(after, other.to.object) as Tiles;
+        const follow = matFollowing(also, written);
+        if (!follow) continue;
+        const keeps = also.matLayout === "equation" || written.right ? { balancedFrom: latex } : {};
+        out.push({
+          id: also.id,
+          patch: { ...follow.patch, ...keeps },
+          ...(follow.clear.length ? { clear: follow.clear } : {}),
+        });
+        fromEquation.add(also.id);
+      }
     }
   }
   return { updates: out, fromEquation };

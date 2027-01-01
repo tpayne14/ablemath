@@ -1,12 +1,13 @@
 import { ChartLine, Plus } from "lucide-react";
 import { useState } from "react";
 import { displayName } from "../doc/naming";
+import { graphWiresOf } from "../doc/wireEdits";
 import type { Graph, ObjectId, Table, WorkspaceDocument } from "../doc/types";
 import { Button, Dialog, Switch } from "./base";
 
 /**
  * "Link to graph…" on a table (Phase 2, step G2): choose the graph its rows are plotted on, or make a new one
- * beside the table. A table is linked to one graph; choosing another moves the link.
+ * beside the table. A table may plot on several graphs: choosing another adds a wire to it.
  */
 export function LinkGraphDialog({
   doc,
@@ -25,6 +26,7 @@ export function LinkGraphDialog({
   // Whether the table's y column is filled from the graph's function; its setting now, until it is changed here.
   const [chosen, setChosen] = useState<{ table: ObjectId; fill: boolean } | null>(null);
   const fill = table ? (chosen?.table === table.id ? chosen.fill : Boolean(table.fillY)) : false;
+  const linked = new Set(table ? graphWiresOf(doc, table.id).map((l) => l.to.object) : []);
   const graphs = doc.order.flatMap((id) => {
     const obj = doc.objects[id];
     return obj?.type === "graph" && obj.display !== "numberLine" ? [obj as Graph] : [];
@@ -59,12 +61,12 @@ export function LinkGraphDialog({
             <li key={graph.id}>
               <Button
                 icon={<ChartLine size={18} />}
-                aria-pressed={table.graphLink === graph.id}
+                aria-pressed={linked.has(graph.id)}
                 onClick={() => onPick(table.id, graph.id, fill)}
                 className="w-full justify-start"
               >
                 {displayName(graph)}
-                {table.graphLink === graph.id ? " (linked now)" : ""}
+                {linked.has(graph.id) ? " (linked now)" : ""}
               </Button>
             </li>
           ))}

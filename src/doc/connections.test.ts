@@ -67,10 +67,15 @@ describe("the refusals say why", () => {
     return check.reason;
   };
 
-  it("an equation can't fill a table column", () => {
-    expect(refused(board(), { from: { object: "e" }, to: { object: "t", column: 1 } })).toBe(
-      "A table column can be filled from a graph's function, not from an equation.",
-    );
+  it("an equation fills a table column only when it is a plain y = f(x)", () => {
+    const doc = board();
+    const to = { object: "t", column: 1 };
+    expect(checkLink(doc, { from: { object: "e" }, to })).toMatchObject({ ok: true, kind: "fill" });
+    const curve = documentOf([
+      createEquation({ id: "c", position: { x: 0, y: 0 }, latex: "x^2+y^2=4" }),
+      ...Object.values(doc.objects),
+    ]);
+    expect(refused(curve, { from: { object: "c" }, to })).toMatch(/plain y = f\(x\)/);
   });
 
   it("the first column holds the x values, and a column must exist", () => {
@@ -114,11 +119,11 @@ describe("the refusals say why", () => {
 });
 
 describe("a link takes the place of the one it can't sit beside", () => {
-  it("an equation is linked to one graph; undo links it to the first again", () => {
+  it("an equation may be wired to several graphs; each is its own link", () => {
     const first = connect(board(), equationToGraph("e", "g")).doc;
-    const moved = connect(first, equationToGraph("e", "g2"));
-    expect(linksOf(moved.doc)).toEqual([equationToGraph("e", "g2")]);
-    expect(linksOf(applyCommand(moved.doc, moved.inverse).doc)).toEqual([equationToGraph("e", "g")]);
+    const both = connect(first, equationToGraph("e", "g2"));
+    expect(linksOf(both.doc)).toEqual([equationToGraph("e", "g"), equationToGraph("e", "g2")]);
+    expect(linksOf(applyCommand(both.doc, both.inverse).doc)).toEqual([equationToGraph("e", "g")]);
   });
 
   it("a column is filled from one function; two equations may share a graph", () => {
@@ -131,10 +136,10 @@ describe("a link takes the place of the one it can't sit beside", () => {
     expect(linksOf(two.doc)).toHaveLength(2);
   });
 
-  it("a column plots on one graph, and one function may fill several columns", () => {
+  it("a column may plot on several graphs, and one function may fill several columns", () => {
     const doc = board();
-    const moved = connect(connect(doc, plot(1, "t", "g")).doc, plot(1, "t", "g2"));
-    expect(linksOf(moved.doc)).toEqual([plot(1, "t", "g2")]);
+    const both = connect(connect(doc, plot(1, "t", "g")).doc, plot(1, "t", "g2"));
+    expect(linksOf(both.doc)).toHaveLength(2);
     const many = connect(connect(doc, fill(doc, 0, 1)).doc, fill(doc, 0, 2));
     expect(linksOf(many.doc)).toHaveLength(2);
   });

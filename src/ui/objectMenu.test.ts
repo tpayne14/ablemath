@@ -76,7 +76,7 @@ describe("the object menu", () => {
     expect(labels(objectMenu(docOf(table), ["t"], host()))).toContain("Link to graph…");
     const linked = { ...table, graphLink: "g" } as DocObject;
     const m = labels(objectMenu(docOf(linked), ["t"], host()));
-    expect(m).toEqual(expect.arrayContaining(["Change graph…", "Unlink from graph"]));
+    expect(m).toEqual(expect.arrayContaining(["Link to another graph…", "Unlink from graph"]));
   });
 
   it("links an equation and a graph together when both are selected", () => {

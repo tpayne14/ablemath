@@ -1,16 +1,22 @@
 import { parseFunction } from "../math/functions";
 import { displayName } from "./naming";
 import { tableShape } from "./table";
-import { LINKS_MAX, objectOf, type Graph, type Link, type Port, type WorkspaceDocument } from "./types";
+import { LINKS_MAX, objectOf, type Graph, type Link, type Port, type Table, type WorkspaceDocument } from "./types";
 
 /**
  * The links of a board (Track N, roadmap 2.22): which of the three kinds a pair of ports makes, the rules that
  * refuse any other pair (with the reason, said and shown), and what a link replaces. Pure; the commands
  * `connect` and `disconnect` (commands.ts) use it, and so does everything that draws, reads or describes links.
  *
- * The four links, and nothing else:
+ * One object may be wired to several others at once (one function to a graph and a table, a column to two graphs).
+ * Only an input that holds one thing replaces what was there: a table column is filled by one function, a mat of
+ * tiles shows one equation. The same pair is never wired twice (a link's key is both ends), and no cycle can run:
+ * a column is only filled from a function's writing, which nothing plotted or shown ever changes.
+ *
+ * The links, and nothing else:
  * - `equation`: an equation to a graph (the graph draws it and follows it as it is typed);
- * - `fill`: a graph's function to a table column after the first (the function fills the column from the x values);
+ * - `fill`: a graph's function, or an equation, to a table column after the first (it fills the column from the x
+ *   values);
  * - `plot`: a table column after the first to a graph (the rows plot as points, the first column as x);
  * - `tiles`: an equation to a mat of algebra tiles (Track O: each follows the other, live);
  * - `row`: one row of a block of grid math to a graph (Track P: the row is the output, so the graph draws what the
@@ -27,6 +33,9 @@ export function portKey(port: Port): string {
       : port.object;
 }
 
+/** What reading the wires needs of a board. */
+export type WireDoc = Pick<WorkspaceDocument, "objects" | "order" | "links">;
+
 /** A link's key in the document's `links`: both ends, so the same link made twice is one. */
 export function linkKey(link: Link): string {
   return `${portKey(link.from)}>${portKey(link.to)}`;
@@ -36,8 +45,8 @@ export const linksOf = (doc: Pick<WorkspaceDocument, "links">): Link[] => Object
 
 const samePort = (a: Port, b: Port) => portKey(a) === portKey(b);
 
-/** Whether a graph function is a plain y = f(x): a table can be filled from one. */
-function isPlainFunction(latex: string): boolean {
+/** Whether a function's writing is a plain y = f(x): a table can be filled from one. */
+export function isPlainFunction(latex: string): boolean {
   const parsed = parseFunction(latex);
   return parsed.ok && parsed.kind === "y" && parsed.inequality === null;
 }
@@ -49,10 +58,12 @@ export type LinkCheck =
 const no = (reason: string): LinkCheck => ({ ok: false, reason });
 
 /**
- * Whether this link may be made, and which existing links it takes the place of: an equation is linked to one
- * graph, a column is filled from one function, and a column plots on one graph.
+ * Whether this link may be made, and which existing links it takes the place of: a column is filled from one
+ * function, and a mat of tiles shows one equation. Everything else is added beside what is there.
+ * `saved` is for a link read from a file or a synced board: what a function says is not asked again there (it
+ * may be half typed), so that a wire is never dropped by reading it.
  */
-export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
+export function checkLink(doc: WorkspaceDocument, link: Link, saved = false): LinkCheck {
   const { from, to } = link;
   const source = objectOf(doc, from.object);
   const target = objectOf(doc, to.object);
@@ -75,14 +86,14 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
           ? "A number line can't show a system: a system follows a graph."
           : "A number line can't show an equation: an equation follows a graph.",
       );
-    return {
-      ok: true,
-      kind: "equation",
-      // Only another graph: the same equation may also be on a mat of tiles.
-      replaces: existing.filter(
-        (l) => samePort(l.from, from) && !samePort(l.to, to) && objectOf(doc, l.to.object)?.type === "graph",
-      ),
-    };
+    return { ok: true, kind: "equation", replaces: [] };
+  }
+
+  if (source.type === "equation" && target.type === "table") {
+    if (from.function !== undefined || from.column !== undefined) return no("An equation fills a column as a whole.");
+    if (!saved && !isPlainFunction(source.latex))
+      return no("Only a plain y = f(x) function can fill a table column, not an inequality or a curve solved for x.");
+    return checkFill(target, existing, from, to);
   }
 
   if (source.type === "gridMath" && target.type === "graph") {
@@ -91,14 +102,7 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
     if (from.column !== undefined || to.function !== undefined || to.column !== undefined)
       return no("A row of boxes joins a graph as a whole.");
     if (target.display === "numberLine") return no("A number line can't show a row of boxes: a row follows a graph.");
-    // One graph for a row; the row's own equation, though, may also be an equation object on another graph.
-    return {
-      ok: true,
-      kind: "row",
-      replaces: existing.filter(
-        (l) => samePort(l.from, from) && !samePort(l.to, to) && objectOf(doc, l.to.object)?.type === "graph",
-      ),
-    };
+    return { ok: true, kind: "row", replaces: [] };
   }
 
   if (source.type === "equation" && target.type === "tiles") {
@@ -109,16 +113,8 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
       to.column !== undefined
     )
       return no("An equation joins a mat of tiles as a whole.");
-    // One mat for an equation, one equation for a mat.
-    return {
-      ok: true,
-      kind: "tiles",
-      replaces: existing.filter(
-        (l) =>
-          !(samePort(l.from, from) && samePort(l.to, to)) &&
-          ((samePort(l.from, from) && objectOf(doc, l.to.object)?.type === "tiles") || samePort(l.to, to)),
-      ),
-    };
+    // One equation for a mat; an equation may be on several mats.
+    return { ok: true, kind: "tiles", replaces: existing.filter((l) => samePort(l.to, to) && !samePort(l.from, from)) };
   }
 
   if (source.type === "graph" && target.type === "table") {
@@ -126,20 +122,9 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
       return no("Choose one of the graph's functions to fill a table column.");
     if (source.display === "numberLine") return no("A number line has no function to fill a column from.");
     const fn = source.functions.find((f) => f.id === from.function)!;
-    if (!isPlainFunction(fn.latex))
+    if (!saved && !isPlainFunction(fn.latex))
       return no("Only a plain y = f(x) function can fill a table column, not an inequality or a curve solved for x.");
-    const columns = tableShape(target.cells).columns;
-    if (to.column === undefined || !Number.isInteger(to.column) || to.column < 1 || to.column >= columns)
-      return no(
-        columns < 2
-          ? "The table has no column after the first to fill."
-          : "Choose a table column after the first: the first column holds the x values.",
-      );
-    return {
-      ok: true,
-      kind: "fill",
-      replaces: existing.filter((l) => samePort(l.to, to) && !samePort(l.from, from)),
-    };
+    return checkFill(target, existing, from, to);
   }
 
   if (source.type === "table" && target.type === "graph") {
@@ -148,11 +133,7 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
       return no("Choose a table column after the first to plot: the first column holds the x values.");
     if (target.display === "numberLine") return no("A number line can't plot a table's points.");
     if (to.function !== undefined || to.column !== undefined) return no("A table column plots on a graph as a whole.");
-    return {
-      ok: true,
-      kind: "plot",
-      replaces: existing.filter((l) => samePort(l.from, from) && !samePort(l.to, to)),
-    };
+    return { ok: true, kind: "plot", replaces: [] };
   }
 
   const name = (type: string) => (type === "graph" ? "a graph" : `${/^[aeiou]/.test(type) ? "an" : "a"} ${type}`);
@@ -166,13 +147,23 @@ export function checkLink(doc: WorkspaceDocument, link: Link): LinkCheck {
   if (source.type === "system" && target.type === "tiles")
     return no("Tiles show one equation or expression, not a system.");
   if (source.type === "tiles" && target.type === "tiles") return no("A mat can't link to another mat.");
-  if (target.type === "table" && (source.type === "equation" || source.type === "system"))
-    return no(
-      `A table column can be filled from a graph's function, not from ${source.type === "system" ? "a system" : "an equation"}.`,
-    );
+  if (target.type === "table" && source.type === "system")
+    return no("A table column is filled from a graph's function or an equation, not from a system.");
   return no(
-    `Nothing links ${name(source.type)} to ${name(target.type)}: only an equation, a system or a row of grid math to a graph, an equation to a mat of tiles, a graph's function to a table column, and a table column to a graph.`,
+    `Nothing links ${name(source.type)} to ${name(target.type)}: only an equation, a system or a row of grid math to a graph, an equation to a mat of tiles or a table column, a graph's function to a table column, and a table column to a graph.`,
   );
+}
+
+/** The end of a fill: a column after the first, which one function fills at a time. */
+function checkFill(target: Table, existing: readonly Link[], from: Port, to: Port): LinkCheck {
+  const columns = tableShape(target.cells).columns;
+  if (to.column === undefined || !Number.isInteger(to.column) || to.column < 1 || to.column >= columns)
+    return no(
+      columns < 2
+        ? "The table has no column after the first to fill."
+        : "Choose a table column after the first: the first column holds the x values.",
+    );
+  return { ok: true, kind: "fill", replaces: existing.filter((l) => samePort(l.to, to) && !samePort(l.from, from)) };
 }
 
 /** Whether `link` joins ports that are still there: both objects, the function, the column. */
@@ -249,7 +240,7 @@ export function withValidLinks(doc: WorkspaceDocument, candidates: Iterable<unkn
   let count = 0;
   for (const value of candidates) {
     const link = parseLink(value);
-    if (!link || !linkHolds(doc, link) || !checkLink(doc, link).ok) continue;
+    if (!link || !linkHolds(doc, link) || !checkLink(doc, link, true).ok) continue;
     if (++count > LINKS_MAX) break;
     next = withLink(next, link, true);
   }
@@ -257,7 +248,7 @@ export function withValidLinks(doc: WorkspaceDocument, candidates: Iterable<unkn
 }
 
 /** A port in words: "Equation 1", "Graph 1, function 2", "Table 1, column y". */
-export function portLabel(doc: WorkspaceDocument, port: Port): string {
+export function portLabel(doc: Pick<WorkspaceDocument, "objects">, port: Port): string {
   const obj = objectOf(doc, port.object);
   if (!obj) return port.object;
   const name = displayName(obj);
@@ -276,10 +267,19 @@ export function portLabel(doc: WorkspaceDocument, port: Port): string {
   return name;
 }
 
+/** A wire by name, as a screen reader says it: "Wire from Equation 1 to Graph 1". */
+export function wireName(doc: WorkspaceDocument, link: Link): string {
+  return `Wire from ${portLabel(doc, link.from)} to ${portLabel(doc, link.to)}`;
+}
+
+/** The wires in force with an end on this object, in the order they are drawn. */
+export const wiresOfObject = (doc: WireDoc, id: string): Link[] =>
+  effectiveLinks(doc).filter((l) => l.from.object === id || l.to.object === id);
+
 /** A link in words, as said when it is made: "Table 1, column y: filled from Graph 1, function 2". */
 export function describeLink(doc: WorkspaceDocument, link: Link): string {
   const [from, to] = [portLabel(doc, link.from), portLabel(doc, link.to)];
-  const check = checkLink(doc, link);
+  const check = checkLink(doc, link, true);
   const kind = check.ok ? check.kind : null;
   return kind === "tiles"
     ? `${from}: shown as tiles on ${to}, and following them`
@@ -305,7 +305,7 @@ const effective = new WeakMap<object, { links: WorkspaceDocument["links"]; resul
  * field for the same column or equation, so a column filled from the graph's second function stays so. Boards
  * saved before attachment points keep working as they were; new links are stored ones.
  */
-export function effectiveLinks(doc: WorkspaceDocument): Link[] {
+export function effectiveLinks(doc: WireDoc): Link[] {
   const cached = effective.get(doc.objects);
   if (cached && cached.links === doc.links) return cached.result;
   const stored = linksOf(doc);

@@ -59,12 +59,10 @@ describe("the link from a row to a graph", () => {
     expect(!other.ok && other.reason).toMatch(/can't link to another block/);
   });
 
-  it("takes the place of the row's link to another graph", () => {
+  it("may go to several graphs", () => {
     const first = connect(board(), row("r1", "g")).doc;
-    const check = checkLink(first, row("r1", "g2"));
-    expect(check.ok && check.replaces.map(linkKey)).toEqual([linkKey(row("r1", "g"))]);
     const second = connect(first, row("r1", "g2")).doc;
-    expect(effectiveLinks(second).map(linkKey)).toEqual([linkKey(row("r1", "g2"))]);
+    expect(effectiveLinks(second).map(linkKey)).toEqual([linkKey(row("r1", "g")), linkKey(row("r1", "g2"))]);
   });
 
   it("lets two rows of one block go to one graph", () => {
