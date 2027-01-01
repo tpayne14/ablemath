@@ -174,8 +174,7 @@ export function ModeDock({
         aria-label={label}
         data-floating-bar=""
         data-testid={testId}
-        // Between the corners from a tablet up (ModeCorners); what doesn't fit there scrolls.
-        className={`${ISLAND} max-w-full overflow-x-auto md:max-w-[calc(100%-2*var(--mc-size-target)-3rem)] ${className}`}
+        className={`${ISLAND} max-w-full overflow-x-auto ${className}`}
       >
         <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
           {groups.map((group, g) => (

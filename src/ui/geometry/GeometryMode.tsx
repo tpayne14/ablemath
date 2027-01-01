@@ -139,7 +139,7 @@ import { rememberTextSize, useMediaQuery, useSettings } from "../../settings/set
 import { geometryCommand } from "../../voice/geometryCommands";
 import { setModeCommands, type ModeCommands } from "../../voice/voice";
 import { Button } from "../base";
-import { ModeCorners } from "../shell/ModeCorners";
+import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem, type ModeTool } from "../shell/ModeDock";
 import { ModeTop } from "../shell/ModeTop";
 import { useDrawerInset } from "../shell/useDrawerInset";
@@ -3559,7 +3559,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
           </div>
         </div>
         {/* The dock sits under the plot, centered; the corners' buttons are at its sides (above it on a phone). */}
-        <div className={`relative z-[1] flex justify-center px-3 ${phone ? "pb-[4.5rem]" : "pb-3"}`}>
+        <ModeDockRow phone={phone}>
           <ModeDock
             label="Geometry tools"
             testId="geometry-sidebar"
@@ -3571,7 +3571,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             navRef={sidebar}
             className={holdingShape ? "outline-4 -outline-offset-4 outline-danger outline-dashed" : ""}
           />
-        </div>
+        </ModeDockRow>
         <ModeCorners
           zoom={{
             canvasReady: true,
