@@ -111,7 +111,7 @@ test.describe("Geometry mode", () => {
     await pickShape(page, "quadrilateral");
     await tool(page, "quadrilateral").click();
     await expect(tool(page, "quadrilateral")).toHaveAttribute("aria-pressed", "true");
-    const q = await at(page, 9, 6);
+    const q = await at(page, 10, 7);
     await page.mouse.click(q.x, q.y);
     await expect.poll(() => lastAnnouncement(page)).toBe("Added Quadrilateral DEFG to Geometry 1");
     await expect(handle(page, /^Quadrilateral DEFG, the whole shape/)).toHaveAccessibleName(

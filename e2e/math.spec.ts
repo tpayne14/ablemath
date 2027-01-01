@@ -755,7 +755,7 @@ test.describe("editing math on the board", () => {
     await expect(details(page)).not.toContainText("Parabola");
   });
 
-  test("a graph being edited has a border, the editor never covers it, and dragging moves its plane", async ({
+  test("a graph being edited is tinted with no box, the editor never covers it, and dragging moves its plane", async ({
     page,
   }) => {
     await openApp(page);
@@ -774,7 +774,9 @@ test.describe("editing math on the board", () => {
     await expect(panel).toBeVisible();
     const embed = page.locator(".mc-embed").first();
     await expect(embed).toHaveAttribute("data-editing", "");
-    expect(await embed.evaluate((el) => getComputedStyle(el, "::after").borderTopWidth)).toBe("3px");
+    // No box round it while it's edited (the owner, 1 January 2027): the editor panel says which graph it is.
+    expect(await embed.evaluate((el) => getComputedStyle(el, "::after").content)).toBe("none");
+    await expect(embed).toHaveClass(/mc-embed-editing/);
 
     // Once the board has settled, the editor and the graph don't overlap.
     const apart = async () => {

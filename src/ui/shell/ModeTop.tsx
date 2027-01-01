@@ -70,6 +70,19 @@ export function ModeTop({
 }) {
   const { row, start, end, side } = useHintPlace(hintInset);
   const short = useShortWindow();
+  // A hint that has to scroll is a stop for the keyboard, so its arrows scroll it.
+  const strip = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    for (const child of el.children) sizes.observe(child);
+    measure();
+    return () => sizes.disconnect();
+  }, [short, hint]);
   return (
     <div
       ref={row}
@@ -111,6 +124,8 @@ export function ModeTop({
         {/* On a short window a long line scrolls in three lines' height, so the graph keeps its room. */}
         <div
           data-testid="mode-hint-strip"
+          ref={strip}
+          {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "How to use it" } : {})}
           className={`w-fit max-w-full rounded-(--mc-radius) bg-raised px-3 py-1 leading-snug ${
             short ? "pointer-events-auto max-h-[calc(3lh+0.5rem)] overflow-y-auto" : ""
           }`}

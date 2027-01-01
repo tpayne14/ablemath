@@ -1,4 +1,55 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { dockFit } from "./useDockFit";
 import { HistoryBar, ZoomBar, type HistoryBarProps, type ZoomBarProps } from "./ZoomBar";
+
+/**
+ * A mode's dock row: the dock centered under the graph or figure, and kept clear of the corners beside it
+ * (ModeCorners, its sibling). Where its one row has no room between them (large text, a panel open) it is narrowed to
+ * that room and scrolls, or, with hardly any, sits above undo and redo. On a phone the corners are in a row under it.
+ */
+export function ModeDockRow({ phone, children }: { phone: boolean; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [sides, setSides] = useState<{ marginLeft: number; marginRight: number; paddingBottom?: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || phone || typeof ResizeObserver === "undefined") return;
+    const [zoom, history] = el.parentElement?.querySelector(":scope > [data-mode-corners]")?.children ?? [];
+    const nav = el.querySelector("nav");
+    const tools = nav?.querySelector<HTMLElement>('[role="group"]');
+    if (!(zoom instanceof HTMLElement && history instanceof HTMLElement && nav && tools)) return;
+    const measure = () => {
+      const box = el.parentElement!.getBoundingClientRect();
+      // What each corner takes from its side of the mode.
+      const left = zoom.getBoundingClientRect().right - box.left;
+      const right = box.right - history.getBoundingClientRect().left;
+      // The dock in one row, whatever room it has now: its tools, and its island's padding and border.
+      const style = getComputedStyle(nav);
+      const dock = tools.offsetWidth + nav.offsetWidth - nav.clientWidth + 2 * (parseFloat(style.paddingLeft) || 0);
+      const fit = dockFit(box.width, left, dock, right);
+      // Room for fewer than about three tools between the corners: it goes above undo and redo, beside the zoom bar.
+      const [start, end] = [Math.ceil(left) + 8, Math.ceil(right) + 8];
+      const next = fit.beside
+        ? { marginLeft: fit.marginLeft, marginRight: fit.marginRight }
+        : box.width - start - end >= 3 * nav.offsetHeight
+          ? { marginLeft: start, marginRight: end }
+          : { marginLeft: start, marginRight: 8, paddingBottom: history.offsetHeight + 20 };
+      setSides((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
+    };
+    const sizes = new ResizeObserver(measure);
+    for (const part of [el.parentElement!, zoom, history, tools]) sizes.observe(part);
+    measure();
+    return () => sizes.disconnect();
+  }, [phone]);
+  return (
+    <div
+      ref={row}
+      style={phone ? undefined : (sides ?? undefined)}
+      className={`relative z-[1] flex justify-center ${phone ? "px-3 pb-[4.5rem]" : "pb-3"}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * The bottom corners of a mode (docs/modes-plan.md, Step 1): the zoom bar at the left wired to the mode's own
@@ -8,6 +59,7 @@ export function ModeCorners({ zoom, history }: { zoom: ZoomBarProps; history: Hi
   return (
     <div
       data-floating-bar=""
+      data-mode-corners=""
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex items-end justify-between gap-2 p-3"
     >
       <ZoomBar {...zoom} />

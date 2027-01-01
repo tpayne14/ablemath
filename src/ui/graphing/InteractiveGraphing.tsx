@@ -20,7 +20,7 @@ import type { Grid } from "../../math/pieces";
 import { showsNumberLine } from "../../math/numberLine";
 import { useMediaQuery, useSettings } from "../../settings/settings";
 import { Button } from "../base";
-import { ModeCorners } from "../shell/ModeCorners";
+import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem, type ModeTool } from "../shell/ModeDock";
 import { ModePanel } from "../shell/ModePanel";
 import { ModeTop } from "../shell/ModeTop";
@@ -1226,7 +1226,7 @@ export function InteractiveGraphing({
           ) : null}
         </div>
         {/* The dock sits under the graph, centered; the corners' buttons are at its sides (above it on a phone). */}
-        <div className={`relative z-[1] flex justify-center px-3 ${phone ? "pb-[4.5rem]" : "pb-3"}`}>
+        <ModeDockRow phone={phone}>
           <ModeDock
             label="Graphing tools"
             testId="graphing-sidebar"
@@ -1241,7 +1241,7 @@ export function InteractiveGraphing({
               drag?.kind === "move" && drag.moved ? "outline-4 -outline-offset-4 outline-danger outline-dashed" : ""
             }
           />
-        </div>
+        </ModeDockRow>
         <ModeCorners
           zoom={{
             canvasReady: true,
