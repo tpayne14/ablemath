@@ -26,7 +26,7 @@ const SECRET = {
   number: "918273645",
   steps: "564738291",
   cell: "135792468",
-  line: "8642",
+  line: "864297531", // long enough not to turn up by chance in a time or an id
   point: "7.0625",
   tolerance: "0.0031415",
   pen: "penmarkpenmark",
