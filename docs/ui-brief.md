@@ -164,6 +164,6 @@ On the board itself: the selection's outline stands a little outside the object 
 
 **Left as it is, because the owner asked for it:** the glossary's two columns on a phone (T10), and the small search panel that makes a card (P14).
 
-**Next: batch 5, the math editors.**
+**In progress: batch 5, the math editors.**
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.
