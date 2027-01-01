@@ -2989,7 +2989,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
                       : "Tap where the first corner goes."
                     : isShapeTool(tool)
                       ? `Tap where the ${shapeLabel(tool)} goes, or drag it from the tools below.`
-                      : "Drag a shape from the tools below. Drag a corner to reshape a shape, its middle to move it, or a side's middle to slide it; tap a shape for its options.";
+                      : "Drag a shape in from below. Drag its corner to reshape it, its middle to move it or a side to slide it. Tap it for options.";
 
   // The readout goes beside what's held, never over it or under the pointer (see dragReadout.ts).
   const readout = useRef<HTMLDivElement>(null);

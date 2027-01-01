@@ -148,7 +148,8 @@ export function ModeDock({
 
   const divider = <span aria-hidden="true" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />;
   return (
-    <div className="relative z-(--mc-z-dock) flex w-full min-w-0 flex-col items-center gap-(--mc-size-gap)">
+    // On a phone the zoom column stands at the left of the dock and its flyouts, not over them.
+    <div className="relative z-(--mc-z-dock) flex w-full min-w-0 flex-col items-center gap-(--mc-size-gap) max-md:ps-[calc(var(--mc-size-target)+0.5rem)]">
       {/* Keeps the flyouts' room, the tallest of them, whether one shows or not, so nothing above moves. */}
       {flyouts.length && !short ? (
         <div aria-hidden="true" data-testid="mode-flyout-room" className="invisible grid w-full justify-items-center">
@@ -173,7 +174,8 @@ export function ModeDock({
         aria-label={label}
         data-floating-bar=""
         data-testid={testId}
-        className={`${ISLAND} max-w-full overflow-x-auto ${className}`}
+        // Between the corners from a tablet up (ModeCorners); what doesn't fit there scrolls.
+        className={`${ISLAND} max-w-full overflow-x-auto md:max-w-[calc(100%-2*var(--mc-size-target)-3rem)] ${className}`}
       >
         <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
           {groups.map((group, g) => (
@@ -226,7 +228,9 @@ function Place({ beside, children }: { beside: boolean; children: ReactNode }) {
   return beside ? (
     children
   ) : (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">{children}</div>
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center max-md:start-[calc(var(--mc-size-target)+0.5rem)]">
+      {children}
+    </div>
   );
 }
 

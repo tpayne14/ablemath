@@ -18,6 +18,8 @@ export interface ZoomBarProps {
 }
 
 export interface HistoryBarProps {
+  /** One above the other: half the width, where there is little of it (a mode with large text). */
+  stacked?: boolean;
   canUndo: boolean;
   canRedo: boolean;
   undoLabel?: string;
@@ -141,7 +143,11 @@ export function HistoryBar(props: HistoryBarProps) {
       data-testid="history-island"
       className={`${ISLAND} max-w-[min(calc(100vw-1.625rem),calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem))] flex-wrap justify-end`}
     >
-      <ButtonGroup label="History" className="flex-auto [&>button]:flex-auto">
+      <ButtonGroup
+        label="History"
+        orientation={props.stacked ? "vertical" : "horizontal"}
+        className="flex-auto [&>button]:flex-auto"
+      >
         <Button
           iconOnly
           icon={<Undo2 size={20} />}

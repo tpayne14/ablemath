@@ -871,7 +871,7 @@ export function InteractiveGraphing({
       ? "Drag the graph to move its view. Pinch or scroll to zoom."
       : isPieceTool(tool)
         ? `Tap the graph to place a ${tools.find((t) => t.tool === tool)!.label.toLowerCase()}, or drag it from the tools below.`
-        : "Drag a piece from the tools below onto the graph. Drag what's placed to move it; tap it for its options, or drag a box around several.";
+        : "Drag a piece onto the graph from below. Drag it to move it, tap it for options, or drag a box around several.";
 
   // The coordinates go beside what's held, never over it, nor under the pointer
   // (see dragReadout.ts): placed here, once their size is known, before they're painted.
