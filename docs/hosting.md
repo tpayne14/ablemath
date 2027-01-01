@@ -11,7 +11,7 @@ Classes need a server. It can be put on the `redesign` preview only, and only wh
 
 The Pages project is called `ablemath`. Each deploy's summary on GitHub shows its link. **The real address is shown only after the first deploy:** if `ablemath` is already taken on pages.dev, Cloudflare adds a few letters (for example `ablemath-abc.pages.dev`). If it does, use that address wherever this page says `ablemath.pages.dev`. Anyone with a link can open it; search engines are told not to list it.
 
-Until 29 December 2026 the project was called `mathcanvas` (https://mathcanvas-ano.pages.dev). Nothing deploys to it from `redesign` any more, and nothing does from `main` once this change is merged there. It stays online with its last version until you delete it (**Workers & Pages → mathcanvas → Settings → Delete**). Boards saved in a browser at the old address don't move to the new one: export any you want to keep first.
+Until 29 December 2026 the project was called `mathcanvas` (mathcanvas-ano.pages.dev). The owner deleted that project on 1 January 2027, after moving their boards.
 
 ## One-time setup
 
@@ -145,7 +145,7 @@ You should not be asked for a payment card anywhere in this part.
      https://redesign.ablemath.pages.dev/api/auth/callback/google
      ```
 
-     If the site's address turned out different (see the top of this page), use that one. A client made with the old `mathcanvas` address needs this address put in its place.
+     If the site's address turned out different (see the top of this page), use that one.
 
    - Press **Create**.
 
