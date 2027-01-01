@@ -18,7 +18,7 @@ import {
 } from "./helpers";
 
 const mode = (page: Page) => page.getByTestId("geometry-mode");
-const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]`);
+const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]:not([data-member])`);
 /** A grab spot, by what it's called: "Vertex B …", "Side AB …", "Triangle ABC, the whole shape…". */
 const handle = (page: Page, label: RegExp) =>
   page.locator("[data-handle]").and(page.getByRole("button", { name: label }));

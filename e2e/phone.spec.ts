@@ -311,11 +311,9 @@ test.describe("on a phone, with a coarse pointer", () => {
     const before = (await card.boundingBox())!;
     for (const name of ["ray", "pan", "select"]) {
       if (name === "ray") {
-        // Ray is in the Lines flyout: a first tap chooses the one shown, a second opens the others.
-        const lines = page.getByRole("button", { name: /^Lines: / });
-        await lines.tap();
-        await lines.tap();
-        await page.getByRole("menuitemradio", { name: "Ray" }).tap();
+        // Ray is in the Lines flyout: a tap chooses the one shown and opens the others.
+        await page.getByRole("button", { name: /^Lines: / }).tap();
+        await page.getByTestId("mode-flyout").getByRole("button", { name: "Ray" }).tap();
       } else await page.locator(`[data-graphing-tool="${name}"]`).tap();
       for (let i = 0; i < 6; i++) {
         await page.waitForTimeout(100);

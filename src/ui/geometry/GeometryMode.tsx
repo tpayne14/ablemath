@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { CanvasController } from "../../canvas";
 import { FocusFrame } from "../shell/FocusFrame";
+import { FLYOUT_HINT } from "../hints";
 import { KeyHint } from "../shell/KeyHint";
 import { announce } from "../../a11y/announcer";
 import type { WorkspaceActions } from "../../doc/actions";
@@ -570,6 +571,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   const titleId = useId();
   const keysId = useId();
   const phone = useMediaQuery("(width < 48rem)");
+  const touchOnly = useMediaQuery("(pointer: coarse) and (hover: none)");
   const letters = useSettings((s) => s.letterShortcuts);
   const measureNew = useSettings((s) => s.geometryMeasurements);
   const rightWithin = useSettings((s) => (s.snapRightAngles ? 2 : 0));
@@ -604,9 +606,12 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   } | null>(null);
   const labelKeysId = useId();
   const crossKeysId = useId();
-  /** The More shapes flyout, open beside its button. */
+  /** Raised by the S and M keys, to put away a flyout of tool options; and whether one shows. */
+  const [dockReset, setDockReset] = useState(0);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
   /** Raised by key 8 to open the Constructions flyout. */
   const [constructSignal, setConstructSignal] = useState(0);
+  /** The More shapes panel, open beside its button. */
   const [more, setMore] = useState<{ anchor: Spot; byKeyboard: boolean } | null>(null);
   /** A ready-made shape's sizes, open beside it just after it's placed. */
   const [chips, setChips] = useState<{
@@ -627,7 +632,6 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   } | null>(null);
   /** Points and sides picked with Measure or a construction, in order. */
   const [picks, setPicks] = useState<readonly ToolPick[]>([]);
-  /** The Construct flyout, open beside its button. */
   /** Measure or a construction: points and sides are picked, not moved. */
   const picking = tool === "measure" || isConstruction(tool);
   const stage = useRef<HTMLDivElement>(null);
@@ -2111,6 +2115,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         target?.closest('[data-testid="figure-menu"] [role="menu"], [data-testid="figure-exact-panel"]')
       )
         return;
+      // Escape in a tool's flyout closes just that.
+      if (e.key === "Escape" && target?.closest("[data-mode-flyout]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -2211,6 +2217,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
       if (!item) return;
       e.preventDefault();
       e.stopPropagation();
+      if (item.tool === "select" || item.tool === "pan") setDockReset((n) => n + 1);
       chooseTool(item.tool, false);
       plot.current?.focus();
     };
@@ -3213,13 +3220,10 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         name={name}
         onDone={onClose}
         doneProps={{ "data-geometry-done": "" }}
-        phone={phone}
+        // The Snap and labels or Exact… panel takes the right side: the hint is centered over what's left.
+        hintInset={(panelOpen || exactShown) && !phone ? 312 : 0}
         hint={
-          <KeyHint
-            hint={[{ text: hint }]}
-            className="min-h-[calc(3lh+0.25rem)] text-center md:min-h-[calc(2lh+0.25rem)]"
-            testId="geometry-hint"
-          />
+          <KeyHint hint={[{ text: hint }, ...(flyoutOpen && !touchOnly ? FLYOUT_HINT : [])]} testId="geometry-hint" />
         }
         actionsLabel="Describe, voice and labels"
         actions={
@@ -3562,6 +3566,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             groups={dockGroups}
             active={tool}
             onSelect={(id, byKeyboard) => chooseTool(id as GeometryTool, byKeyboard)}
+            resetSignal={dockReset}
+            onFlyoutChange={setFlyoutOpen}
             navRef={sidebar}
             className={holdingShape ? "outline-4 -outline-offset-4 outline-danger outline-dashed" : ""}
           />

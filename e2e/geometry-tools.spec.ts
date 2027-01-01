@@ -31,7 +31,7 @@ async function withTriangle(page: Page) {
 
 /** Chooses a construction from Construct. */
 async function construct(page: Page, name: RegExp) {
-  await (await openFlyout(page, "Constructions")).getByRole("menuitemradio", { name }).click();
+  await (await openFlyout(page, "Constructions")).getByRole("button", { name }).click();
 }
 
 test.describe("Geometry mode: measuring, constructing and moving shapes", () => {
@@ -49,7 +49,7 @@ test.describe("Geometry mode: measuring, constructing and moving shapes", () => 
     await expect(page.getByTestId("construct-menu")).toBeVisible();
     await page
       .getByTestId("construct-menu")
-      .getByRole("menuitemradio", { name: /^Perpendicular bisector/ })
+      .getByRole("button", { name: /^Perpendicular bisector/ })
       .press("Enter");
     // Focus goes on to the first point to pick.
     await expect(handle(page, /^Vertex A/)).toBeFocused();

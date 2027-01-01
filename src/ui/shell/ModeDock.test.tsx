@@ -49,34 +49,45 @@ describe("ModeDock", () => {
     expect(screen.getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("a flyout names its chosen member, chooses it first, then opens its menu", async () => {
+  const flyout = () => screen.queryByRole("group", { name: "Constructions" });
+
+  it("choosing a flyout's tool opens it, and it stays through its options until another kind is chosen", async () => {
     const user = userEvent.setup();
     const pick = vi.fn();
     render(<Harness onPick={pick} />);
+    expect(flyout()).toBeNull();
     const button = screen.getByRole("button", { name: "Constructions: midpoint" });
     await user.click(button);
     expect(pick).toHaveBeenCalledWith("midpoint", false);
-    await user.click(button);
-    const menu = screen.getByRole("menu", { name: "Constructions" });
-    expect(menu.getAttribute("data-testid")).toBe("construct-menu");
-    await user.click(screen.getByRole("menuitemradio", { name: "Angle bisector" }));
+    expect(flyout()?.getAttribute("data-testid")).toBe("construct-menu");
+    await user.click(screen.getByRole("button", { name: "Angle bisector" }));
     expect(pick).toHaveBeenLastCalledWith("bisector", false);
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "Angle bisector" }).getAttribute("aria-pressed")).toBe("true");
+    // Choosing the one in hand again changes nothing.
+    pick.mockClear();
+    await user.click(screen.getByRole("button", { name: "Angle bisector" }));
+    expect(pick).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Constructions: angle bisector" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    expect(flyout()).toBeNull();
   });
 
-  it("arrow keys move in the menu, Escape closes it and focus returns to the button", async () => {
+  it("Arrow Up opens it, Tab follows its button, arrows move in it and Escape closes it back to the button", async () => {
     const user = userEvent.setup();
     render(<Harness />);
     const button = screen.getByRole("button", { name: "Constructions: midpoint" });
     button.focus();
     await user.keyboard("{ArrowUp}");
-    expect(screen.getByRole("menuitemradio", { name: "Midpoint" })).toBe(document.activeElement);
-    await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("menuitemradio", { name: "Angle bisector" })).toBe(document.activeElement);
+    expect(screen.getByRole("button", { name: "Midpoint" })).toBe(document.activeElement);
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "Angle bisector" })).toBe(document.activeElement);
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(flyout()).toBeNull();
     expect(document.activeElement).toBe(button);
+    await user.keyboard("{ArrowUp}{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement).toBe(button);
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Midpoint" })).toBe(document.activeElement);
   });
 
   it("has no accessibility violations, open or closed", async () => {

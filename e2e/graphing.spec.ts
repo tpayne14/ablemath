@@ -19,7 +19,8 @@ import {
 
 const mode = (page: Page) => page.getByTestId("interactive-graphing");
 const details = (page: Page) => page.locator("#details-region");
-const tool = (page: Page, name: string) => page.locator(`[data-graphing-tool="${name}"]`);
+/** A tool's button in the dock (not its choice in a flyout). */
+const tool = (page: Page, name: string) => page.locator(`[data-graphing-tool="${name}"]:not([data-member])`);
 /**
  * Makes a tool the one its flyout's button stands for (Points and Lines hold several), and gives that button.
  * Pieces are dragged out of it, so it's the one to use.
@@ -30,8 +31,10 @@ async function use(page: Page, name: string) {
     const flyout = name === "closedPoint" || name === "openPoint" ? "Points" : "Lines";
     await page.getByRole("button", { name: new RegExp(`^${flyout}: `) }).focus();
     await page.keyboard.press("ArrowUp");
-    await page.getByRole("menu", { name: flyout }).locator(`[data-graphing-tool="${name}"]`).click();
-    // Choosing it made it the tool in use; Escape puts the tool back to Select, keeping the button as it is.
+    await page.getByRole("group", { name: flyout, exact: true }).locator(`[data-graphing-tool="${name}"]`).click();
+    // Choosing it made it the tool in use; Escape closes the flyout, and again puts the tool back to Select, keeping
+    // the button as it is.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
   }
   return button;
