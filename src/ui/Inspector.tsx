@@ -412,7 +412,8 @@ export function Inspector({
       <p className="sr-only" data-testid="details-description">
         {doc ? describeInDocument(doc, obj) : describe(obj)}.
       </p>
-      {obj.locked ? (
+      {/* Not on a question for a student: it is there to be answered. */}
+      {obj.locked && !(obj.type === "question" && isTeachersLocked(obj)) ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-line bg-surface px-5 py-2.5">
           <span aria-hidden="true" className="flex shrink-0 text-muted">
             <Lock size={18} />

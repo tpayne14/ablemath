@@ -6,9 +6,11 @@ import {
   createSystem,
   createTable,
   createNote,
+  createQuestionBox,
   createText,
   createTiles,
 } from "../../doc/factories";
+import { setQuestionSlot } from "../../doc/questionSlot";
 import { BAR_GROUPS, barActions, GROUP_OF, showsMoveAndResize, type BarContext } from "./contextBarActions";
 
 const can = {
@@ -53,6 +55,14 @@ describe("what a context bar offers", () => {
     expect(barActions(context([{ ...graph, locked: true }]))).toEqual(["unlock", "listen", "readAloud", "more"]);
     // What the teacher put on a student's board can't be unlocked there.
     expect(barActions(context([locked], { teachers: true }))).toEqual(["readAloud", "more"]);
+    // A question is the teacher's too, but a student opens it to answer it (switch users have no other way in).
+    const box = {
+      ...createQuestionBox({ id: "q", position: { x: 0, y: 0 }, questionId: "question-0001" }),
+      locked: true as const,
+    };
+    setQuestionSlot({ Card: () => null, words: () => "", printLines: () => [], copy: (id) => id });
+    expect(barActions(context([box], { teachers: true }))).toEqual(["openQuestion", "readAloud", "more"]);
+    setQuestionSlot(null);
     // One of two locked: the other can still be changed.
     expect(barActions(context([locked, shape]))).toContain("delete");
   });

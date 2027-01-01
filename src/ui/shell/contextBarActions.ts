@@ -170,6 +170,8 @@ export function barActions(ctx: BarContext): BarAction[] {
   // Locked: only what leaves it as it is, and the way to unlock it. Nothing that would only answer "it's locked".
   if (isLocked(objects)) {
     add("unlock", !ctx.teachers);
+    // A question box is always the teacher's, so locked for a student, and is there to be answered.
+    add("openQuestion", only?.type === "question" && Boolean(questionSlot()));
     add("listen", only?.type === "graph" && can.command);
     add("readAloud", can.read);
     add("more");
