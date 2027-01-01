@@ -27,6 +27,7 @@ import {
 import { speechInputSupported } from "../voice/recognition";
 import { useVoice } from "../voice/voice";
 import { Button, CloseButton, Dialog, SegmentedControl, Switch } from "./base";
+import { BrailleGrade } from "./inspector/BrailleSection";
 import { DWELL_TIMES } from "../access/dwell";
 import { MicMeter } from "./MicMeter";
 import { ProfilesSettings } from "./ProfilesSettings";
@@ -562,6 +563,22 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             AbleMath is free software, released under the GNU Affero General Public License, version 3 or any later
             version. You can read, run and change its source code.
           </p>
+          <p className="m-0">
+            Braille for words is written by{" "}
+            <a
+              href="https://github.com/liblouis/liblouis"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent underline"
+            >
+              liblouis (opens in a new tab)
+            </a>
+            , free software under the GNU Lesser General Public License:{" "}
+            <a href="/liblouis/COPYING.LESSER" target="_blank" rel="noopener" className="text-accent underline">
+              its license (opens in a new tab)
+            </a>
+            .
+          </p>
           {CLASSES_ON ? (
             <p className="m-0">
               <a href="/plans" target="_blank" rel="noopener" className="text-accent underline">
@@ -608,6 +625,8 @@ function ReadingSettings() {
   const voiceName = (v: SpeechSynthesisVoice) => `${v.name} (${v.lang})`;
   return (
     <Section>
+      <BrailleGrade />
+      <Divider />
       {!supported ? (
         <p className="font-semibold">This browser can't read aloud. Chrome, Edge and Safari can.</p>
       ) : (

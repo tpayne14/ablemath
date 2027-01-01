@@ -48,6 +48,8 @@ export function contentTitle(obj: DocObject): string {
 export interface DetailsFacts {
   /** Glossary words in its math. */
   hasWords: boolean;
+  /** Something is written on it (braille, roadmap 2.17). */
+  written: boolean;
   /** A graph that has something to hear. */
   hasSound: boolean;
   /** What is linked to this graph, in words (empty when nothing). */
@@ -56,7 +58,7 @@ export interface DetailsFacts {
   hasDoc: boolean;
 }
 
-const NO_FACTS: DetailsFacts = { hasWords: false, hasSound: false, linked: "", hasDoc: false };
+const NO_FACTS: DetailsFacts = { hasWords: false, hasSound: false, linked: "", hasDoc: false, written: false };
 
 /** Which sections an object gets, in order. */
 export function detailsSectionsFor(obj: DocObject, facts: Partial<DetailsFacts> = {}): DetailsSectionId[] {
@@ -72,7 +74,7 @@ export function detailsSectionsFor(obj: DocObject, facts: Partial<DetailsFacts> 
     ),
     look: !(obj.type === "image" || obj.type === "frame" || obj.type === "sticker"),
     words: math && f.hasWords,
-    listen: math || (obj.type === "graph" && f.hasSound),
+    listen: math || f.written || (obj.type === "graph" && f.hasSound),
     links: canLink(obj) || f.linked !== "",
     position: true,
   };

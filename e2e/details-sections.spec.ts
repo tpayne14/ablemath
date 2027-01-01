@@ -34,7 +34,8 @@ test.describe("Details sections", () => {
     expect(await sectionNames(page)).toEqual(["Graph", "Look", "Listen and read", "Position"]);
 
     await addWithKeyboard(page, { kind: "Table", x: 500, y: 400 });
-    expect(await sectionNames(page)).toEqual(["Table", "Look", "Position"]);
+    // Its headings are writing, so it can be brailled (roadmap 2.17).
+    expect(await sectionNames(page)).toEqual(["Table", "Look", "Listen and read", "Position"]);
   });
 
   test("only the object's own content and Look start open", async ({ page }) => {

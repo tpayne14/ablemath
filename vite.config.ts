@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -28,19 +29,55 @@ function pagesHeaders(): Plugin {
  * requested from outside and the Content-Security-Policy stays as it is. It fails the build if the package changes
  * so that the address is no longer found, rather than quietly going back to the CDN.
  */
+const SRE_VARIABLES = /speech-rule-engine[\\/]mjs[\\/]common[\\/]variables\.js$/;
+
+function withOwnMathmaps(code: string): string {
+  const cdn = /Variables\.url = ['"]https:\/\/cdn\.jsdelivr\.net[^;]*;/;
+  const xpath = /Variables\.WGXpath = ['"][^'"]*['"];/;
+  if (!cdn.test(code) || !xpath.test(code)) throw new Error("speech-rule-engine changed: check its rule file address");
+  return code.replace(cdn, "Variables.url = '/sre-mathmaps';").replace(xpath, "Variables.WGXpath = '';");
+}
+
+/**
+ * In the dev server's packed copy, `require` looks present (esbuild stands something in for it), so the engine takes
+ * itself to be in Node and reaches for it with `eval`, which Trusted Types refuses. A build finds no `require`.
+ */
+const SRE_EXTERNAL = /speech-rule-engine[\\/]mjs[\\/]common[\\/]system_external\.js$/;
+
+function inTheBrowser(code: string): string {
+  const inNode = /typeof process !== ['"]undefined['"] && typeof require !== ['"]undefined['"]/;
+  if (!inNode.test(code)) throw new Error("speech-rule-engine changed: check how it looks for Node");
+  return code.replace(inNode, "false");
+}
+
 function sreOwnMathmaps(): Plugin {
   return {
     name: "ablemath:sre-own-mathmaps",
+    // The dev server packs dependencies with esbuild before serving them, and `transform` doesn't see those files:
+    // the same change is made while they are packed.
+    config: () => ({
+      optimizeDeps: {
+        esbuildOptions: {
+          plugins: [
+            {
+              name: "ablemath:sre-own-mathmaps",
+              setup(build) {
+                build.onLoad({ filter: SRE_VARIABLES }, async ({ path: file }) => ({
+                  contents: withOwnMathmaps(await readFile(file, "utf8")),
+                  loader: "js",
+                }));
+                build.onLoad({ filter: SRE_EXTERNAL }, async ({ path: file }) => ({
+                  contents: inTheBrowser(await readFile(file, "utf8")),
+                  loader: "js",
+                }));
+              },
+            },
+          ],
+        },
+      },
+    }),
     transform(code, id) {
-      if (!/speech-rule-engine\/mjs\/common\/variables\.js$/.test(id)) return null;
-      const cdn = /Variables\.url = 'https:\/\/cdn\.jsdelivr\.net[^;]*;/;
-      const xpath = /Variables\.WGXpath = '[^']*';/;
-      if (!cdn.test(code) || !xpath.test(code))
-        throw new Error("speech-rule-engine changed: check its rule file address");
-      return {
-        code: code.replace(cdn, "Variables.url = '/sre-mathmaps';").replace(xpath, "Variables.WGXpath = '';"),
-        map: null,
-      };
+      return SRE_VARIABLES.test(id) ? { code: withOwnMathmaps(code), map: null } : null;
     },
   };
 }
@@ -59,7 +96,8 @@ function serviceWorker(classes: boolean) {
     manifest: false,
     injectManifest: {
       // `.woff` is left out: every browser with service workers takes the `.woff2` beside it.
-      globPatterns: ["**/*.{html,js,css,woff2,svg,json}"],
+      // liblouis (braille for words): its WebAssembly, and its tables in public/liblouis, fetched when first asked.
+      globPatterns: ["**/*.{html,js,css,woff2,svg,json,wasm}", "liblouis/**"],
       // The math engine is in the main file (about 10 MB before compression).
       maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
       dontCacheBustURLsMatching: /^assets\//,

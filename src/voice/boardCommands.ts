@@ -13,6 +13,7 @@ import { placeOf } from "../canvas/svg/labelPlaces";
 import { openConnectDialog, toggleEquations, useConnectMode } from "../ui/connectMode";
 import { endFocus, moveFocus, startFocus } from "../ui/focusMode";
 import { announce } from "../a11y/announcer";
+import { hasWords, printLines } from "../braille/words";
 import { endParts, nextPart, previousPart, repeatPart, startParts } from "../audio/parts";
 import { playGraph, requestJump, stopSound, useGraphSound } from "../audio/graphSound";
 import { textForObjects, textForSeen } from "../audio/useReadAloud";
@@ -599,15 +600,25 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
       return { ok: true, message: command.word ? `Glossary: ${command.word}` : "Glossary", announce: false };
 
     case "braille": {
-      const formulas = selected(doc, selection).filter((o) => o.type === "equation");
-      if (!formulas.length) return { ok: false, message: "Select an equation first, then ask for braille." };
-      const latex = formulas.map((o) => (o.type === "equation" ? o.latex : "")).join(" ");
-      void import("../braille/nemeth").then(({ toNemeth }) =>
-        toNemeth(latex).then((r) => {
-          const words = r.ok ? `Braille: ${r.cells}` : r.error;
-          announce(r.ok ? `${words}. Not yet checked by a braille transcriber.` : words, "assertive");
-        }),
-      );
+      const objects = selected(doc, selection).filter((o) => o.type === "equation" || hasWords(o, doc));
+      if (!objects.length)
+        return { ok: false, message: "Select an equation or something with writing first, then ask for braille." };
+      // Equations side by side are one formula in Nemeth; words go through UEB, in the grade chosen in Settings.
+      const latex = objects.flatMap((o) => (o.type === "equation" ? [o.latex] : [])).join(" ");
+      const print = objects.flatMap((o) => (o.type === "equation" ? [] : printLines(o, doc)));
+      const grade = useSettings.getState().brailleWords;
+      void Promise.all([
+        latex ? import("../braille/nemeth").then(({ toNemeth }) => toNemeth(latex)) : null,
+        print.length
+          ? import("../braille/wordsBraille").then(({ toWordsBraille }) => toWordsBraille(print, grade))
+          : null,
+      ]).then((results) => {
+        const done = results.filter((r) => r !== null);
+        const failed = done.find((r) => !r.ok);
+        if (failed && !failed.ok) return announce(failed.error, "assertive");
+        const cells = done.map((r) => (r.ok ? r.cells.replaceAll("\n", "⠀⠀") : "")).join("⠀⠀");
+        announce(`Braille: ${cells}. Not yet checked by a braille transcriber.`, "assertive");
+      });
       return { ok: true, message: "Writing it in braille", announce: false };
     }
     case "stopReading": {

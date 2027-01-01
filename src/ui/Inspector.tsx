@@ -21,6 +21,8 @@ import { glossaryWordsOf } from "../math/glossary";
 import { Button, Section } from "./base";
 import { HeadingField, NumberField, TextAreaField } from "./fields";
 import { ChoiceField } from "./inspector/ChoiceField";
+import { printLines } from "../braille/words";
+import { WordsBrailleSection } from "./inspector/BrailleSection";
 import { EquationEditor } from "./inspector/EquationEditor";
 import { FrameChoice, FrameContents, WrapInFrameButton } from "./inspector/FrameDetails";
 import { GeometryDetails, GeometryLook } from "./inspector/GeometryDetails";
@@ -130,6 +132,8 @@ export function Inspector({
 }: InspectorProps) {
   useQuestionWords();
   const only = objects.length === 1 ? objects[0]! : null;
+  const math = only?.type === "equation" || only?.type === "system";
+  const print = only && !math ? printLines(only, doc) : [];
   const linked = only && doc && only.type === "graph" ? graphLinkPhrase(doc, only) : "";
   const latex = only?.type === "equation" ? only.latex : only?.type === "system" ? solveLatex(only) : "";
   const hasWords = useMemo(() => Boolean(latex) && glossaryWordsOf(latex).length > 0, [latex]);
@@ -195,6 +199,7 @@ export function Inspector({
     hasSound: obj.type === "graph" && graphHasSound(obj),
     linked,
     hasDoc: Boolean(doc),
+    written: print.length > 0,
   });
 
   const content = (
@@ -320,7 +325,14 @@ export function Inspector({
     content: () => content,
     look: () => look,
     words: () => <EquationWords latex={latex} />,
-    listen: () => (obj.type === "graph" ? <GraphListen graph={obj} /> : <EquationListen latex={latex} />),
+    listen: () =>
+      obj.type === "graph" ? (
+        <GraphListen graph={obj} />
+      ) : math ? (
+        <EquationListen latex={latex} />
+      ) : (
+        <WordsBrailleSection print={print} />
+      ),
     links: () => (
       <>
         {canLink(obj) ? <LinkDetails obj={obj} actions={actions} inputRef={registerLinkField} /> : null}
