@@ -116,7 +116,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
             onClick={() => choose(index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={[
-              "relative isolate z-[1] inline-flex max-w-full min-w-0 flex-auto items-center justify-center gap-2 border-0 bg-transparent px-3 py-1.5 text-center font-sans leading-tight text-(length:--mc-text-sm) text-muted [overflow-wrap:anywhere]",
+              "relative isolate z-[1] inline-flex max-w-full min-w-(--mc-size-target) flex-auto items-center justify-center gap-2 border-0 bg-transparent px-3 py-1.5 text-center font-sans leading-tight text-(length:--mc-text-sm) text-muted [overflow-wrap:anywhere]",
               // Each part is a whole target; the tray's padding and edge go round them.
               "min-h-(--mc-size-target) rounded-(--mc-radius)",
               "transition-[color] duration-(--mc-duration-fast) ease-(--mc-ease)",
