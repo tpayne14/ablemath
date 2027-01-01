@@ -36,6 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
+- **The owner's 13 requests of 1 January 2027, and braille fixes** (1 January 2027, session https://claude.ai/code/session_01DrsTcgVg3kd89gcrtD5GRr): Nemeth digit 4 and infinity and a test sheet for a transcriber; board bugs (math keyboard panning and offset, tiles flicker, a menu label, Shift+A for the Add menu); tool flyouts and the instruction line in graphing and geometry modes; no handles while editing; context bar groups and the details opener; wires to several objects; grid math icon options and its dock group; then UEB braille for text (liblouis). These touch specific components, not `src/ui/base/` or the tokens; merged into `redesign` one at a time.
 - **The UI overhaul, batch 1: foundations** (claimed 1 January 2027, session https://claude.ai/code/session_013MW9u524CJwTrqR6phEqjQ): the owner's new look, one batch of [`ui-inventory.md`](../ui-inventory.md) at a time. The brief, in the owner's words, is [`ui-brief.md`](../ui-brief.md). Batch 1 changes the tokens, type (Lexend), motion, the logo and every base component in `src/ui/base/`.
 
 ---
