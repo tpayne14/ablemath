@@ -36,7 +36,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-Nothing right now.
+- **The UI overhaul, batch 1: foundations** (claimed 1 January 2027, session https://claude.ai/code/session_013MW9u524CJwTrqR6phEqjQ): the owner's new look, one batch of [`ui-inventory.md`](../ui-inventory.md) at a time. The brief, in the owner's words, is [`ui-brief.md`](../ui-brief.md). Batch 1 changes the tokens, type (Lexend), motion, the logo and every base component in `src/ui/base/`.
 
 ---
 
