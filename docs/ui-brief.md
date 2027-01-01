@@ -91,3 +91,5 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 - The display menu (the gear at the top right) and Settings in the main menu overlap. One place for each setting would be calmer.
 - The logo is in the main menu. The top-left button could be the mark itself.
 - In the dark theme the color button's bar doesn't show black.
+- Between 768 and about 1200 wide, the Shapes tool's style bar is wider than its room and scrolls sideways (140 px hidden at 1024, an iPad on its side). It should show whole.
+- The tool style bars don't animate yet: they come and go at once when the tool changes.

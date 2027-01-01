@@ -47,6 +47,25 @@ for (const [width, height] of [
     await check();
   });
 
+test("the bar above the dock shows whole, clear of the corners, and the dock stays where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp(page);
+  const dock = page.getByRole("navigation", { name: "Tools" });
+  for (const pages of [1, 2]) {
+    if (pages === 2) await page.getByRole("button", { name: "New page" }).click();
+    await page.keyboard.press("v");
+    const before = (await dock.boundingBox())!;
+    // The widest of them: the shapes, their colors, fill and widths.
+    await page.keyboard.press("r");
+    const bar = page.getByTestId("style-bar");
+    await expect.poll(() => bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const box = (await bar.boundingBox())!;
+    const corner = (await page.getByTestId("history-island").boundingBox())!;
+    expect(box.x + box.width <= corner.x || box.y + box.height <= corner.y).toBe(true);
+    expect((await dock.boundingBox())!.x).toBeCloseTo(before.x, 0);
+  }
+});
+
 test("when the window is too narrow the dock folds into rows, none of them with a lone button", async ({ page }) => {
   await openApp(page);
   for (let width = 768; width >= 768 - 22 * 12; width -= 12) {

@@ -1933,6 +1933,23 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     redo: `${textScale} ${buttonSize} ${tool} ${placement ?? ""} ${covered} ${Boolean(keeper?.paused)} ${selection.join()}`,
   });
   const paused = Boolean(keeper?.paused);
+  /** The bar just above the dock, for the tool in hand. */
+  const toolBar =
+    !canvasReady || boardInert ? null : toolStyle && !placement && tool !== "select" && !paused ? (
+      <ToolStyleBar
+        tool={tool}
+        style={tool === "highlighter" ? highlightStyle : drawStyle}
+        onStyle={onStyle}
+        onTool={chooseTool}
+        dark={resolved.canvasTheme === "dark"}
+        textSize={rememberedText ?? DEFAULT_FONT_SIZE}
+        onTextSize={(size) => rememberTextSize("text", size)}
+      />
+    ) : placement === "formula" ? (
+      <FunctionFlyout />
+    ) : placement === "note" ? (
+      <NoteFlyout onTool={chooseTool} />
+    ) : null;
   // A pause takes the keyboard to its words (unless a dialog, say Settings, has it), and gives it back after.
   const pausedPanel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -2170,19 +2187,25 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     style={beside ? { marginLeft: beside.marginLeft, marginRight: beside.marginRight } : undefined}
                     className={`flex min-w-0 flex-col items-center gap-2 ${geometryOpen || graphing || tilesOpen ? "hidden" : ""}`}
                   >
-                    {toolStyle && !placement && tool !== "select" && canvasReady && !boardInert && !paused ? (
-                      <ToolStyleBar
-                        tool={tool}
-                        style={tool === "highlighter" ? highlightStyle : drawStyle}
-                        onStyle={onStyle}
-                        onTool={chooseTool}
-                        dark={resolved.canvasTheme === "dark"}
-                        textSize={rememberedText ?? DEFAULT_FONT_SIZE}
-                        onTextSize={(size) => rememberTextSize("text", size)}
-                      />
+                    {toolBar ? (
+                      // Centered over the dock. One wider than the dock goes on into the room beside it, never over a corner.
+                      <div
+                        className="pointer-events-none flex self-stretch [&>[data-floating-bar]]:pointer-events-auto"
+                        style={{ marginLeft: -(beside?.spareLeft ?? 0), marginRight: -(beside?.spareRight ?? 0) }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="shrink-[999] grow"
+                          style={{ flexBasis: beside?.spareLeft ?? 0 }}
+                        />
+                        {toolBar}
+                        <span
+                          aria-hidden="true"
+                          className="shrink-[999] grow"
+                          style={{ flexBasis: beside?.spareRight ?? 0 }}
+                        />
+                      </div>
                     ) : null}
-                    {placement === "formula" && canvasReady && !boardInert ? <FunctionFlyout /> : null}
-                    {placement === "note" && canvasReady && !boardInert ? <NoteFlyout onTool={chooseTool} /> : null}
                     {dock}
                   </div>
                 </div>

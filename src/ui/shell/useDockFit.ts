@@ -3,6 +3,12 @@ import { useEffect, useState, type RefObject } from "react";
 /** Where the dock goes on a wide screen: the zoom bar's column and the page bar's beside it, if it fits in one row. */
 export type DockFit = { beside: false } | { beside: true; marginLeft: number; marginRight: number };
 
+/** The room free beside the dock's place up to each corner, which a bar above it wider than it may use. */
+export interface DockRoom {
+  spareLeft: number;
+  spareRight: number;
+}
+
 /** The space kept between the dock and a corner, and around the window's edges (the bottom bar's `gap-2`). */
 const GAP = 8;
 
@@ -42,8 +48,14 @@ function rowWidth(row: Element | null | undefined): number {
  * Measures the bottom bar (`[data-corners]` with its two sides, and the dock in `[data-dock-column]`) and says where the
  * dock goes. None of what is measured depends on the answer, so it cannot go back and forth.
  */
-export function useDockFit(bar: RefObject<HTMLElement | null>, redo: string): DockFit {
-  const [fit, setFit] = useState<DockFit>({ beside: true, marginLeft: 0, marginRight: 0 });
+export function useDockFit(bar: RefObject<HTMLElement | null>, redo: string): DockFit & DockRoom {
+  const [fit, setFit] = useState<DockFit & DockRoom>({
+    beside: true,
+    marginLeft: 0,
+    marginRight: 0,
+    spareLeft: 0,
+    spareRight: 0,
+  });
   useEffect(() => {
     const el = bar.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -53,7 +65,14 @@ export function useDockFit(bar: RefObject<HTMLElement | null>, redo: string): Do
       const nav = el.querySelector<HTMLElement>("[data-dock-column] nav");
       const tools = nav?.querySelector<HTMLElement>('[role="group"]');
       const dock = nav?.offsetWidth && tools ? rowWidth(tools) + nav.offsetWidth - tools.offsetWidth : 0;
-      const next = dockFit(el.clientWidth, rowWidth(left), dock, rowWidth(right));
+      const sides = [rowWidth(left), rowWidth(right)] as const;
+      const place = dockFit(el.clientWidth, sides[0], dock, sides[1]);
+      const spare = (margin: number, side: number) => Math.max(0, margin - side - GAP);
+      const next = {
+        ...place,
+        spareLeft: place.beside ? spare(place.marginLeft, sides[0]) : 0,
+        spareRight: place.beside ? spare(place.marginRight, sides[1]) : 0,
+      };
       setFit((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };
     const later = () => {
