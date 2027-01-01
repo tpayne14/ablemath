@@ -30,6 +30,7 @@
 - **Who:** `All` = anyone, including the signed-out free board; `T` teacher; `CoT` co-teacher (counts as T unless said); `CM` case manager; `SA` school admin; `DA` district admin; `Adm` = SA or DA; `S` student; `O` app owner.
 - **Standard states** (apply to every item; only extra states are listed): 1280×800 and phone 390×844 (layout changes below 48rem, and at width ≤760px or height ≤520px on the board); light, dark, high contrast and Windows forced colors; 200% text; Compact, Accessible sizes (56 px) and Largest (64 px); reduced motion; OpenDyslexic and device fonts.
 - **Standard access** (apply to every control): keyboard (Tab, arrows, Enter, Esc), screen reader, switch scanning (`SW`), dwell (`DW`), touch and pen. `VO` = voice commands, `BK` = big math keyboard, `SR` = a special screen-reader path.
+- **Organize first** (the owner, 1 January 2027): before restyling an item, check that it is in the most efficient place and order, isn't in two places, and couldn't be fewer steps. Moving and merging items is part of the batch; the questions to ask are in [`ui-brief.md`](ui-brief.md), section 5.
 - **Check:** every batch also runs `npm run lint`, `npm run typecheck`, `npm run test`.
 
 ## Batches

@@ -15,6 +15,12 @@ Kept word for word. When anything else in the repository disagrees with this, th
 >
 > Save this prompt for future reference because overhauling the UI will take multiple sessions and we need to remember these things. Impress me, dont let me down
 
+Later the same day, about undo and redo, and then about every batch:
+
+> Undo/redo dont need to be vertical, it just needs to be an efficient use of space while still in logical positioning
+
+> As you go through these batches also dont be afraid to reorganize things. Everything needs to be organized in the most efficient way possible, so check for this in each batch/page/menu
+
 The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `mark.png`, `app-icon.png`, `logo-horizontal.png` and `logo-stacked.png`.
 
 ## 2. What they asked for, as rules
@@ -25,6 +31,7 @@ The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `ma
 4. **One system.** Every text size and every space comes from the scale, and fits the screen without wrapping badly, clipping or leaving a hole.
 5. **Lexend is the default font.** Atkinson Hyperlegible (low vision), OpenDyslexic (dyslexia) and the device's own font stay in Settings → Look and text, and in the class area's Display settings.
 6. **The name is AbleMath,** with the owner's logo (section 6).
+7. **Reorganize freely.** Every batch, page and menu is checked for whether it is organized in the most efficient way, not only for how it looks. Moving, merging, renaming, regrouping and taking away duplicates are all part of the work (section 5, step 2).
 
 Accessibility does not bend for looks. The design system's rules still hold: target sizes, 4.5:1 text, 3:1 edges and focus, never color alone, keyboard, switch, dwell, voice and screen reader, 200% text, high contrast.
 
@@ -63,7 +70,17 @@ The engine is [`src/ui/base/motion.ts`](../src/ui/base/motion.ts). Put `data-ani
 ## 5. Working on a batch
 
 1. Read this file, then the batch. Look at every screen in it before changing anything: `npm run dev`, 1280×800 and 390×844, light and dark.
-2. Ask of each screen: what is the one thing to do here, can anything go, does it line up, does it move.
+2. **Ask of each screen, page and menu, before touching its looks:**
+   - What is the one thing to do here, and is it the first and easiest thing to reach?
+   - Is each thing where a person would look for it, beside what it belongs with, and in the order it is used?
+   - Is anything in two places? Keep one, in the better place.
+   - Can two menus, rows, steps or dialogs be one? Can a dialog be a choice in place? Can a press be saved?
+   - What is used rarely, and can it sit one level down so that what is used daily has the room?
+   - Can anything go? Do the words say it in the fewest plain words?
+   - Then: does it line up, and does it move?
+
+   Write down what you moved and why in section 7, so the owner can see it. What must survive any move: everything that could be done still can, by mouse, touch, keyboard, switch, dwell, voice and screen reader; keys keep their meaning; and names stay the same on a button, in its key hint, in the command field and by voice. If a move would undo something the owner asked for by name (the Decisions in [`roadmap.md`](roadmap.md)), propose it with the reason instead of doing it.
+
 3. Use the base components and the shared classes in `src/ui/base/styles.ts` (`ISLAND`, `POPUP`, `FIELD`, `TRAY`, `PRESSED`, `OPENED`). A literal color, size, radius or shadow is a bug; Tailwind's own `text-sm`, `rounded-md`, `shadow-lg` and `font-bold` are tied to the tokens, but the token classes say what is meant.
 4. What floats is `bg-raised`. What a person types in is `FIELD`. What opens has `data-anim`.
 5. Check light, dark, high contrast, 200% text, Accessible sizes and Largest, and Reduce motion. Then the batch's tests. A change to a base component also needs the class tests (`npm run test:e2e-class`): Lexend is wide, and the class pages at 360 wide and 200% text are where a tight fit shows first. Let words wrap, and take side padding from `--mc-pad`, which shrinks there.
