@@ -109,7 +109,7 @@ export function ZoomBar(props: ZoomBarProps) {
  * Undo and redo, side by side at the bottom right of the board, and after them, when given, the page bar: one row (the
  * owner, 1 January 2027: an efficient use of space, in a logical place). With more pages than the row has room for, undo
  * and redo take the row above and the page bar stays, so New page is never pulled from under the finger pressing it.
- * `max-w` is the page bar at its longest, and the room the dock leaves each corner (App.tsx).
+ * `max-w` is the page bar at its longest, and the room the dock leaves each corner (App.tsx), or a small phone's width.
  */
 export function HistoryBar(props: HistoryBarProps) {
   const island = useRef<HTMLDivElement>(null);
@@ -136,7 +136,7 @@ export function HistoryBar(props: HistoryBarProps) {
     <div
       ref={island}
       data-testid="history-island"
-      className={`${ISLAND} max-w-[min(100%,calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem))] flex-wrap justify-end`}
+      className={`${ISLAND} max-w-[min(calc(100vw-1.625rem),calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem))] flex-wrap justify-end`}
     >
       <ButtonGroup label="History" className="flex-auto [&>button]:flex-auto">
         <Button

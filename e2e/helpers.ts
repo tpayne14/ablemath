@@ -251,10 +251,14 @@ export async function openBoardPanel(page: Page, tab: "List" | "Details") {
     await page.keyboard.press("Enter");
   }
   const wanted = boardPanel(page).getByRole("tab", { name: new RegExp(`^${tab}`) });
-  if ((await wanted.getAttribute("aria-selected")) !== "true") {
-    await wanted.focus();
-    await page.keyboard.press("Enter");
-  }
+  // The panel takes the focus as it opens, which can come between the tab's focus and the key: then it is asked again.
+  await expect(async () => {
+    if ((await wanted.getAttribute("aria-selected")) !== "true") {
+      await wanted.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(wanted).toHaveAttribute("aria-selected", "true", { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }
 
 /** Opens the Board panel on its List tab (it stays open if it is). */

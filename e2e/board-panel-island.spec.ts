@@ -27,7 +27,11 @@ for (const [name, state] of [
       probe.remove();
       return h;
     });
-    expect(p.y + p.height).toBeLessThanOrEqual(i.y - gap + 1);
+    // With the rows in trays (useCramped) the island scrolls in the bottom one, so what the panel stays off is the tray.
+    const tray = await page
+      .locator("[data-cramped] [data-tray=bottom]")
+      .evaluateAll((els) => els[0]?.getBoundingClientRect().top ?? null);
+    expect(p.y + p.height).toBeLessThanOrEqual((tray === null ? i.y - gap : Math.max(i.y, tray)) + 1);
     // A long List scrolls inside the panel to its last row, which then sits within the panel's box.
     await page.evaluate(() => {
       const list = document.querySelector("#outline-region")!;
