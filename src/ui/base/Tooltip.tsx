@@ -35,6 +35,13 @@ function waitFor(delay: number): number {
   return since >= 0 && since < NEXT_WITHIN_MS ? Math.min(delay, NEXT_DELAY_MS) : delay;
 }
 
+/** Where the pointer last was: a control the page moves under a pointer that lies still isn't one pointed at. */
+let pointerAt = "";
+const spotOf = (e: { clientX: number; clientY: number }) => `${e.clientX},${e.clientY}`;
+if (typeof window !== "undefined")
+  for (const type of ["pointermove", "pointerdown"] as const)
+    window.addEventListener(type, (e) => (pointerAt = spotOf(e)), { capture: true, passive: true });
+
 const GAP = 8;
 const EDGE = 8;
 
@@ -58,7 +65,7 @@ function onShow(el: HTMLElement, box: DOMRect): boolean {
 
 /**
  * The name and key of an icon-only control (docs/design-system.md, section 9), shown on hover after
- * 400 ms and at once on keyboard focus (`:focus-visible`), so compact buttons stay named for everyone.
+ * 400 ms (once the pointer itself has moved there) and at once on keyboard focus (`:focus-visible`), so compact buttons stay named for everyone.
  * Escape hides it (WCAG 1.4.13), it never takes the pointer, and it stays while the control is hovered
  * or focused. `role="tooltip"` and `aria-describedby` link it to its control. It floats on `--mc-z-toast`,
  * in the page's body so a scrolling dock doesn't clip it (and hides while its control is scrolled out of sight), and Reduce motion makes it come and go at once.
@@ -76,6 +83,8 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
   const timer = useRef(0);
   const hovered = useRef(false);
   const focused = useRef(false);
+  /** The control came to the pointer, which lies still here: no tooltip until it moves. */
+  const still = useRef<string | null>(null);
   const shown = useRef(false);
 
   const hide = useCallback(() => {
@@ -166,11 +175,19 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
       // A finger's touch isn't a hover: the name is shown by the button's own label there.
       if (e.pointerType === "touch") return;
       hovered.current = true;
-      show(e.currentTarget, TOOLTIP_DELAY_MS);
+      still.current = spotOf(e) === pointerAt ? pointerAt : null;
+      if (still.current === null) show(e.currentTarget, TOOLTIP_DELAY_MS);
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      call(child.onPointerMove, e);
+      if (still.current === null || still.current === spotOf(e)) return;
+      still.current = null;
+      if (hovered.current) show(e.currentTarget, TOOLTIP_DELAY_MS);
     },
     onPointerLeave: (e: PointerEvent<HTMLElement>) => {
       call(child.onPointerLeave, e);
       hovered.current = false;
+      still.current = null;
       leave();
     },
     onPointerDown: (e: PointerEvent<HTMLElement>) => {

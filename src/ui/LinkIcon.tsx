@@ -20,8 +20,9 @@ function clearOfBars(el: HTMLElement, region: HTMLElement, left: number, top: nu
   return steps.every((x) =>
     steps.every((y) => {
       const front = document.elementsFromPoint(left + x, top + y).find((e) => !el.contains(e));
+      // Nothing at all is past the edge of the screen: a panel nearly as wide as the window leaves no room beside it.
       // The bar over a selection is drawn in the board's own region.
-      return !front || (region.contains(front) && !front.closest("[data-floating-bar]"));
+      return Boolean(front) && region.contains(front!) && !front!.closest("[data-floating-bar]");
     }),
   );
 }

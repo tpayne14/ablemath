@@ -126,5 +126,6 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 - The button beside a selected object (a box and an arrow) opens its Details, but looks like "opens a new window". It should match the Board panel's icon.
 - On a phone the bar under a selected shape is wider than the screen: Delete is half hidden at the end. Shapes could use the one-button line width of the tool bar, and a bar that still scrolls should fade at its end as the dock does (`useScrollEdges`).
 - The dashed focus frame and the selection's frame draw over each other in focus mode.
+- At 200% text on a tablet held upright, with the Board panel open, the bar over a selected object is squeezed to a sliver beside the panel. It should use the room above or below.
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.

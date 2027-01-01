@@ -24,6 +24,11 @@ async function settings(page: Page, values: object) {
   }, values);
 }
 
+async function closePanel(page: Page) {
+  await boardPanelButton(page).click();
+  await expect(boardPanel(page)).toHaveCount(0);
+}
+
 async function openPanel(page: Page) {
   await boardPanelButton(page).click();
   await expect(boardPanel(page)).toBeVisible();
@@ -41,8 +46,30 @@ for (const [width, height] of WINDOWS)
         await expect(page.getByRole("button", { name: /, chosen$/ }).first()).toBeAttached();
         await expect.poll(() => findLayoutProblems(page), { message: "pen in hand" }).toEqual([]);
         await openPanel(page);
+        // As it settles: the rows are laid out again round the panel, and the pointer may now rest on another button.
+        await page.waitForTimeout(600);
         await expect.poll(() => findLayoutProblems(page), { message: "panel open" }).toEqual([]);
       });
+
+test("the Details button of a chosen object hides where the Board panel leaves no room for it", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await settings(page, { textScale: 1, buttonSize: "compact" });
+  await openShell(page);
+  await page.keyboard.press("r");
+  await page.mouse.move(300, 400);
+  await page.mouse.down();
+  await page.mouse.move(460, 500, { steps: 5 });
+  await page.mouse.up();
+  const details = page.getByTestId("link-icon");
+  await expect(details).toBeVisible();
+  await openPanel(page);
+  await page.locator("html").evaluate((el) => el.style.setProperty("--mc-text-scale", "2"));
+  await page.waitForTimeout(600);
+  await expect(details).toBeHidden();
+  await closePanel(page);
+  await expect(details).toBeVisible();
+  await expect(details).toBeInViewport({ ratio: 0.99 });
+});
 
 test("at 1366x768, 200% text and Largest buttons, the keyboard reaches every tool in the dock", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });

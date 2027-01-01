@@ -74,6 +74,30 @@ describe("Tooltip", () => {
     await vi.waitFor(() => expect(screen.getByRole("tooltip")).toHaveStyle({ opacity: 0 }));
   });
 
+  it("doesn't show for a control the page moves under a still pointer, until the pointer moves", () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(1000);
+    render(
+      <Tooltip label="Undo">
+        <button type="button">Undo</button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole("button");
+    const point = (type: string, clientX: number) =>
+      act(() => {
+        button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "mouse", clientX, clientY: 5 }));
+      });
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 20, clientY: 5 }));
+    });
+    point("pointerover", 20);
+    act(() => vi.advanceTimersByTime(TOOLTIP_DELAY_MS * 2));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    point("pointermove", 24);
+    act(() => vi.advanceTimersByTime(TOOLTIP_DELAY_MS + 1));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Undo");
+  });
+
   it("comes sooner along a row of buttons, once one has shown", () => {
     vi.useFakeTimers();
     vi.advanceTimersByTime(1000);

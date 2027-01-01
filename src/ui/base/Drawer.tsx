@@ -153,25 +153,28 @@ function OpenDrawer(props: DrawerProps) {
       ].join(" ")}
     >
       {/* The title with a quiet note after it, a quiet X, and a hairline under them. */}
-      <div
-        className={`flex items-center gap-2 border-0 border-b border-solid border-line pe-2 ${floating ? "flex-wrap py-2 ps-4" : `py-3 ps-5 ${headerExtra ? "flex-wrap" : ""}`}`}
-      >
-        <h2
-          ref={heading}
-          id={titleId}
-          tabIndex={-1}
-          className={`m-0 ${headerExtra ? "shrink-0" : "me-auto min-w-0"} flex items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold tracking-title ${FOCUS_RING}`}
+      <div className="@container shrink-0 border-0 border-b border-solid border-line">
+        <div
+          className={`flex items-center gap-[max(0.5rem,var(--mc-size-gap))] pe-2 ${floating ? "py-2 ps-4" : "py-3 ps-5"} ${headerExtra ? "flex-wrap" : ""}`}
         >
-          {title}
-          {titleExtra ? (
-            <>
-              {" "}
-              <span className="text-(length:--mc-text-sm) font-normal text-muted">{titleExtra}</span>
-            </>
-          ) : null}
-        </h2>
-        {headerExtra}
-        <CloseButton onClick={onClose} className={headerExtra ? "ms-auto" : ""} />
+          <h2
+            ref={heading}
+            id={titleId}
+            tabIndex={-1}
+            className={`m-0 ${headerExtra ? "shrink-0" : "me-auto min-w-0"} flex items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold tracking-title ${FOCUS_RING}`}
+          >
+            {title}
+            {titleExtra ? (
+              <>
+                {" "}
+                <span className="text-(length:--mc-text-sm) font-normal text-muted">{titleExtra}</span>
+              </>
+            ) : null}
+          </h2>
+          {/* Where they don't all fit on a line (large text), the tabs take the next one and the X stays by the title. */}
+          {headerExtra ? <div className="@max-[20rem]:order-last @max-[20rem]:basis-full">{headerExtra}</div> : null}
+          <CloseButton onClick={onClose} className={headerExtra ? "ms-auto" : ""} />
+        </div>
       </div>
       <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName || "p-5"}`}>{children}</div>
     </aside>
