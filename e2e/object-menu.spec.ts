@@ -82,6 +82,21 @@ test.describe("the object menu", () => {
     for (const t of tiles) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   });
 
+  test("a menu too long for either side of its bar opens beside it, whole", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await setUp(page);
+    await addWithKeyboard(page, { kind: "Formula", latex: "x^2+5x+6", x: 560, y: 360 });
+    await openMore(page, "Equation tools");
+    const menu = page.getByRole("menu", { name: "More" });
+    const bar = (await page.getByRole("toolbar", { name: "Equation tools" }).boundingBox())!;
+    const box = (await menu.boundingBox())!;
+    expect(box.x >= bar.x + bar.width || box.x + box.width <= bar.x).toBe(true);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(800);
+    const last = (await menu.getByRole("menuitem", { name: "Delete" }).boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height);
+  });
+
   test("arrow keys go along the tiles, down into the list, and Arrange opens a submenu with Right", async ({
     page,
   }) => {

@@ -245,6 +245,7 @@ export function ObjectMenuPanel(props: ObjectMenuPanelProps) {
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
+      data-anim="pop"
       style={ready ? style : { ...style, visibility: "hidden" }}
       className={`${PANEL} ${className ?? ""}`}
       data-testid={testId ?? "object-menu"}
@@ -261,7 +262,8 @@ export function ObjectMenuPanel(props: ObjectMenuPanelProps) {
       ) : null}
       <div
         data-object-menu-list=""
-        className="flex min-h-0 flex-col gap-(--mc-size-gap) overflow-y-auto overscroll-contain"
+        // The padding is room for a row's focus ring, which the scrolling would cut off.
+        className="-m-1 flex min-h-0 flex-col gap-(--mc-size-gap) overflow-y-auto overscroll-contain p-1"
       >
         {view.groups.map((group, g) => (
           <Fragment key={g}>
@@ -454,6 +456,15 @@ export function ObjectMenuButton(props: ObjectMenuButtonProps) {
       const x = from.getBoundingClientRect().right - box.width;
       return Math.max(edge, Math.min(x, window.innerWidth - edge - box.width));
     })();
+    // Too long for either side: past the end of the bar, as high or low as it needs to be to show whole. Else it scrolls.
+    const width = el.getBoundingClientRect().width;
+    const fitsBeside = (x: number) => x >= edge && x + width <= window.innerWidth - edge;
+    const beside = [bar.right + gap, bar.left - gap - width].find(fitsBeside);
+    if (room(up) < natural && beside !== undefined && natural <= window.innerHeight - 2 * edge) {
+      const top = Math.max(edge, Math.min(bar.top, window.innerHeight - edge - natural));
+      setPlace({ left: beside, top, maxHeight: natural });
+      return;
+    }
     // Hardly any room beside the bar (a short screen at a large text size): it takes the whole screen height
     // instead, over the bar, and scrolls inside.
     // The tile row never scrolls, so the room must hold it and some of the list.

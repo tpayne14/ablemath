@@ -171,18 +171,43 @@
 .mc-selection-outline {
   fill: none;
   stroke: var(--mc-accent);
-  stroke-width: var(--mc-border-width);
+  stroke-width: 1.5px;
   stroke-linejoin: round;
   pointer-events: none;
 }
 
-/* The one box round a multi-selection (T41): dashed and thicker, so it differs from each object's own solid outline
+/* Several selected: the box round them all is the one that counts, so each one's own line steps back. */
+[data-many] > .mc-selection-outline {
+  stroke: color-mix(in srgb, var(--mc-accent) 60%, transparent);
+  stroke-width: 1px;
+}
+
+:root[data-theme="high-contrast"] [data-many] > .mc-selection-outline {
+  stroke: var(--mc-accent);
+}
+
+/* What is chosen is marked at once, but softly. */
+@keyframes mc-chosen {
+  from {
+    opacity: 0;
+  }
+}
+.mc-selection-outline,
+.mc-handle {
+  animation: mc-chosen var(--mc-duration-fast) var(--mc-ease-out);
+}
+:root[data-motion="reduce"] :is(.mc-selection-outline, .mc-handle) {
+  animation: none;
+}
+
+/* The one box round a multi-selection (T41): dashed, so it differs from each object's own solid outline
    by more than color. */
 .mc-selection-group {
   fill: none;
   stroke: var(--mc-accent);
-  stroke-width: calc(var(--mc-border-width) + 0.5px);
-  stroke-dasharray: 8 5;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
 }
@@ -224,26 +249,67 @@
   cursor: grab;
 }
 
-/* The canvas's Selection, links and text editing: a 10px square on the board's color with a 2px accent edge, the
-   same in every theme. */
+/* Each on the raised color with an accent edge, the same in every theme: a 10px square at a corner, a short bar on a
+   side, a circle with a turning arrow. Under the pointer it fills. */
 rect.mc-handle-dot {
   x: -5px;
   y: -5px;
   width: 10px;
   height: 10px;
-  rx: 2.5px;
-  fill: var(--mc-bg);
+  rx: 3px;
+  fill: var(--mc-raised);
   stroke: var(--mc-accent);
-  stroke-width: 2px;
+  stroke-width: 1.75px;
   pointer-events: none;
+  transition: fill var(--mc-duration-fast) var(--mc-ease);
+}
+
+rect.mc-handle-dot:is([data-side="n"], [data-side="s"]) {
+  x: -9px;
+  y: -3.5px;
+  width: 18px;
+  height: 7px;
+  rx: 3.5px;
+}
+
+rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
+  x: -3.5px;
+  y: -9px;
+  width: 7px;
+  height: 18px;
+  rx: 3.5px;
 }
 
 .mc-handle-dot.mc-handle-rotate {
-  r: 6px;
-  fill: var(--mc-bg);
+  r: 11px;
+  fill: var(--mc-raised);
+  stroke: var(--mc-line);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 2px rgb(17 34 84 / 0.16));
+  pointer-events: none;
+  transition: fill var(--mc-duration-fast) var(--mc-ease);
+}
+
+.mc-handle-icon {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: 2.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.mc-handle:hover .mc-handle-dot {
+  fill: var(--mc-accent);
+}
+.mc-handle:hover .mc-handle-icon {
+  stroke: var(--mc-accent-fg);
+}
+
+:root[data-theme="high-contrast"] .mc-handle-dot.mc-handle-rotate {
   stroke: var(--mc-accent);
   stroke-width: 2px;
-  pointer-events: none;
+  filter: none;
 }
 
 [data-tile-mode] .mc-handles,
@@ -445,23 +511,24 @@ rect.mc-handle-dot {
   visibility: hidden;
 }
 
-/* What a copy as picture said, for a moment, at the bottom of the board (also announced). */
+/* What a copy as picture said, for a moment, under the top row (also announced): where every other short message
+   floats, clear of the dock. NOTICE (styles.ts) gives it its look. */
 .mc-board-notice {
   position: absolute;
   left: 50%;
-  bottom: var(--mc-size-gap);
+  top: calc(var(--mc-head-end, 3.5rem) + 1rem);
   translate: -50% 0;
   z-index: var(--mc-z-drawer);
-  max-width: calc(100% - 2 * var(--mc-size-gap));
-  padding: var(--mc-size-gap) calc(2 * var(--mc-size-gap));
-  border: var(--mc-border-width) solid var(--mc-border);
-  border-radius: var(--mc-radius);
-  background: var(--mc-bg);
-  color: var(--mc-fg);
-  box-shadow: var(--mc-shadow);
-  font-family: var(--mc-font);
-  font-size: var(--mc-text-base);
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  padding-inline-end: 0.875rem;
   pointer-events: none;
+}
+/* On a phone the key hint has the line under the top row. */
+@media (width < 48rem) {
+  .mc-board-notice {
+    top: calc(var(--mc-head-end, 3.5rem) + 2.75rem);
+  }
 }
 
 /* What the Eraser has touched, until it lifts and it goes (1.8). */
@@ -677,10 +744,15 @@ rect.mc-handle-dot {
   pointer-events: none;
 }
 
+/* At a corner it stands clear of the resize handle there, on the wire that comes in from the side. */
+.mc-connect-point[data-corner] {
+  --off: calc(var(--mc-size-target) / 2 + 12px);
+}
+
 .mc-connect-point button {
   position: absolute;
-  left: calc(var(--mc-size-target) / -2);
-  top: calc(var(--mc-size-target) / -2);
+  left: calc(var(--mc-size-target) / -2 + var(--out-x, 0) * var(--off, 0px));
+  top: calc(var(--mc-size-target) / -2 + var(--out-y, 0) * var(--off, 0px));
   width: var(--mc-size-target);
   height: var(--mc-size-target);
   display: grid;
@@ -747,9 +819,13 @@ rect.mc-handle-dot {
   --shift: calc(var(--mc-size-target) / 2 - 6px);
 }
 
+:root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point[data-corner] {
+  --off: 18px;
+}
+
 :root:not([data-targets="accessible"]):not([data-targets="largest"]) .mc-connect-point button {
-  left: calc(var(--mc-size-target) / -2 + var(--out-x, 0) * var(--shift));
-  top: calc(var(--mc-size-target) / -2 + var(--out-y, 0) * var(--shift));
+  left: calc(var(--mc-size-target) / -2 + var(--out-x, 0) * (var(--shift) + var(--off, 0px)));
+  top: calc(var(--mc-size-target) / -2 + var(--out-y, 0) * (var(--shift) + var(--off, 0px)));
   border: none;
   background: transparent;
   font-size: var(--mc-text-sm);

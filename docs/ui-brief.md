@@ -65,7 +65,7 @@ The engine is [`src/ui/base/motion.ts`](../src/ui/base/motion.ts). Put `data-ani
 - **Arrive slowly, leave quickly.** 200 ms in for small things and 320 ms for large; 130 ms out. Curves are tokens; don't write your own.
 - **Never animate for its own sake.** Nothing loops, bounces or flashes. No parallax, no confetti.
 - **Reduce motion** makes all of it instant, and nothing may depend on having seen it.
-- **Still to do, in the batches where they live:** lists that reorder (rows glide to their new place), objects appearing on and leaving the board, moving between class screens, numbers that change.
+- **Still to do, in the batches where they live:** lists that reorder (rows glide to their new place), moving between class screens, numbers that change.
 
 ## 5. Working on a batch
 
@@ -102,6 +102,7 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 | -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Foundations | Done, 1 January 2027 | Lexend; the logo as vectors; new colors, depth, corners, type scale and motion tokens in every theme; the motion engine; every base component. Also early from batch 2: the dock fits on one row at 1280 wide, opening Add no longer makes the bottom of the board jump, and undo, redo and the page controls share one row |
 | 2. App shell   | Done, 1 January 2027 | One place for each thing (below); short hints that are never cut off; tool bars that show whole and glide in; one look for every notice; error screens in the new look                                                                                                                                                      |
+| 3. The board   | Done, 1 January 2027 | The selection and its handles redrawn; objects arrive and leave smoothly; the bar and menu over a selection reorganized (below); the List, Details and messages quieter                                                                                                                                                     |
 
 **What moved in batch 2, and why:**
 
@@ -121,11 +122,26 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 | Command field                   | The same suggestions always, some that could not run     | What fits what is selected                                                         | Every row does something                                  |
 | Line width on a phone           | Three buttons, off the edge                              | One button that steps through them                                                 | The whole bar fits                                        |
 
-**Next: batch 3, the board and objects on it.** Seen while doing batch 2, and worth a look there:
+**What moved in batch 3, and why:**
 
-- The button beside a selected object (a box and an arrow) opens its Details, but looks like "opens a new window". It should match the Board panel's icon.
-- On a phone the bar under a selected shape is wider than the screen: Delete is half hidden at the end. Shapes could use the one-button line width of the tool bar, and a bar that still scrolls should fade at its end as the dock does (`useScrollEdges`).
-- The dashed focus frame and the selection's frame draw over each other in focus mode.
-- At 200% text on a tablet held upright, with the Board panel open, the bar over a selected object is squeezed to a sliver beside the panel. It should use the room above or below.
+| What                                | Before                                                  | Now                                                                                                                                                        | Why                                         |
+| ----------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| The bar over a locked object        | Every button, most of which only answered "it's locked" | Unlock, Listen, Read aloud and More, and the hint and Details say it is locked; after Unlock the keyboard is on the object                                 | The one thing to do with it comes first     |
+| The bar on a phone                  | Line width behind a Style button, in a box of its own   | One line-width button in the bar, which fades where there is more of it                                                                                    | A press saved, and a shape's whole bar fits |
+| The bar on a tablet                 | Two rows, always keeping clear of the corner buttons    | One row, with the biggest text too; it keeps clear of them only where it would touch them                                                                  | There was room                              |
+| The bar beside a very wide panel    | Squeezed to a sliver                                    | Under the panel, or not shown where there is no room at all                                                                                                | It couldn't be used                         |
+| The object menu                     | Headings over one or two rows; Delete out of sight      | No headings but "Show as"; Flip is in Arrange; Disconnect… only when something is connected; past the end of its bar when neither above nor below holds it | Short enough to open whole                  |
+| The Details button beside an object | A box and an arrow, as if it opened a new window        | The Board panel's icon; above the corner where it would cover the resize handle                                                                            | It opens that panel                         |
+| The List                            | "Rectangle 1" and, beside it, "Rectangle"               | The kind only where the name doesn't say it                                                                                                                | Quieter, and long names fit                 |
+| A graph's connection point          | On the corner, under the resize handle                  | Just left of the corner, on the wire's path                                                                                                                | Two things to press were on one spot        |
+| A link's name beside an object      | Ran off the edge of a phone                             | Cut short to fit, or its icon alone                                                                                                                        | Half a button was out of reach              |
+| The hint line with big buttons      | Half of it showed above the bar                         | Fades while the bar is over it                                                                                                                             | Half a line says nothing                    |
+| "Copied" and other board messages   | At the bottom, on top of the dock                       | Under the top row, in the look of every notice                                                                                                             | They hid the tools                          |
+
+On the board itself: the selection's outline stands a little outside the object instead of on its edge, each kind of handle has its own shape, and objects rise into place when added, pasted or brought back, and fade when deleted (not what was just drawn or typed by hand, which is already there).
+
+**Asked of the owner:** ··· and Delete could stand still at the end of a phone's bar while the rest scrolls, as the + does in the dock. Not done, because the owner asked for ··· in the scrolling row, right before Delete (7 December 2026).
+
+**Next: batch 4, writing, drawing and picture tools.**
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.

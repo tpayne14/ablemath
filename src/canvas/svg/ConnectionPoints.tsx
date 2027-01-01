@@ -513,6 +513,7 @@ export function ConnectionPoints({
             className="mc-connect-point"
             data-state={state}
             data-joined={joined.has(key) ? "" : undefined}
+            data-corner={p.corner ? "" : undefined}
             style={{ left: p.at.x, top: p.at.y, "--out-x": p.out.x, "--out-y": p.out.y } as React.CSSProperties}
           >
             <button

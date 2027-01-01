@@ -489,6 +489,10 @@ body:has(dialog[open], [data-canvas-bar] [aria-expanded="true"]) [data-testid="k
     opacity: 0;
   }
 }
+/* The bar over a selection is on top of it (coverHint in ContextBar.tsx). */
+.mc-key-hint[data-covered] {
+  opacity: 0;
+}
 html[data-motion="reduce"] .mc-key-hint {
   transition: none;
 }

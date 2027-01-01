@@ -34,6 +34,14 @@ describe("key hints", () => {
     expect(hintText(hintFor({ kind: "selection" })!)).toContain("Del to delete");
   });
 
+  it("says a locked thing is locked, with no keys that would change it", () => {
+    expect(hintText(hintFor({ kind: "selection", locked: "here" })!)).toBe(
+      "Locked, so it stays as it is · Ctrl+Shift+L to unlock",
+    );
+    expect(hintText(touchHintFor({ kind: "selection", locked: "here" })!)).toBe("Locked, so it stays as it is");
+    expect(hintText(hintFor({ kind: "selection", locked: "teacher" })!)).not.toContain("unlock");
+  });
+
   it("is cut to three things for the shell, and never loses the way out", () => {
     const short = (editor: "table" | "text" | "gridMath") => hintText(shortHint(hintFor({ kind: "editing", editor })!));
     expect(short("table")).toBe("Tab next cell · Enter next row · Esc done");

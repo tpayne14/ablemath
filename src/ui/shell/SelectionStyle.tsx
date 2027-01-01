@@ -60,8 +60,8 @@ export interface SelectionStyleProps {
   moreColors?: ReactNode;
   /** With `colorButton`: more size and style controls, after these (Bigger text and Smaller text). */
   moreLook?: ReactNode;
-  /** With `colorButton`: only one half (a phone has the colors in its row and the rest behind Style). */
-  only?: "colors" | "look";
+  /** With `colorButton`: the line width as one button that steps through the widths (a phone). */
+  oneWidth?: boolean;
 }
 
 /**
@@ -83,7 +83,7 @@ export function SelectionStyle({
   strokeKind = "color",
   moreColors,
   moreLook,
-  only,
+  oneWidth = false,
 }: SelectionStyleProps) {
   const dim = dark && strokePicks === STROKE_PICKS;
   const row = strokePicks === STROKE_PICKS ? "stroke" : strokePicks === HIGHLIGHTER_COLORS ? "highlighter" : undefined;
@@ -122,7 +122,7 @@ export function SelectionStyle({
     <FillChoice fill={value.fill} stroke={value.stroke} onPick={(fill) => onChange({ fill })} />
   ) : null;
   const widths = parts.width ? (
-    <WidthChoices value={value.strokeWidth} onPick={(strokeWidth) => onChange({ strokeWidth })} />
+    <WidthChoices value={value.strokeWidth} one={oneWidth} onPick={(strokeWidth) => onChange({ strokeWidth })} />
   ) : null;
   // The toggles (line width, bold, italic, underline; in a drawer fill too) stay together on one line: when the bar
   // is narrow this whole group wraps, never one toggle away from the others (the owner, 17 December 2026).
@@ -140,7 +140,7 @@ export function SelectionStyle({
   if (colorButton) {
     // The context bar (docs/design-system.md): the colors together, a line, then size and line style.
     const colors =
-      only !== "look" && (parts.stroke || parts.fill || moreColors) ? (
+      parts.stroke || parts.fill || moreColors ? (
         <>
           {parts.stroke ? colorFlyout(strokeKind === "text" ? "text" : "palette") : null}
           {moreColors}
@@ -148,7 +148,7 @@ export function SelectionStyle({
         </>
       ) : null;
     const look =
-      only !== "colors" && (widths || textButtons || moreLook) ? (
+      widths || textButtons || moreLook ? (
         <>
           {widths || textButtons
             ? toggleGroup(
@@ -194,7 +194,8 @@ export function SelectionStyle({
       ) : null}
       {parts.fill || parts.width || textButtons ? (
         <>
-          {parts.stroke ? <Divider /> : null}
+          {/* In a panel the toggles are a line of their own, so a divider would hang at the end of the colors. */}
+          {parts.stroke && align !== "start" ? <Divider /> : null}
           {toggleGroup(
             <>
               {fillChoice}

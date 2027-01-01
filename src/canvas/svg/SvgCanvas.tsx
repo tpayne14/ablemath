@@ -1,3 +1,6 @@
+import { ClipboardCheck } from "lucide-react";
+import { NOTICE } from "../../ui/base/styles";
+import { useObjectMotion } from "./objectMotion";
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { announce } from "../../a11y/announcer";
 import { ObjectContextMenu } from "../../ui/shell/ObjectMenu";
@@ -90,7 +93,16 @@ import {
 import { leadOf, selectionFor, strokeGroupOf } from "./readingOrder";
 import { groupName } from "./strokeGroups";
 import { setStrokeGroupOpen, useOpenStrokeGroups } from "./strokeGroupState";
-import { besideBoard, boardStops, focusRingCorners, focusStop, pixels, type Stop } from "./focus";
+import {
+  besideBoard,
+  boardStops,
+  focusRingCorners,
+  outlineCorners,
+  OUTLINE_GAP,
+  focusStop,
+  pixels,
+  type Stop,
+} from "./focus";
 import { arrowDelta, edgeSpeed, moveChanges, movingIds } from "./moving";
 import { BIG_GRID_STEPS, GRID_STEP, nudgeChanges, snapModeOf, snapMove, snapPoint } from "./snapping";
 import { isSwitchKey } from "../../access/switchKeys";
@@ -229,6 +241,12 @@ function groupHandleObject(box: GroupBox): DocObject {
   });
 }
 
+/** How far outside the objects the box round several of them is drawn, in screen pixels. */
+const GROUP_GAP = 10;
+
+/** lucide's "rotate-cw", 24 by 24, for the rotation handle. */
+const TURN_ICON = "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5";
+
 /** The object as a resize would leave it, drawn live during the drag. */
 function resizedObject(obj: DocObject, r: Resize): DocObject {
   const change = resizeChange(obj, r);
@@ -288,6 +306,7 @@ measureBoxesWith(localBox);
 export default function SvgCanvas(props: CanvasViewProps) {
   const { ref } = props;
   const board = useRef<HTMLDivElement>(null);
+  useObjectMotion(board);
   const viewLayer = useRef<SVGGElement>(null);
   const htmlLayer = useRef<HTMLDivElement>(null);
   const wireLayer = useRef<HTMLDivElement>(null);
@@ -449,7 +468,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
     // The whole board is copied as it is seen, with what is drawn under and over it.
     const objects = chosen ? copiedObjects(doc, selection) : pictured(doc, backdrop, overlay);
     if (!objects.length) return;
-    const what = chosen ? "selection" : "canvas";
+    const what = chosen ? "the selection" : "the board";
     const picture = boardPicture(objects, svg, el).then((p) => {
       if (!p) throw new Error("Nothing to copy.");
       return p;
@@ -459,10 +478,10 @@ export default function SvgCanvas(props: CanvasViewProps) {
       announce(text);
     };
     copyToClipboard(picture, window.devicePixelRatio || 1).then(
-      () => done(`Copied ${what} to clipboard as PNG`),
+      () => done(`Copied ${what} as a picture`),
       (error: unknown) => {
         console.error(error);
-        done("Couldn't copy to clipboard.");
+        done("Couldn't copy it. The browser may not allow copying here.");
       },
     );
   });
@@ -1148,14 +1167,15 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const style = getComputedStyle(board.current);
     const width = pixels(style.getPropertyValue("--mc-focus-width"), 3);
     const offset = pixels(style.getPropertyValue("--mc-focus-offset"), 2);
-    const corners = focusRingCorners(obj, s.view, offset + width / 2);
+    // What is focused is selected too: the ring lies on the selection's outline (and goes round a frame's name).
+    const corners = focusRingCorners(obj, s.view, Math.max(OUTLINE_GAP, offset + width / 2));
     el.setAttribute("points", corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
     el.setAttribute("visibility", "visible");
   });
 
   /**
-   * Draws the selection's outline (step 8): an accent line just around each selected object, in screen
-   * pixels, turned with it, inside the focus ring's gap. Redrawn on every pan, zoom, edit and selection.
+   * Draws the selection's outline (step 8): an accent line a little outside each selected object, in screen
+   * pixels, turned with it. Redrawn on every pan, zoom, edit and selection.
    */
   const drawSelection = useRef(() => {
     const group = outlines.current;
@@ -1174,16 +1194,17 @@ export default function SvgCanvas(props: CanvasViewProps) {
         group.append(el);
       }
       el.dataset.selectedId = id;
-      const corners = focusRingCorners(objectOf(doc, id)!, view, 1);
+      const corners = outlineCorners(objectOf(doc, id)!, view);
       el.setAttribute("points", corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
     });
-    // Two or more selected: one box round all of them (their bounds together), as well as each one's own outline.
+    // Two or more selected: one box round all of them (their bounds together), as well as each one's own, fainter.
+    group.toggleAttribute("data-many", ids.length >= 2);
     const around = groupOutline.current;
     if (around) {
       const all = ids.length >= 2 ? boundsOfObjects(ids.map((id) => objectOf(doc, id)!)) : null;
       if (all) {
         // Drawn a little outside the objects' own outlines, turned with the view (board corners, then screen).
-        const pad = 8;
+        const pad = GROUP_GAP;
         const [a, b, c, d] = boxCorners(all).map((p) => toScreen(view, p)) as [
           ScreenPoint,
           ScreenPoint,
@@ -1237,6 +1258,28 @@ export default function SvgCanvas(props: CanvasViewProps) {
       ...layout.sides.map((s): [string, ScreenPoint] => [s.side, s.at]),
       ...(layout.rotate ? [["rotate", layout.rotate] as [string, ScreenPoint]] : []),
     ];
+    // The dots stand on the outline, a little outside the object; the targets stay on its corners and sides.
+    const on = together
+      ? layout.corners.map((c, i) => ({
+          x: c.x + (i === 1 || i === 2 ? GROUP_GAP : -GROUP_GAP),
+          y: c.y + (i >= 2 ? GROUP_GAP : -GROUP_GAP),
+        }))
+      : layout.corners.length
+        ? outlineCorners(obj, state.current.view)
+        : [];
+    const between = (p: ScreenPoint, q: ScreenPoint) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+    const dotAt = (name: string): ScreenPoint | undefined => {
+      if (!on.length) return undefined;
+      const side = ["n", "e", "s", "w"].indexOf(name);
+      return side >= 0 ? between(on[side]!, on[(side + 1) % 4]!) : on[Number(name)];
+    };
+    const placeDot = (g: SVGGElement, name: string, at: ScreenPoint) => {
+      const to = dotAt(name) ?? at;
+      g.querySelector(".mc-handle-dot")?.setAttribute(
+        "transform",
+        `translate(${(to.x - at.x).toFixed(1)} ${(to.y - at.y).toFixed(1)}) rotate(${obj.rotation})`,
+      );
+    };
     // While one is dragged, the same handles stay (a side handle doesn't come or go as the object grows), so
     // the one under the pointer stays the element it pressed.
     if (handleDragged.current) {
@@ -1255,6 +1298,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         const at = wanted[i]![1];
         g.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`);
         g.querySelector(".mc-handle-target")?.setAttribute("r", String(target / 2));
+        if (wanted[i]![0] !== "rotate") placeDot(g, wanted[i]![0], at);
       });
       return;
     }
@@ -1268,12 +1312,21 @@ export default function SvgCanvas(props: CanvasViewProps) {
       const hit = document.createElementNS(SVG_NS, "circle");
       hit.setAttribute("class", "mc-handle-target");
       hit.setAttribute("r", String(target / 2));
-      // Resize and point handles are small squares, as the design draws them; the rotation handle a hollow circle.
+      // Each kind has its own shape: a square at a corner (or a line's point), a short bar on a side, and a circle with
+      // a turning arrow to rotate.
       const dot = document.createElementNS(SVG_NS, name === "rotate" ? "circle" : "rect");
       dot.setAttribute("class", name === "rotate" ? "mc-handle-dot mc-handle-rotate" : "mc-handle-dot");
+      if ("nesw".includes(name)) dot.dataset.side = name;
       const title = document.createElementNS(SVG_NS, "title");
       title.textContent = label;
       g.append(title, hit, dot);
+      if (name === "rotate") {
+        const icon = document.createElementNS(SVG_NS, "path");
+        icon.setAttribute("class", "mc-handle-icon");
+        icon.setAttribute("d", TURN_ICON);
+        icon.setAttribute("transform", `rotate(${obj.rotation}) scale(0.54) translate(-12 -12)`);
+        g.append(icon);
+      } else placeDot(g, name, at);
       group.append(g);
     };
     layout.corners.forEach((at, i) =>
@@ -3283,7 +3336,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
         />
       ) : null}
       {notice ? (
-        <div className="mc-board-notice" aria-hidden="true" data-testid="board-notice">
+        <div className={`mc-board-notice ${NOTICE}`} aria-hidden="true" data-anim="drop" data-testid="board-notice">
+          <ClipboardCheck size={18} className="shrink-0 text-accent" />
           {notice}
         </div>
       ) : null}

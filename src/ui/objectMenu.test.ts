@@ -41,6 +41,8 @@ describe("the object menu", () => {
       "Bring forward",
       "Send backward",
       "Send to back",
+      "Flip horizontal",
+      "Flip vertical",
     ]);
     const list = m.groups.flatMap((g) => g.items);
     expect(list.at(-2)!.label).toBe("Details");
@@ -48,15 +50,16 @@ describe("the object menu", () => {
     expect(labels(m)).not.toContain("Copy to clipboard as SVG");
   });
 
-  it("offers Flip on shapes, and not on a graph, text or a geometry", () => {
+  it("offers Flip on shapes, in Arrange, and not on a graph, text or a geometry", () => {
+    const all = (m: ReturnType<typeof objectMenu>) => allActions(m).map((a) => a.label);
     const rect = createShape({ id: "r", kind: "rectangle", position: at, size: { width: 20, height: 10 } });
     const line = createShape({ id: "l", kind: "line", position: at, size: { width: 20, height: 0 } });
     const graph = createGraph({ position: at, id: "g" });
     const text = createText({ text: "hi", position: at, id: "t" });
-    expect(labels(objectMenu(docOf(rect), ["r"], host()))).toContain("Flip horizontal");
-    expect(labels(objectMenu(docOf(line), ["l"], host()))).toContain("Flip vertical");
-    expect(labels(objectMenu(docOf(graph), ["g"], host()))).not.toContain("Flip horizontal");
-    expect(labels(objectMenu(docOf(text), ["t"], host()))).not.toContain("Flip horizontal");
+    expect(all(objectMenu(docOf(rect), ["r"], host()))).toContain("Flip horizontal");
+    expect(all(objectMenu(docOf(line), ["l"], host()))).toContain("Flip vertical");
+    expect(all(objectMenu(docOf(graph), ["g"], host()))).not.toContain("Flip horizontal");
+    expect(all(objectMenu(docOf(text), ["t"], host()))).not.toContain("Flip horizontal");
   });
 
   it("gives an equation Show as, and a graph its Links", () => {

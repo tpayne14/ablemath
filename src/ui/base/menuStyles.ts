@@ -26,8 +26,8 @@ export const MENU_ITEM = [
 /** A hairline between groups. */
 export const MENU_SEPARATOR = "mx-2.5 my-1 h-px shrink-0 bg-line";
 
-/** The key at the end of a row. */
-export const MENU_KEY = "ms-auto ps-6 text-(length:--mc-text-sm) text-muted";
+/** The key at the end of a row (not on a phone, which has none and needs the room). */
+export const MENU_KEY = "ms-auto ps-6 max-md:hidden text-(length:--mc-text-sm) text-muted";
 
 /** A small title at the top, saying what the menu is for ("Graph", "Board"). */
 export const MENU_TITLE = "px-2.5 pt-2 pb-1 text-(length:--mc-text-sm) leading-tight text-muted";

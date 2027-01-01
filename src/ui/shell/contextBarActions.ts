@@ -9,6 +9,7 @@ import type { ButtonSize, SettingsValues } from "../../settings/settings";
  * a bar shows.
  */
 export type BarAction =
+  | "unlock"
   | "edit"
   | "solve"
   | "linkSystem"
@@ -60,6 +61,10 @@ export function hasTextSize(o: DocObject): boolean {
  * "Resize together" is added here later, with Move and resize.
  */
 
+/** Whether nothing here can be changed until it is unlocked. */
+export const isLocked = (objects: readonly DocObject[]): boolean =>
+  objects.length > 0 && objects.every((o) => o.locked);
+
 /** What the bar's owner can do (which callbacks it was given) and the settings that change what shows. */
 export interface BarContext {
   readonly objects: readonly DocObject[];
@@ -83,6 +88,8 @@ export interface BarContext {
   readonly squareGraph: boolean;
   /** For one frame: something is inside it. */
   readonly frameHasContents: boolean;
+  /** What a teacher put on an assignment's board, as the student has it: no Unlock. */
+  readonly teachers?: boolean;
 }
 
 /**
@@ -114,6 +121,7 @@ export type BarGroup = (typeof BAR_GROUPS)[number];
  * "colors" and the line width, bold, italic and underline join "look" (SelectionStyle).
  */
 export const GROUP_OF: Record<BarAction, BarGroup> = {
+  unlock: "main",
   edit: "main",
   editText: "main",
   editShapeText: "main",
@@ -158,6 +166,15 @@ export function barActions(ctx: BarContext): BarAction[] {
   const add = (action: BarAction, when = true) => {
     if (when) out.push(action);
   };
+
+  // Locked: only what leaves it as it is, and the way to unlock it. Nothing that would only answer "it's locked".
+  if (isLocked(objects)) {
+    add("unlock", !ctx.teachers);
+    add("listen", only?.type === "graph" && can.command);
+    add("readAloud", can.read);
+    add("more");
+    return out;
+  }
 
   add(
     "edit",

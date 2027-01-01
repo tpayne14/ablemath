@@ -47,6 +47,16 @@ describe("what a context bar offers", () => {
     }
   });
 
+  it("offers a locked thing only Unlock and what leaves it as it is", () => {
+    const locked = { ...words, locked: true as const };
+    expect(barActions(context([locked], { moveAndResize: true }))).toEqual(["unlock", "readAloud", "more"]);
+    expect(barActions(context([{ ...graph, locked: true }]))).toEqual(["unlock", "listen", "readAloud", "more"]);
+    // What the teacher put on a student's board can't be unlocked there.
+    expect(barActions(context([locked], { teachers: true }))).toEqual(["readAloud", "more"]);
+    // One of two locked: the other can still be changed.
+    expect(barActions(context([locked, shape]))).toContain("delete");
+  });
+
   it("offers Move and resize only when asked to (a motor setting)", () => {
     expect(barActions(context([text]))).not.toContain("move");
     expect(barActions(context([text], { moveAndResize: true }))).toContain("move");

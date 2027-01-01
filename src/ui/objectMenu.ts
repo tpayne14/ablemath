@@ -185,6 +185,13 @@ export function objectMenu(
         board("forward", "Bring forward", ArrowUp),
         board("backward", "Send backward", ArrowDown),
         board("back", "Send to back", ChevronsDown),
+        // Mirrored: shapes, lines, pen strokes and pictures.
+        ...(flippable(chosen)
+          ? [
+              board("flipHorizontal", "Flip horizontal", FlipHorizontal2),
+              board("flipVertical", "Flip vertical", FlipVertical2),
+            ]
+          : []),
       ],
     }),
   ];
@@ -200,7 +207,7 @@ export function objectMenu(
       ],
     });
 
-  // Show as: an equation, or a grid of boxes' way back.
+  // Show as: an equation, or a grid of boxes' way back. The one group with a heading: its rows are only names.
   const command = host.command;
   const showAs: ObjectMenuAction[] = [];
   if (command && one?.type === "equation") {
@@ -229,7 +236,10 @@ export function objectMenu(
   )
     links.push(
       make("connect", "Connect to…", Cable, () => connect(one.id, "connect")),
-      make("disconnect", "Disconnect…", Unplug, () => connect(one.id, "disconnect")),
+      // Only where there is something to disconnect.
+      ...(wiresOfObject(doc, one.id).length
+        ? [make("disconnect", "Disconnect…", Unplug, () => connect(one.id, "disconnect"))]
+        : []),
     );
   if (
     chosen.length === 2 &&
@@ -261,50 +271,41 @@ export function objectMenu(
     for (const l of host.linkedHere ?? [])
       links.push(make(`unlink:${l.id}`, `Unlink ${l.name}`, Unlink, () => unlink(l.id)));
   }
+  if (links.length) groups.push({ name: "Links", items: links });
+
+  // Its web link, its frame and its style: what most objects have, in one group without headings (each row says what
+  // it is), so the menu is short enough to open whole.
+  const common: ObjectMenuAction[] = [];
   if (one && canLink(one)) {
     const link = host.link;
-    links.push(
+    common.push(
       make("link", one.link ? "Edit link…" : "Add link…", Link, link ? () => link(one.id) : run("link"), {
         ...(key("link") ? { shortcut: key("link")! } : {}),
       }),
     );
   }
-  if (links.length) groups.push({ label: "Links", items: links });
-
-  // Frame.
-  const frame: ObjectMenuAction[] = [];
   const loose = free.filter((o) => o.type !== "frame");
-  if ((host.wrap ?? true) && loose.length) frame.push(board("wrap", "Put in a new frame", Frame));
+  if ((host.wrap ?? true) && loose.length) common.push(board("wrap", "Put in a new frame", Frame));
   if (
     (host.emptyFrame ?? true) &&
     one?.type === "frame" &&
     doc.order.some((id) => objectOf(full, id)?.frameId === one.id)
   )
-    frame.push(board("emptyFrame", "Take everything out of the frame", PackageOpen));
-  if (frame.length) groups.push({ label: "Frame", items: frame });
-
-  // Style.
+    common.push(board("emptyFrame", "Take everything out of the frame", PackageOpen));
   if (one)
-    groups.push({
-      label: "Style",
-      items: [
-        board("copyStyles", "Copy style", Paintbrush),
-        board("pasteStyles", "Paste style", PaintBucket, {
-          ...(host.styleCopied ? {} : { disabled: true, tooltip: "Copy a style first, with Copy style" }),
-        }),
-      ],
-    });
+    common.push(
+      board("copyStyles", "Copy style", Paintbrush),
+      board("pasteStyles", "Paste style", PaintBucket, {
+        ...(host.styleCopied ? {} : { disabled: true, tooltip: "Copy a style first, with Copy style" }),
+      }),
+    );
+  if (common.length) groups.push({ name: "Link, frame and style", items: common });
 
   // What belongs to the kind of object.
   const kind: ObjectMenuAction[] = [];
   if (one?.type === "geometry")
     kind.push(
       board("geometryGrid", one.backgroundOnBoard ? "Hide grid in geometry" : "Show grid in geometry", Grid2x2Check),
-    );
-  if (flippable(chosen))
-    kind.push(
-      board("flipHorizontal", "Flip horizontal", FlipHorizontal2),
-      board("flipVertical", "Flip vertical", FlipVertical2),
     );
   if (kind.length) groups.push({ name: "Change", items: kind });
 

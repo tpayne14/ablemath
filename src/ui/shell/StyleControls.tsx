@@ -38,7 +38,7 @@ export function BarSeparator() {
       role="separator"
       aria-orientation="vertical"
       data-bar-separator=""
-      className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line data-row-end:opacity-0"
+      className="mx-0.5 min-[48rem]:mx-1 my-1.5 w-px shrink-0 self-stretch bg-line data-row-end:opacity-0"
     />
   );
 }

@@ -1,4 +1,4 @@
-import { LocateFixed, Trash } from "lucide-react";
+import { LocateFixed, Lock, Trash } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import type { WorkspaceActions } from "../doc/actions";
 import { describe, describeInDocument, graphLinkPhrase } from "../doc/describe";
@@ -19,6 +19,8 @@ import {
 } from "../doc/types";
 import { glossaryWordsOf } from "../math/glossary";
 import { Button, Section } from "./base";
+import { isTeachersLocked } from "../doc/teacherLock";
+import { iconFor } from "./objectIcon";
 import { HeadingField, NumberField, TextAreaField } from "./fields";
 import { ChoiceField } from "./inspector/ChoiceField";
 import { printLines } from "../braille/words";
@@ -67,6 +69,8 @@ export interface InspectorProps {
   onEdit?(id: ObjectId): void;
   /** The whole board: what frames hold and which frame an object is in. Without it, frames aren't shown. */
   doc?: WorkspaceDocument;
+  /** Unlocks what is selected, as the board does. */
+  onUnlock?(): void;
   /** Puts objects in a new frame around them (it needs the canvas to measure them). */
   onWrapInFrame?(ids: readonly ObjectId[]): void;
   /** The board is dark: the color swatches show as they look on it. */
@@ -128,6 +132,7 @@ export function Inspector({
   onEdit,
   doc,
   onWrapInFrame,
+  onUnlock,
   dark = false,
 }: InspectorProps) {
   useQuestionWords();
@@ -156,9 +161,14 @@ export function Inspector({
         <h2 id="details-heading" className="sr-only">
           {objects.length} things selected
         </h2>
-        <ul className="m-0 list-disc ps-6">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {objects.map((o) => (
-            <li key={o.id}>{displayName(o)}</li>
+            <li key={o.id} className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden="true" className="flex shrink-0 text-muted">
+                {iconFor(o)}
+              </span>
+              <span className="min-w-0 truncate">{displayName(o)}</span>
+            </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
@@ -213,7 +223,7 @@ export function Inspector({
         />
       ) : null}
       {onEdit && (obj.type === "text" || obj.type === "note") ? (
-        <Button variant="primary" onClick={() => onEdit(id)}>
+        <Button className="self-start" onClick={() => onEdit(id)}>
           Edit
         </Button>
       ) : null}
@@ -402,6 +412,19 @@ export function Inspector({
       <p className="sr-only" data-testid="details-description">
         {doc ? describeInDocument(doc, obj) : describe(obj)}.
       </p>
+      {obj.locked ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-line bg-surface px-5 py-2.5">
+          <span aria-hidden="true" className="flex shrink-0 text-muted">
+            <Lock size={18} />
+          </span>
+          <p className="m-0 min-w-0 flex-1">
+            {isTeachersLocked(obj)
+              ? "Your teacher put this here, so it stays as it is."
+              : "Locked on the board. You can still change it here."}
+          </p>
+          {onUnlock && !isTeachersLocked(obj) ? <Button onClick={onUnlock}>Unlock</Button> : null}
+        </div>
+      ) : null}
       {sections.map((section) => (
         <Remembered
           key={section}

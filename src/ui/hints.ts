@@ -77,8 +77,11 @@ export type ModeKind = (typeof MODES)[number];
 export type HintContext =
   | { kind: "tool"; tool: AppTool }
   /** The Select tool with something selected. */
-  /** `wired`: the one selected object has wires. */
-  | { kind: "selection"; wired?: boolean }
+  /**
+   * `wired`: the one selected object has wires. `locked`: nothing selected can be changed until it is unlocked
+   * ("teacher": a student's board, and the teacher put it there, so it can't be).
+   */
+  | { kind: "selection"; wired?: boolean; locked?: "here" | "teacher" | undefined }
   /** A wire is chosen. */
   | { kind: "wire" }
   /** Focus is in the Board panel's list (Track Q, Q5): its keys, which the list no longer prints in its footer. */
@@ -239,6 +242,10 @@ const SELECTION: Hint = [key("Enter", "to edit"), key("Del", "to delete"), key("
 /** An object with wires: how to step to them from it. */
 const WIRED_SELECTION: Hint = [SELECTION[0]!, key("W", "its wires"), ...SELECTION.slice(1)];
 
+/** Locked: the keys that change it would only say so. */
+const LOCKED: Hint = [words("Locked, so it stays as it is"), key("Ctrl+Shift+L", "to unlock")];
+const TEACHERS: Hint = [words("Your teacher put this here, so it stays as it is")];
+
 /** A wire chosen (Disconnect is in the bar over it). */
 const WIRE: Hint = [
   words("Disconnect is in the bar"),
@@ -261,6 +268,7 @@ export function hintFor(context: HintContext): Hint | null {
     case "tool":
       return TOOL_HINTS[context.tool];
     case "selection":
+      if (context.locked) return context.locked === "teacher" ? TEACHERS : LOCKED;
       return context.wired ? WIRED_SELECTION : SELECTION;
     case "wire":
       return WIRE;
@@ -366,6 +374,7 @@ export function shortHint(hint: Hint): Hint {
 
 /** `hintFor`, for a device with only touch: see TOUCH_OVERRIDES. */
 export function touchHintFor(context: HintContext): Hint | null {
+  if (context.kind === "selection" && context.locked) return touchWords(hintFor(context)!);
   const id =
     context.kind === "selection" || context.kind === "list" || context.kind === "wire"
       ? context.kind

@@ -1,3 +1,4 @@
+import { isTeachersLocked } from "./doc/teacherLock";
 import { createSticker } from "./doc/factories";
 import {
   CloudOff,
@@ -1911,6 +1912,11 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                                 : shownTool === "select" && selection.length
                                   ? {
                                       kind: "selection",
+                                      locked: selection.every((id) => doc.objects[id]?.locked)
+                                        ? selection.some((id) => isTeachersLocked(doc.objects[id]))
+                                          ? "teacher"
+                                          : "here"
+                                        : undefined,
                                       wired: selection.length === 1 && wiresOfObject(doc, selection[0]!).length > 0,
                                     }
                                   : editBackground && shownTool === "select"
@@ -2664,6 +2670,11 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                       onSolve={openSolving}
                       doc={doc}
                       onWrapInFrame={wrapInFrame}
+                      onUnlock={() => {
+                        canvas.current?.runAction("lock");
+                        // Its button goes with the notice it was in, so the keyboard stays in the panel, at its top.
+                        document.querySelector<HTMLElement>("#board-panel [role=tab][aria-selected=true]")?.focus();
+                      }}
                     />
                   }
                 />

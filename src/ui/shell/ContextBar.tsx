@@ -12,6 +12,7 @@ import {
   Cable,
   GripVertical,
   Lightbulb,
+  LockOpen,
   Plus,
   ArrowLeft,
   ArrowRight,
@@ -28,7 +29,6 @@ import {
   ListChecks,
   Square,
   MoreHorizontal,
-  Palette,
   Pencil,
   Trash2,
   Volume2,
@@ -58,13 +58,16 @@ import { objectMenu, type ObjectMenuHost } from "../objectMenu";
 import { useCopiedStyle } from "../../canvas/svg/copiedStyle";
 import { STEP_LABELS, type BoardAction, type StepAction } from "../../canvas/svg/boardActions";
 import { GridMathIcon } from "../GridMathIcon";
-import { overlaps, placeBar } from "./contextBarPlacement";
+import { BAR_MARGIN, MIN_SHRUNK, overlaps, placeBar, type Box } from "./contextBarPlacement";
 import { stepFontSize } from "./textSizes";
+import { useScrollEdges } from "./useScrollEdges";
+import { isTeachersLocked } from "../../doc/teacherLock";
 import { ALIGNMENTS, type Align } from "./alignObjects";
 import { rememberTextSize, useMediaQuery } from "../../settings/settings";
 import {
   BAR_GROUPS,
   barActions,
+  isLocked,
   GROUP_OF,
   hasTextSize,
   showsMoveAndResize,
@@ -77,6 +80,9 @@ import { BarSeparator } from "./StyleControls";
 import { markRowEnds } from "./barRows";
 import { isSquareGraph } from "../math/squareGraph";
 import { consumePointer } from "../floatingUi";
+
+/** The longest bar (a text's) in one row, in rem: with less than this across it scrolls instead of wrapping. */
+const FITS_ONE_ROW = 34;
 
 /** The frame's button that takes everything out of it (the old "Empty frame"). */
 export const DROP_FROM_FRAME = "Drop objects from frame";
@@ -157,23 +163,18 @@ export function ContextBar({
   const [dragging, setDragging] = useState(false);
   const [active, setActive] = useState(0);
   const [adding, setAdding] = useState(false);
-  // On a phone the style controls (color, width, fill) open in a floater from a Style button, not in the row.
-  // The selection it was opened for: another selection starts with it closed.
-  const [styleOpenFor, setStyleOpenFor] = useState<string | null>(null);
-  const [floaterAt, setFloaterAt] = useState<{ top?: number; bottom?: number }>({});
-  const floater = useRef<HTMLDivElement>(null);
-  const styleButton = useRef<HTMLButtonElement>(null);
   const simple = useSettings((s) => s.view) === "simple";
   const hintsAllowed = useHintsAllowed();
   // Accessible sizes (or Largest) put words on every action; Compact keeps them for the primary action only.
   const names = useSettings((s) => s.buttonSize) !== "compact";
-  // On a phone the bar is one row that scrolls sideways, not several that cover the board (the owner's report).
-  const phone = useMediaQuery("(width < 48rem)");
+  // On a phone the bar is one row that scrolls sideways, not several that cover the board (the owner's report). So it is
+  // on a small tablet with its text made so big that one row wouldn't fit.
+  const textScale = useSettings((s) => s.textScale);
+  const oneRow = useMediaQuery(`(width < ${Math.max(48, FITS_ONE_ROW * textScale)}rem)`);
+  const row = useRef<HTMLDivElement>(null);
   const ids = objects.map((o) => o.id);
   const key = ids.join(",");
-  const styleOpen = styleOpenFor === key;
-  const setStyleOpen = (open: boolean | ((o: boolean) => boolean)) =>
-    setStyleOpenFor((was) => ((typeof open === "function" ? open(was === key) : open) ? key : null));
+  useScrollEdges(row);
   const only = objects.length === 1 ? objects[0]! : null;
   // Teacher mode: move the selection onto the page's locked background, or off it (Track D, step D2).
   const label = only ? typeName(only) : objects.length ? `${objects.length} objects` : (title ?? "Drawing");
@@ -237,13 +238,26 @@ export function ContextBar({
               : area
                 ? { left: area.left + area.width / 2, top: area.top, width: 0, height: 0 }
                 : null;
-        if (union && area) {
-          // Never wider than the board it floats over (the drawers take the right of it): it wraps instead.
-          el.style.maxWidth = `${Math.max(0, area.width - 16)}px`;
-          // Measured at its full height: a shrunk bar (placeBar's `maxHeight`) scrolls instead of covering the object.
-          el.style.maxHeight = "";
-          const size = { width: el.offsetWidth, height: el.offsetHeight };
-          let at = placeBar(union, size, area, pinned);
+        // The Board panel covers the board, and leaves no room under it for even one row: not shown, rather than over it.
+        const noRoom = area?.underPanel && area.height < BAR_MARGIN * 2 + MIN_SHRUNK;
+        if (union && area && !noRoom) {
+          let room: Box = area;
+          const fit = () => {
+            // Never wider than the board it floats over (the drawers take the right of it): it wraps instead.
+            el.style.maxWidth = `${Math.max(0, room.width - 16)}px`;
+            // Measured at its full height: a shrunk bar (placeBar's `maxHeight`) scrolls instead of covering the object.
+            el.style.maxHeight = "";
+            return { width: el.offsetWidth, height: el.offsetHeight };
+          };
+          let size = fit();
+          let at = placeBar(union, size, room, pinned);
+          // Where it would touch the zoom, undo or page buttons, its room is only what is between them.
+          const near = { left: at.left - 8, top: at.top - 8, width: size.width + 16, height: size.height + 16 };
+          if (area.corners.some((c) => overlaps(near, c))) {
+            room = area.between;
+            size = fit();
+            at = placeBar(union, size, room, pinned);
+          }
           // Never over the top bars (the menu and command box, the read-aloud island): where the bar would touch one,
           // the space it may use starts below them (the owner, 17 December 2026, T47 and T48).
           const lowest = topBarsBottom(el, {
@@ -252,11 +266,11 @@ export function ContextBar({
             width: size.width,
             height: at.maxHeight ?? size.height,
           });
-          if (lowest !== null && lowest + 8 > area.top)
+          if (lowest !== null && lowest + 8 > room.top)
             at = placeBar(
               union,
               size,
-              { ...area, top: lowest + 8, height: Math.max(0, area.top + area.height - lowest - 8) },
+              { ...room, top: lowest + 8, height: Math.max(0, room.top + room.height - lowest - 8) },
               pinned,
             );
           el.style.maxHeight = at.maxHeight ? `${at.maxHeight}px` : "";
@@ -266,42 +280,22 @@ export function ContextBar({
           // left and top, not a transform: a transform would make the menus (fixed to the screen) follow the bar.
           el.style.left = `${Math.round(at.left)}px`;
           el.style.top = `${Math.round(at.top)}px`;
-        } else el.style.visibility = "hidden";
+          coverHint({ left: at.left, top: at.top, width: size.width, height: at.maxHeight ?? size.height });
+        } else {
+          el.style.visibility = "hidden";
+          coverHint(null);
+        }
       }
       frame = requestAnimationFrame(place);
     };
     place();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      coverHint(null);
+    };
     // `key` stands for the ids.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canvas, key, visible, pinned]);
-
-  // The floater opens above the bar (below it when there's no room above), and a press outside or Escape closes it.
-  useLayoutEffect(() => {
-    if (!styleOpen || !bar.current) return;
-    const rect = bar.current.getBoundingClientRect();
-    setFloaterAt(rect.top > 220 ? { bottom: window.innerHeight - rect.top + 8 } : { top: rect.bottom + 8 });
-  }, [styleOpen, phone, key]);
-  useEffect(() => {
-    if (!styleOpen) return;
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (floater.current?.contains(t) || styleButton.current?.contains(t)) return;
-      setStyleOpenFor(null);
-    };
-    const esc = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setStyleOpenFor(null);
-      styleButton.current?.focus();
-    };
-    document.addEventListener("pointerdown", down, true);
-    document.addEventListener("keydown", esc, true);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("keydown", esc, true);
-    };
-  }, [styleOpen]);
 
   const buttons = () => [...(bar.current?.querySelectorAll<HTMLButtonElement>("[data-bar-item]") ?? [])];
   const focusItem = (index: number) => {
@@ -558,6 +552,17 @@ export function ContextBar({
       : null;
   // Each action of the bar, drawn: barActions (contextBarActions.ts) says which, and in what order.
   const render: Partial<Record<BarAction, () => ReactNode>> = {
+    unlock: () =>
+      action(
+        "Unlock",
+        <LockOpen size={18} />,
+        () => {
+          run("lock");
+          // Its own button goes with the lock: on to the object, which the keys can now move.
+          canvas.current?.focus();
+        },
+        { primary: true },
+      ),
     edit: () =>
       action(
         only!.type === "geometry" ? "Edit shape" : only!.type === "tiles" ? "Edit tiles" : "Edit",
@@ -659,6 +664,7 @@ export function ContextBar({
     moveAndResize: moveShown,
     squareGraph: only?.type === "graph" ? isSquareGraph(only) : false,
     frameHasContents: Boolean(frameHasContents),
+    teachers: objects.some(isTeachersLocked),
   };
 
   /* The renderers read refs only in click handlers, never while rendering. */
@@ -666,10 +672,10 @@ export function ContextBar({
   // The bar's groups in their one order, with a line between each two that have something in them. Each render is
   // called in the order drawn: the roving Tab stop counts them.
   const actions = objects.length ? barActions(barContext) : [];
-  const drawn = (group: BarGroup) =>
-    actions.filter((id) => GROUP_OF[id] === group).map((id) => <Fragment key={id}>{render[id]?.()}</Fragment>);
-  // The simple view has no style controls (a sticky note's color and the text size stay).
-  const styled = style && !(simple && objects.length) ? style : null;
+  const draw = (ids: readonly BarAction[]) => ids.map((id) => <Fragment key={id}>{render[id]?.()}</Fragment>);
+  const drawn = (group: BarGroup) => draw(actions.filter((id) => GROUP_OF[id] === group));
+  // The simple view has no style controls (a sticky note's color and the text size stay), nor has what is locked.
+  const styled = style && !(simple && objects.length) && !isLocked(objects) ? style : null;
   const groups: ReactNode[] = [];
   const push = (key: string, content: ReactNode) => {
     if (!content || (Array.isArray(content) && !content.length)) return;
@@ -677,31 +683,14 @@ export function ContextBar({
     groups.push(<Fragment key={key}>{content}</Fragment>);
   };
   for (const group of BAR_GROUPS) {
-    if (group === "look" && styled && !phone) continue; // Drawn with the colors, in the style group.
+    if (group === "look" && styled) continue; // Drawn with the colors, in the style group.
     if (group === "colors" && styled) {
       const some = (list: ReactNode[]) => (list.length ? list : undefined);
       const colors = some(drawn("colors"));
-      if (phone) push(group, <SelectionStyle {...styled} colorButton only="colors" moreColors={colors} />);
-      else push(group, <SelectionStyle {...styled} colorButton moreColors={colors} moreLook={some(drawn("look"))} />);
-    } else if (group === "look" && styled) {
-      // A phone: the line width and text styles open in a floater from Style; the text size stays in the row.
-      const more = styled.parts.width || (styled.textStyle && styled.onTextStyle);
-      const styleToggle = more ? (
-        <Button
-          key="style"
-          ref={styleButton}
-          data-bar-item=""
-          tabIndex={tab(n++)}
-          icon={<Palette size={18} />}
-          aria-expanded={styleOpen}
-          aria-haspopup="dialog"
-          onClick={() => setStyleOpen((o) => !o)}
-        >
-          Style
-        </Button>
-      ) : null;
-      const rest = drawn("look");
-      push(group, styleToggle || rest.length ? [styleToggle, ...rest] : null);
+      push(
+        group,
+        <SelectionStyle {...styled} colorButton oneWidth={oneRow} moreColors={colors} moreLook={some(drawn("look"))} />,
+      );
     } else push(group, drawn(group));
   }
   /* eslint-enable react-hooks/refs */
@@ -717,36 +706,32 @@ export function ContextBar({
       onKeyDown={onKeyDown}
       {...consumePointer}
       className={`fixed top-0 left-0 mc-island z-(--mc-z-bar) flex w-max items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-line bg-raised p-(--mc-inset) shadow-(--mc-shadow) [&_[data-testid=style-bar]]:rounded-none [&_[data-testid=style-bar]]:border-0 [&_[data-testid=style-bar]]:p-0 [&_[data-testid=style-bar]]:shadow-none ${
-        phone ? "flex-nowrap" : "flex-wrap justify-center"
+        oneRow ? "flex-nowrap" : "flex-wrap justify-center"
       }`}
       style={{ visibility: "hidden" }}
     >
-      {/* On a phone everything is in one row that scrolls (menus are fixed to the screen, so the row does not cut them off). */}
+      {/* There everything is in one row that scrolls (menus are fixed to the screen, so the row does not cut them off). */}
       <div
+        ref={row}
         className={
-          phone
-            ? "flex min-w-0 flex-1 touch-pan-x items-center gap-(--mc-size-gap) overflow-x-auto overflow-y-hidden overscroll-x-contain [&>*]:shrink-0 [&_[data-testid=style-bar]]:w-max [&_[data-testid=style-bar]]:max-w-none [&_[data-testid=style-bar]]:flex-nowrap [&_[data-testid=style-bar]]:justify-start"
+          oneRow
+            ? "mc-scroll-fade -m-1.5 flex min-w-0 flex-1 touch-pan-x items-center gap-(--mc-size-gap) overflow-x-auto overflow-y-hidden overscroll-x-contain p-1.5 [&>*]:shrink-0 [&_[data-testid=style-bar]]:w-max [&_[data-testid=style-bar]]:max-w-none [&_[data-testid=style-bar]]:flex-nowrap [&_[data-testid=style-bar]]:justify-start"
             : "contents"
         }
         data-testid="context-bar-row"
       >
         {groups}
       </div>
-      {phone && styled && styleOpen ? (
-        <div
-          ref={floater}
-          role="group"
-          aria-label="Style"
-          data-testid="style-floater"
-          data-anim="rise"
-          className="fixed inset-x-2 z-(--mc-z-bar) mx-auto flex max-w-md justify-center [&_span.w-px]:hidden rounded-(--mc-radius-lg) border border-line bg-raised p-2 shadow-(--mc-shadow)"
-          style={floaterAt}
-        >
-          <SelectionStyle {...styled} colorButton only="look" testId="style-floater-controls" />
-        </div>
-      ) : null}
     </div>
   );
+}
+
+/** The hint line fades while the bar is over it (a small screen with big buttons), rather than show half of its words. */
+function coverHint(bar: Box | null) {
+  for (const hint of document.querySelectorAll<HTMLElement>(".mc-key-hint[data-one-line]")) {
+    const line = bar && hint.getBoundingClientRect();
+    hint.toggleAttribute("data-covered", Boolean(bar && line && line.height > 0 && overlaps(bar, line)));
+  }
 }
 
 /** The box of the text being typed in place, which grows with each new line (the object's own bounds lag behind it). */
@@ -799,6 +784,9 @@ function topBarsBottom(bar: HTMLElement, box: { left: number; top: number; width
   return lowest;
 }
 
+/** The least room beside the Board panel worth putting the bar in, in rem: a few buttons side by side. */
+const LEAST_BESIDE = 14;
+
 /**
  * The board's visible area: its box, less the List and Details drawers when they're open over its right edge,
  * and less the dock and corners along its bottom (the bar never covers them).
@@ -807,13 +795,21 @@ function boardArea() {
   const board = document.getElementById("canvas-region")?.getBoundingClientRect();
   if (!board) return undefined;
   let right = board.right;
+  let under = board.top;
   for (const drawer of document.querySelectorAll<HTMLElement>("aside#board-panel")) {
     const box = drawer.getBoundingClientRect();
-    if (box.width > 0 && box.left < right && box.right > board.left) right = Math.max(board.left, box.left);
+    if (box.width <= 0 || box.left >= right || box.right <= board.left) continue;
+    // A panel nearly as wide as the window (large text on a tablet) leaves no room beside it: the bar goes under it.
+    if (box.left - board.left < LEAST_BESIDE * parseFloat(getComputedStyle(document.documentElement).fontSize))
+      under = Math.max(under, box.bottom);
+    else right = Math.max(board.left, box.left);
   }
-  let left = board.left;
-  // The zoom buttons and the undo buttons float down the board's left and right edges: the bar's room is between
-  // them, so it never covers them (T48). Not on a phone, where the bar is one scrolling row.
+  const left = board.left;
+  // The zoom buttons and the undo buttons float down the board's left and right edges: where the bar would touch one,
+  // its room is between them, so it never covers them (T48). Not on a phone, where the bar is one scrolling row.
+  const corners: Box[] = [];
+  let betweenLeft = left;
+  let betweenRight = right;
   if (!window.matchMedia("(width < 48rem)").matches) {
     const third = board.width / 3;
     for (const control of document.querySelectorAll<HTMLElement>("[data-canvas-bar=bottom] *")) {
@@ -821,8 +817,10 @@ function boardArea() {
       if (control.parentElement && getComputedStyle(control.parentElement).pointerEvents === "auto") continue;
       const box = control.getBoundingClientRect();
       if (box.width <= 0 || box.height <= 0) continue;
-      if (box.right <= board.left + third) left = Math.max(left, box.right + 8);
-      else if (box.left >= board.right - third) right = Math.min(right, box.left - 8);
+      if (box.right <= board.left + third) betweenLeft = Math.max(betweenLeft, box.right + 8);
+      else if (box.left >= board.right - third) betweenRight = Math.min(betweenRight, box.left - 8);
+      else continue;
+      corners.push({ left: box.left, top: box.top, width: box.width, height: box.height });
     }
   }
   let bottom = board.bottom;
@@ -833,7 +831,7 @@ function boardArea() {
   if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - 8);
   // On a phone the top bars (the menu, the command box, the read-aloud island) take the whole top of the board:
   // the bar's space starts below them, so it is never under them or cut off (the owner, 17 December 2026, T47).
-  let top = board.top;
+  let top = Math.min(under, bottom);
   if (window.matchMedia("(width < 48rem)").matches) {
     for (const bar of document.querySelectorAll<HTMLElement>(TOP_ISLANDS)) {
       const box = bar.getBoundingClientRect();
@@ -841,5 +839,15 @@ function boardArea() {
     }
     top = Math.min(top, bottom);
   }
-  return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  const height = Math.max(0, bottom - top);
+  return {
+    left,
+    top,
+    width: Math.max(0, right - left),
+    height,
+    /** The same, between the corner buttons. */
+    between: { left: betweenLeft, top, width: Math.max(0, betweenRight - betweenLeft), height },
+    corners,
+    underPanel: under > board.top,
+  };
 }

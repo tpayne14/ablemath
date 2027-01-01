@@ -93,6 +93,9 @@ test("right-click offers Flip for a shape but not for a graph", async ({ page })
   await page.keyboard.press("Escape");
   await page.mouse.click(300, 300, { button: "right" });
   await expect(page.getByRole("menuitem", { name: "Duplicate" }).first()).toBeVisible();
+  // Nor in Arrange, where a shape has them.
+  await page.getByRole("menuitem", { name: "Arrange", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Bring to front" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Flip horizontal" })).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Flip vertical" })).toHaveCount(0);
 });

@@ -138,8 +138,8 @@ describe("the context bar's style group (colors together, then size and line sty
     expect(order()).toEqual(["Color: blue"]);
   });
 
-  it("can draw either half alone, for a phone", () => {
-    render(<SelectionStyle {...props} only="look" />);
-    expect(order()).toEqual(["Thin", "Medium", "Thick"]);
+  it("has the widths as one button on a phone", () => {
+    render(<SelectionStyle {...props} oneWidth />);
+    expect(order()).toEqual(["Color: blue", "Fill", "|", "Line width: medium"]);
   });
 });

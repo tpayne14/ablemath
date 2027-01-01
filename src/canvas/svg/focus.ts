@@ -36,7 +36,10 @@ function ringBox(obj: DocObject): Bounds {
  * gap and width on screen at every zoom (the design system's focus ring: its width, 2 px outside).
  */
 export function focusRingCorners(obj: DocObject, view: Viewport, outside: number): ScreenPoint[] {
-  const b = ringBox(obj);
+  return cornersRound(obj, ringBox(obj), view, outside);
+}
+
+function cornersRound(obj: DocObject, b: Bounds, view: Viewport, outside: number): ScreenPoint[] {
   const pad = strokeReach(obj) + outside / view.s;
   const c = rotationCenter(obj);
   return [
@@ -48,6 +51,17 @@ export function focusRingCorners(obj: DocObject, view: Viewport, outside: number
     const r = rotatePoint(p, c, obj.rotation);
     return toScreen(view, { x: obj.position.x + r.x, y: obj.position.y + r.y });
   });
+}
+
+/**
+ * The selection's outline and its handles' dots: this many screen pixels outside the object, so the line never runs over
+ * the object's own edge.
+ */
+export const OUTLINE_GAP = 3.5;
+
+/** The selection outline's corners on screen: round the object itself (not a frame's name, written above it). */
+export function outlineCorners(obj: DocObject, view: Viewport, outside = OUTLINE_GAP): ScreenPoint[] {
+  return cornersRound(obj, obj.type === "frame" ? localBox(obj) : ringBox(obj), view, outside);
 }
 
 /** A length token like "3px" in pixels, or the fallback when it isn't set (as in jsdom). */

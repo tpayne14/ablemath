@@ -202,34 +202,23 @@ test.describe("on a phone", () => {
     expect(field.y + field.height).toBeLessThanOrEqual(box.y + box.height + 1);
   });
 
-  test("a selected shape's colors, width and Fill open in a floater from the bar's Style button", async ({ page }) => {
+  test("a selected shape's whole bar is in sight: its colors, Fill, line width, More and Delete", async ({ page }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Rectangle", x: 40, y: 200 });
     const bar = page.getByTestId("context-bar");
     await expect(bar).toBeVisible();
-    // The colors are in the row; line width is behind one Style button.
-    await expect(bar.getByTestId("context-bar-row").getByRole("group", { name: "Color" })).toHaveCount(0);
+    // Nothing of it is past the edge of the screen: the line width is one button, which steps through the widths.
+    for (const button of await bar.getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 0.99 });
     await chooseBarColor(bar, "Red");
     await bar.getByRole("button", { name: "Fill", exact: true }).click();
-    const style = bar.getByRole("button", { name: "Style", exact: true });
-    await expect(style).toHaveAttribute("aria-expanded", "false");
-    await style.click();
-    const floater = page.getByTestId("style-floater");
-    await expect(floater).toBeVisible();
-    const box = (await floater.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
-    await floater.getByRole("button", { name: "Thick", exact: true }).click();
+    await bar.getByRole("button", { name: "Line width: medium" }).click();
+    await expect(bar.getByRole("button", { name: "Line width: thick" })).toBeVisible();
     await expect
       .poll(async () => (await boardObjects(page))[0])
       .toMatchObject({
         style: { stroke: "#e03131", strokeWidth: 3 },
       });
     expect(((await boardObjects(page))[0] as unknown as { style: { fill: string | null } }).style.fill).not.toBeNull();
-    // Escape closes it and gives the focus back to the button.
-    await page.keyboard.press("Escape");
-    await expect(floater).toHaveCount(0);
-    await expect(style).toBeFocused();
   });
 
   test("the bar over a selected object is one row that scrolls sideways, and its menus open whole", async ({

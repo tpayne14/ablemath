@@ -144,45 +144,45 @@ The frame that is always on screen. Do it before the board and tools so they hav
 
 ## Batch 3: The board and objects on it
 
-- [ ] **Batch 3 done** (all items ticked and its checks pass)
+- [x] **Batch 3 done** (all items ticked and its checks pass)
 
 What a person does with anything already on the board: select, move, resize, connect, label, find and edit its details. It comes before the editors, which open from these.
 **Shared:** 1, 2; `src/canvas/svg/*`, `src/ui/shell/ContextBar.tsx`, `ObjectMenu.tsx`, `src/ui/objectMenu.ts`. **Depends on:** 1, 2.
 **Check:** e2e `board`, `object-menu`, `context-bar`, `snap-to-grid`, `copy-picture`, `links`, `connect-points`, `link-function`, `frames`, `stroke-groups`, `resize-together`, `live-drag`, `keyboard`, `keyboard-return`, `details-sections`, `pictures`, `persistence`, `canvas-sync`, `q0-bugs`; unit `src/canvas/svg/*.test.ts*`, `src/ui/OutlinePanel.test.tsx`, `src/ui/objectMenu.test.ts`. Screenshot: a full board with each object kind, one and two selected, locked.
 
-- [ ] **Board canvas and grid** · All · the whole window · `src/canvas/svg/SvgCanvas.tsx`, `board.css`, `layers.ts`, `viewport.ts` · empty board, show/hide grid (Ctrl+'), pinch and two-finger, background locked layer · SR: the canvas has a description and everything is in the outline
-- [ ] **Board toast ("board notice")** · All · after actions such as copy · `SvgCanvas.tsx` (`.mc-board-notice`) · visual only; must match the announcement
-- [ ] **Selection box, resize and rotate handles** · All · select an object · `SvgCanvas.tsx`, `resizing.ts`, `board.css` · corner and side squares, round rotate handle, shape points, min 44 px targets at every zoom
-- [ ] **Group selection box and group resize** · All · select two or more · `SvgCanvas.tsx`, `groupResize.ts`, `aligning.ts`
-- [ ] **Snap guides and snap-to-grid** · All · drag or draw · `SvgCanvas.tsx`, `moving.ts`, `snapping.ts` · Alt disables grid snap
-- [ ] **Keyboard movement and focus ring on objects** · All · Tab, arrows, Enter · `SvgCanvas.tsx`, `focus.ts`, `readingOrder.ts`, `ObjectView.tsx` · SR: reading order
-- [ ] **Stroke groups ("N strokes written together")** · All · Enter on a handwritten group · `ObjectView.tsx`, `strokeGroups.ts`
-- [ ] **Attach points (arrows onto shapes)** · All · drag a line end · `src/canvas/svg/AttachPoints.tsx`, `attaching.ts`
-- [ ] **Connection points, wires and wire letters** · All · Connect mode, table/equation/graph links · `src/canvas/svg/ConnectionPoints.tsx`, `wires.ts`, `src/ui/connectMode.ts`, `src/ui/shell/WireBar.tsx` (the bar over a chosen wire) · "+" targets, "Those two can't be connected", wires hidden or lettered by Settings
-- [ ] **Function labels beside a graph** · All · graphs with linked functions · `ConnectionPoints.tsx` (`FunctionLabelView`), `labelPlaces.ts` · move with arrows or M, drag
-- [ ] **Link icon on a selected object (Details shortcut)** · All · select an equation, graph or geometry with the panel closed · `src/ui/LinkIcon.tsx`
-- [ ] **Open link button** · All · select an object that has a web link · `src/ui/OpenLink.tsx` · opens in a new tab, Ctrl+click
-- [ ] **Context bar over a selection** · All · select something · `src/ui/shell/ContextBar.tsx`, `contextBarActions.ts`, `contextBarPlacement.ts` · per type: edit, read, description, rename, replace picture, link; hidden while Shift is held; phone: pinned at the bottom (it is tall); "Move and resize" and "Align" menus; X-box +1/−1 items
-- [ ] **Context bar "Style" popover and text style toggles (Bold, Italic, Underline)** · All · bar → Style · `src/ui/shell/SelectionStyle.tsx` · mixed state
-- [ ] **Object menu ("More" / right-click) for one object** · All · More on the bar, right-click, long-press · `src/ui/shell/ObjectMenu.tsx`, `src/ui/objectMenu.ts`, `shell/objectMenu.ts` · tiles Duplicate, Lock, Copy as picture, Arrange; Cut/Copy/Paste; Show as; Links (Connect to…, Disconnect…, Link to graph…, Add/Edit link…, equations); Frame; Style copy/paste; Flip; Details; Assignment rows
-- [ ] **Object menu for locked objects** · All · select locked · same files · only Unlock, Copy, Details
-- [ ] **Object menu on the empty board** · All · right-click empty space · same files · Paste, Select all, Copy board as picture, grid, snap, Unlock all
-- [ ] **Object menu for several objects (align, arrange, frame)** · All · select 2+ · same files, `shell/alignObjects.ts` · Left/Centers/Right/Top/Bottom edges
-- [ ] **Outline (List tab)** · All · Board panel → List · `src/ui/OutlinePanel.tsx` · empty state ("Nothing on the board yet…"), Find box, Sort menu (Board order, A to Z), "Nothing matches", locked and link marks, row actions, strokes expand, keyboard help text · SR: listbox
-- [ ] **Outline row actions and "More" menu** · All · row icons · `OutlinePanel.tsx` · Show on board, More (Duplicate, Lock or unlock, Details)
-- [ ] **"Your teacher's marks" list** · S, T · List tab on marked work · `src/ui/BackgroundList.tsx` (`MarksList`) · read buttons
-- [ ] **"Teacher's help" list** · S · List tab during live help · `BackgroundList.tsx` (`HelpList`)
-- [ ] **Background list / "The student's work, locked"** · All; T on review boards · List tab · `BackgroundList.tsx` · read buttons; teacher-hidden note for students
-- [ ] **Details panel: header, name and description** · All · Details tab, or `F2` to rename · `src/ui/Inspector.tsx` (`DetailsName`) · "What a screen reader calls this", "Description (alt text)"
-- [ ] **Details panel: nothing selected / several selected** · All · · `Inspector.tsx` · "Choose something…", "N things selected", Show on board, Delete
-- [ ] **Details panel: position, size, rotation, look** · All · · `Inspector.tsx`, `src/ui/fields.tsx` · X, Y, width, height, rotation, text size, color, fill, note color
-- [ ] **Details: Frame choice and "Put in a new frame"** · All · · `src/ui/inspector/FrameDetails.tsx` · frame contents list, Take out, Select what's in it, empty frame
-- [ ] **Details: web link** · All · · `src/ui/inspector/LinkDetails.tsx` · Open, Remove link, invalid address
-- [ ] **Connect to… / Disconnect dialog** · All · object menu · `src/ui/ConnectDialog.tsx` · nothing to connect, nothing connected
-- [ ] **Link to graph dialog** · All · table menu · `src/ui/LinkGraphDialog.tsx` · "Fill the y column from the graph" switch, new graph beside table
-- [ ] **Description dialog ("Description of …")** · All · bar or menu → Describe · `src/App.tsx` (`describe-dialog`)
-- [ ] **Delete and undo confirmations on the board** · All · Del key · announcements only; check feedback is visible
-- [ ] **Frames on the board (and frame names)** · All · add a Frame · `src/canvas/svg/objects.tsx`, `src/doc/frames.ts`
+- [x] **Board canvas and grid** · All · the whole window · `src/canvas/svg/SvgCanvas.tsx`, `board.css`, `layers.ts`, `viewport.ts` · empty board, show/hide grid (Ctrl+'), pinch and two-finger, background locked layer · SR: the canvas has a description and everything is in the outline
+- [x] **Board toast ("board notice")** · All · after actions such as copy · `SvgCanvas.tsx` (`.mc-board-notice`, in the `NOTICE` look) · under the top row; visual only; must match the announcement
+- [x] **Selection box, resize and rotate handles** · All · select an object · `SvgCanvas.tsx`, `resizing.ts`, `board.css` · an outline a little outside the object, squares at its corners, short bars on its sides, a circle with a turning arrow, a line's points, min 44 px targets at every zoom
+- [x] **Group selection box and group resize** · All · select two or more · `SvgCanvas.tsx`, `groupResize.ts`, `aligning.ts`
+- [x] **Snap guides and snap-to-grid** · All · drag or draw · `SvgCanvas.tsx`, `moving.ts`, `snapping.ts` · Alt disables grid snap
+- [x] **Keyboard movement and focus ring on objects** · All · Tab, arrows, Enter · `SvgCanvas.tsx`, `focus.ts`, `readingOrder.ts`, `ObjectView.tsx` · SR: reading order
+- [x] **Stroke groups ("N strokes written together")** · All · Enter on a handwritten group · `ObjectView.tsx`, `strokeGroups.ts`
+- [x] **Attach points (arrows onto shapes)** · All · drag a line end · `src/canvas/svg/AttachPoints.tsx`, `attaching.ts`
+- [x] **Connection points, wires and wire letters** · All · Connect mode, table/equation/graph links · `src/canvas/svg/ConnectionPoints.tsx`, `wires.ts`, `src/ui/connectMode.ts`, `src/ui/shell/WireBar.tsx` (the bar over a chosen wire) · "+" targets, "Those two can't be connected", wires hidden or lettered by Settings
+- [x] **Function labels beside a graph** · All · graphs with linked functions · `ConnectionPoints.tsx` (`FunctionLabelView`), `labelPlaces.ts` · move with arrows or M, drag
+- [x] **Details button beside a selected object** · All · select any one object with the panel closed · `src/ui/LinkIcon.tsx` · the Board panel's icon; above the corner where there is no room beside it; hidden where there is none at all
+- [x] **Open link button** · All · select an object that has a web link · `src/ui/OpenLink.tsx` · opens in a new tab, Ctrl+click
+- [x] **Context bar over a selection** · All · select something · `src/ui/shell/ContextBar.tsx`, `contextBarActions.ts`, `contextBarPlacement.ts` · per type: edit, read, description, rename, replace picture, link; hidden while Shift is held; a locked object has only Unlock, Listen, Read aloud and More; phone: one row at the bottom, which scrolls and fades at its end; "Move and resize" and "Align" menus; X-box +1/−1 items
+- [x] **Context bar's line width and text style toggles (Bold, Italic, Underline)** · All · in the bar; on a phone the width is one button that steps through the widths · `src/ui/shell/SelectionStyle.tsx` · mixed state
+- [x] **Object menu ("More" / right-click) for one object** · All · More on the bar, right-click, long-press · `src/ui/shell/ObjectMenu.tsx`, `src/ui/objectMenu.ts`, `shell/objectMenu.ts` · tiles Duplicate, Lock, Copy as picture, Arrange; Cut/Copy/Paste; Show as; connections (Connect to…, Disconnect… when there is something to, Link to graph…, equations); Add/Edit link…, frame, style copy/paste; Details; Assignment rows; Flip is in Arrange
+- [x] **Object menu for locked objects** · All · select locked · same files · only Unlock, Copy, Details
+- [x] **Object menu on the empty board** · All · right-click empty space · same files · Paste, Select all, Copy board as picture, grid, snap, Unlock all
+- [x] **Object menu for several objects (align, arrange, frame)** · All · select 2+ · same files, `shell/alignObjects.ts` · Left/Centers/Right/Top/Bottom edges
+- [x] **Outline (List tab)** · All · Board panel → List · `src/ui/OutlinePanel.tsx` · empty state ("Nothing on the board yet…"), Find box, Sort menu (Board order, A to Z), "Nothing matches", locked and link marks, row actions, strokes expand, keyboard help text · SR: listbox
+- [x] **Outline row actions and "More" menu** · All · row icons · `OutlinePanel.tsx` · Show on board, More (Duplicate, Lock or unlock, Details)
+- [x] **"Your teacher's marks" list** · S, T · List tab on marked work · `src/ui/BackgroundList.tsx` (`MarksList`) · read buttons
+- [x] **"Teacher's help" list** · S · List tab during live help · `BackgroundList.tsx` (`HelpList`)
+- [x] **Background list / "The student's work, locked"** · All; T on review boards · List tab · `BackgroundList.tsx` · read buttons; teacher-hidden note for students
+- [x] **Details panel: header, name and description** · All · Details tab, or `F2` to rename · `src/ui/Inspector.tsx` (`DetailsName`) · "What a screen reader calls this", "Description (alt text)"
+- [x] **Details panel: nothing selected / several selected** · All · · `Inspector.tsx` · "Choose something…", "N things selected", Show on board, Delete; a locked object says so, with Unlock
+- [x] **Details panel: position, size, rotation, look** · All · · `Inspector.tsx`, `src/ui/fields.tsx` · X, Y, width, height, rotation, text size, color, fill, note color
+- [x] **Details: Frame choice and "Put in a new frame"** · All · · `src/ui/inspector/FrameDetails.tsx` · frame contents list, Take out, Select what's in it, empty frame
+- [x] **Details: web link** · All · · `src/ui/inspector/LinkDetails.tsx` · Open, Remove link, invalid address
+- [x] **Connect to… / Disconnect dialog** · All · object menu · `src/ui/ConnectDialog.tsx` · nothing to connect, nothing connected
+- [x] **Link to graph dialog** · All · table menu · `src/ui/LinkGraphDialog.tsx` · "Fill the y column from the graph" switch, new graph beside table
+- [x] **Description dialog ("Description of …")** · All · bar or menu → Describe · `src/App.tsx` (`describe-dialog`)
+- [x] **Delete and undo confirmations on the board** · All · Del key · announcements only; check feedback is visible
+- [x] **Frames on the board (and frame names)** · All · add a Frame · `src/canvas/svg/objects.tsx`, `src/doc/frames.ts`
 
 ## Batch 4: Writing, drawing and picture tools
 
@@ -701,7 +701,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Connection points, wires and wire letters — 3
 - Constructions flyout (midpoint, perpendicular, parallel, angle bisector, center, foot, square) — 7
 - Context bar over a selection — 3
-- Context bar "Style" popover and text style toggles (Bold, Italic, Underline) — 3
+- Context bar's line width and text style toggles (Bold, Italic, Underline) — 3
 - ContextMenu (right-click / long-press) — 1
 - Copy as picture / paste / clipboard messages — 10
 - Copy the board on this device to My boards offer — 14
@@ -807,7 +807,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Keyboard shortcuts help — 10
 - Leave without saving? dialog — 11
 - License form (tier, dates, note) and district picker / make a district — 19
-- Link icon on a selected object (Details shortcut) — 3
+- Details button beside a selected object — 3
 - Link to graph dialog — 3
 - Linked questions and Link questions dialog — 20
 - Lists, rows and links styles — 11

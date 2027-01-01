@@ -38,6 +38,8 @@ export interface ConnectionPoint {
   readonly side?: GraphLabelSide;
   /** Which way is out of its object (a unit vector): the small dot sits on the edge and its hit area just outside. */
   readonly out: Point;
+  /** At a corner of its object, where the resize handle is: the dot stands beside it (`--mc-off-corner`). */
+  readonly corner?: true;
 }
 
 /** One function's label beside a graph ("Show equations"): typeset, draggable, and an attachment point if it has a port. */
@@ -188,7 +190,9 @@ export function pointsOf(doc: WorkspaceDocument, id: ObjectId, rows: boolean): C
       {
         port: { object: id },
         at: at(obj, box.minX, box.minY),
-        out: turned(obj, -0.707, -0.707),
+        // A wire comes in from the left, so its dot stands on the wire, just clear of the corner's resize handle.
+        out: turned(obj, -1, 0),
+        corner: true,
         name: `${displayName(obj)}, input`,
       },
     ];
@@ -222,7 +226,9 @@ export function pointsOf(doc: WorkspaceDocument, id: ObjectId, rows: boolean): C
       {
         port: { object: id },
         at: at(obj, box.minX, box.minY),
-        out: turned(obj, -0.707, -0.707),
+        // A wire comes in from the left, so its dot stands on the wire, just clear of the corner's resize handle.
+        out: turned(obj, -1, 0),
+        corner: true,
         name: `${displayName(obj)}, input`,
       },
     ];

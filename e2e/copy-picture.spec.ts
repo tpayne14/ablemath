@@ -209,7 +209,7 @@ test.describe("copy to clipboard as a picture", () => {
 
     const box = (await mathOnBoard(page).boundingBox())!;
     await fromContextMenu(page, { x: box.x + box.width / 2, y: box.y + box.height / 3 }, "Copy as picture");
-    await expect(copyNotice(page)).toContainText("Copied selection to clipboard as PNG");
+    await expect(copyNotice(page)).toContainText("Copied the selection as a picture");
 
     // The picture is the graph, with Excalidraw's room around it, drawn in its
     // curve's and placed line's colors rather than filled with grey.
@@ -254,7 +254,7 @@ test.describe("copy to clipboard as a picture", () => {
     await page.mouse.click(900, 700);
     await expect.poll(() => selectedIds(page)).toEqual([]);
     await fromContextMenu(page, { x: 900, y: 700 }, "Copy the board as a picture");
-    await expect(copyNotice(page)).toContainText("Copied canvas to clipboard as PNG");
+    await expect(copyNotice(page)).toContainText("Copied the board as a picture");
     const picture = await clipboardPng(
       page,
       [CURVE, PLACEHOLDER, INK],
@@ -276,7 +276,7 @@ test.describe("copy to clipboard as a picture", () => {
     await expect.poll(() => selectedIds(page)).toEqual(["geo"]);
     await focusBoard(page);
     await page.keyboard.press("Shift+Alt+KeyC");
-    await expect(copyNotice(page)).toContainText("Copied selection to clipboard as PNG");
+    await expect(copyNotice(page)).toContainText("Copied the selection as a picture");
     const picture = await clipboardPng(page, [RED, PLACEHOLDER], [inPicture(geo)]);
     expect(picture!.width).toBe(Math.round(geo.width) + 20);
     // Its outline is red (its fill is only a tint of it), and none of it is grey.
@@ -292,7 +292,7 @@ test.describe("copy to clipboard as a picture", () => {
     await expect.poll(() => selectedIds(page)).toEqual(["n"]);
     await focusBoard(page);
     await page.keyboard.press("Shift+Alt+KeyC");
-    await expect(copyNotice(page)).toContainText("Copied selection to clipboard as PNG");
+    await expect(copyNotice(page)).toContainText("Copied the selection as a picture");
     const picture = await clipboardPng(page, [CURVE, PLACEHOLDER], [inPicture(line)]);
     const [[answer, grey]] = picture!.shares as [[number, number]];
     expect(answer).toBeGreaterThan(0.01);

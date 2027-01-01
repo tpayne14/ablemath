@@ -211,8 +211,8 @@ test.describe("the SVG board", () => {
     await page.keyboard.press("Enter");
     await expect(rect).toBeFocused();
     if (!clipboard) return;
-    await expect(page.getByTestId("board-notice")).toHaveText("Copied selection to clipboard as PNG");
-    await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied selection to clipboard as PNG/);
+    await expect(page.getByTestId("board-notice")).toHaveText("Copied the selection as a picture");
+    await expect(page.getByTestId("announcer-polite")).toHaveText(/Copied the selection as a picture/);
     const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => item.types));
     expect(types).toContain("image/png");
   });
@@ -531,7 +531,7 @@ test.describe("the SVG board", () => {
       await page.locator(".mc-objects > [data-object-type=text]").focus();
       await page.keyboard.press("Shift+F10");
       await page.getByRole("menuitem", { name: "Copy as picture" }).click();
-      await expect(page.getByTestId("board-notice")).toHaveText(/Copied selection to clipboard as PNG/);
+      await expect(page.getByTestId("board-notice")).toHaveText(/Copied the selection as a picture/);
       const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => item.types));
       expect(types).toContain("image/png");
     }
@@ -1133,14 +1133,17 @@ test.describe("the SVG board", () => {
     await expect(cornerTarget).toBeVisible();
     const corner = (await cornerTarget.boundingBox())!;
     const c = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
+    const dragged = page.locator('.mc-handles [data-board-handle="2"] .mc-handle-dot');
+    const dotAt = (await dragged.boundingBox())!;
+    // It stands on the outline, a little outside the corner, well inside its target.
+    expect(Math.hypot(dotAt.x + dotAt.width / 2 - c.x, dotAt.y + dotAt.height / 2 - c.y)).toBeLessThan(14);
     await page.mouse.move(c.x, c.y);
     await page.mouse.down();
     await page.mouse.move(c.x + 30, c.y + 20, { steps: 5 });
-    // The handles stay visible while it's resized, the dragged one under the pointer (the owner's request).
-    const dragged = page.locator('.mc-handles [data-board-handle="2"] .mc-handle-dot');
+    // The handles stay visible while it's resized, the dragged one moving with the pointer (the owner's request).
     await expect(dragged).toBeVisible();
     const during = (await dragged.boundingBox())!;
-    expect(Math.abs(during.x + during.width / 2 - (c.x + 30))).toBeLessThan(6);
+    expect(Math.abs(during.x - (dotAt.x + 30))).toBeLessThan(6);
     await expect(page.locator(".mc-handles .mc-handle-dot")).toHaveCount(5);
     await page.mouse.up();
     await expect.poll(async () => (await size("oval")).size!.width).toBeGreaterThan(before.size!.width + 10);
@@ -1272,11 +1275,15 @@ test.describe("the SVG board", () => {
     await page.locator('.mc-objects > [data-object-id="note"]').focus();
     const before = (await page.locator(".mc-selection-outline").boundingBox())!;
     c = await middleOf(corner);
+    // The text's own size, from corner to corner (its outline stands a little outside it).
+    const opposite = await middleOf('.mc-handles [data-board-handle="0"] .mc-handle-target');
+    const [wide, tall] = [c.x - opposite.x, c.y - opposite.y];
+    const dotBefore = await middleOf('.mc-handles [data-board-handle="2"] .mc-handle-dot');
     await page.mouse.move(c.x + 3, c.y + 3);
     await page.mouse.down();
-    await page.mouse.move(c.x + 3 + before.width, c.y + 3 + before.height, { steps: 6 });
+    await page.mouse.move(c.x + 3 + wide, c.y + 3 + tall, { steps: 6 });
     const dot = await middleOf('.mc-handles [data-board-handle="2"] .mc-handle-dot');
-    expect(Math.abs(dot.x - (c.x + before.width))).toBeLessThan(8);
+    expect(Math.abs(dot.x - (dotBefore.x + wide))).toBeLessThan(8);
     await page.mouse.up();
     await expect.poll(async () => Math.abs(Number((await obj("note")).fontSize) - 40)).toBeLessThan(5);
     const after = (await page.locator(".mc-selection-outline").boundingBox())!;
@@ -1387,8 +1394,6 @@ test.describe("the SVG board", () => {
       "Add link…",
       "Put in a new frame",
       "Arrange",
-      "Flip horizontal",
-      "Flip vertical",
       "Duplicate",
       "Lock",
       "Details",
@@ -1397,9 +1402,16 @@ test.describe("the SVG board", () => {
       await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
     await expect(page.getByRole("menuitem", { name: "Copy to clipboard as SVG" })).toHaveCount(0);
     await expect(page.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute("aria-keyshortcuts", "Control+D");
-    // Arrange opens a submenu with the order's four moves, with their keys.
+    // Arrange opens a submenu with the order's four moves, with their keys, and the two flips.
     await page.getByRole("menuitem", { name: "Arrange", exact: true }).click();
-    for (const name of ["Bring to front", "Bring forward", "Send backward", "Send to back"])
+    for (const name of [
+      "Bring to front",
+      "Bring forward",
+      "Send backward",
+      "Send to back",
+      "Flip horizontal",
+      "Flip vertical",
+    ])
       await expect(page.getByRole("menuitem", { name, exact: true })).toHaveCount(1);
     await expect(page.getByRole("menuitem", { name: "Bring to front" })).toHaveAttribute(
       "aria-keyshortcuts",

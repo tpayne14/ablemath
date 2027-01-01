@@ -362,12 +362,21 @@ export function OutlinePanel({
                     </span>
                     {/* The option's name comes from this visible text (WCAG 2.5.3, label in name). */}
                     {/* `relative`: the hidden comma stays inside the shortened name, not past the list's edge. */}
-                    <span className="relative min-w-0 truncate">
+                    <span className="relative me-auto min-w-0 truncate">
                       {name}
                       {name !== kind ? <span className="sr-only">,</span> : null}
                     </span>
+                    {/* What kind it is, where its name doesn't already begin with it ("Rectangle 1"); always said. */}
                     {name !== kind ? (
-                      <span className="ms-auto shrink-0 text-(length:--mc-text-sm) font-normal text-muted">{kind}</span>
+                      <span
+                        className={
+                          name.toLowerCase().startsWith(kind.toLowerCase())
+                            ? "sr-only"
+                            : "shrink-0 text-(length:--mc-text-sm) font-normal text-muted"
+                        }
+                      >
+                        {kind}
+                      </span>
                     ) : null}
                     {locked ? (
                       <span role="img" aria-label="Locked" className="flex shrink-0 text-muted">
