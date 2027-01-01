@@ -79,10 +79,10 @@ describe("links in the store", () => {
   it("a refused connection changes nothing and says why", () => {
     const store = createWorkspaceStore(board());
     const before = store.getState().doc;
-    const result = createActions(store).connect({ from: { object: "e" }, to: { object: "t", column: 1 } });
+    const result = createActions(store).connect({ from: { object: "e" }, to: { object: "t", column: 0 } });
     expect(result).toEqual({
       ok: false,
-      message: "A table column can be filled from a graph's function, not from an equation.",
+      message: "Choose a table column after the first: the first column holds the x values.",
     });
     expect(store.getState().doc).toBe(before);
   });

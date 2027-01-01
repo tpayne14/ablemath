@@ -52,7 +52,8 @@ import {
 } from "./doc/factories";
 import { createGridMath, DEFAULT_GRID_MATH_FONT_SIZE } from "./doc/gridMath";
 import { estimatedBounds } from "./doc/frameActions";
-import { describeLink, effectiveLinks, linkKey, linksOf, portKey } from "./doc/connections";
+import { wiresOfObject } from "./doc/connections";
+import { graphWiresOf } from "./doc/wireEdits";
 import { canLink, linkOf } from "./doc/links";
 import { commonParts, shownStyleOf } from "./doc/style";
 import type {
@@ -68,8 +69,6 @@ import type {
   ObjectId,
   Point,
   ObjectStyle,
-  Link,
-  Port,
   SystemFunction,
   Table,
   WorkspaceDocument,
@@ -95,6 +94,7 @@ import { addPositionFor, defaultAddSize, type AddItem } from "./ui/addObject";
 import type { ObjectMenuAction } from "./ui/objectMenu";
 import { LinkGraphDialog } from "./ui/LinkGraphDialog";
 import { ConnectDialog } from "./ui/ConnectDialog";
+import { WireBar } from "./ui/shell/WireBar";
 import { DetailsName, Inspector } from "./ui/Inspector";
 import { type MenuItem } from "./ui/MainMenu";
 import { templateInfo } from "./doc/templates";
@@ -724,25 +724,6 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     );
   };
 
-  /** Takes a link away: a stored one by `disconnect`, an older one by unlinking its table or equation. */
-  const disconnectLink = (link: Link, stored: boolean): boolean => {
-    if (stored || store.getState().doc.objects[link.to.object]?.type === "tiles") return actions.disconnect(link);
-    // An older link lives on its table or equation, whichever end that is.
-    const current = store.getState().doc;
-    const source = [link.from.object, link.to.object].find((id) => current.objects[id]?.type !== "graph");
-    return source ? actions.unlinkGraph(source) : false;
-  };
-
-  /** A wire's end dropped on empty board (or a connected point, then empty board): the connections there go. */
-  const disconnectPoint = (port: Port): string => {
-    const current = store.getState().doc;
-    const key = portKey(port);
-    const stored = new Set(linksOf(current).map(linkKey));
-    const mine = effectiveLinks(current).filter((l) => portKey(l.from) === key || portKey(l.to) === key);
-    const said = mine.filter((l) => disconnectLink(l, stored.has(linkKey(l)))).map((l) => describeLink(current, l));
-    return said.length ? `Disconnected. ${said.join(". ")}.` : "Nothing was connected there.";
-  };
-
   /** "Link to graph…" on a table's menus: the dialog that picks the graph. */
   const askForGraph = (id: ObjectId) => {
     if (store.getState().doc.objects[id]?.type === "table") setLinkingTable(id);
@@ -765,9 +746,13 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     canvas.current?.focus();
   };
   const unlinkFromGraph = (id: ObjectId) => {
-    const type = store.getState().doc.objects[id]?.type;
+    const { doc: now, selection: chosen } = store.getState();
+    const type = now.objects[id]?.type;
     const kind = type === "equation" ? "equation" : type === "system" ? "system" : "table";
-    if (actions.unlinkGraph(id)) announce(`Unlinked the ${kind} from its graph.`);
+    // From a selected graph's menu only the wire to that graph goes; from the object's own, its wires to graphs.
+    const graph =
+      chosen.length === 1 && chosen[0] !== id && now.objects[chosen[0]!]?.type === "graph" ? chosen[0] : undefined;
+    if (actions.unlinkGraph(id, graph)) announce(`Unlinked the ${kind} from ${graph ? "this graph" : "its graphs"}.`);
   };
   /** "Link Function to Graph" (an equation and a graph selected): the graph follows the equation as it's typed. */
   const linkFunction = (equation: ObjectId, graph: ObjectId) => {
@@ -795,7 +780,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       ? doc.order.flatMap((id) => {
           const obj = doc.objects[id];
           return (obj?.type === "table" || obj?.type === "equation" || obj?.type === "system") &&
-            obj.graphLink === graph.id
+            graphWiresOf(doc, id, graph.id).length
             ? [{ id, name: displayName(obj) }]
             : [];
         })
@@ -1903,7 +1888,10 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                                     (doc.objects[selection[0]!]?.type === "calculator" && !calculatorOff))
                                 ? { kind: "editing", editor: doc.objects[selection[0]!]!.type as "xbox" | "calculator" }
                                 : shownTool === "select" && selection.length
-                                  ? { kind: "selection" }
+                                  ? {
+                                      kind: "selection",
+                                      wired: selection.length === 1 && wiresOfObject(doc, selection[0]!).length > 0,
+                                    }
                                   : editBackground && shownTool === "select"
                                     ? { kind: "mode", mode: "background" }
                                     : keeper?.work && shownTool === "select"
@@ -2266,7 +2254,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                       onEditLink={editLink}
                       onLinkGraph={askForGraph}
                       onConnect={(link) => actions.connect(link)}
-                      onDisconnectPoint={disconnectPoint}
+                      onDisconnect={(link) => actions.disconnect(link)}
                       onMoveLabel={(graph, fn, place) => actions.setGraphLabel(graph, fn, place)}
                       onLinkFunction={linkFunction}
                       onUnlinkGraph={unlinkFromGraph}
@@ -2398,6 +2386,9 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                       setDrawer("details", true);
                     }}
                   />
+                ) : null}
+                {canvasReady && !boardInert && !keeper?.viewOnly && tool === "select" ? (
+                  <WireBar doc={doc} onDisconnect={(link) => actions.disconnect(link)} />
                 ) : null}
                 {webLinked && canvasReady ? (
                   <OpenLink key={webLinked.id} id={webLinked.id} link={webLinked.link} canvas={canvas} />
@@ -2658,8 +2649,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         <ConnectDialog
           doc={doc}
           onConnect={(link) => actions.connect(link)}
-          onDisconnect={(link, stored) => {
-            if (disconnectLink(link, stored)) announce("Disconnected.");
+          onDisconnect={(link) => {
+            if (actions.disconnect(link)) announce("Disconnected.");
             canvas.current?.focus();
           }}
         />

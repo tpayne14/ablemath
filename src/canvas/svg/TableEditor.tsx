@@ -73,6 +73,7 @@ export function TableEditor({
   onFinish,
   onDetails,
   yFilled = false,
+  filledBy = "graph",
 }: {
   table: Table;
   /** The (stored) cells changed; `coalesce` joins a run of typing in one cell into one undo step. */
@@ -82,6 +83,8 @@ export function TableEditor({
   onDetails?(): void;
   /** The y column is worked out from the linked graph's function: it shows its values and can't be typed in. */
   yFilled?: boolean;
+  /** What the y column is filled from: a graph's function, or an equation wired to it. */
+  filledBy?: "graph" | "equation";
 }) {
   // The editor works on the cells as shown (turned round for a table with its variables across); what it
   // reports back is turned round again to the stored cells.
@@ -461,7 +464,7 @@ export function TableEditor({
               data-column={col}
               data-heading={isHeading(r, col) ? "" : undefined}
               data-band={r === cur.row || col === cur.column ? "" : undefined}
-              aria-label={yFilled && isYCell(r, col) ? `${named(r, col)}, from the graph` : named(r, col)}
+              aria-label={yFilled && isYCell(r, col) ? `${named(r, col)}, from the ${filledBy}` : named(r, col)}
               readOnly={yFilled && isYCell(r, col)}
               value={value}
               spellCheck={false}
@@ -489,7 +492,7 @@ export function TableEditor({
               : { left: size.width + 10, top: 0, height: h, fontSize: 16, color: "var(--mc-muted)" }
           }
         >
-          y comes from the graph
+          y comes from the {filledBy}
         </div>
       ) : null}
       {/* Rows a table linked to a graph doesn't plot: the warning icon alone, named and explained by its tooltip. */}

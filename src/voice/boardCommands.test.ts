@@ -565,7 +565,7 @@ describe("connecting by voice and the command box (Track N)", () => {
 
   it("says why a pair can't be connected, and what it couldn't find", () => {
     const { say, links } = setup();
-    expect(say("connect equation 1 to table 1 column y")).toMatchObject({ ok: false });
+    expect(say("connect equation 1 to table 1 column x")).toMatchObject({ ok: false });
     expect(say("connect graph 1 function 3 to table 1 column y")).toEqual({
       ok: false,
       message: "Graph 1 has no function 3.",

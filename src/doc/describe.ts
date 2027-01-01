@@ -224,21 +224,25 @@ export function graphLinkPhrase(doc: WorkspaceDocument, obj: DocObject): string 
       .join(". ");
   }
   if (obj.type === "system") {
-    const joined = effectiveLinks(doc).filter((l) => l.from.object === obj.id);
-    const graph = joined[0] ? objectOf(doc, joined[0].to.object) : undefined;
-    return graph?.type === "graph" ? `Linked to ${displayName(graph)}, which shows all its functions` : "";
+    const graphs = linkedGraphNames(doc, obj.id);
+    return graphs.length
+      ? `Linked to ${listPhrase(graphs)}, ${graphs.length === 1 ? "which shows" : "which show"} all its functions`
+      : "";
   }
   if (obj.type === "equation") {
     const mats = matsOfEquation(doc, obj.id);
     const asTiles = mats.length
       ? `Shown as tiles on ${listPhrase(mats.map((m) => displayName(m)))}, and following them`
       : "";
-    const joined = effectiveLinks(doc).find(
-      (l) => l.from.object === obj.id && objectOf(doc, l.to.object)?.type === "graph",
-    );
-    const graph = joined ? objectOf(doc, joined.to.object) : undefined;
-    const onGraph = graph?.type === "graph" ? `Linked to ${displayName(graph)}, which follows it` : "";
-    return [onGraph, asTiles].filter(Boolean).join(". ");
+    const graphs = linkedGraphNames(doc, obj.id);
+    const onGraph = graphs.length
+      ? `Linked to ${listPhrase(graphs)}, ${graphs.length === 1 ? "which follows it" : "which follow it"}`
+      : "";
+    // The table columns it fills, each said as it was made.
+    const fills = effectiveLinks(doc)
+      .filter((l) => l.from.object === obj.id && l.to.column !== undefined)
+      .map((l) => describeLink(doc, l));
+    return [onGraph, asTiles, ...fills].filter(Boolean).join(". ");
   }
   if (obj.type === "gridMath") {
     const joined = effectiveLinks(doc).filter((l) => l.from.object === obj.id && l.from.function !== undefined);
@@ -261,20 +265,34 @@ export function graphLinkPhrase(doc: WorkspaceDocument, obj: DocObject): string 
   }
   if (obj.type !== "table") return "";
   const mine = effectiveLinks(doc).filter((l) => l.from.object === obj.id || l.to.object === obj.id);
-  const plot = mine.find((l) => l.from.object === obj.id && l.from.column === 1);
-  const graph = plot ? objectOf(doc, plot.to.object) : undefined;
+  const plots = mine.filter((l) => l.from.object === obj.id && l.from.column === 1);
+  const graphs = plots.flatMap((l) => {
+    const graph = objectOf(doc, l.to.object);
+    return graph?.type === "graph" ? [graph] : [];
+  });
   const shown = effectiveTable(doc, obj);
   const note = skippedNote(readTableRows(shown.cells).skipped, shown.layout === "across");
-  const others = mine.filter(
-    (l) => l !== plot && !(l.to.column === 1 && graph && shown !== obj && l.from.object === graph.id),
-  );
+  // The filling of the y column from a graph it also plots on is said with the plotting, not again.
+  const filledFrom =
+    shown !== obj ? graphs.find((g) => mine.some((l) => l.to.column === 1 && l.from.object === g.id)) : undefined;
+  const others = mine.filter((l) => !plots.includes(l) && !(l.to.column === 1 && l.from.object === filledFrom?.id));
   const parts: string[] = [];
-  if (graph?.type === "graph") {
-    const fill = shown !== obj ? ", its y column filled in from the graph's function" : "";
-    parts.push(`Plotted on ${displayName(graph)}${fill}${note ? `. ${note.replace(/\.$/, "")}` : ""}`);
+  if (graphs.length) {
+    const fill = filledFrom ? ", its y column filled in from the graph's function" : "";
+    parts.push(
+      `Plotted on ${listPhrase(graphs.map((g) => displayName(g)))}${fill}${note ? `. ${note.replace(/\.$/, "")}` : ""}`,
+    );
   }
   for (const l of others) parts.push(describeLink(doc, l));
   return parts.join(". ");
+}
+
+/** The graphs an equation or a system is wired to, by name, in the order of the wires. */
+function linkedGraphNames(doc: WorkspaceDocument, id: string): string[] {
+  return effectiveLinks(doc).flatMap((l) => {
+    const graph = l.from.object === id ? objectOf(doc, l.to.object) : undefined;
+    return graph?.type === "graph" ? [displayName(graph)] : [];
+  });
 }
 
 /** What a line's ends are joined to ("Joins Rectangle 1 to Text 1", "Joined at its start to Oval 1"), if anything. */

@@ -17,6 +17,8 @@ export interface ConnectState {
   readonly label: { readonly graph: ObjectId; readonly fn: string } | null;
   /** A function label has the keyboard focus right now (the key hint says how to move it). */
   readonly labelFocused: boolean;
+  /** The wire chosen (its key, and the object it was reached from): Disconnect is for it. */
+  readonly wire: { readonly key: string; readonly from: ObjectId } | null;
 }
 
 export const useConnectMode = create<ConnectState>(() => ({
@@ -25,12 +27,18 @@ export const useConnectMode = create<ConnectState>(() => ({
   dialog: null,
   label: null,
   labelFocused: false,
+  wire: null,
 }));
+
+export const selectWire = (key: string, from: ObjectId) => useConnectMode.setState({ wire: { key, from }, from: null });
+export const clearWire = () => {
+  if (useConnectMode.getState().wire) useConnectMode.setState({ wire: null });
+};
 
 export const setLabelFocus = (label: ConnectState["label"]) => useConnectMode.setState({ label, labelFocused: true });
 export const clearLabelFocus = () => useConnectMode.setState({ labelFocused: false });
 
-export const startConnecting = (from: Port) => useConnectMode.setState({ from });
+export const startConnecting = (from: Port) => useConnectMode.setState({ from, wire: null });
 export const stopConnecting = () => useConnectMode.setState({ from: null });
 
 /** Turns a graph's list of functions on or off; the new state. */

@@ -264,11 +264,17 @@ export function allPoints(doc: WorkspaceDocument, rowsFor: (id: ObjectId) => boo
   return doc.order.flatMap((id) => pointsOf(doc, id, rowsFor(id)));
 }
 
+/** Whether these two are already wired to each other: the same pair is never wired twice. */
+const isWired = (doc: WorkspaceDocument, a: Port, b: Port) =>
+  effectiveLinks(doc).some(
+    (l) => (samePortKey(l.from, a) && samePortKey(l.to, b)) || (samePortKey(l.from, b) && samePortKey(l.to, a)),
+  );
+
 /** The ports a start may join: each is the other end of an allowed link. */
 export function offeredFrom(doc: WorkspaceDocument, start: Port): Port[] {
   return allPoints(doc, () => true)
     .map((p) => p.port)
-    .filter((p) => !samePortKey(p, start) && linkBetween(doc, start, p) !== null);
+    .filter((p) => !samePortKey(p, start) && linkBetween(doc, start, p) !== null && !isWired(doc, start, p));
 }
 
 /** Why two ports can't be joined, in words: the reason the rules give for the first order that names one. */

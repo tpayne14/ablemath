@@ -86,11 +86,17 @@ export function fillFunction(graph: Graph, only?: string): ((x: number) => numbe
   const values = parameterValues(graph.parameters);
   for (const fn of graph.functions) {
     if (only !== undefined && fn.id !== only) continue;
-    if (!fn.latex.trim()) continue;
-    const parsed = parseFunction(fn.latex);
-    if (parsed.ok && parsed.kind === "y" && parsed.inequality === null) return (x) => parsed.evaluate(x, values);
+    const f = plainFunction(fn.latex, values);
+    if (f) return f;
   }
   return null;
+}
+
+/** A plain y = f(x) written as `latex`, as a function; null for anything else. */
+function plainFunction(latex: string, values: ReturnType<typeof parameterValues>): ((x: number) => number) | null {
+  if (!latex.trim()) return null;
+  const parsed = parseFunction(latex);
+  return parsed.ok && parsed.kind === "y" && parsed.inequality === null ? (x) => parsed.evaluate(x, values) : null;
 }
 
 const tidyValue = (n: number) => String(Math.round(n * 1e6) / 1e6);
@@ -116,10 +122,14 @@ function fillSources(doc: WorkspaceDocument, table: Table): Map<number, (x: numb
   const sources = new Map<number, (x: number) => number>();
   for (const link of effectiveLinks(doc)) {
     const { from, to } = link;
-    if (to.object !== table.id || to.column === undefined || from.function === undefined) continue;
-    const graph = objectOf(doc, from.object);
-    if (graph?.type !== "graph") continue;
-    const f = fillFunction(graph, from.function);
+    if (to.object !== table.id || to.column === undefined) continue;
+    const source = objectOf(doc, from.object);
+    const f =
+      source?.type === "equation"
+        ? plainFunction(source.latex, {})
+        : source?.type === "graph" && from.function !== undefined
+          ? fillFunction(source, from.function)
+          : null;
     if (f) sources.set(to.column, f);
   }
   return sources;
