@@ -69,7 +69,7 @@ export function SettingsForm({
         ) : (
           <SegmentedControl
             // Stacks when the two don't fit side by side (a narrow screen with large text).
-            className="seg w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!"
+            className="seg w-full"
             label="When answers are checked"
             value={settings.check}
             options={[

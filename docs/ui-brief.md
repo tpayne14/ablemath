@@ -16,3 +16,71 @@ Kept word for word. When anything else in the repository disagrees with this, th
 > Save this prompt for future reference because overhauling the UI will take multiple sessions and we need to remember these things. Impress me, dont let me down
 
 The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `mark.png`, `app-icon.png`, `logo-horizontal.png` and `logo-stacked.png`.
+
+## 2. What they asked for, as rules
+
+1. **One batch at a time,** in the order of [`ui-inventory.md`](ui-inventory.md). Say what changed, tick the items, and stop for the owner's look between batches unless they say to carry on.
+2. **Modern, sleek, quiet, efficient.** Every screen should impress, by being calm and exact rather than by decoration.
+3. **Everything that appears, disappears or moves does it smoothly.** No exceptions except Reduce motion.
+4. **One system.** Every text size and every space comes from the scale, and fits the screen without wrapping badly, clipping or leaving a hole.
+5. **Lexend is the default font.** Atkinson Hyperlegible (low vision), OpenDyslexic (dyslexia) and the device's own font stay in Settings → Look and text, and in the class area's Display settings.
+6. **The name is AbleMath,** with the owner's logo (section 6).
+
+Accessibility does not bend for looks. The design system's rules still hold: target sizes, 4.5:1 text, 3:1 edges and focus, never color alone, keyboard, switch, dwell, voice and screen reader, 200% text, high contrast.
+
+## 3. The look
+
+**In one line:** white space, one blue, soft depth, and things that move like they have weight.
+
+- **Quiet chrome.** A control has no outline. In a floating bar it has no fill either, until it is hovered, chosen or focused. The bar is the shape; its buttons are only their icons. Boxes never sit inside boxes.
+- **One accent.** The logo's royal blue means "this is chosen" or "this is the main action", and nothing else. One primary button to a screen. Neutrals lean slightly blue, so the whole app reads as one family with the logo.
+- **Depth is meaning.** Three heights: bars resting on the board (`--mc-shadow-sm`), what opens over them (`--mc-shadow`), dialogs (`--mc-shadow-lg`). In the dark theme, higher is also lighter (`raised`).
+- **Corners nest.** A 10 px button inside 6 px of padding sits in a 16 px corner. Dialogs are 20 px.
+- **Type does the work.** Four sizes cover nearly everything (14, 15, 18, 24). Titles are semibold and a little tighter; labels on controls are medium; running text is regular. If a screen needs a fifth size, the layout is wrong.
+- **Icons are muted, words are not.** In a menu the icon is `muted` and the words are `fg`, so a list reads as words.
+- **Chosen is always three things:** a tint or marker, a thin accent ring or underline, and heavier words.
+
+## 4. How things move
+
+The engine is [`src/ui/base/motion.ts`](../src/ui/base/motion.ts). Put `data-anim="…"` on the root of anything that is shown and hidden and it arrives **and leaves** smoothly. Nothing else is needed, and nothing in the app waits for it: React removes the element at once, and the engine shows a picture of it leaving.
+
+| Kind                                       | For                                               | Feels like                                             |
+| ------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------ |
+| `pop`                                      | Menus, flyouts, the floating Board panel          | Grows out of whatever was pressed, and goes back to it |
+| `dialog`                                   | Dialogs                                           | Rises a little as the page dims                        |
+| `sheet-end`, `sheet-start`, `sheet-bottom` | Panels from an edge                               | Slides in and out from its own side                    |
+| `rise`, `drop`                             | A bar or message near the bottom, or the top      | Comes up from under, or down from above                |
+| `collapse`                                 | A section's content, a notice, an error in a page | Opens the room it needs, and closes it                 |
+| `fade`                                     | Tooltips, and anything that should only fade      | Fades                                                  |
+
+- **What changes place slides.** The marker under a chosen segment, tab or tool is a [`Thumb`](../src/ui/base/Thumb.tsx): it slides to the next choice. Use it for any "one of several".
+- **What is pressed gives.** Buttons shrink 3% while held (`PRESS` in `styles.ts`).
+- **Arrive slowly, leave quickly.** 200 ms in for small things and 320 ms for large; 130 ms out. Curves are tokens; don't write your own.
+- **Never animate for its own sake.** Nothing loops, bounces or flashes. No parallax, no confetti.
+- **Reduce motion** makes all of it instant, and nothing may depend on having seen it.
+- **Still to do, in the batches where they live:** lists that reorder (rows glide to their new place), objects appearing on and leaving the board, moving between class screens, numbers that change.
+
+## 5. Working on a batch
+
+1. Read this file, then the batch. Look at every screen in it before changing anything: `npm run dev`, 1280×800 and 390×844, light and dark.
+2. Ask of each screen: what is the one thing to do here, can anything go, does it line up, does it move.
+3. Use the base components and the shared classes in `src/ui/base/styles.ts` (`ISLAND`, `POPUP`, `FIELD`, `TRAY`, `PRESSED`, `OPENED`). A literal color, size, radius or shadow is a bug; Tailwind's own `text-sm`, `rounded-md`, `shadow-lg` and `font-bold` are tied to the tokens, but the token classes say what is meant.
+4. What floats is `bg-raised`. What a person types in is `FIELD`. What opens has `data-anim`.
+5. Check light, dark, high contrast, 200% text, Accessible sizes and Largest, and Reduce motion. Then the batch's tests.
+6. Add a line to section 7.
+
+## 6. The logo
+
+The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the app uses is drawn from it as vectors:
+
+- **In the app:** `Logo` and `LogoMark` ([`src/ui/brand/Logo.tsx`](../src/ui/brand/Logo.tsx)). Its deep blues lift by themselves in the dark and high-contrast themes (`--mc-brand-lift`).
+- **In the browser:** `public/favicon.svg` (lifts on a dark tab bar) and `public/apple-touch-icon.png`, and the mark shown in `index.html` while the app downloads.
+- **For anywhere else:** `docs/brand/*.svg`: the mark, the horizontal and stacked logos and the app icon, each for light and for dark pages, and the mark in plain black and plain white.
+- **The word "AbleMath"** is set in Lexend SemiBold, turned into outlines. It is very nearly the lettering in the owner's artwork, and it makes the logo and the interface one family. If the owner has the original vector file, use its lettering instead.
+- **Use:** clear space of half the mark's height all round; never under 16 px; never recolored, tilted, outlined or put on a busy picture.
+
+## 7. Where it has got to
+
+| Batch          | State                       | What changed                                                          |
+| -------------- | --------------------------- | --------------------------------------------------------------------- |
+| 1. Foundations | In progress, 1 January 2027 | Tokens, Lexend, the logo, the motion engine, and every base component |

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { MenuItem } from "./Menu";
 import { stepIndex } from "./behaviour";
 import { ICON } from "./styles";
-import { dangerous, MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR, MENU_TITLE } from "./menuStyles";
+import { dangerous, MENU_DANGER, MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR, MENU_TITLE } from "./menuStyles";
 import { Fragment } from "react";
 
 export interface ContextMenuProps {
@@ -117,6 +117,7 @@ export function ContextMenu({ at, label, title, items, onClose, container }: Con
   return createPortal(
     <div
       ref={menu}
+      data-anim="pop"
       role="menu"
       aria-label={label}
       tabIndex={-1}
@@ -142,7 +143,7 @@ export function ContextMenu({ at, label, title, items, onClose, container }: Con
             aria-disabled={item.disabled || undefined}
             aria-keyshortcuts={item.shortcut?.keys}
             onClick={() => choose(index)}
-            className={`${MENU_ITEM} ${dangerous(item.label) ? "text-danger" : ""}`}
+            className={`${MENU_ITEM} ${dangerous(item.label) ? MENU_DANGER : ""}`}
           >
             {item.icon ? (
               <span aria-hidden="true" className={ICON}>

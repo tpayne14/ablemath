@@ -1,3 +1,4 @@
+import { SEARCH, SEARCH_INPUT } from "./base/styles";
 import { Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSettings } from "../settings/settings";
@@ -277,10 +278,10 @@ export function ShortcutsDialog({
       closeOnBackdrop
       headerExtras={
         <>
-          <label className="flex h-(--mc-size-target) w-75 items-center gap-2 rounded-(--mc-radius) bg-surface ps-2.5 pe-2 max-md:order-last max-md:w-full">
+          <label className={`w-75 max-md:order-last max-md:w-full ${SEARCH}`}>
             <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
             <input
-              className="min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
+              className={SEARCH_INPUT}
               aria-label="Find a shortcut"
               placeholder="Find a shortcut"
               value={query}

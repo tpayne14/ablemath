@@ -82,10 +82,9 @@ export type DialogProps = Omit<
  * and a stray press beside a dialog shouldn't lose what's in it. Close and Escape always work. The command
  * box, with nothing to lose, can turn it on, as the prototype's does.
  *
- * Looks: centred, up to 40rem wide, on `bg` with a `border` edge, --mc-radius-lg and --mc-shadow; the title
- * in --mc-text-lg bold, and a Close button with its word (principle 2) at --mc-size-target. It fades in over
- * --mc-duration, which Reduce motion makes instant (index.css, data-motion). The page behind is dimmed as
- * the prototype's command box is, with --mc-scrim.
+ * Looks: centred, up to 40rem wide, on `bg` with a hairline edge, --mc-radius-xl and --mc-shadow-lg; the title
+ * in --mc-text-lg strong, and the Close X at --mc-size-target. It rises a little as the page behind dims
+ * (--mc-scrim), and leaves the same way (`data-anim`, motion.ts); with Reduce motion it is simply there, or not.
  */
 export function Dialog(props: DialogProps) {
   if (!props.open) return null;
@@ -202,6 +201,7 @@ function OpenDialog(props: DialogProps) {
         setRef(ref, el);
       }}
       id={id}
+      data-anim="dialog"
       tabIndex={-1}
       aria-labelledby={titleId}
       aria-describedby={describedByIds || undefined}
@@ -229,10 +229,9 @@ function OpenDialog(props: DialogProps) {
           : size === "lg"
             ? "h-[min(40rem,90dvh)] max-h-[90dvh] w-[min(51.25rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
             : "max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))]",
-        "overflow-hidden rounded-(--mc-radius-lg) border border-solid border-line bg-bg shadow-(--mc-shadow)",
+        "mc-popup overflow-hidden rounded-(--mc-radius-xl) border border-solid border-line bg-raised shadow-(--mc-shadow-lg)",
         "font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg",
         "backdrop:bg-(--mc-scrim)",
-        "transition-[opacity,translate] duration-(--mc-duration) ease-(--mc-ease) starting:open:translate-y-2 starting:open:opacity-0",
         FOCUS_RING,
         className,
       ].join(" ")}
@@ -247,27 +246,28 @@ function OpenDialog(props: DialogProps) {
         <>
           <div
             data-testid="dialog-header"
-            className={`flex flex-col gap-2 ${size === "md" ? "px-5 pt-3" : "border-0 border-b border-solid border-line px-7 py-3 pe-4"}`}
+            className={`flex flex-col gap-2 ${size === "md" ? "ps-6 pe-3 pt-3" : "border-0 border-b border-solid border-line ps-6 pe-3 py-3"}`}
           >
             {/* The title and the Close X are one row, the X pinned at the top right of the dialog (the owner, 17
                 December 2026: in the glossary it sat below the title and the search). Anything else the header
                 carries (headerExtras: a search field) is its own row under them. */}
-            <div className="flex items-start gap-4">
-              <div className="me-auto flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-start gap-3">
+              {/* The title's own line is as tall as the X, so the two sit level at every size. */}
+              <div className="me-auto flex min-w-0 flex-1 flex-col pt-[max(0px,calc((var(--mc-size-target)-1.3*var(--mc-text-lg))/2))]">
                 <h2
                   id={titleId}
-                  className="m-0 text-(length:--mc-text-lg) leading-tight font-bold [overflow-wrap:anywhere]"
+                  className="m-0 text-(length:--mc-text-lg) leading-[1.3] font-bold tracking-title [overflow-wrap:anywhere]"
                 >
                   {title}
                 </h2>
                 {description ? (
-                  <p id={descriptionId} className="m-0 text-muted">
+                  <p id={descriptionId} className="m-0 mt-1 text-muted">
                     {description}
                   </p>
                 ) : null}
               </div>
               <CloseButton
-                className="-mt-1 shrink-0"
+                className="shrink-0"
                 onClick={requestClose}
                 aria-describedby={refused && cannotClose ? reasonId : undefined}
               />
@@ -275,7 +275,7 @@ function OpenDialog(props: DialogProps) {
             {headerExtras}
           </div>
           {cannotClose ? (
-            <p id={reasonId} role="status" className="m-0 px-4 font-bold text-(length:--mc-text-base) text-fg">
+            <p id={reasonId} role="status" className="m-0 px-6 font-bold text-(length:--mc-text-base) text-fg">
               {refused ? cannotClose : ""}
             </p>
           ) : null}
@@ -283,7 +283,7 @@ function OpenDialog(props: DialogProps) {
               squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-5 py-4" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-6 pt-3 pb-6" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>
@@ -292,7 +292,7 @@ function OpenDialog(props: DialogProps) {
       {footer ? (
         <div
           ref={footerEl}
-          className={`flex flex-wrap items-center justify-end gap-(--mc-size-gap) ${size === "md" ? "px-5 pb-5" : "border-0 border-t border-solid border-line px-7 py-3"}`}
+          className={`flex flex-wrap items-center justify-end gap-[max(0.5rem,var(--mc-size-gap))] border-0 border-t border-solid border-line bg-surface ${size === "md" ? "px-6 py-3.5" : "px-6 py-3"}`}
         >
           {footer}
         </div>

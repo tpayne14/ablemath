@@ -1,3 +1,4 @@
+import { SEARCH, SEARCH_INPUT } from "./base/styles";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import {
   ArrowDownUp,
@@ -266,10 +267,10 @@ export function OutlinePanel({
         <>
           {/* Find on the board, full width, and the order to list it in (a menu). */}
           <div className="flex items-center gap-2 border-0 border-b border-solid border-line px-4 py-3">
-            <label className="flex h-(--mc-size-target) min-w-0 flex-1 items-center gap-2 rounded-(--mc-radius) bg-surface ps-2.5 pe-2">
+            <label className={`min-w-0 flex-1 ${SEARCH}`}>
               <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
               <input
-                className="min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
+                className={SEARCH_INPUT}
                 aria-label="Find on the board"
                 placeholder="Find"
                 value={query}

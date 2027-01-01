@@ -306,7 +306,7 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
       data-graph-edit=""
       data-floating-bar=""
       {...consumePointer}
-      className="fixed top-0 left-0 z-[7] flex w-[min(26rem,calc(100vw-1rem))] flex-col gap-3 rounded-[14px] border border-line bg-bg p-4 text-fg shadow-(--mc-shadow)"
+      className="fixed top-0 left-0 z-[7] flex w-[min(26rem,calc(100vw-1rem))] flex-col gap-3 rounded-(--mc-radius-lg) border border-line bg-raised p-4 text-fg shadow-(--mc-shadow)"
       style={{ visibility: "hidden" }}
     >
       <div className="flex items-center justify-between gap-2">

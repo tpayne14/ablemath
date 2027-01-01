@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { announce } from "../../a11y/announcer";
 import { useSettings } from "../../settings/settings";
+import { FIELD } from "../base/styles";
 
 /**
  * Chooses an accommodation profile (roadmap 2.1): one choice sets text size, button size, motion, reading and
@@ -15,7 +16,7 @@ export function ProfileSelect({ className = "" }: { className?: string }) {
   const value = profiles.some((p) => p.id === activeProfile) ? activeProfile : "";
   return (
     <span className={`flex items-center gap-2 ${className}`}>
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className="font-medium">
         Profile
       </label>
       <select
@@ -26,7 +27,7 @@ export function ProfileSelect({ className = "" }: { className?: string }) {
           const name = profiles.find((p) => p.id === e.target.value)?.name;
           announce(name ? `${name} profile` : "No profile");
         }}
-        className="max-w-full min-w-0 min-h-(--mc-size-target) rounded-(--mc-radius) border-(length:--mc-border-width) border-border bg-bg px-2 text-(length:--mc-text-base) text-fg focus-visible:outline-(length:--mc-focus-width) focus-visible:outline-offset-(--mc-focus-offset) focus-visible:outline-focus"
+        className={`max-w-full min-w-0 min-h-(--mc-size-target) px-3 ${FIELD}`}
       >
         <option value="">No profile</option>
         {profiles.map((p) => (

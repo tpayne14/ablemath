@@ -327,8 +327,8 @@ describe("Dialog", () => {
     expect(closeButton().className).toContain("min-h-(--mc-size-target)");
     expect(closeButton().className).toContain("min-w-(--mc-size-target)");
     expect(dialog.className).toContain("z-(--mc-z-dialog)");
-    expect(dialog.className).toContain("rounded-(--mc-radius-lg)");
-    expect(dialog.className).toContain("duration-(--mc-duration)");
+    expect(dialog.className).toContain("rounded-(--mc-radius-xl)");
+    expect(dialog).toHaveAttribute("data-anim", "dialog");
     expect(screen.getByRole("heading").className).toContain("text-(length:--mc-text-lg)");
     const all = [dialog, ...dialog.querySelectorAll("*")].map((el) => el.getAttribute("class") ?? "").join(" ");
     expect(all).not.toMatch(/#[0-9a-f]{3,8}\b|\[\d+px\]/i);

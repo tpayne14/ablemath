@@ -1,6 +1,8 @@
 import { useRef, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from "react";
 import { stepIndex } from "./behaviour";
+import { BoldReserve } from "./ButtonContent";
 import { FOCUS_RING, TRANSITION } from "./styles";
+import { Thumb } from "./Thumb";
 import { tabId, tabPanelId } from "./tabIds";
 
 export type TabOption<T extends string = string> = {
@@ -34,8 +36,8 @@ const KEY_STEPS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowLeft: -1 };
  * keys, Home and End moving to a tab and choosing it (automatic activation: the panels are already there,
  * so choosing is instant). Each tab's panel is `role="tabpanel"`, named by its tab, with the ids above.
  *
- * Looks (sections 5 and 7): at least --mc-size-target tall, --mc-size-gap apart; the chosen tab is bold with
- * the `selected` fill and a 2px `accent` underline, so not color alone.
+ * Looks (sections 5 and 7): at least --mc-size-target tall, --mc-size-gap apart; the chosen tab's words are heavier, in
+ * `accent`, over a thick `accent` underline that slides from tab to tab (Thumb), so not color alone.
  */
 export function Tabs<T extends string>(props: TabsProps<T>) {
   const { label, tabs, value, onValueChange, idPrefix, className = "", ...rest } = props;
@@ -81,15 +83,21 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
             onKeyDown={(event) => onKeyDown(event, index)}
             className={[
               "inline-flex min-h-(--mc-size-target) min-w-(--mc-size-target) items-center justify-center gap-1 px-3 font-sans leading-tight whitespace-nowrap",
-              "rounded-(--mc-radius) border-0 border-b-2 border-solid border-transparent bg-transparent text-(length:--mc-text-base) text-fg",
+              "relative isolate rounded-(--mc-radius) border-0 bg-transparent text-(length:--mc-text-base) font-medium text-muted",
               TRANSITION,
               FOCUS_RING,
-              "aria-selected:border-accent aria-selected:bg-selected aria-selected:font-bold",
-              "not-aria-selected:hover:bg-surface-2",
+              "aria-selected:font-bold aria-selected:text-accent",
+              "not-aria-selected:hover:bg-control-hover not-aria-selected:hover:text-fg",
             ].join(" ")}
           >
-            {tab.label}
-            {tab.note !== undefined ? <span className="font-normal"> · {tab.note}</span> : null}
+            {selected ? (
+              <Thumb
+                group={`tabs-${idPrefix}`}
+                className="inset-x-2 bottom-0 h-0.75 rounded-(--mc-radius-full) bg-accent"
+              />
+            ) : null}
+            <BoldReserve>{tab.label}</BoldReserve>
+            {tab.note !== undefined ? <span className="font-normal text-muted"> · {tab.note}</span> : null}
           </button>
         );
       })}

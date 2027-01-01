@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { announce } from "../../../a11y/announcer";
 import { Button, Dialog } from "../../../ui/base";
-import { FOCUS_RING } from "../../../ui/base/styles";
+import { FIELD } from "../../../ui/base/styles";
 import { isShared, makeShareLink, stopSharing } from "../../logic/assignments/share";
 import { useAction } from "../hooks";
 import { Problem, WRAP } from "../ui";
@@ -76,7 +76,7 @@ function Sharing({
                 rows={2}
                 value={link}
                 onFocus={(e) => e.currentTarget.select()}
-                className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none break-all rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-3 py-2 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg ${FOCUS_RING}`}
+                className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none break-all px-3 py-2 leading-(--mc-leading) ${FIELD}`}
               />
             </div>
             <p className="m-0">Copy it now: it can't be shown again.</p>

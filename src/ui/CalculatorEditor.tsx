@@ -177,7 +177,7 @@ export function CalculatorEditor(props: {
         <p
           role="status"
           data-testid="calculator-preview"
-          className="m-0 min-h-7 rounded-(--mc-radius) bg-bg px-2 py-0.5 text-base font-bold text-fg shadow-(--mc-shadow)"
+          className="m-0 min-h-7 rounded-(--mc-radius) bg-raised px-2 py-0.5 text-base font-bold text-fg shadow-(--mc-shadow)"
           hidden={!preview && !problem}
         >
           {problem || preview}

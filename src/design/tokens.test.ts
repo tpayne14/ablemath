@@ -1,5 +1,6 @@
 import { STICKER_COLORS } from "../doc/stickers";
 import { describe, expect, it } from "vitest";
+import indexHtml from "../../index.html?raw";
 import classesHtml from "../../docs/prototype/classes-prototype.html?raw";
 import prototypeHtml from "../../docs/prototype/ui-prototype.html?raw";
 import { NOTE_COLOR_INFO } from "../doc/palette";
@@ -42,6 +43,9 @@ const TEXT_PAIRS: [string, string][] = [
   ["fg", "bg"],
   ["fg", "surface"],
   ["fg", "surface-2"],
+  ["fg", "surface-3"],
+  ["fg", "raised"],
+  ["fg", "thumb"],
   ["fg", "selected"],
   ["fg", "ok-bg"],
   ["fg", "warn-bg"],
@@ -49,11 +53,17 @@ const TEXT_PAIRS: [string, string][] = [
   ["muted", "bg"],
   ["muted", "surface"],
   ["muted", "surface-2"],
+  ["muted", "raised"],
   ["accent", "bg"],
   ["accent", "surface"],
+  ["accent", "raised"],
+  ["accent", "selected"],
   ["accent-fg", "accent"],
+  ["accent-fg", "accent-strong"],
   ["danger", "bg"],
   ["danger", "surface"],
+  ["danger", "raised"],
+  ["danger", "danger-bg"],
   ["ok", "bg"],
   ["ok", "ok-bg"],
   ["warn", "warn-bg"],
@@ -75,9 +85,15 @@ const EDGE_PAIRS: [string, string][] = [
   ["border", "bg"],
   ["border", "surface"],
   ["border", "surface-2"],
+  ["border", "raised"],
   ["accent", "bg"],
   ["accent", "surface"],
+  // The ring of the marker under a chosen part, and of a pressed button, against what is on either side of it.
+  ["accent", "surface-2"],
+  ["accent", "thumb"],
+  ["accent", "selected"],
   ["focus", "bg"],
+  ["focus", "raised"],
   ["focus", "surface"],
   ["focus", "surface-2"],
   ["focus", "selected"],
@@ -107,6 +123,21 @@ describe("design tokens", () => {
       });
     });
   }
+
+  it("keeps the words on the main action's gradient readable at both ends", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const ends = THEMES[theme].get("--mc-accent-fill")!.match(/#[0-9a-f]{6}/gi)!;
+      expect(ends).toHaveLength(2);
+      for (const end of ends) expect(contrastRatio(color(theme, "accent-fg"), end)).toBeGreaterThanOrEqual(4.5);
+    }
+    // No gradient in high contrast: the plain accent.
+    expect(THEMES["high-contrast"].get("--mc-accent-fill")).toBe("none");
+  });
+
+  it.each(Object.keys(THEMES) as Theme[])("has shadows in the %s theme that can be listed with a ring", (theme) => {
+    for (const name of ["shadow-sm", "shadow", "shadow-lg"])
+      expect(THEMES[theme].get(`--mc-${name}`)).not.toMatch(/none/);
+  });
 
   const rem = (value: string | undefined) => Number(/^([\d.]+)rem$/.exec(value ?? "")?.[1] ?? NaN) * 16;
 
@@ -203,5 +234,23 @@ describe.each([
       if (expected?.toLowerCase() !== value.toLowerCase()) differences.push(`${name}: ${value} (tokens: ${expected})`);
     }
     expect(differences).toEqual([]);
+  });
+});
+
+// index.html shows the mark on the page's own color while the app downloads, before any stylesheet has come.
+describe("the page before the app", () => {
+  it.each([
+    ["light", "light"],
+    ["dark", "dark"],
+  ] as const)("has the %s theme's background", (theme, scheme) => {
+    const bar = new RegExp(
+      `name="theme-color"\\s+content="(#[0-9a-f]{6})"\\s+media="\\(prefers-color-scheme: ${scheme}\\)"`,
+    );
+    expect(bar.exec(indexHtml)?.[1]).toBe(color(theme, "bg"));
+    const splash =
+      scheme === "light"
+        ? /\.mc-splash \{[^}]*background: (#[0-9a-f]+)/
+        : /dark\) \{\s*\.mc-splash \{\s*background: (#[0-9a-f]+)/;
+    expect(splash.exec(indexHtml)?.[1]?.replace(/^#fff$/, "#ffffff")).toBe(color(theme, "bg"));
   });
 });

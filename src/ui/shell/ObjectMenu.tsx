@@ -14,8 +14,8 @@ import { ChevronRight, Check } from "lucide-react";
 import { Button, type ButtonProps } from "../base/Button";
 import { Tooltip } from "../base/Tooltip";
 import { setRef, type Labelled } from "../base/behaviour";
-import { dangerous, MENU_ITEM, MENU_KEY, MENU_SEPARATOR, MENU_TITLE } from "../base/menuStyles";
-import { FOCUS_RING, ICON, TRANSITION, UNAVAILABLE } from "../base/styles";
+import { dangerous, MENU_DANGER, MENU_ITEM, MENU_KEY, MENU_SEPARATOR, MENU_TITLE } from "../base/menuStyles";
+import { FOCUS_RING, ICON, POPUP, PRESS, TRANSITION, UNAVAILABLE } from "../base/styles";
 import type { ObjectMenuAction, ObjectMenuModel } from "../objectMenu";
 
 /**
@@ -30,25 +30,26 @@ import type { ObjectMenuAction, ObjectMenuModel } from "../objectMenu";
  */
 
 const PANEL = [
-  "flex w-max min-w-58 max-w-[calc(100dvw-1rem)] flex-col gap-(--mc-size-gap) overflow-hidden p-1.5",
-  "rounded-(--mc-radius-lg) border border-solid border-line bg-bg shadow-(--mc-shadow) text-fg",
+  "flex w-max min-w-58 max-w-[calc(100dvw-1rem)] flex-col gap-(--mc-size-gap) overflow-hidden p-(--mc-inset)",
+  POPUP,
   FOCUS_RING,
 ].join(" ");
 
 const TILE = [
-  "flex min-h-(--mc-size-target) min-w-(--mc-size-target) flex-1 flex-col items-center justify-center gap-0.5",
-  "rounded-(--mc-radius-sm) border-0 bg-transparent px-2 py-1.5 text-center font-sans leading-tight",
+  "flex min-h-(--mc-size-target) min-w-(--mc-size-target) flex-1 flex-col items-center justify-center gap-1",
+  "rounded-(--mc-radius) border-0 bg-transparent px-2 py-1.5 text-center font-sans leading-tight",
   "text-(length:--mc-text-sm) text-fg",
   TRANSITION,
+  PRESS,
   FOCUS_RING,
   UNAVAILABLE,
-  "not-aria-disabled:hover:bg-surface-2 focus-visible:bg-surface-2",
+  "[&_svg]:text-muted not-aria-disabled:hover:bg-surface-2 focus-visible:bg-surface-2",
 ].join(" ");
 
 /** Less room than this beside the bar, and the menu is taller than the room allows: it covers the bar instead. */
 const MIN_ROOM_PX = 160;
 
-const GROUP_LABEL = "px-2.5 pt-1 pb-0.5 font-bold text-(length:--mc-text-sm) text-muted";
+const GROUP_LABEL = "px-2.5 pt-1.5 pb-0.5 leading-tight font-bold text-(length:--mc-text-sm) text-muted";
 
 export interface ObjectMenuPanelProps {
   model: ObjectMenuModel;
@@ -199,7 +200,7 @@ export function ObjectMenuPanel(props: ObjectMenuPanelProps) {
         data-object-action={action.id}
         onClick={() => choose(action)}
         onFocus={() => setActive(index)}
-        className={tile ? TILE : `${MENU_ITEM} ${action.danger || dangerous(action.label) ? "text-danger" : ""}`}
+        className={tile ? TILE : `${MENU_ITEM} ${action.danger || dangerous(action.label) ? MENU_DANGER : ""}`}
       >
         <span aria-hidden="true" className={ICON}>
           <Icon />

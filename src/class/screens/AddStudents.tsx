@@ -3,7 +3,7 @@ import { useState, type ChangeEvent } from "react";
 import type { ClassBody } from "../../../shared/classes";
 import { ROSTER_MAX } from "../../../shared/roster";
 import { Button } from "../../ui/base";
-import { FOCUS_RING, TARGET } from "../../ui/base/styles";
+import { FIELD, FOCUS_RING, TARGET } from "../../ui/base/styles";
 import { api } from "../logic/endpoints";
 import { may } from "../logic/permissions";
 import { navigate } from "../logic/router";
@@ -138,7 +138,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
             setInput(e.target.value);
             setFileNote("");
           }}
-          className={`field-sizing-content min-h-48 w-full rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 font-sans text-(length:--mc-text-base) text-fg ${FOCUS_RING}`}
+          className={`field-sizing-content min-h-48 w-full p-3 ${FIELD}`}
         />
       </div>
       <div className="flex w-full flex-col gap-1">

@@ -1,3 +1,4 @@
+import { FIELD } from "../base/styles";
 import { useState } from "react";
 import type { GraphParameter } from "../../doc/types";
 import { formatNumber, parseTypedNumber } from "../../math/format";
@@ -54,7 +55,7 @@ export function SliderRow({
             finish(e.currentTarget.value);
           }
         }}
-        className="min-h-(--mc-size-target) w-full min-w-0 rounded-(--mc-radius-sm) border border-border bg-bg px-1 text-center text-fg tabular-nums"
+        className={`min-h-(--mc-size-target) w-full min-w-0 px-1 text-center tabular-nums ${FIELD}`}
       />
     </div>
   );

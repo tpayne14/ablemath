@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@cortex-js/compute-engine": "0.185.1",
+    "@fontsource-variable/lexend": "6.0.2",
     "@fontsource/atkinson-hyperlegible": "5.3.0",
     "@fontsource/opendyslexic": "5.3.0",
     "dexie": "4.4.7",

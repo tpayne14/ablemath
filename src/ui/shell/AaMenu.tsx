@@ -4,13 +4,11 @@ import { CLASSES_ON } from "../../classesOn";
 import { useSettings, type ThemeSetting } from "../../settings/settings";
 import { announce } from "../../a11y/announcer";
 import { Button, SegmentedControl, Switch, ToolButton } from "../base";
+import { OPENED, TRAY } from "../base/styles";
 import { ModeControl } from "./ModeControl";
 import { ProfileSelect } from "./ProfileSelect";
 import { stepScale } from "./textScale";
 import { WorkspaceSelect } from "./WorkspaceSelect";
-
-/** In the panel the choices take a second row when they can't all fit in one, as at the largest sizes on a phone. */
-export const WRAPPING_CHOICES = "w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!";
 
 export interface AaMenuProps {
   /** A portrait phone: the Board panel and Class are in the panel, not at the top. */
@@ -140,7 +138,7 @@ export function AaMenu({
         aria-controls={open ? panelId : undefined}
         aria-haspopup="true"
         onSelect={() => setOpen((o) => !o)}
-        className="shrink-0 aria-expanded:border-accent aria-expanded:bg-selected aria-expanded:font-bold"
+        className={`shrink-0 ${OPENED}`}
       />
       {open ? (
         <div
@@ -149,24 +147,37 @@ export function AaMenu({
           role="group"
           aria-label="Text, buttons and view"
           data-aa-panel=""
-          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-3 *:shrink-0 rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 shadow-lg"
+          data-anim="pop"
+          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-4 p-4 *:shrink-0 mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised shadow-(--mc-shadow)"
         >
           <ProfileSelect className="flex-wrap justify-between" />
           <SegmentedControl<ThemeSetting>
             label="Theme"
-            className={WRAPPING_CHOICES}
+            className="w-full"
             options={THEMES}
             value={theme}
             onValueChange={(value) => update({ theme: value })}
           />
           <div role="group" aria-label="Text size" className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold">Text size</span>
-            <span className="flex items-center gap-2">
-              <Button iconOnly icon={<Minus size={20} />} aria-label="Smaller text" onClick={() => setScale(-1)} />
-              <span aria-live="off" className="min-w-12 text-center font-semibold">
+            <span className="font-medium">Text size</span>
+            <span className={`flex items-center gap-(--mc-size-gap) ${TRAY}`}>
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<Minus size={20} />}
+                aria-label="Smaller text"
+                onClick={() => setScale(-1)}
+              />
+              <span aria-live="off" className="min-w-12 text-center font-medium tabular-nums">
                 {Math.round(textScale * 100)}%
               </span>
-              <Button iconOnly icon={<Plus size={20} />} aria-label="Bigger text" onClick={() => setScale(1)} />
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<Plus size={20} />}
+                aria-label="Bigger text"
+                onClick={() => setScale(1)}
+              />
             </span>
           </div>
           <Switch
@@ -188,7 +199,7 @@ export function AaMenu({
           ) : null}
           <SegmentedControl<"simple" | "advanced">
             label="View"
-            className={WRAPPING_CHOICES}
+            className="w-full"
             options={[
               { value: "simple", label: "Simple" },
               { value: "advanced", label: "Advanced" },
@@ -199,7 +210,7 @@ export function AaMenu({
               announce(`${value === "simple" ? "Simple" : "Advanced"} view`);
             }}
           />
-          <ModeControl className={WRAPPING_CHOICES} />
+          <ModeControl className="w-full" />
           {mode === "teacher" && onBackgroundEditing ? (
             <Switch
               label="Edit the background"

@@ -17,7 +17,21 @@ import {
 } from "./profiles";
 
 export type ThemeSetting = "system" | "light" | "dark" | "high-contrast";
-export type FontSetting = "hyperlegible" | "opendyslexic" | "system";
+export type FontSetting = "lexend" | "hyperlegible" | "opendyslexic" | "system";
+
+/**
+ * The fonts a person can choose, in the order they are offered (Settings → Look and text, and the class area's Display).
+ * Lexend is the default (the owner, 1 January 2027); the others stay for anyone who reads better with them. Each is
+ * shown in itself.
+ */
+export const FONTS: readonly { value: FontSetting; label: string; family: string }[] = [
+  { value: "lexend", label: "Lexend", family: '"Lexend Variable", sans-serif' },
+  { value: "hyperlegible", label: "Atkinson Hyperlegible", family: '"Atkinson Hyperlegible", sans-serif' },
+  { value: "opendyslexic", label: "OpenDyslexic", family: '"OpenDyslexic", sans-serif' },
+  { value: "system", label: "Device font", family: "system-ui, sans-serif" },
+];
+
+const isFont = (value: unknown): value is FontSetting => FONTS.some((f) => f.value === value);
 export type MotionSetting = "system" | "reduce" | "full";
 export type ResolvedTheme = "light" | "dark" | "high-contrast";
 
@@ -208,7 +222,7 @@ export const GRAPH_SOUND_LENGTHS = [
 
 const BASE_SETTINGS: Omit<SettingsValues, "profiles" | "activeProfile" | "noProfileSettings"> = {
   theme: "system",
-  font: "hyperlegible",
+  font: "lexend",
   textScale: 1,
   motion: "system",
   speechRate: 1,
@@ -337,7 +351,7 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: "ablemath-settings",
-      version: 25,
+      version: 26,
       storage: createJSONStorage(() => localStorage),
       migrate: migrateSettings,
       merge: (persisted, current) => ({ ...current, ...(persisted as Partial<SettingsValues>) }),
@@ -554,11 +568,26 @@ export function migrateSettings(persisted: unknown, version: number): Partial<Se
       for (const [name, open] of Object.entries(saved)) if (typeof open === "boolean") clean[name] = open;
     stored.detailsSections = clean;
   }
+  // Version 26 made Lexend the default font (the owner, 1 January 2027). Atkinson Hyperlegible was the default until then,
+  // so a saved "hyperlegible" is nearly always the old default and not a choice: it becomes Lexend, in the settings, in
+  // the profiles and in what "No profile" goes back to. OpenDyslexic and the device's font were chosen, and stay.
+  const newFont = (values: { font?: unknown }) => {
+    if (version < 26 && values.font === "hyperlegible") values.font = "lexend";
+    if ("font" in values && !isFont(values.font)) delete values.font;
+  };
+  newFont(stored);
+  if (Array.isArray(stored.profiles))
+    stored.profiles = stored.profiles.map((p) => {
+      const own = { ...p.values };
+      newFont(own);
+      return { ...p, values: own };
+    });
   if ("noProfileSettings" in stored) {
     const saved = stored.noProfileSettings as unknown;
     if (saved && typeof saved === "object" && !Array.isArray(saved))
       stored.noProfileSettings = profileSettings({ id: "", name: "", values: saved as Partial<Accommodations> });
     else delete stored.noProfileSettings;
+    if (stored.noProfileSettings) newFont(stored.noProfileSettings);
   }
   return values;
 }
@@ -614,6 +643,10 @@ export function useApplySettings(resolved: ResolvedSettings): void {
     root.dataset.targets = resolved.buttonSize;
     root.style.setProperty("--mc-text-scale", String(resolved.textScale));
     root.style.colorScheme = resolved.theme === "light" ? "light" : "dark";
+    // The browser's own bar on a phone or tablet takes the page's color, whatever the device's theme is.
+    const page = getComputedStyle(root).getPropertyValue("--mc-bg").trim();
+    if (page)
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", page);
   }, [resolved.theme, resolved.font, resolved.reducedMotion, resolved.textScale, resolved.buttonSize]);
 }
 

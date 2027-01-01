@@ -116,8 +116,10 @@ test.describe("a text box's focus box and its resizing", () => {
       await page.mouse.up();
       expect((await object(page, id)).fontSize).toBe(8);
       const after = await drawnBox(page, id);
-      expect(after.x).toBeCloseTo(before.x, 0);
-      expect(after.y).toBeCloseTo(before.y, 0);
+      // What is measured is the letters' own box, which sits a fortieth of an em off the line's: half a pixel over the
+      // 20 px the writing shrinks by. The corner itself is where it was.
+      expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(0.51);
+      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(0.51);
     });
   }
 });

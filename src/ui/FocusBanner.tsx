@@ -35,7 +35,7 @@ export function FocusBanner({ doc, select }: { doc: WorkspaceDocument; select(id
       aria-label="Focus mode"
       data-testid="focus-banner"
       data-scan-region="reading"
-      className="pointer-events-auto mx-auto flex w-fit max-w-3xl items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-bg py-1 ps-3.5 pe-1 shadow-(--mc-shadow)"
+      className="pointer-events-auto mx-auto flex w-fit max-w-3xl items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-raised py-1 ps-3.5 pe-1 shadow-(--mc-shadow)"
     >
       <Focus size={20} aria-hidden="true" className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1 px-1 font-semibold" data-testid="focus-text">

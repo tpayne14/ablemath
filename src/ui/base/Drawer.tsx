@@ -64,8 +64,9 @@ export type DrawerProps = Omit<
  *
  * Looks: full height of the positioned area it's in (`absolute`; the shell puts it under the top bar),
  * 24rem wide or the whole width if that's less, on `bg` with a `line` divider on its inner edge and
- * --mc-shadow, on the drawer layer (--mc-z-drawer). The title is --mc-text-lg bold beside a Close button
- * with its word (principle 2). It slides in over --mc-duration, which Reduce motion makes instant.
+ * --mc-shadow, on the drawer layer (--mc-z-drawer). The title is --mc-text-lg strong beside the Close X. A full-height
+ * one slides in from its side and back out; a floating one grows out of the button that opened it (`data-anim`,
+ * motion.ts). Reduce motion makes both instant.
  */
 export function Drawer(props: DrawerProps) {
   if (!props.open) return null;
@@ -125,15 +126,10 @@ function OpenDrawer(props: DrawerProps) {
   };
 
   const edge = floating
-    ? `${side === "end" ? "end-2" : "start-2"} rounded-(--mc-radius-lg) border ${floatingClassName}`
+    ? `${side === "end" ? "end-2" : "start-2"} rounded-(--mc-radius-lg) border border-solid ${floatingClassName}`
     : side === "end"
-      ? "end-0 border-s"
-      : "start-0 border-e";
-  const slide =
-    side === "end"
-      ? "starting:translate-x-full starting:rtl:-translate-x-full"
-      : "starting:-translate-x-full starting:rtl:translate-x-full";
-
+      ? "end-0 border-0 border-s border-solid"
+      : "start-0 border-0 border-e border-solid";
   return (
     // Escape is handled on the drawer for everything inside it.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -144,28 +140,27 @@ function OpenDrawer(props: DrawerProps) {
         setRef(ref, el);
       }}
       id={id}
+      data-anim={floating ? "pop" : side === "end" ? "sheet-end" : "sheet-start"}
       aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
       className={[
-        "absolute z-(--mc-z-drawer) box-border flex flex-col",
+        "mc-popup absolute z-(--mc-z-drawer) box-border flex flex-col",
         floating ? "w-[min(22rem,calc(100%-1rem))]" : "inset-y-0 w-[min(24rem,100%)]",
         edge,
-        "border-0 border-solid border-line bg-bg shadow-(--mc-shadow)",
+        "border-line bg-raised shadow-(--mc-shadow)",
         "font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg",
-        "transition-[translate] duration-(--mc-duration) ease-(--mc-ease)",
-        slide,
         className,
       ].join(" ")}
     >
-      {/* The Direction C design: the title with a quiet note after it, a quiet X, and a hairline under them. */}
+      {/* The title with a quiet note after it, a quiet X, and a hairline under them. */}
       <div
-        className={`flex items-center gap-2 border-0 border-b border-solid border-line py-3 pe-3 ${floating ? "flex-wrap ps-4" : "ps-5"}`}
+        className={`flex items-center gap-2 border-0 border-b border-solid border-line py-2 pe-2 ${floating ? "flex-wrap ps-4" : "ps-5"}`}
       >
         <h2
           ref={heading}
           id={titleId}
           tabIndex={-1}
-          className={`m-0 ${headerExtra ? "" : "me-auto"} flex min-w-0 items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold ${FOCUS_RING}`}
+          className={`m-0 ${headerExtra ? "" : "me-auto"} flex min-w-0 items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold tracking-title ${FOCUS_RING}`}
         >
           {title}
           {titleExtra ? (
@@ -178,7 +173,7 @@ function OpenDrawer(props: DrawerProps) {
         {headerExtra}
         <CloseButton onClick={onClose} className={headerExtra ? "ms-auto" : ""} />
       </div>
-      <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName || "px-5 py-4"}`}>{children}</div>
+      <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName || "p-5"}`}>{children}</div>
     </aside>
   );
 }

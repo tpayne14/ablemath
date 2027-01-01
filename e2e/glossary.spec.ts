@@ -126,8 +126,9 @@ test.describe("glossary", () => {
     const on = await look(first);
     const off = await look(options.nth(1));
     expect(on.bar).toBe("3px");
-    expect(on.weight).toBeGreaterThanOrEqual(700);
-    expect(off.weight).toBeLessThan(700);
+    // Semibold (--mc-weight-strong) against regular.
+    expect(on.weight).toBeGreaterThanOrEqual(600);
+    expect(off.weight).toBeLessThan(500);
     expect(on.barColor).not.toBe(off.barColor);
     expect(await first.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(40);
 

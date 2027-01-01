@@ -5,7 +5,10 @@
 
 /** Motion for hover and press: --mc-duration-fast. Reduce motion makes it instant (index.css, data-motion). */
 export const TRANSITION =
-  "transition-[background-color,border-color,box-shadow] duration-(--mc-duration-fast) ease-(--mc-ease)";
+  "transition-[background-color,border-color,color,box-shadow,scale] duration-(--mc-duration-fast) ease-(--mc-ease)";
+
+/** A button gives a little while it is held down (--mc-press; 1, so not at all, with Reduce motion). */
+export const PRESS = "not-aria-disabled:active:scale-(--mc-press)";
 
 /**
  * Focus: a ring of --mc-focus-width in `focus`, --mc-focus-offset outside. Also set globally in index.css;
@@ -24,32 +27,61 @@ export const UNAVAILABLE = "aria-disabled:cursor-not-allowed aria-disabled:opaci
 export const BUTTON_BASE = [
   "inline-flex items-center justify-center",
   "rounded-(--mc-radius) border-(length:--mc-border-width) border-solid",
-  "font-sans leading-tight",
+  "font-sans leading-tight font-medium select-none",
   TRANSITION,
+  PRESS,
   FOCUS_RING,
   UNAVAILABLE,
 ].join(" ");
 
-/** At least --mc-size-target (44px, or 56/64px at Large/Largest Button size) both ways. */
+/** At least --mc-size-target (40px, or 56/64px with Accessible sizes/Largest) both ways. */
 export const TARGET = "min-h-(--mc-size-target) min-w-(--mc-size-target)";
 
-/** Hover is a `surface-2` fill, never on an unavailable or pressed button (the pressed fill stays). */
-export const HOVER = "not-aria-disabled:not-aria-pressed:hover:bg-surface-2";
+/** Hover is the control's own hover fill, never on an unavailable or pressed button (the pressed fill stays). */
+export const HOVER = "not-aria-disabled:not-aria-pressed:hover:bg-control-hover";
 
 /**
- * Pressed or on (section 7): the `selected` fill, a 2px `accent` outline and bold text, so it never
- * differs by color alone. The outline is the accent border plus an inset ring making up the rest of the
- * 2px, so the focus ring (an outline) can still show around it, and nothing moves when it's pressed.
+ * Pressed or on (section 7): the `selected` fill, a thin `accent` outline, and accent words in a heavier weight, so it
+ * never differs by color alone. The outline is the accent border plus an inset ring making up the rest of its 1.5px, so
+ * the focus ring (an outline) can still show around it, and nothing moves when it's pressed.
  */
 export const PRESSED =
-  "aria-pressed:border-accent aria-pressed:bg-selected aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_calc(2px_-_var(--mc-border-width))_var(--mc-accent)]";
+  "aria-pressed:border-accent aria-pressed:bg-selected aria-pressed:text-accent aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_0.5px_var(--mc-accent)]";
+
+/** The same look for a button whose menu or panel is open. */
+export const OPENED =
+  "aria-expanded:border-accent aria-expanded:bg-selected aria-expanded:text-accent aria-expanded:shadow-[inset_0_0_0_0.5px_var(--mc-accent)]";
+
+/**
+ * The tray that holds the parts of one joined control: a segmented control, or a stepper (− 100% +) with quiet buttons
+ * in it. Its corners nest round theirs.
+ */
+export const TRAY =
+  "rounded-[calc(var(--mc-radius)+0.1875rem)] border border-solid border-(--mc-tray-edge,transparent) bg-surface-2 p-0.5";
 
 /** The icon beside or above a name, at --mc-size-icon. */
 export const ICON = "inline-flex shrink-0 items-center justify-center [&>svg]:size-(--mc-size-icon)";
 
 /**
- * A floating island over the board (the dock, the style bars, the zoom and undo corners, as in the design's
- * `.pn`): `bg`, a 1px `line` edge, radius 14 and `--mc-shadow` (solid edges instead of shadows in high contrast).
+ * A floating island over the board (the dock, the style bars, the zoom and undo corners): `bg`, a hairline edge, and the
+ * lowest shadow. Its buttons rest on it with no fill of their own (`mc-island`, index.css), so a bar reads as one quiet
+ * thing and not as a row of boxes. Solid edges instead of shadows in high contrast.
  */
 export const ISLAND =
-  "pointer-events-auto flex items-center gap-(--mc-size-gap) rounded-[14px] border border-line bg-bg p-1.5 shadow-(--mc-shadow)";
+  "mc-island pointer-events-auto flex items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-line bg-raised p-(--mc-inset) shadow-(--mc-shadow-sm)";
+
+/**
+ * What opens over the page: a menu, a flyout, a panel hanging from a button. Higher than an island. Give it `data-anim`
+ * (motion.ts) so it arrives and leaves smoothly.
+ */
+export const POPUP =
+  "mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised text-fg shadow-(--mc-shadow)";
+
+/** Something to type or choose in: `border` edge (3:1), and the edge becomes the focus ring (`mc-field`, index.css). */
+export const FIELD =
+  "mc-field rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg font-sans text-(length:--mc-text-base) text-fg placeholder:text-hint transition-[border-color,box-shadow,background-color] duration-(--mc-duration-fast) ease-(--mc-ease) not-aria-disabled:not-read-only:hover:border-muted";
+
+/** A search field: this on the label round it, and SEARCH_INPUT on the input, after its magnifying glass. */
+export const SEARCH = `flex min-h-(--mc-size-target) shrink-0 items-center gap-2.5 ps-3 pe-2 ${FIELD}`;
+export const SEARCH_INPUT =
+  "-my-(--mc-border-width) min-h-(--mc-size-target) min-w-0 flex-1 border-0 bg-transparent p-0 font-sans text-(length:--mc-text-base) text-fg placeholder:text-hint";

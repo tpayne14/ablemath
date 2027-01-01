@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   BUTTON_SIZES,
   DEFAULT_SETTINGS,
+  FONTS,
   migrateSettings,
   rememberedTextSize,
   rememberTextSize,
@@ -40,6 +41,34 @@ describe("settings", () => {
       expect(migrateSettings({ buttonSize: old }, 8)).toEqual({ buttonSize: now });
     expect(migrateSettings({ theme: "dark" }, 8)).toEqual({ theme: "dark" });
     expect(migrateSettings({ buttonSize: "accessible" }, 9)).toEqual({ buttonSize: "accessible" });
+  });
+
+  it("makes Lexend the font, for new settings and for those saved with the old default", () => {
+    expect(DEFAULT_SETTINGS.font).toBe("lexend");
+    expect(FONTS.map((f) => f.value)).toEqual(["lexend", "hyperlegible", "opendyslexic", "system"]);
+    const moved = migrateSettings(
+      {
+        font: "hyperlegible",
+        profiles: [
+          { id: "a", name: "A", values: { font: "hyperlegible", textScale: 1.5 } },
+          { id: "b", name: "B", values: { font: "opendyslexic" } },
+        ],
+        noProfileSettings: { font: "hyperlegible" } as never,
+      },
+      25,
+    );
+    expect(moved.font).toBe("lexend");
+    expect(moved.profiles!.map((p) => p.values.font)).toEqual(["lexend", "opendyslexic"]);
+    expect(moved.profiles![0]!.values.textScale).toBe(1.5);
+    expect(moved.noProfileSettings!.font).toBe("lexend");
+  });
+
+  it("keeps a font that was chosen, and drops one that doesn't exist", () => {
+    expect(migrateSettings({ font: "opendyslexic" }, 25).font).toBe("opendyslexic");
+    expect(migrateSettings({ font: "system" }, 25).font).toBe("system");
+    // Chosen since Lexend became the default.
+    expect(migrateSettings({ font: "hyperlegible" }, 26).font).toBe("hyperlegible");
+    expect(migrateSettings({ font: "comic" as never }, 26)).not.toHaveProperty("font");
   });
 
   it("leaves current settings alone", () => {

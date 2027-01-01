@@ -35,7 +35,7 @@ export function KeyHint({
         <Fragment key={i}>
           {i ? " · " : null}
           {part.key ? (
-            <kbd className="rounded-(--mc-radius-sm) border border-(color:--mc-hint) px-1 py-px font-mono">
+            <kbd className="rounded-(--mc-radius-sm) bg-surface px-1.5 py-px font-sans shadow-[0_0_0_1px_var(--mc-line)]">
               {part.key}
             </kbd>
           ) : null}

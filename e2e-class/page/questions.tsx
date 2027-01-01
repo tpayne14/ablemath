@@ -8,6 +8,7 @@
  *   ?view=board&state=held       answered with no key on the device (a test, or checked later)
  *   ?view=board&state=look       looked at, with verdicts
  */
+import "@fontsource-variable/lexend/index.css";
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "../../src/index.css";

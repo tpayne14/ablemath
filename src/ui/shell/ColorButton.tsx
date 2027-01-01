@@ -6,7 +6,7 @@ import type { NoteColor } from "../../doc/types";
 import { useSettings } from "../../settings/settings";
 import { Button } from "../base";
 import { capital } from "./styleHelpers";
-import { FOCUS_RING, TRANSITION } from "../base/styles";
+import { FOCUS_RING, PRESS, TRANSITION } from "../base/styles";
 import { Tooltip } from "../base";
 
 /**
@@ -50,7 +50,7 @@ function ColorIcon({ kind, swatch }: { kind: ColorButtonKind; swatch: string | n
   if (kind === "note")
     return (
       <span aria-hidden="true" className="flex items-center justify-center">
-        <svg viewBox="0 0 24 24" className="size-6">
+        <svg viewBox="0 0 24 24" data-color="" className="size-6">
           <path
             d="M4 3h16v11l-6 7H4z"
             fill={swatch ?? "var(--mc-bg)"}
@@ -174,7 +174,8 @@ export function ColorButton({ kind = "palette", name, swatch, valueName, childre
           role="group"
           aria-label={`${label} choices`}
           data-testid="color-flyout"
-          className="fixed z-(--mc-z-drawer) flex max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-max flex-wrap items-center gap-(--mc-size-gap) overflow-y-auto overscroll-contain rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-2 shadow-(--mc-shadow)"
+          data-anim="pop"
+          className="fixed z-(--mc-z-drawer) flex max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-max flex-wrap items-center gap-(--mc-size-gap) overflow-y-auto overscroll-contain mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-2 shadow-(--mc-shadow)"
           style={at ? { left: at.left, top: at.top } : { left: 0, top: 0, visibility: "hidden" }}
         >
           <CloseFlyout.Provider value={chosen}>{children}</CloseFlyout.Provider>
@@ -202,7 +203,7 @@ export function NoteColorChoices({ value, onPick }: { value: NoteColor | null; o
                 onPick(c.id);
                 close();
               }}
-              className={`relative inline-flex size-(--mc-size-target) shrink-0 items-center justify-center rounded-(--mc-radius) border-0 bg-transparent p-0 hover:bg-surface-2 aria-pressed:bg-selected ${TRANSITION} ${FOCUS_RING}`}
+              className={`relative inline-flex size-(--mc-size-target) shrink-0 items-center justify-center rounded-(--mc-radius) border-0 bg-transparent p-0 hover:bg-control-hover aria-pressed:bg-selected ${TRANSITION} ${PRESS} ${FOCUS_RING}`}
             >
               <span
                 aria-hidden="true"

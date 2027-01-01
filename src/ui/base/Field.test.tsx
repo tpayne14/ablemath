@@ -114,7 +114,8 @@ describe("Field", () => {
     expect(classes).toContain("text-(length:--mc-text-base)");
     expect(classes).toContain("border-border");
     expect(classes).toContain("rounded-(--mc-radius)");
-    expect(classes).toContain("focus-visible:outline-(length:--mc-focus-width)");
+    // Its edge becomes the focus ring (index.css, .mc-field).
+    expect(classes).toContain("mc-field");
     const all = [...container.querySelectorAll("*")].map((el) => el.getAttribute("class") ?? "").join(" ");
     expect(all).not.toMatch(/#[0-9a-f]{3,8}\b|\[\d+px\]/i);
     // Nothing under 14px: the only smaller-than-base text is --mc-text-sm.

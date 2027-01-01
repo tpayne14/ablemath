@@ -255,7 +255,7 @@ test.describe("naming and deleting pages (owner list items 47, 48, 50)", () => {
     await addWithKeyboard(page, { kind: "Text", text: "page two work" });
     await pageMenu(page).click();
     const del = page.getByRole("menuitem", { name: "Delete this page…", exact: true });
-    await expect(del).toHaveCSS("color", "rgb(180, 35, 24)");
+    await expect(del).toHaveCSS("color", "rgb(179, 38, 30)");
     await del.click();
     const dialog = page.getByRole("dialog", { name: "Delete this page?" });
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();

@@ -58,7 +58,10 @@ export function ModeTop({
       {/* The hint is centered on the row, between the two ends, and gives way to them. */}
       <div className={`flex min-w-0 flex-1 justify-center self-center ${phone ? "order-last basis-full" : ""}`}>
         {/* A solid strip, so the hint is read on the board's own color, not on the dimmed board behind. */}
-        <div data-testid="mode-hint-strip" className="max-w-full rounded-(--mc-radius-sm) bg-bg px-3 py-1">
+        <div
+          data-testid="mode-hint-strip"
+          className="max-w-full rounded-(--mc-radius) bg-raised px-3 py-1 leading-snug"
+        >
           {hint}
         </div>
       </div>

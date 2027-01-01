@@ -6,7 +6,7 @@ import { Button } from "./base";
 import { openVoicePicker } from "./voicePicker";
 
 const ISLAND =
-  "pointer-events-auto mx-auto flex max-w-3xl items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-bg py-1 ps-3.5 pe-1 shadow-(--mc-shadow)";
+  "pointer-events-auto mx-auto flex max-w-3xl items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-raised py-1 ps-3.5 pe-1 shadow-(--mc-shadow)";
 
 /**
  * Said in words when there was no voice to read with, so an online one is never used unasked: what happened, and the

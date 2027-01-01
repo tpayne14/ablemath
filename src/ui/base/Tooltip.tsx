@@ -25,6 +25,15 @@ export type TooltipProps = {
 
 /** How long the pointer rests on a control before its tooltip shows. Keyboard focus shows it at once. */
 export const TOOLTIP_DELAY_MS = 400;
+/** Moving along a row of buttons: once one tooltip has shown, the next comes this soon… */
+const NEXT_DELAY_MS = 60;
+/** …if the last one left no longer ago than this. */
+const NEXT_WITHIN_MS = 300;
+let lastLeft = -Infinity;
+function waitFor(delay: number): number {
+  const since = performance.now() - lastLeft;
+  return since >= 0 && since < NEXT_WITHIN_MS ? Math.min(delay, NEXT_DELAY_MS) : delay;
+}
 
 const GAP = 8;
 const EDGE = 8;
@@ -34,7 +43,7 @@ const EDGE = 8;
  * 400 ms and at once on keyboard focus (`:focus-visible`), so compact buttons stay named for everyone.
  * Escape hides it (WCAG 1.4.13), it never takes the pointer, and it stays while the control is hovered
  * or focused. `role="tooltip"` and `aria-describedby` link it to its control. It floats on `--mc-z-toast`,
- * in the page's body so a scrolling dock doesn't clip it, and its fade stops with Reduce motion.
+ * in the page's body so a scrolling dock doesn't clip it, and Reduce motion makes it come and go at once.
  */
 export function Tooltip(props: TooltipProps) {
   // No words, no tooltip: a control whose hint is sometimes empty (a menu item that is only sometimes unavailable).
@@ -49,9 +58,12 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
   const timer = useRef(0);
   const hovered = useRef(false);
   const focused = useRef(false);
+  const shown = useRef(false);
 
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
+    if (shown.current) lastLeft = performance.now();
+    shown.current = false;
     setAnchor(null);
     setSpot(null);
   }, []);
@@ -90,7 +102,8 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
     const place = () => {
       if (!tip.current) return;
       const a = anchor.getBoundingClientRect();
-      const t = tip.current.getBoundingClientRect();
+      // Its own size, whatever size it is drawn at as it arrives (motion.ts).
+      const t = { width: tip.current.offsetWidth, height: tip.current.offsetHeight };
       const fitsAbove = a.top - GAP - t.height >= EDGE;
       const fitsBelow = a.bottom + GAP + t.height <= window.innerHeight - EDGE;
       const above = placement === "top" ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
@@ -111,8 +124,13 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
   const show = (el: HTMLElement, delay: number) => {
     window.clearTimeout(timer.current);
     if (expanded) return;
-    if (delay <= 0) setAnchor(el);
-    else timer.current = window.setTimeout(() => setAnchor(el), delay);
+    const put = () => {
+      shown.current = true;
+      setAnchor(el);
+    };
+    const wait = waitFor(delay);
+    if (wait <= 0) put();
+    else timer.current = window.setTimeout(put, wait);
   };
 
   const leave = () => {
@@ -167,12 +185,13 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
               ref={tip}
               id={id}
               role="tooltip"
+              data-anim="fade"
               style={{ left: spot?.left ?? 0, top: spot?.top ?? 0, opacity: spot ? 1 : 0 }}
-              className="pointer-events-none fixed inset-auto z-(--mc-z-toast) m-0 flex overflow-visible border-0 max-w-[min(24rem,calc(100vw-1rem))] items-center gap-2 rounded-(--mc-radius) bg-toast-bg px-3 py-1.5 font-sans text-(length:--mc-text-sm) leading-tight text-toast-fg shadow-(--mc-shadow) transition-opacity duration-(--mc-duration-fast) ease-(--mc-ease)"
+              className="pointer-events-none fixed inset-auto z-(--mc-z-toast) m-0 flex overflow-visible border-0 max-w-[min(24rem,calc(100vw-1rem))] items-center gap-2 rounded-(--mc-radius) bg-toast-bg px-2.5 py-1.5 font-sans text-(length:--mc-text-sm) leading-tight font-medium text-toast-fg shadow-(--mc-shadow)"
             >
               <span>{label}</span>
               {shortcut ? (
-                <kbd className="rounded-sm border border-current px-1.5 font-sans text-(length:--mc-text-sm)">
+                <kbd className="rounded-sm bg-[color-mix(in_srgb,currentColor_18%,transparent)] px-1.5 py-px font-sans text-(length:--mc-text-sm) font-normal">
                   {shortcut}
                 </kbd>
               ) : null}

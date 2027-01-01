@@ -1,22 +1,22 @@
-/** The few pieces every class screen uses. Looks are plain on purpose: a new design replaces them (function first). */
+/** The few pieces every class screen uses (docs/design-system.md). */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { announce } from "../../a11y/announcer";
 import { Button, Dialog } from "../../ui/base";
-import { FOCUS_RING, TARGET } from "../../ui/base/styles";
+import { FIELD, FOCUS_RING, TARGET, TRANSITION } from "../../ui/base/styles";
 import { inDemo, navigate, pathOf, type Route } from "../logic/router";
 import type { Failure } from "../logic/api";
 import { setNotice, useNotice } from "./notice";
 import { FAILURES } from "./words";
 
-export const LINK = `inline-flex items-center gap-2 rounded-(--mc-radius) px-2 text-accent underline aria-[current=page]:bg-selected aria-[current=page]:font-bold [overflow-wrap:anywhere] ${TARGET} ${FOCUS_RING}`;
-export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-accent bg-accent px-4 text-accent-fg no-underline ${TARGET} ${FOCUS_RING}`;
+export const LINK = `inline-flex items-center gap-2 rounded-(--mc-radius) px-2.5 font-medium text-accent underline decoration-[color-mix(in_srgb,currentColor_35%,transparent)] underline-offset-[0.22em] hover:bg-selected hover:decoration-current aria-[current=page]:bg-selected aria-[current=page]:font-bold aria-[current=page]:decoration-current [overflow-wrap:anywhere] ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
+export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-(--mc-radius) bg-accent bg-(image:--mc-accent-fill) px-4 font-medium text-accent-fg no-underline shadow-(--mc-shadow-sm) hover:bg-none hover:bg-accent-strong active:scale-(--mc-press) ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
 export const LIST = "m-0 flex list-none flex-col gap-(--mc-size-gap) p-0";
 export const ROW =
-  "flex flex-wrap items-center justify-between gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-line p-3";
+  "flex flex-wrap items-center justify-between gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg px-4 py-3";
 export const STACK = "flex flex-col items-start gap-4";
 export const WRAP = "min-w-0 [overflow-wrap:anywhere]";
 export const CHECK = "flex items-center gap-3 " + TARGET;
-export const CHECKBOX = "size-6 shrink-0 accent-(--mc-accent)";
+export const CHECKBOX = "size-6 shrink-0";
 
 /** A link to another class screen: a real link (it can be opened in a new tab), moved to without reloading. */
 export function Go({
@@ -88,12 +88,16 @@ export function Screen({
         ref={heading}
         tabIndex={-1}
         aria-label={title !== null && page ? `${title}: ${page}` : undefined}
-        className={`m-0 mb-4 text-(length:--mc-text-xl) leading-tight ${WRAP} ${FOCUS_RING}`}
+        className={`m-0 mb-5 text-(length:--mc-text-xl) leading-tight font-bold ${WRAP} ${FOCUS_RING}`}
       >
         {title ?? "Loading…"}
       </h1>
       {said ? (
-        <p className="mt-0 rounded-(--mc-radius) bg-ok-bg p-3 font-bold" role="note">
+        <p
+          className="mt-0 mb-4 rounded-(--mc-radius) bg-ok-bg px-4 py-3 font-medium text-fg"
+          role="note"
+          data-anim="collapse"
+        >
           {said}
         </p>
       ) : null}
@@ -106,7 +110,11 @@ export function Screen({
 export function Problem({ failure, onRetry }: { failure: Failure | null | undefined; onRetry?(): void }) {
   if (!failure) return null;
   return (
-    <div role="alert" className="my-3 flex flex-wrap items-center gap-3 rounded-(--mc-radius) bg-warn-bg p-3">
+    <div
+      role="alert"
+      data-anim="collapse"
+      className="my-3 flex flex-wrap items-center gap-3 rounded-(--mc-radius) bg-warn-bg px-4 py-3"
+    >
       <p className="m-0">{FAILURES[failure]}</p>
       {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
     </div>
@@ -127,15 +135,15 @@ export function Select({
 }) {
   const id = useId();
   return (
-    <div className="flex w-full max-w-md flex-col gap-1">
-      <label htmlFor={id} className="text-(length:--mc-text-sm) text-muted">
+    <div className="flex w-full max-w-md flex-col gap-1.5">
+      <label htmlFor={id} className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
         {label}
       </label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-h-(--mc-size-target) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-3 font-sans text-(length:--mc-text-base) text-fg ${FOCUS_RING}`}
+        className={`min-h-(--mc-size-target) w-full px-3 ${FIELD}`}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -217,8 +225,8 @@ export function NameField({
 }) {
   const id = useId();
   return (
-    <div className="flex w-full flex-col gap-1">
-      <label htmlFor={id} className="text-(length:--mc-text-sm) text-muted">
+    <div className="flex w-full flex-col gap-1.5">
+      <label htmlFor={id} className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
         {label}
       </label>
       {hint ? (
@@ -246,7 +254,7 @@ export function NameField({
           e.preventDefault();
           e.currentTarget.form?.requestSubmit();
         }}
-        className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-3 py-2 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg aria-invalid:border-danger ${FOCUS_RING}`}
+        className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none px-3 py-2 leading-(--mc-leading) aria-invalid:border-danger ${FIELD}`}
       />
       {error ? (
         <span id={`${id}-error`} className="text-danger">

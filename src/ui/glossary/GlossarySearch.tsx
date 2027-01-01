@@ -1,3 +1,4 @@
+import { SEARCH, SEARCH_INPUT } from "../base/styles";
 import { Search } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { searchGlossary } from "./glossaryState";
@@ -38,7 +39,7 @@ export function GlossarySearch({
   };
   return (
     <div className="flex flex-col gap-2" data-testid="glossary-search">
-      <label className="flex h-(--mc-size-target) items-center gap-2 rounded-(--mc-radius) border border-solid border-border bg-bg ps-2.5 pe-2">
+      <label className={SEARCH}>
         <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
         <input
           role="combobox"
@@ -49,7 +50,7 @@ export function GlossarySearch({
           aria-label={label}
           placeholder={label}
           autoComplete="off"
-          className="min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
+          className={SEARCH_INPUT}
           value={query}
           onChange={(e) => {
             onQuery(e.target.value);

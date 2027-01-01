@@ -12,7 +12,7 @@
 - **Claim first:** write what you take on under "In progress" in `docs/pm/board.md` (date and session link) and push that before starting. Don't take work claimed in the last 6 hours. Read `docs/pm/playbook.md` and `docs/pm/sonnet-handoff.md`.
 - **The public site shows only the free app.** `src/classesOn.ts` (`VITE_CLASSES=on`) is the one switch. Batches 1 to 10 are on the public site and the preview; batches 11 to 21 are preview only unless an item says otherwise. `e2e/public-site.spec.ts` checks it.
 - **Names:** made-up names only, in tests, screenshots and examples. Never real student data.
-- **New look later (the owner, 24 December 2026):** function first; a new visual design comes later with Claude Design. These batches are for **fixing and improving UI and UX**. A new visual identity is a separate owner decision: don't start one. Ask before reopening any decision in `docs/roadmap.md`.
+- **The new look has started (the owner, 1 January 2027):** these batches now redo the whole interface, its look and motion included, not only its faults. Read [`ui-brief.md`](ui-brief.md) first: the owner's words, the look, how things move, and how to work on a batch. Ask before reopening any other decision in `docs/roadmap.md`.
 - The older 8 December 2026 list of the move to the compact design was deleted on 31 December 2026 at the owner's request. This file replaces it.
 
 ### How to pick up a batch and mark it done

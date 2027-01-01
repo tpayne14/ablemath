@@ -19,6 +19,8 @@ export interface CommandFieldProps {
   phone?: boolean;
 }
 
+const PLACEHOLDER = "What would you like to do?";
+
 /**
  * "What would you like to do?" as a field in the top-left island, with the mic inside it (Compact UI, Step 6;
  * the design's Dock-Command). A combobox with a listbox of rows under it: the arrow keys choose (focus stays
@@ -112,7 +114,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
       <Button
         iconOnly
         icon={<Search size={20} />}
-        aria-label="What would you like to do?"
+        aria-label={PLACEHOLDER}
         aria-keyshortcuts="/"
         shortcut="/"
         onClick={() => {
@@ -127,9 +129,9 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
     // Focus moving out of the whole field (not to its mic or close button) shrinks and empties it; the div itself isn't a control.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className={`flex flex-col transition-[width] duration-200 ease-(--mc-ease) ${
+      className={`flex flex-col transition-[width] duration-(--mc-duration) ease-(--mc-ease) ${
         phone
-          ? "pointer-events-auto fixed inset-x-2 top-2 z-(--mc-z-top) rounded-[14px] border border-line bg-bg p-1.5 shadow-(--mc-shadow)"
+          ? "pointer-events-auto fixed inset-x-2 top-2 z-(--mc-z-top) rounded-(--mc-radius-lg) border border-line bg-raised p-(--mc-inset) shadow-(--mc-shadow)"
           : open || voice
             ? "w-[min(32.5rem,calc(100vw-2rem))]"
             : "w-max max-w-[calc(100vw-2rem)] min-w-70"
@@ -143,43 +145,44 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
       }}
     >
       <div
-        className={`relative flex min-h-(--mc-size-target) items-center gap-1.5 rounded-[10px] ps-2.5 ${
+        className={`relative flex min-h-(--mc-size-target) items-center gap-2 rounded-(--mc-radius) ps-2.5 transition-[background-color,box-shadow] duration-(--mc-duration-fast) ${
           open ? "bg-bg shadow-[inset_0_0_0_2px_var(--mc-accent)]" : "bg-surface-2"
         }`}
       >
         <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
-        <input
-          ref={input}
-          role="combobox"
-          data-command-input=""
-          aria-label="What would you like to do?"
-          aria-expanded={open}
-          aria-controls={`${id}-list`}
-          aria-activedescendant={open && rows.length ? `${id}-row-${chosen}` : undefined}
-          aria-autocomplete="list"
-          aria-keyshortcuts="/ Control+K Meta+K"
-          autoComplete="off"
-          spellCheck={false}
-          // As wide as its placeholder, in the text size in use (the box grows with the text, never clips it).
-          size={26}
-          value={text}
-          placeholder="What would you like to do?"
-          onChange={(e) => {
-            setText(e.target.value);
-            setActive(0);
-          }}
-          onFocus={(e) => {
-            // Where focus came from, to go back there on Escape (unless `/` already noted it).
-            if (!returnTo.current && e.relatedTarget instanceof HTMLElement) returnTo.current = e.relatedTarget;
-            setFocused(true);
-          }}
-          onKeyDown={onKeyDown}
-          className="mc-command-input min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent text-(length:--mc-text-base) text-fg outline-none placeholder:text-muted"
-        />
+        {/* As wide as its placeholder in the font and text size in use, which an unseen copy of it holds open. */}
+        <span data-sizer={PLACEHOLDER} className="mc-command-sizer grid min-w-0 flex-1">
+          <input
+            ref={input}
+            role="combobox"
+            data-command-input=""
+            aria-label={PLACEHOLDER}
+            aria-expanded={open}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={open && rows.length ? `${id}-row-${chosen}` : undefined}
+            aria-autocomplete="list"
+            aria-keyshortcuts="/ Control+K Meta+K"
+            autoComplete="off"
+            spellCheck={false}
+            value={text}
+            placeholder={PLACEHOLDER}
+            onChange={(e) => {
+              setText(e.target.value);
+              setActive(0);
+            }}
+            onFocus={(e) => {
+              // Where focus came from, to go back there on Escape (unless `/` already noted it).
+              if (!returnTo.current && e.relatedTarget instanceof HTMLElement) returnTo.current = e.relatedTarget;
+              setFocused(true);
+            }}
+            onKeyDown={onKeyDown}
+            className="mc-command-input min-h-(--mc-size-target) w-full min-w-0 border-0 bg-transparent p-0 text-(length:--mc-text-base) text-fg outline-none placeholder:text-muted"
+          />
+        </span>
         {open ? null : (
           <kbd
             aria-hidden="true"
-            className="shrink-0 rounded-(--mc-radius-sm) bg-border/40 px-1.5 text-(length:--mc-text-sm) text-fg"
+            className="shrink-0 rounded-(--mc-radius-sm) bg-bg px-1.5 text-(length:--mc-text-sm) text-muted shadow-[0_0_0_1px_var(--mc-line)]"
           >
             /
           </kbd>
@@ -202,7 +205,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
         ) : null}
       </div>
       {open ? (
-        <div className="pt-1.5">
+        <div className="pt-(--mc-inset)" data-anim="collapse">
           <div
             id={`${id}-list`}
             role="listbox"
@@ -225,7 +228,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
                 onClick={() => run(i)}
                 className={`flex min-h-(--mc-size-target) cursor-pointer items-center justify-between gap-3 rounded-(--mc-radius) px-2.5 py-1.5 ${
                   i === chosen
-                    ? "bg-selected font-semibold outline-2 -outline-offset-2 outline-accent"
+                    ? "bg-selected font-medium outline-[1.5px] -outline-offset-[1.5px] outline-accent"
                     : "hover:bg-surface-2"
                 }`}
               >

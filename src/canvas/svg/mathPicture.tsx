@@ -501,7 +501,8 @@ function svgDataUrl(width: number, height: number, body: string, css: string): s
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${num(width)}" height="${num(height)}" ` +
     `viewBox="0 0 ${num(width)} ${num(height)}">` +
-    (css ? `<style><![CDATA[${css}]]></style>` : "") +
+    // No "fi" and "fl" drawn as one shape (index.css): a PDF made from the picture would lose those letters.
+    `<style><![CDATA[text{font-variant-ligatures:no-common-ligatures}${css}]]></style>` +
     body +
     "</svg>";
   const bytes = new TextEncoder().encode(svg);

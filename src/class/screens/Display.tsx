@@ -5,13 +5,14 @@
 import { Minus, Plus, Type } from "lucide-react";
 import { useState } from "react";
 import { announce } from "../../a11y/announcer";
-import { useSettings, type ButtonSize, type FontSetting, type ThemeSetting } from "../../settings/settings";
+import { FONTS, useSettings, type ButtonSize, type FontSetting, type ThemeSetting } from "../../settings/settings";
 import { Button, Dialog, SegmentedControl } from "../../ui/base";
+import { TRAY } from "../../ui/base/styles";
 import { ProfileSelect } from "../../ui/shell/ProfileSelect";
 import { stepScale } from "../../ui/shell/textScale";
 
 // `seg`: a segmented control's parts touch, one control to the layout check (scripts/check-overlap.mjs).
-const CHOICES = "seg w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!";
+const CHOICES = "seg w-full";
 
 export function Display() {
   const [open, setOpen] = useState(false);
@@ -49,11 +50,23 @@ export function Display() {
             onValueChange={(value) => update({ theme: value })}
           />
           <div role="group" aria-label="Text size" className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">Text size</span>
-            <span className="flex items-center gap-2">
-              <Button iconOnly icon={<Minus size={20} />} aria-label="Smaller text" onClick={() => scale(-1)} />
-              <span className="min-w-12 text-center font-bold">{Math.round(textScale * 100)}%</span>
-              <Button iconOnly icon={<Plus size={20} />} aria-label="Bigger text" onClick={() => scale(1)} />
+            <span className="font-medium">Text size</span>
+            <span className={`flex items-center gap-(--mc-size-gap) ${TRAY}`}>
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<Minus size={20} />}
+                aria-label="Smaller text"
+                onClick={() => scale(-1)}
+              />
+              <span className="min-w-12 text-center font-medium tabular-nums">{Math.round(textScale * 100)}%</span>
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<Plus size={20} />}
+                aria-label="Bigger text"
+                onClick={() => scale(1)}
+              />
             </span>
           </div>
           <SegmentedControl<ButtonSize>
@@ -70,11 +83,7 @@ export function Display() {
           <SegmentedControl<FontSetting>
             label="Font"
             className={CHOICES}
-            options={[
-              { value: "hyperlegible", label: "Atkinson Hyperlegible" },
-              { value: "opendyslexic", label: "OpenDyslexic" },
-              { value: "system", label: "Device font" },
-            ]}
+            options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.family } }))}
             value={font}
             onValueChange={(value) => update({ font: value })}
           />

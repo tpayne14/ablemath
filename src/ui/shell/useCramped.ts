@@ -25,6 +25,9 @@ function styleBarUnderPanel(foot: HTMLElement): number | null {
   return tops.length ? Math.min(...tops) : null;
 }
 
+/** What opens over the rows from a button in them, or is fading away after closing, takes none of their room. */
+const OVER_THE_ROWS = "[popover], [data-leaving]";
+
 /** Lays the shell out the ordinary way, sees whether it fits, and if not sets the trays up. */
 function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel: Panel): boolean {
   const was = shell.hasAttribute("data-cramped");
@@ -40,6 +43,7 @@ function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel
   const target = (parseFloat(root.getPropertyValue("--mc-size-target")) || 0) * rem;
   const boxes = (part: HTMLElement) =>
     [...part.querySelectorAll<HTMLElement>("button, [role=combobox]")]
+      .filter((b) => !b.closest(OVER_THE_ROWS))
       .map((b) => b.getBoundingClientRect())
       .filter((r) => r.width > 0);
   const headBoxes = boxes(head);
@@ -64,7 +68,9 @@ function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel
   if (floor === null) shell.style.removeProperty("--mc-panel-floor");
   else shell.style.setProperty("--mc-panel-floor", `${Math.floor(floor)}px`);
   const panelEnd = Math.min(island?.top ?? Infinity, floor ?? Infinity);
-  const noPanel = panel === "floating" && panelEnd - shellTop - headEnd < panelMin;
+  // And a gap between it and what is under it, like any two neighbors.
+  const gap = (parseFloat(root.getPropertyValue("--mc-size-gap")) || 0) * rem;
+  const noPanel = panel === "floating" && panelEnd - shellTop - headEnd < panelMin + gap;
   if (!(wide || below || headEnd > footStart || noPanel)) return false;
 
   shell.setAttribute("data-cramped", "");

@@ -3,6 +3,7 @@ import { useId } from "react";
 import { announce } from "../../a11y/announcer";
 import { useSettings } from "../../settings/settings";
 import { WORKSPACES, workspaceOf } from "./workspaces";
+import { FIELD } from "../base/styles";
 
 /** Chooses the course workspace: the dock shows that course's tools after the everyday ones. */
 export function WorkspaceSelect({ className = "" }: { className?: string }) {
@@ -22,7 +23,7 @@ export function WorkspaceSelect({ className = "" }: { className?: string }) {
             update({ workspace: e.target.value });
             announce(`${workspaceOf(e.target.value).label} workspace`);
           }}
-          className="max-w-full min-w-0 min-h-(--mc-size-target) rounded-(--mc-radius) border-(length:--mc-border-width) border-border bg-bg px-2 text-(length:--mc-text-base) text-fg focus-visible:outline-(length:--mc-focus-width) focus-visible:outline-offset-(--mc-focus-offset) focus-visible:outline-focus"
+          className={`max-w-full min-w-0 min-h-(--mc-size-target) px-3 ${FIELD}`}
         >
           {WORKSPACES.map((w) => (
             <option key={w.id} value={w.id}>

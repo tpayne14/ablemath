@@ -1181,7 +1181,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
                 <div
                   ref={trashRef}
                   data-testid="tile-trash"
-                  className={`pointer-events-none absolute end-2 bottom-2 flex min-h-(--mc-size-target) items-center gap-2 rounded-[14px] border-2 border-dashed px-3 text-(length:--mc-text-base) font-bold ${
+                  className={`pointer-events-none absolute end-2 bottom-2 flex min-h-(--mc-size-target) items-center gap-2 rounded-(--mc-radius-lg) border-2 border-dashed px-3 text-(length:--mc-text-base) font-bold ${
                     drag.removing ? "border-fg bg-fg text-bg" : "border-fg bg-white text-fg"
                   }`}
                 >
@@ -1195,7 +1195,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
               role="group"
               aria-label="Tile tray"
               data-testid="tile-tray"
-              className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-[14px] border border-line bg-bg p-2 text-fg shadow-(--mc-shadow)"
+              className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-2 text-fg shadow-(--mc-shadow)"
             >
               {BANK.map((tile) => {
                 const label = `${tile.sign === "negative" ? "−" : "+"}${tile.kind === "xx" ? `${variable}²` : tile.kind === "x" ? variable : "1"}`;
@@ -1277,7 +1277,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             tooltip="Remove this zero pair"
             data-testid="zero-pair-remove"
             data-floating-bar=""
-            className="fixed z-(--mc-z-bar) border border-line bg-bg shadow-(--mc-shadow)"
+            className="fixed z-(--mc-z-bar) border border-line bg-raised shadow-(--mc-shadow)"
             style={{ left: r.left, top: r.top }}
             onClick={() => removePair(r.pair)}
           />
@@ -1288,7 +1288,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             aria-label="Tile actions"
             data-testid="tile-bar"
             data-floating-bar=""
-            className="fixed z-(--mc-z-bar) flex items-center justify-center gap-2 rounded-[14px] border border-line bg-bg p-1.5 shadow-(--mc-shadow)"
+            className="fixed z-(--mc-z-bar) flex items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-1.5 shadow-(--mc-shadow)"
             style={{ left: barAt.left, top: barAt.top, width: barAt.width }}
           >
             <Button icon={<FlipHorizontal2 size={20} />} onClick={doFlip} data-testid="tile-flip" shortcut="F">
@@ -1316,7 +1316,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
                   : "No zero pairs are touching: put a positive and a negative tile of one kind side by side"
               }
               data-testid="remove-zero-pairs"
-              className="border border-line bg-bg shadow-(--mc-shadow)"
+              className="border border-line bg-raised shadow-(--mc-shadow)"
             >
               Remove zero pairs
             </Button>
@@ -1333,7 +1333,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
                       ? "Two sides split by an equals line"
                       : "A frame: factors on the top and left edges, their product inside"
                 }
-                className={`border border-line shadow-(--mc-shadow) ${mat.matLayout === layout ? "bg-selected" : "bg-bg"}`}
+                className={`border border-line shadow-(--mc-shadow) ${mat.matLayout === layout ? "bg-selected" : "bg-raised"}`}
               >
                 {layout === "plain" ? "Plain mat" : layout === "equation" ? "Equation mat" : "Area frame"}
               </Button>

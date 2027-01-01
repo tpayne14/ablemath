@@ -58,9 +58,9 @@ function workKept(): string {
  * can fail the way the app just did, so it still draws when the rest has crashed.
  */
 const BUTTON =
-  "inline-flex min-h-(--mc-size-target) items-center justify-center rounded-(--mc-radius) border-(length:--mc-border-width) border-solid px-4 text-(length:--mc-text-base) cursor-pointer";
-const PRIMARY = `${BUTTON} min-h-(--mc-size-target-key) border-accent bg-accent font-bold text-accent-fg`;
-const PLAIN = `${BUTTON} border-border bg-bg text-fg`;
+  "inline-flex min-h-(--mc-size-target) items-center justify-center rounded-(--mc-radius) border-(length:--mc-border-width) border-solid px-4 text-(length:--mc-text-base) font-medium";
+const PRIMARY = `${BUTTON} min-h-(--mc-size-target-key) border-accent bg-accent text-accent-fg hover:bg-accent-strong`;
+const PLAIN = `${BUTTON} border-control-edge bg-control text-fg hover:bg-control-hover`;
 
 function save() {
   const name = downloadDocument(workspace.store.getState().doc);
@@ -86,7 +86,7 @@ function ErrorCard({
       <section
         role="alert"
         aria-labelledby={`${testId}-title`}
-        className="flex w-130 max-w-full flex-col gap-4 rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-8 shadow-(--mc-shadow)"
+        className="flex w-130 max-w-full flex-col gap-4 rounded-(--mc-radius-xl) border border-solid border-line bg-raised p-8 shadow-(--mc-shadow-lg)"
       >
         <svg
           viewBox="0 0 24 24"

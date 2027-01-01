@@ -28,7 +28,6 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 - **Sharing the teacher page:** it's private too (checked 23 November 2026), so share it by link from its Share menu before sending it to teachers.
 - **The screen-reader checks of the new interface:** section 11 of [`screen-reader-checklist.md`](../screen-reader-checklist.md), with NVDA and VoiceOver, when you have time. Nothing is held up on it.
-- **The final name:** before the teacher page is shared widely.
 - **Retrying the iPhone reports, and a look by eye:** the Phase 1 follow-ups (iPhone reports 5, 6 and 11 in the plan, and the compact UI) were fixed as far as Chromium's phone emulation shows. Retry them on the iPhone and iPad when you can, with screenshots of anything still wrong. Still open from them: the context bar is tall on a phone; the Graph tool staying chosen after Return on the math keyboard; text in a graph not following the dark theme.
 - **Trying the new board on an iPad:** open the test link (the new board is on it since 28 November 2026) and pan a full board, draw, select, move and type. In CI's WebKit (no GPU) a 500-object board pans in about 150 ms against 30 ms in Chrome, which may only be the missing GPU ([canvas plan](../canvas-plan.md), section 8). Best before 1.8.
 

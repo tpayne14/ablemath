@@ -135,7 +135,9 @@ test("the board's settings hold in the class area, and the other way round", asy
   await press(page, button(page, "Bigger text"));
   await press(page, page.getByRole("radio", { name: "Compact" }), "ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await press(page, page.getByRole("radio", { name: "Atkinson Hyperlegible" }), "ArrowRight");
+  await press(page, page.getByRole("radio", { name: "Lexend" }), "ArrowRight");
+  await expect(page.getByRole("radio", { name: "Atkinson Hyperlegible" })).toBeChecked();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
   await expect(button(page, "Display settings")).toBeFocused();
   const applied = () =>

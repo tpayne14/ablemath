@@ -1,6 +1,7 @@
 import { Menu } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "./base";
+import { Logo } from "./brand/Logo";
 import { MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR } from "./base/menuStyles";
 import { Fragment } from "react";
 
@@ -74,14 +75,20 @@ export function MainMenu({ items, footer }: { items: readonly MenuItem[]; footer
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       />
+      {/* Always on the page, so that the save status in it can be read at any time; motion.ts animates `hidden` too. */}
       <div
         id={panelId}
         data-testid="main-menu"
+        data-anim="pop"
         hidden={!open}
         // Hangs below the button, so it may only be as tall as what is left of the screen (it scrolls).
         style={{ maxHeight: "calc(100dvh - 5.5rem)" }}
         className={`absolute top-full left-0 z-40 mt-3 max-w-[calc(100vw-2rem)] min-w-70 ${MENU_PANEL}`}
       >
+        <div className="px-2.5 pt-2 pb-2.5">
+          <Logo size="1.75rem" />
+        </div>
+        <div role="separator" className={MENU_SEPARATOR} />
         {items.map((item) => (
           <Fragment key={item.label}>
             {item.groupStart ? <div role="separator" className={MENU_SEPARATOR} /> : null}
@@ -109,7 +116,7 @@ export function MainMenu({ items, footer }: { items: readonly MenuItem[]; footer
         {footer ? (
           <>
             <div role="separator" className={MENU_SEPARATOR} />
-            <div className="flex items-center gap-2 px-2.5 pt-0.5 pb-1 text-(length:--mc-text-sm) text-muted">
+            <div className="flex items-center gap-2 px-2.5 pt-1 pb-1.5 text-(length:--mc-text-sm) leading-snug text-muted">
               {footer}
             </div>
           </>

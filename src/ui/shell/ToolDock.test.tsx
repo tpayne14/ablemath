@@ -43,12 +43,13 @@ describe("ToolDock", () => {
     ]);
   });
 
-  it("presses the tool in use, lifted and filled, and only that one", () => {
+  it("presses the tool in use, on the accent marker that slides to it, and only that one", () => {
     dock("freehand");
     const pressed = screen.getAllByRole("button", { pressed: true });
     expect(pressed.map((b) => b.textContent)).toEqual(["Pen"]);
-    expect(pressed[0]!.className).toContain("aria-pressed:bg-accent");
-    expect(pressed[0]!.className).toContain("aria-pressed:-translate-y-1");
+    expect(pressed[0]!.className).toContain("aria-pressed:text-accent-fg");
+    expect(pressed[0]!.querySelector(".mc-thumb")?.className).toContain("bg-accent");
+    expect(document.querySelectorAll(".mc-thumb")).toHaveLength(1);
   });
 
   it("shows the names only with Accessible sizes, and every tool is still named", () => {

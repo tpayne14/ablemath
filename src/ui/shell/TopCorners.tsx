@@ -2,7 +2,7 @@ import { PanelRight, Users, Volume2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { CLASSES_ON } from "../../classesOn";
 import { ToolButton, Tooltip } from "../base";
-import { ISLAND } from "../base/styles";
+import { ISLAND, OPENED } from "../base/styles";
 import { MainMenu, type MenuItem } from "../MainMenu";
 import { useSettings } from "../../settings/settings";
 import { AaMenu } from "./AaMenu";
@@ -39,9 +39,6 @@ export interface TopCornersProps extends Pick<CommandFieldProps, "onRun" | "onRe
   hint?: ReactNode;
   inert?: boolean;
 }
-
-/** A button in the top-right island: its icon, with a tooltip, or with Accessible sizes its name under it. */
-const OPEN = "aria-expanded:border-accent aria-expanded:bg-selected aria-expanded:font-bold";
 
 /**
  * The top corners (docs/design-system.md; Compact UI, Step 6), two islands over the board in place of a bar:
@@ -102,7 +99,7 @@ export function TopCorners(props: TopCornersProps) {
               aria-controls="board-panel"
               title="Board panel: list and details"
               onSelect={props.onTogglePanel}
-              className={`shrink-0 ${OPEN}`}
+              className={`shrink-0 ${OPENED}`}
             />
             {CLASSES_ON && mode === "teacher" ? (
               <ToolButton
@@ -114,7 +111,7 @@ export function TopCorners(props: TopCornersProps) {
                 aria-expanded={props.classOpen}
                 aria-controls={props.classOpen === undefined ? undefined : "class-panel"}
                 onSelect={props.onClass}
-                className={`shrink-0 ${OPEN}`}
+                className={`shrink-0 ${OPENED}`}
               />
             ) : null}
           </>

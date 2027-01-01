@@ -19,8 +19,9 @@ export function UpdateNotice() {
       {shown ? (
         <div
           role="group"
+          data-anim="rise"
           aria-label={UPDATE_WORDS.label}
-          className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-(--mc-radius-lg) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg shadow-(--mc-shadow)"
+          className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-2 ps-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg shadow-(--mc-shadow)"
         >
           <p className="m-0 max-w-full">{otherTabs ? UPDATE_WORDS.otherTabs : UPDATE_WORDS.ready}</p>
           <Button variant="primary" size="key" onClick={takeUpdate}>

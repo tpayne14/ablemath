@@ -195,8 +195,8 @@ describe("Drawer", () => {
     let classes = screen.getByRole("complementary").className;
     expect(classes).toContain("end-0");
     expect(classes).toContain("border-s");
-    expect(classes).toContain("starting:translate-x-full");
-    expect(classes).toContain("starting:rtl:-translate-x-full");
+    // It slides in from its own side and back out (motion.ts, which knows right-to-left too).
+    expect(screen.getByRole("complementary")).toHaveAttribute("data-anim", "sheet-end");
     rerender(
       <Drawer open onClose={() => {}} title="Board as a list" side="start">
         Items
@@ -206,6 +206,7 @@ describe("Drawer", () => {
     expect(classes).toContain("start-0");
     expect(classes).toContain("border-e");
     expect(classes).not.toContain("end-0");
+    expect(screen.getByRole("complementary")).toHaveAttribute("data-anim", "sheet-start");
   });
 
   it("is full height with a scrolling body, on the drawer layer, using tokens, never literal values", async () => {
@@ -214,7 +215,6 @@ describe("Drawer", () => {
     const drawer = await openIt(user);
     expect(drawer.className).toContain("inset-y-0");
     expect(drawer.className).toContain("z-(--mc-z-drawer)");
-    expect(drawer.className).toContain("duration-(--mc-duration)");
     expect(screen.getByText("The same board, as a list.").parentElement?.className).toContain("overflow-y-auto");
     expect(closeButton()).toHaveAccessibleName("Close");
     expect(closeButton().className).toContain("border-transparent");

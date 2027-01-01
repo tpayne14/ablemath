@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
   rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap"
 />
 <!--
   AbleMath UI prototype (roadmap item 0.3). A clickable sketch of the Phase 1 shell:
@@ -20,19 +20,19 @@
      that the colors match. */
   :root {
     --bg: #ffffff;
-    --surface: #f6f7f9;
-    --surface-2: #e7eaef;
-    --fg: #16181d;
-    --muted: #474d5c;
-    --border: #5f6675;
-    --line: #d3d8e0;
-    --gridline: #e6e9ef;
-    --dot: #d9dde5;
-    --accent: #1d4ed8;
+    --surface: #f6f8fc;
+    --surface-2: #e9edf5;
+    --fg: #111827;
+    --muted: #48536a;
+    --border: #7b869c;
+    --line: #e3e8f1;
+    --gridline: #e9edf4;
+    --dot: #d8dee9;
+    --accent: #1b56dc;
     --accent-fg: #ffffff;
-    --accent-soft: #dbe7ff;
-    --focus: #1d4ed8;
-    --term-x: #1d4ed8;
+    --accent-soft: #e3ecff;
+    --focus: #1b56dc;
+    --term-x: #1b56dc;
     --term-c: #a2470a;
     --term-y: #166534;
     --side-left: #e8f0ff;
@@ -41,11 +41,11 @@
     --ok-bg: #e2f5e7;
     --warn: #7a4300;
     --warn-bg: #fcefd2;
-    --danger: #b42318;
-    --toast-bg: #16181d;
+    --danger: #b3261e;
+    --toast-bg: #111827;
     --toast-fg: #ffffff;
-    --shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.12);
-    --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+    --shadow: 0 2px 6px rgb(17 34 84 / 0.07), 0 14px 36px rgb(17 34 84 / 0.14);
+    --font: "Lexend", "Atkinson Hyperlegible", system-ui, sans-serif;
     --math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
   }
   @media (prefers-color-scheme: dark) {
@@ -75,25 +75,25 @@
       --danger: #ff9b8f;
       --toast-bg: #f2f4f7;
       --toast-fg: #111317;
-      --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.5);
+      --shadow: 0 2px 6px rgb(0 0 0 / 0.34), 0 16px 40px rgb(0 0 0 / 0.5);
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #111317;
-    --surface: #1a1d23;
-    --surface-2: #272b35;
-    --fg: #f2f4f7;
-    --muted: #b9bfcb;
-    --border: #8f97a8;
-    --line: #343a46;
-    --gridline: #232832;
-    --dot: #2a2f3a;
-    --accent: #8ab4ff;
+    --bg: #0d1117;
+    --surface: #1b212d;
+    --surface-2: #252d3c;
+    --fg: #eef2f8;
+    --muted: #aeb8ca;
+    --border: #7e8aa3;
+    --line: #2b3445;
+    --gridline: #1e2531;
+    --dot: #283040;
+    --accent: #86b2ff;
     --accent-fg: #0b1220;
-    --accent-soft: #213a63;
-    --focus: #8ab4ff;
-    --term-x: #8ab4ff;
+    --accent-soft: #1d3666;
+    --focus: #86b2ff;
+    --term-x: #86b2ff;
     --term-c: #fdba74;
     --term-y: #86efac;
     --side-left: #1f2d52;
@@ -103,9 +103,9 @@
     --warn: #fcd34d;
     --warn-bg: #33290b;
     --danger: #ff9b8f;
-    --toast-bg: #f2f4f7;
-    --toast-fg: #111317;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.5);
+    --toast-bg: #eef2f8;
+    --toast-fg: #0d1117;
+    --shadow: 0 2px 6px rgb(0 0 0 / 0.34), 0 16px 40px rgb(0 0 0 / 0.5);
     color-scheme: dark;
   }
   /* The app's high-contrast theme, switched on from the Aa menu. */

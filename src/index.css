@@ -2,20 +2,30 @@
 
 @import "./design/tokens.css";
 
-/* The design tokens (src/design/tokens.css) as Tailwind colors: bg-surface, text-muted, border-border… */
+/* The design tokens (src/design/tokens.css) as Tailwind values: bg-surface, text-muted, border-border… Tailwind's own
+   sizes, corners, shadows and weights (text-sm, rounded-md, shadow-lg, font-bold) are tied to the tokens too, so a class
+   written from habit still lands on the same scale. */
 @theme inline {
   --color-bg: var(--mc-bg);
+  --color-raised: var(--mc-raised);
   --color-surface: var(--mc-surface);
   --color-surface-2: var(--mc-surface-2);
+  --color-surface-3: var(--mc-surface-3);
   --color-fg: var(--mc-fg);
   --color-muted: var(--mc-muted);
+  --color-hint: var(--mc-hint);
   --color-border: var(--mc-border);
   --color-line: var(--mc-line);
   --color-accent: var(--mc-accent);
   --color-accent-fg: var(--mc-accent-fg);
+  --color-accent-strong: var(--mc-accent-strong);
   --color-selected: var(--mc-selected);
+  --color-control: var(--mc-control);
+  --color-control-hover: var(--mc-control-hover);
+  --color-control-edge: var(--mc-control-edge);
   --color-focus: var(--mc-focus);
   --color-danger: var(--mc-danger);
+  --color-danger-bg: var(--mc-danger-bg);
   --color-ok: var(--mc-ok);
   --color-ok-bg: var(--mc-ok-bg);
   --color-warn: var(--mc-warn);
@@ -25,6 +35,25 @@
   --color-toast-bg: var(--mc-toast-bg);
   --color-toast-fg: var(--mc-toast-fg);
   --font-sans: var(--mc-font);
+  --text-xs: var(--mc-text-sm);
+  --text-sm: var(--mc-text-sm);
+  --text-base: var(--mc-text-base);
+  --text-lg: var(--mc-text-lg);
+  --text-xl: var(--mc-text-xl);
+  --text-2xl: var(--mc-text-2xl);
+  --font-weight-medium: var(--mc-weight-medium);
+  --font-weight-semibold: var(--mc-weight-strong);
+  --font-weight-bold: var(--mc-weight-strong);
+  --radius: var(--mc-radius-sm);
+  --radius-sm: var(--mc-radius-sm);
+  --radius-md: var(--mc-radius);
+  --radius-lg: var(--mc-radius);
+  --radius-xl: var(--mc-radius-lg);
+  --radius-2xl: var(--mc-radius-lg);
+  --shadow-sm: var(--mc-shadow-sm);
+  --shadow-md: var(--mc-shadow);
+  --shadow-lg: var(--mc-shadow);
+  --tracking-title: var(--mc-tracking-title);
 }
 
 /* names: true with Accessible sizes or Largest, when each tool shows its name (docs/design-system.md section 1). */
@@ -35,7 +64,63 @@ body {
   background: var(--mc-bg);
   color: var(--mc-fg);
   font-family: var(--mc-font);
+  font-size: var(--mc-text-base);
   line-height: var(--mc-leading);
+  /* "fi" and "fl" stay two letters: clearer to read one by one, and in a PDF they are found, copied and read aloud. */
+  font-variant-ligatures: no-common-ligatures;
+  accent-color: var(--mc-accent);
+  caret-color: var(--mc-accent);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--mc-accent) 26%, transparent);
+}
+
+@layer base {
+  input:is([type="checkbox"], [type="radio"]) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: var(--mc-weight-strong);
+    letter-spacing: var(--mc-tracking-title);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role^="menuitem"] {
+    cursor: pointer;
+  }
+  [aria-disabled="true"],
+  :disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Icons are drawn a little finer than the icon set's own 2, to sit with Lexend's strokes; high contrast keeps them heavy. */
+:root:not([data-theme="high-contrast"]) .lucide[stroke-width="2"] {
+  stroke-width: 1.75;
+}
+
+/* Scroll bars: thin and quiet, and as wide as the browser makes them with bigger targets, which are easier to hold. */
+* {
+  scrollbar-color: color-mix(in srgb, var(--mc-border) 55%, transparent) transparent;
+}
+:root[data-targets="compact"] * {
+  scrollbar-width: thin;
 }
 
 /* A thick focus ring that is visible on every background, including the canvas. */
@@ -44,9 +129,149 @@ body {
   outline-offset: var(--mc-focus-offset);
 }
 
+/* A title that takes the focus when its page or panel opens (so it is read out) isn't a control: it is underlined in the
+   ring's color and width instead of boxed, as the chosen tab is. */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-color: var(--mc-focus);
+  text-decoration-thickness: var(--mc-focus-width);
+  text-underline-offset: 0.35em;
+}
+
+/* A field being typed in: its own edge turns into the ring, with a soft glow round it. */
+.mc-field:focus,
+.mc-field:focus-within:has(input:focus) {
+  outline: 2px solid var(--mc-focus);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mc-focus) 20%, transparent);
+}
+.mc-field > input:focus {
+  outline: none;
+}
+:root[data-theme="high-contrast"] .mc-field:focus,
+:root[data-theme="high-contrast"] .mc-field:focus-within:has(input:focus) {
+  outline-width: var(--mc-focus-width);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+/* A floating bar (styles.ts ISLAND): its buttons rest on it without a fill of their own. High contrast keeps their edges. */
+:root:not([data-theme="high-contrast"]) .mc-island {
+  --mc-control: transparent;
+  --mc-control-hover: var(--mc-surface-2);
+  --mc-danger-fill: transparent;
+}
+/* What opens from a bar is not in it: its buttons look as they do anywhere else. */
+:root:not([data-theme="high-contrast"]) .mc-popup {
+  --mc-control: var(--mc-surface-2);
+  --mc-control-hover: var(--mc-surface-3);
+  --mc-danger-fill: var(--mc-danger-bg);
+}
+:root[data-theme="high-contrast"] .mc-float {
+  --mc-control-edge: var(--mc-border);
+}
+:root[data-theme="high-contrast"] {
+  --mc-danger-edge: var(--mc-danger);
+  --mc-tray-edge: var(--mc-line);
+}
+
+/* A button that floats over the board by itself, with no bar round it (zoom): a small island of its own. */
+.mc-float {
+  --mc-control: var(--mc-raised);
+  --mc-control-hover: var(--mc-surface-2);
+  --mc-control-edge: var(--mc-line);
+}
+
+/* Lists to choose from (<select>), check boxes and radio buttons, drawn by us so they match in every browser. */
+select:not([multiple], [size]) {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mc-muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--mc-muted) 50%);
+  background-position:
+    right 1rem center,
+    right calc(1rem - 0.3125rem) center;
+  background-size: 0.3125rem 0.3125rem;
+  background-repeat: no-repeat;
+  padding-inline-end: 2rem !important;
+  text-overflow: ellipsis;
+  transition:
+    border-color var(--mc-duration-fast) var(--mc-ease),
+    background-color var(--mc-duration-fast) var(--mc-ease);
+}
+[dir="rtl"] select:not([multiple], [size]) {
+  background-position:
+    left calc(1rem - 0.3125rem) center,
+    left 1rem center;
+}
+input:is([type="checkbox"], [type="radio"]) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  margin: 0;
+  border: calc(var(--mc-border-width) + 0.5px) solid var(--mc-border);
+  border-radius: var(--mc-radius-sm);
+  background: var(--mc-bg);
+  color: var(--mc-accent-fg);
+  cursor: pointer;
+  transition:
+    background-color var(--mc-duration-fast) var(--mc-ease),
+    border-color var(--mc-duration-fast) var(--mc-ease),
+    scale var(--mc-duration-fast) var(--mc-ease);
+}
+input:is([type="checkbox"], [type="radio"]):active {
+  scale: 0.92;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input:is([type="checkbox"], [type="radio"])::before {
+  content: "";
+  width: 0.875em;
+  height: 0.875em;
+  background: currentColor;
+  scale: 0;
+  transition: scale var(--mc-duration) var(--mc-ease-out);
+}
+input[type="checkbox"]::before {
+  clip-path: polygon(13% 46%, 0 60%, 39% 96%, 100% 22%, 86% 9%, 38% 69%);
+}
+input[type="checkbox"]:indeterminate::before {
+  clip-path: inset(40% 8%);
+}
+input[type="radio"]::before {
+  border-radius: 50%;
+  width: 0.625em;
+  height: 0.625em;
+}
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate) {
+  border-color: var(--mc-accent);
+  background: var(--mc-accent);
+}
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate)::before {
+  scale: 1;
+}
+input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+}
+
 /* The command field's own ring is drawn round the whole field (CommandField.tsx), not the smaller input in it. */
 .mc-command-input:focus-visible {
   outline: none;
+}
+
+.mc-command-sizer::after {
+  content: attr(data-sizer);
+  visibility: hidden;
+  height: 0;
+  padding-inline-end: 1px; /* a part of a pixel over is a letter cut off */
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-shell][data-cramped] .mc-command-sizer::after {
+  content: none;
 }
 
 /* Interactive graphing: each piece's grab spot sits in the enlarged graph,
@@ -55,7 +280,7 @@ body {
 .mc-graphing-handle:focus-visible {
   outline: var(--mc-handle-ring, 3px) solid var(--mc-focus);
   outline-offset: 0;
-  background: rgb(29 78 216 / 0.12);
+  background: color-mix(in srgb, var(--mc-focus) 12%, transparent);
 }
 
 /* Interactive graphing: the coordinates shown while a piece is dragged. No box,
@@ -88,19 +313,26 @@ body {
 
 .skip-link {
   position: absolute;
-  left: 0.5rem;
-  top: -10rem;
+  left: 0.75rem;
+  top: 0.75rem;
   z-index: 100;
-  padding: 0.75rem 1rem;
-  border: 3px solid var(--mc-fg);
-  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--mc-size-target-key);
+  padding: 0 1.125rem;
+  border: 2px solid var(--mc-accent);
+  border-radius: var(--mc-radius-full);
   background: var(--mc-bg);
-  color: var(--mc-fg);
-  font-weight: 700;
+  color: var(--mc-accent);
+  font-weight: var(--mc-weight-strong);
+  text-decoration: none;
+  box-shadow: var(--mc-shadow);
+  translate: 0 -12rem;
+  transition: translate var(--mc-duration) var(--mc-ease-out);
 }
 
 .skip-link:focus {
-  top: 0.5rem;
+  translate: 0 0;
 }
 
 /* The Measure tool's line and arc: dashes that march along them (still with reduced motion, below). */
@@ -140,12 +372,61 @@ body {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+/* Nothing gives when pressed either. */
+:root[data-motion="reduce"] {
+  --mc-press: 1;
+}
 
-/* Windows High Contrast / forced colors: keep borders and focus visible. */
+/* Windows High Contrast / forced colors: the browser takes away fills and shadows, so every button gets an edge back,
+   and what is chosen or on is outlined. */
 @media (forced-colors: active) {
-  button[aria-pressed="true"],
-  [aria-selected="true"] {
+  button,
+  [role="menu"],
+  [role="tooltip"],
+  dialog,
+  .mc-island,
+  .mc-popup {
+    border: 1px solid ButtonBorder !important;
+  }
+  button[role="switch"],
+  [role="menu"] button,
+  button[role="option"],
+  button[role="tab"] {
+    border-color: Canvas !important;
+  }
+  button:is([aria-pressed="true"], [aria-checked="true"]):not([role="switch"]),
+  [aria-selected="true"],
+  a[aria-current="page"] {
     outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  :focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: auto;
+  }
+  input:is([type="checkbox"], [type="radio"])::before {
+    content: none;
+  }
+  /* A switch's track and knob, and a sliding marker, are drawn in system colors. */
+  [data-testid="switch-track"] {
+    border: 2px solid ButtonText !important;
+    forced-color-adjust: none;
+    background: Canvas !important;
+  }
+  [data-testid="switch-thumb"] {
+    background: ButtonText !important;
+  }
+  [aria-checked="true"] > [data-testid="switch-track"] {
+    background: Highlight !important;
+  }
+  [aria-checked="true"] > [data-testid="switch-track"] > [data-testid="switch-thumb"] {
+    background: HighlightText !important;
+  }
+  .mc-thumb {
+    display: none;
   }
 }
 
@@ -172,7 +453,7 @@ dialog .ML__keyboard .MLK__plate {
 
 /* MathLive's small "shift" hints on keycaps (ln, sin, …) are too faint by default. */
 .ML__keyboard .MLK__shift {
-  color: #1d4ed8 !important;
+  color: #1b56dc !important;
   opacity: 1 !important;
 }
 
@@ -272,7 +553,7 @@ html[data-motion="reduce"] .mc-key-hint {
 }
 /* The command field gives up width so the top islands can share a line. */
 [data-shell][data-cramped] [data-canvas-bar="top"] .mc-command-input {
-  width: 12.5em;
+  width: 13.25em;
 }
 [data-shell][data-cramped] [data-hint-slot] {
   display: none;

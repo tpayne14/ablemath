@@ -8,10 +8,295 @@
       content="AbleMath: an accessible math whiteboard. Type, draw or use the keyboard. Your board is saved on your device."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <!-- The default font, asked for at once: words first show in it, not in a stand-in that is then swapped. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2"
+    />
     <title>AbleMath</title>
+    <!-- While the app is downloading: the mark, quietly. React replaces it. The colors are tokens.css's and artwork.ts's. -->
+    <style>
+      .mc-splash {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        background: #fff;
+        animation: mc-splash-in 0.5s 0.15s both;
+      }
+      .mc-splash svg {
+        width: 5rem;
+        height: auto;
+        animation: mc-splash-breathe 1.8s ease-in-out infinite alternate;
+      }
+      .mc-splash .c0 {
+        stop-color: #0e2981;
+      }
+      .mc-splash .c1 {
+        stop-color: #0f2a80;
+      }
+      .mc-splash .c2 {
+        stop-color: #0f2f90;
+      }
+      .mc-splash .c3 {
+        stop-color: #102f95;
+      }
+      .mc-splash .c4 {
+        stop-color: #11318f;
+      }
+      .mc-splash .c5 {
+        stop-color: #12369b;
+      }
+      .mc-splash .c6 {
+        stop-color: #133aa4;
+      }
+      .mc-splash .c7 {
+        stop-color: #143da9;
+      }
+      .mc-splash .c8 {
+        stop-color: #153ba1;
+      }
+      .mc-splash .c9 {
+        stop-color: #153fa8;
+      }
+      .mc-splash .c10 {
+        stop-color: #163ba0;
+      }
+      .mc-splash .c11 {
+        stop-color: #183fa7;
+      }
+      .mc-splash .c12 {
+        stop-color: #1849b8;
+      }
+      .mc-splash .c13 {
+        stop-color: #1849c2;
+      }
+      .mc-splash .c14 {
+        stop-color: #194ab6;
+      }
+      .mc-splash .c15 {
+        stop-color: #1a57cc;
+      }
+      .mc-splash .c16 {
+        stop-color: #1b54c8;
+      }
+      .mc-splash .c17 {
+        stop-color: #1c5ace;
+      }
+      .mc-splash .c18 {
+        stop-color: #1d5ed6;
+      }
+      .mc-splash .c19 {
+        stop-color: #1f67dc;
+      }
+      .mc-splash .c20 {
+        stop-color: #2277ea;
+      }
+      .mc-splash .c21 {
+        stop-color: #2478eb;
+      }
+      .mc-splash .c22 {
+        stop-color: #247cee;
+      }
+      .mc-splash .c23 {
+        stop-color: #2990fd;
+      }
+      .mc-splash .c24 {
+        stop-color: #2a90fb;
+      }
+      .mc-splash .c25 {
+        stop-color: #2a91fc;
+      }
+      .mc-splash .c26 {
+        stop-color: #2c95fe;
+      }
+      @media (prefers-color-scheme: dark) {
+        .mc-splash {
+          background: #0d1117;
+        }
+        .mc-splash .c0 {
+          stop-color: #3e6ab5;
+        }
+        .mc-splash .c1 {
+          stop-color: #3e6ab5;
+        }
+        .mc-splash .c2 {
+          stop-color: #3f6ebf;
+        }
+        .mc-splash .c3 {
+          stop-color: #3f6fc2;
+        }
+        .mc-splash .c4 {
+          stop-color: #406fbe;
+        }
+        .mc-splash .c5 {
+          stop-color: #4173c5;
+        }
+        .mc-splash .c6 {
+          stop-color: #4275cb;
+        }
+        .mc-splash .c7 {
+          stop-color: #4377ce;
+        }
+        .mc-splash .c8 {
+          stop-color: #4375c9;
+        }
+        .mc-splash .c9 {
+          stop-color: #4478cd;
+        }
+        .mc-splash .c10 {
+          stop-color: #4475c8;
+        }
+        .mc-splash .c11 {
+          stop-color: #4578cd;
+        }
+        .mc-splash .c12 {
+          stop-color: #477ed7;
+        }
+        .mc-splash .c13 {
+          stop-color: #477fdd;
+        }
+        .mc-splash .c14 {
+          stop-color: #487ed5;
+        }
+        .mc-splash .c15 {
+          stop-color: #4a86e3;
+        }
+        .mc-splash .c16 {
+          stop-color: #4a85e0;
+        }
+        .mc-splash .c17 {
+          stop-color: #4b88e4;
+        }
+        .mc-splash .c18 {
+          stop-color: #4c8be8;
+        }
+        .mc-splash .c19 {
+          stop-color: #4f90ec;
+        }
+        .mc-splash .c20 {
+          stop-color: #5399f4;
+        }
+        .mc-splash .c21 {
+          stop-color: #5399f4;
+        }
+        .mc-splash .c22 {
+          stop-color: #549cf6;
+        }
+        .mc-splash .c23 {
+          stop-color: #59a7ff;
+        }
+        .mc-splash .c24 {
+          stop-color: #59a7fd;
+        }
+        .mc-splash .c25 {
+          stop-color: #59a8fe;
+        }
+        .mc-splash .c26 {
+          stop-color: #5baaff;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mc-splash,
+        .mc-splash svg {
+          animation: none;
+        }
+      }
+      @keyframes mc-splash-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes mc-splash-breathe {
+        from {
+          opacity: 0.72;
+          scale: 0.97;
+        }
+        to {
+          opacity: 1;
+          scale: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="mc-splash" role="status" aria-label="Opening AbleMath">
+        <svg viewBox="90 73 842 878" aria-hidden="true">
+          <defs>
+            <linearGradient id="s0" gradientUnits="userSpaceOnUse" x1="136" y1="0" x2="490" y2="0">
+              <stop offset="0" class="c1" />
+              <stop offset="0.41" class="c4" />
+              <stop offset="0.7" class="c8" />
+              <stop offset="1" class="c14" />
+            </linearGradient>
+            <linearGradient id="s1" gradientUnits="userSpaceOnUse" x1="508" y1="0" x2="897" y2="0">
+              <stop offset="0" class="c2" />
+              <stop offset="0.3" class="c9" />
+              <stop offset="0.58" class="c12" />
+              <stop offset="0.77" class="c11" />
+              <stop offset="1" class="c10" />
+            </linearGradient>
+            <linearGradient id="s2" gradientUnits="userSpaceOnUse" x1="529" y1="152" x2="723" y2="420">
+              <stop offset="0.0" class="c3" />
+              <stop offset="0.33" class="c7" />
+              <stop offset="0.67" class="c16" />
+              <stop offset="1.0" class="c19" />
+            </linearGradient>
+            <linearGradient id="s3" gradientUnits="userSpaceOnUse" x1="560" y1="105" x2="232" y2="905">
+              <stop offset="0" class="c23" />
+              <stop offset="0.27" class="c20" />
+              <stop offset="0.5" class="c15" />
+              <stop offset="0.69" class="c6" />
+              <stop offset="0.8" class="c5" />
+              <stop offset="1" class="c0" />
+            </linearGradient>
+            <linearGradient id="s4" gradientUnits="userSpaceOnUse" x1="699" y1="560" x2="894" y2="943">
+              <stop offset="0.0" class="c17" />
+              <stop offset="0.33" class="c21" />
+              <stop offset="0.67" class="c24" />
+              <stop offset="1.0" class="c26" />
+            </linearGradient>
+            <linearGradient id="s5" gradientUnits="userSpaceOnUse" x1="834" y1="394" x2="183" y2="770">
+              <stop offset="0.0" class="c25" />
+              <stop offset="0.33" class="c22" />
+              <stop offset="0.67" class="c18" />
+              <stop offset="1.0" class="c13" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#s0)"
+            d="M130 540L138.9 498.1L137.9 497.1C181.7 447.4 222.2 437.5 282.5 437.5C320 437.5 355 444 388.7 460C424 476.5 457.1 497.5 490.5 517.5L404.3 577C389.3 568.2 372.5 561.5 357 553.5C325 538 290 531 249 535.5C210 540.4 175 567.2 175 604C175 616 180 627 190 636L160 640L122 575Z"
+          />
+          <path
+            fill="url(#s1)"
+            d="M592.5 587.5C625.8 609.5 659.5 628.1 696.5 641C735 652 775 646 807 627.5C830.9 615.2 846.2 590.2 846.2 566C846.2 552 841 539 831 528.5L905 560L907 610L906.1 640.4C888.8 678.1 874.9 696.3 839.5 717.5C805 739 770 744.5 732.5 743.5C645.3 736.6 580.2 695.1 508.5 647L540 600Z"
+          />
+          <path
+            fill="url(#s2)"
+            d="M595.1 115.6C622.1 136.4 647.5 173.2 662.5 216L740.6 440L638.5 470L566 262C558.1 239.6 535.8 202.9 508.5 202.9C491.9 202.9 478.3 214.7 471 230L500 150L560 108Z"
+          />
+          <path
+            fill="url(#s3)"
+            d="M106.8 938.5L361.9 212C386.4 142.2 437.6 85.6 510.9 85.6C573.3 85.6 615.1 127.5 641 168C625.3 149.5 604.7 133.1 573.6 133.1C521 133.1 489.3 184.9 471 230C468.1 234.1 459.2 255.8 457 262L255.1 852C234.4 910.9 200.3 938.5 142 938.5Z"
+          />
+          <path
+            fill="url(#s4)"
+            d="M672.5 569.5C698.8 556.8 737.9 538.3 775 538.3L917.2 938.5L882 938.5C825.1 938.5 790 909 770 852Z"
+          />
+          <path
+            fill="url(#s5)"
+            d="M761.6 418.9C850.5 418.9 918.6 487.8 918.6 576.6C918.6 620.7 903.7 649.3 884.5 681C891.8 664 895.9 647 895.9 627.8C895.9 560 834.8 513.9 766.4 513.9C676.4 513.9 606 580.2 519.1 639.6C435.4 696.8 347.7 751.4 262.6 751.4C174 751.4 102.4 688.4 102.4 599.4C102.4 544.4 130.6 498 164 470C146.5 489 136.4 514 136.4 546.4C136.4 610.9 195.8 653.9 259.9 653.9C339 653.9 430.9 589.8 515.1 529.6C594.8 472.6 675.3 418.9 761.6 418.9Z"
+          />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

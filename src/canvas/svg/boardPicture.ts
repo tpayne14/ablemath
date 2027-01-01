@@ -69,7 +69,8 @@ export async function boardPicture(
   const code =
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
     `width="${num(width)}" height="${num(height)}" viewBox="${num(minX)} ${num(minY)} ${num(width)} ${num(height)}">` +
-    (css ? `<style><![CDATA[${css}]]></style>` : "") +
+    // No "fi" and "fl" drawn as one shape (index.css): a PDF made from the picture would lose those letters.
+    `<style><![CDATA[text{font-variant-ligatures:no-common-ligatures}${css}]]></style>` +
     `<rect x="${num(minX)}" y="${num(minY)}" width="${num(width)}" height="${num(height)}" fill="${BACKGROUND}"/>` +
     parts.join("") +
     "</svg>";

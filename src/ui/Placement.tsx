@@ -381,7 +381,7 @@ export function InlineMathEditor(props: {
           role="toolbar"
           aria-label="Formula"
           data-typing-island=""
-          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-1 shadow-(--mc-shadow)"
+          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-1 shadow-(--mc-shadow)"
           // On a narrow screen it wraps rather than run off the edge.
           style={{ maxWidth: Math.max(160, window.innerWidth - pos.x - 8), marginTop: overhang || undefined }}
           onMouseDown={(e) => e.preventDefault()}

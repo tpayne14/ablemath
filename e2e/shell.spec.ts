@@ -95,22 +95,38 @@ test.describe("the shell", () => {
     });
   }
 
-  test("the top bar's settings button is a gear, and the zoom and history bars stand vertically", async ({ page }) => {
+  test("the top bar's settings button is a gear, zoom stands vertically, and undo and redo share the bottom right corner's row", async ({
+    page,
+  }) => {
     await openShell(page);
     const gear = page.getByRole("button", { name: "Settings", exact: true });
     await expect(gear).toBeVisible();
     await expect(gear.locator("svg")).toHaveCount(1);
     await expect(gear).not.toContainText("Aa");
 
-    for (const name of ["Zoom", "History"]) {
-      const buttons = page.getByRole("group", { name, exact: true }).getByRole("button");
-      const count = await buttons.count();
-      expect(count).toBeGreaterThanOrEqual(2);
-      const first = (await buttons.first().boundingBox())!;
-      const last = (await buttons.nth(count - 1).boundingBox())!;
-      expect(last.y, `${name} stands vertically`).toBeGreaterThan(first.y + first.height - 1);
-      expect(Math.abs(last.x - first.x), `${name} is one column`).toBeLessThanOrEqual(first.width);
-    }
+    const zoom = page.getByRole("group", { name: "Zoom", exact: true }).getByRole("button");
+    const count = await zoom.count();
+    expect(count).toBeGreaterThanOrEqual(2);
+    const first = (await zoom.first().boundingBox())!;
+    const last = (await zoom.nth(count - 1).boundingBox())!;
+    expect(last.y, "Zoom stands vertically").toBeGreaterThan(first.y + first.height - 1);
+    expect(Math.abs(last.x - first.x), "Zoom is one column").toBeLessThanOrEqual(first.width);
+
+    // One page: undo, redo and the page bar are one row. More pages: undo and redo are a row above, and New page stays
+    // where it was pressed.
+    const box = async (name: string) => (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    const [undo, redo, add] = [await box("Undo"), await box("Redo"), await box("New page")];
+    expect(redo.x).toBeGreaterThanOrEqual(undo.x + undo.width);
+    expect(redo.y).toBe(undo.y);
+    expect(add.y).toBe(undo.y);
+    expect(add.x).toBeGreaterThanOrEqual(redo.x + redo.width);
+    await page.getByRole("button", { name: "New page", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Previous page" })).toBeVisible();
+    const [undoNow, redoNow, addNow] = [await box("Undo"), await box("Redo"), await box("New page")];
+    expect(addNow.x).toBeCloseTo(add.x, 0);
+    expect(addNow.y).toBeCloseTo(add.y, 0);
+    expect(redoNow.y).toBe(undoNow.y);
+    expect(undoNow.y + undoNow.height).toBeLessThanOrEqual(addNow.y);
   });
 
   test("the tools keep their names, keys and order, and the dock scrolls to reach them all", async ({ page }) => {

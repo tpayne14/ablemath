@@ -244,8 +244,8 @@ export function PageBar(props: PageControlsProps) {
     ...(only ? [] : [{ label: "Delete this page…", icon: <Trash2 size={18} />, onSelect: () => setDeleting(true) }]),
   ];
   return (
-    <div data-testid="page-bar" className="flex items-center gap-(--mc-size-gap)">
-      <ButtonGroup label="Pages">
+    <div data-testid="page-bar" className="flex flex-auto items-center">
+      <ButtonGroup label="Pages" className="flex-auto flex-nowrap! [&>div]:flex-auto [&>div>button]:w-full">
         {only ? null : (
           <Button
             iconOnly
@@ -264,7 +264,7 @@ export function PageBar(props: PageControlsProps) {
           aria-label={`Pages, ${label}`}
           title="Pages: go to a page, rename, move or delete this one"
         >
-          <span className="tabular-nums">{place}</span>
+          <span className="whitespace-nowrap tabular-nums">{place}</span>
         </Menu>
         {only ? null : (
           <Button

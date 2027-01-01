@@ -10,8 +10,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ICON, FOCUS_RING, TRANSITION } from "./styles";
-import { MENU_TITLE } from "./menuStyles";
+import { ICON, FOCUS_RING, POPUP, SEARCH, SEARCH_INPUT } from "./styles";
+import { MENU_ITEM, MENU_TITLE } from "./menuStyles";
 
 export interface SearchMenuOption {
   /** Unique within the menu. */
@@ -216,6 +216,7 @@ function Popup<T extends SearchMenuOption>({
     <div
       ref={box}
       id={id}
+      data-anim="pop"
       role="group"
       aria-label={label}
       tabIndex={-1}
@@ -233,9 +234,9 @@ function Popup<T extends SearchMenuOption>({
           ? { left: placement.left, top: placement.top, bottom: placement.bottom, maxHeight: placement.maxHeight }
           : { left: 0, top: 0, visibility: "hidden" }
       }
-      className="fixed inset-auto z-(--mc-z-drawer) m-0 flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-1.5 text-fg shadow-(--mc-shadow)"
+      className={`fixed inset-auto z-(--mc-z-drawer) m-0 flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-(--mc-inset) p-(--mc-inset) ${POPUP} ${FOCUS_RING}`}
     >
-      <label className="flex h-(--mc-size-target) shrink-0 items-center gap-2 rounded-(--mc-radius) border border-solid border-border bg-bg ps-2.5 pe-2">
+      <label className={SEARCH}>
         <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
         <input
           ref={input}
@@ -248,7 +249,7 @@ function Popup<T extends SearchMenuOption>({
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
-          className="min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent font-sans text-(length:--mc-text-base) text-fg outline-none placeholder:text-muted"
+          className={SEARCH_INPUT}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -264,10 +265,10 @@ function Popup<T extends SearchMenuOption>({
         tabIndex={-1}
         // The search box keeps the focus: pressing a row must not take it.
         onMouseDown={(e) => e.preventDefault()}
-        className="flex min-h-0 flex-col gap-(--mc-size-gap) overflow-y-auto overscroll-contain"
+        className="flex min-h-0 flex-col gap-(--mc-size-gap) overflow-y-auto overscroll-contain rounded-(--mc-radius)"
       >
         {flat.length === 0 ? (
-          <p className="m-0 px-2.5 py-2 text-muted">{empty}</p>
+          <p className="m-0 px-2.5 py-3 text-muted">{empty}</p>
         ) : (
           shown.map((group) => (
             <Fragment key={group.label}>
@@ -288,7 +289,7 @@ function Popup<T extends SearchMenuOption>({
                       tabIndex={-1}
                       aria-selected={n === current}
                       onClick={() => choose(option)}
-                      className={`flex min-h-(--mc-size-target) w-full shrink-0 items-center gap-2.5 rounded-(--mc-radius-sm) border-0 bg-transparent ps-2.5 pe-2.5 text-start font-sans text-(length:--mc-text-base) leading-tight text-fg ${TRANSITION} ${FOCUS_RING} hover:bg-surface-2 aria-selected:bg-surface-2 aria-selected:shadow-[inset_0_0_0_2px_var(--mc-accent)] [&_svg]:size-4.5 [&_svg]:shrink-0`}
+                      className={`${MENU_ITEM} aria-selected:bg-selected! aria-selected:font-medium aria-selected:shadow-[inset_0_0_0_1.5px_var(--mc-accent)] aria-selected:[&_svg]:text-accent!`}
                     >
                       {option.icon ? (
                         <span aria-hidden="true" className={ICON}>

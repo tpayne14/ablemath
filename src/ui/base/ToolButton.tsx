@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 import { checkIconOnlyLabel, guardedClick, isUnavailable } from "./behaviour";
 import { BUTTON_BASE, TARGET, HOVER, ICON, PRESSED } from "./styles";
 import { RESERVE_BOLD } from "./ButtonContent";
+import { Thumb } from "./Thumb";
 import { Tooltip } from "./Tooltip";
 
 export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" | "aria-pressed" | "aria-label"> & {
@@ -29,14 +30,17 @@ export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" |
   /** The tool's key ("P"), shown in its tooltip. */
   shortcut?: string;
   /**
-   * The bottom dock's look (Compact UI): the tool in use is filled with `accent`, its icon in `accent-fg`,
-   * and lifted 4 px with a shadow (not lifted with Reduce motion), as well as `aria-pressed`.
+   * The bottom dock's look: the tool in use sits on an `accent` marker with its icon in `accent-fg`, as well as
+   * `aria-pressed`. The marker slides from tool to tool (Thumb; simply there with Reduce motion).
    */
   look?: "default" | "dock";
 };
 
-const DOCK_PRESSED =
-  "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg aria-pressed:font-bold aria-pressed:-translate-y-1 aria-pressed:shadow-[0_4px_10px_rgb(0_0_0/0.3)] [:root[data-motion=reduce]_&]:aria-pressed:translate-y-0 transition-[background-color,border-color,box-shadow,translate] duration-(--mc-duration-fast)";
+// The marker is under every tool it passes, so their icons show over it on its way.
+const DOCK =
+  "relative isolate z-[1] aria-pressed:z-0 focus-visible:z-[2]! aria-pressed:text-accent-fg aria-pressed:font-bold";
+const DOCK_THUMB =
+  "-inset-(--mc-border-width) rounded-(--mc-radius) bg-accent bg-(image:--mc-accent-fill) shadow-[0_1px_2px_rgb(17_34_84/0.2),0_4px_12px_color-mix(in_srgb,var(--mc-accent)_34%,transparent)]";
 
 /**
  * A tool in the tool dock (docs/design-system.md, section 9): its icon above its name, and `aria-pressed`
@@ -67,12 +71,13 @@ export function ToolButton(props: ToolButtonProps) {
   const button = (
     <button
       type={type}
-      className={`${BUTTON_BASE} ${TARGET} flex-col gap-1 px-1 py-2 text-center text-(length:--mc-text-sm) border-transparent bg-transparent text-fg ${HOVER} ${look === "dock" ? DOCK_PRESSED : PRESSED} ${className}`}
+      className={`${BUTTON_BASE} ${TARGET} flex-col gap-1 px-1 py-2 text-center text-(length:--mc-text-sm) border-transparent bg-transparent text-fg ${HOVER} ${look === "dock" ? DOCK : PRESSED} ${className}`}
       aria-pressed={pressed ?? undefined}
       aria-disabled={unavailable || undefined}
       onClick={guardedClick(unavailable, onClick, onSelect)}
       {...rest}
     >
+      {look === "dock" && pressed ? <Thumb group="dock" className={DOCK_THUMB} /> : null}
       <span aria-hidden="true" className={ICON}>
         {icon}
       </span>

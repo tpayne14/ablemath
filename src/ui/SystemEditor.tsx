@@ -189,7 +189,7 @@ export function InlineSystemEditor(props: {
         <div
           role="toolbar"
           aria-label="System of equations"
-          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg p-1 shadow-(--mc-shadow)"
+          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-1 shadow-(--mc-shadow)"
           style={{ maxWidth: Math.max(160, window.innerWidth - at.x - 8) }}
           onMouseDown={(e) => e.preventDefault()}
         >

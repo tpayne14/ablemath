@@ -32,6 +32,8 @@ describe("Tooltip", () => {
 
   it("shows on hover after 400 ms, and goes when the pointer leaves", () => {
     vi.useFakeTimers();
+    // Long after any other tooltip, or this one would come sooner (the next test).
+    vi.advanceTimersByTime(1000);
     render(
       <Tooltip label="Undo" shortcut="Ctrl + Z">
         <button type="button">Undo</button>
@@ -50,6 +52,36 @@ describe("Tooltip", () => {
       button.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }));
     });
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("comes sooner along a row of buttons, once one has shown", () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(1000);
+    render(
+      <>
+        <Tooltip label="Pen">
+          <button type="button">Pen</button>
+        </Tooltip>
+        <Tooltip label="Eraser">
+          <button type="button">Eraser</button>
+        </Tooltip>
+      </>,
+    );
+    const [pen, eraser] = screen.getAllByRole("button");
+    const over = (el: Element, from: Element | null) =>
+      el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", relatedTarget: from }));
+    const out = (el: Element, to: Element) =>
+      el.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: to }));
+    act(() => void over(pen!, null));
+    act(() => vi.advanceTimersByTime(TOOLTIP_DELAY_MS + 1));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Pen");
+    act(() => {
+      out(pen!, eraser!);
+      over(eraser!, pen!);
+    });
+    act(() => vi.advanceTimersByTime(100));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Eraser");
+    vi.useRealTimers();
   });
 
   it("hides on Escape, and never takes the pointer", async () => {

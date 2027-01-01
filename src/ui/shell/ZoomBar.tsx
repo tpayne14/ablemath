@@ -24,8 +24,8 @@ export interface HistoryBarProps {
   redoLabel?: string;
   onUndo(): void;
   onRedo(): void;
-  /** The page bar, shown above undo and redo in the same island. */
-  above?: ReactNode;
+  /** The page bar, in the same island, after undo and redo. */
+  pages?: ReactNode;
 }
 
 /** The zoom as a percentage: the only part of the app redrawn as the board zooms. */
@@ -41,7 +41,7 @@ function ZoomPercent({ own }: { own?: number }) {
 }
 
 /** Each zoom button floats on its own over the board (no shared box): it takes the pointer and has its own shadow. */
-const FLOAT = "pointer-events-auto shadow-(--mc-shadow)";
+const FLOAT = "mc-float pointer-events-auto shadow-(--mc-shadow-sm)";
 
 /**
  * Zoom (+ / % / − and Fit all) and Full screen, a column at the bottom left of the board, standing to leave room.
@@ -105,10 +105,15 @@ export function ZoomBar(props: ZoomBarProps) {
   );
 }
 
-/** Undo and redo, a column at the bottom right of the board, with the page bar above them when given. */
+/**
+ * Undo and redo, side by side at the bottom right of the board, and after them, when given, the page bar: one row (the
+ * owner, 1 January 2027: an efficient use of space, in a logical place). With more pages than the row has room for, undo
+ * and redo take the row above and the page bar stays, so New page is never pulled from under the finger pressing it.
+ * `max-w` is the page bar at its longest, and the room the dock leaves each corner (App.tsx).
+ */
 export function HistoryBar(props: HistoryBarProps) {
   const island = useRef<HTMLDivElement>(null);
-  const hasPages = props.above !== undefined;
+  const hasPages = props.pages !== undefined;
   // Tells the floating Board panel where this island's top edge is (`--mc-island-top`, px from the top of the
   // window), so the panel stops a gap above it at every size.
   useEffect(() => {
@@ -128,9 +133,12 @@ export function HistoryBar(props: HistoryBarProps) {
     };
   }, [hasPages]);
   return (
-    <div ref={island} data-testid="history-island" className={`${ISLAND} flex-col items-end`}>
-      {props.above}
-      <ButtonGroup label="History" orientation="vertical">
+    <div
+      ref={island}
+      data-testid="history-island"
+      className={`${ISLAND} max-w-[calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem)] flex-wrap justify-end`}
+    >
+      <ButtonGroup label="History" className="flex-auto flex-nowrap! [&>button]:flex-auto">
         <Button
           iconOnly
           icon={<Undo2 size={20} />}
@@ -152,6 +160,7 @@ export function HistoryBar(props: HistoryBarProps) {
           aria-keyshortcuts="Control+Y Control+Shift+Z"
         />
       </ButtonGroup>
+      {props.pages}
     </div>
   );
 }

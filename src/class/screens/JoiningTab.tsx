@@ -74,7 +74,7 @@ function ClassCards({ c, onCards }: { c: ClassBody; onCards(cards: PrintedCard[]
       <p className="m-0">A printed card the student shows to the camera.</p>
       <SegmentedControl<CardKind>
         label="Kind of card"
-        className="seg w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!"
+        className="seg w-full"
         options={[
           { value: "shared", label: "Shared computers" },
           { value: "own", label: "Own devices" },

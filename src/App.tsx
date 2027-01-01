@@ -2033,7 +2033,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                         phoneDrawerOpen ? (
                           <BaseButton
                             icon={<ArrowLeft size={18} />}
-                            className="pointer-events-auto relative z-(--mc-z-top) mx-auto bg-bg shadow-(--mc-shadow)"
+                            className="pointer-events-auto relative z-(--mc-z-top) mx-auto bg-raised shadow-(--mc-shadow)"
                             onClick={() => {
                               setPanel(false);
                               setClassOpen(false);
@@ -2079,7 +2079,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                       // It takes the keyboard when the pause starts.
                       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                       tabIndex={0}
-                      className="pointer-events-auto relative z-(--mc-z-top) mx-auto flex w-full max-w-md flex-col items-center gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-3 text-center shadow-(--mc-shadow) [overflow-wrap:anywhere]"
+                      className="pointer-events-auto relative z-(--mc-z-top) mx-auto flex w-full max-w-md flex-col items-center gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-raised p-3 text-center shadow-(--mc-shadow) [overflow-wrap:anywhere]"
                     >
                       {keeper.paused}
                       {reader.supported ? (
@@ -2154,14 +2154,14 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                         redoLabel={lastFuture}
                         onUndo={() => actions.undo()}
                         onRedo={() => actions.redo()}
-                        above={<PageBar pages={pages} current={page} actions={actions} />}
+                        pages={<PageBar pages={pages} current={page} actions={actions} />}
                       />
                     </div>
                   </div>
                   {/* The tool style bar (for the drawing tool in hand) just above the dock, which is centered. */}
                   <div
                     data-dock-column=""
-                    className={`flex min-w-0 flex-col items-center gap-2 ${cornersBesideDock ? "mx-auto max-w-[calc(100%-39rem)]" : ""} ${geometryOpen || graphing || tilesOpen ? "hidden" : ""}`}
+                    className={`flex min-w-0 flex-col items-center gap-2 ${cornersBesideDock ? "mx-auto max-w-[calc(100%-36rem)]" : ""} ${geometryOpen || graphing || tilesOpen ? "hidden" : ""}`}
                   >
                     {toolStyle && !placement && tool !== "select" && canvasReady && !boardInert && !paused ? (
                       <ToolStyleBar

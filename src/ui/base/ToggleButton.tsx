@@ -7,10 +7,9 @@ import { BUTTON_BASE, TARGET, HOVER, PRESSED } from "./styles";
 export type ToggleButtonVariant = "default" | "quiet";
 
 const VARIANTS: Record<ToggleButtonVariant, string> = {
-  // A `border` edge on the page's background, like Button.
-  default: "border-border bg-bg text-fg",
-  // No edge until pressed, for a row of toggles inside a bar that has its own edge (the prototype's
-  // contextual and top bars). The design system doesn't say; this follows the prototype.
+  // A soft fill, like Button.
+  default: "border-control-edge bg-control text-fg",
+  // Nothing until hovered or pressed, for a row of toggles inside a bar.
   quiet: "border-transparent bg-transparent text-fg",
 };
 
@@ -31,7 +30,7 @@ export type ToggleButtonProps = Omit<ComponentPropsWithRef<"button">, "children"
 
 /**
  * A button that's on or off, like Bold (docs/design-system.md, section 9): `aria-pressed`, and when on, the
- * `selected` fill, a 2px `accent` outline and bold text (section 7), so never color alone.
+ * `selected` fill, an `accent` outline and heavier words (section 7), so never color alone.
  */
 export function ToggleButton(props: ToggleButtonProps) {
   const {

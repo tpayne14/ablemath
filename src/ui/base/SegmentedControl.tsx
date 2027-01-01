@@ -1,7 +1,15 @@
-import { useRef, type ComponentPropsWithRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { stepIndex } from "./behaviour";
 import { BoldReserve } from "./ButtonContent";
-import { FOCUS_RING, ICON, TRANSITION } from "./styles";
+import { FOCUS_RING, ICON, TRAY } from "./styles";
+import { Thumb } from "./Thumb";
 
 export type SegmentedOption<T extends string = string> = {
   value: T;
@@ -45,13 +53,15 @@ const KEY_STEPS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLe
  * with Home and End for the first and last. Space (and Enter, since each segment is a native button)
  * chooses the focused segment. Arrow keys pass over unavailable choices.
  *
- * Looks (sections 5 and 7): the parts sit in one surface tray, the whole control at least
- * --mc-size-target. The chosen part is the page's background in a surface tray, bold, with a 2px `accent` ring
- * (the Direction C design), so not color alone.
+ * Looks (sections 5 and 7): the parts sit in one `surface-2` tray, each at least --mc-size-target. The chosen part is a
+ * raised marker on the page's background with a thin `accent` ring, its words heavier, so not color alone; the marker
+ * slides to the next choice (Thumb). The parts share the row, and take a second one when they can't all fit in it (big
+ * text on a phone) rather than spilling out.
  */
 export function SegmentedControl<T extends string>(props: SegmentedControlProps<T>) {
   const { options, value, onValueChange, disabled = false, label, className = "", ...rest } = props;
   const segments = useRef<(HTMLButtonElement | null)[]>([]);
+  const group = useId();
   checkOptionCount(options.length);
 
   const canUse = (index: number) => !disabled && !options[index]?.disabled;
@@ -85,7 +95,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
       role="radiogroup"
       aria-label={label}
       aria-disabled={disabled || undefined}
-      className={`inline-grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 rounded-(--mc-radius) border border-solid border-line bg-surface p-0.5 aria-disabled:opacity-50 ${className}`}
+      className={`inline-flex max-w-full flex-wrap gap-0.5 ${TRAY} aria-disabled:opacity-50 ${className}`}
       {...rest}
     >
       {options.map((option, index) => {
@@ -106,22 +116,27 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
             onClick={() => choose(index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={[
-              "relative inline-flex min-w-0 items-center justify-center gap-2 px-3 text-center font-sans leading-tight whitespace-nowrap text-(length:--mc-text-sm) text-fg",
+              "relative isolate z-[1] inline-flex min-w-0 flex-auto items-center justify-center gap-2 border-0 bg-transparent px-3 text-center font-sans leading-tight whitespace-nowrap text-(length:--mc-text-sm) text-muted",
               // Each part is a whole target; the tray's padding and edge go round them.
-              "min-h-(--mc-size-target) rounded-(--mc-radius-sm)",
-              TRANSITION,
+              "min-h-(--mc-size-target) rounded-(--mc-radius)",
+              "transition-[color] duration-(--mc-duration-fast) ease-(--mc-ease)",
               FOCUS_RING,
               // The ring is drawn over the neighbors rather than under them.
               "focus-visible:z-10",
-              // The chosen part (the Direction C design): the page's background in the surface tray, bold, with a
-              // 2px accent ring, so not color alone.
-              "aria-checked:bg-bg aria-checked:font-bold aria-checked:shadow-[0_0_0_2px_var(--mc-accent)]",
-              "not-aria-disabled:not-aria-checked:hover:bg-surface-2",
+              // The chosen part sits lowest, so its marker passes under the others' words as it slides.
+              "aria-checked:z-0 aria-checked:font-bold aria-checked:text-fg",
+              "not-aria-disabled:not-aria-checked:hover:text-fg",
               "aria-disabled:cursor-not-allowed",
               // A whole unavailable control is dimmed once, on the group, not again on each part.
               option.disabled && !disabled ? "opacity-50" : "",
             ].join(" ")}
           >
+            {checked ? (
+              <Thumb
+                group={group}
+                className="inset-0 rounded-(--mc-radius) bg-(--mc-thumb) shadow-[inset_0_0_0_1.5px_var(--mc-accent),var(--mc-shadow-sm)]"
+              />
+            ) : null}
             {option.icon ? (
               <span aria-hidden="true" className={ICON}>
                 {option.icon}

@@ -1,4 +1,5 @@
 import { Button } from "../base";
+import { TRAY } from "../base/styles";
 
 export interface SizeChoice {
   value: number;
@@ -23,12 +24,13 @@ export function TextSizeControl(props: {
   const here = sorted.find((o) => o.value === props.value);
   const word = props.label.toLowerCase();
   return (
-    <div role="group" aria-label={props.label} className="flex min-w-0 flex-col gap-1" data-testid="text-size">
-      <span aria-hidden="true" className="text-(length:--mc-text-sm) text-muted">
+    <div role="group" aria-label={props.label} className="flex min-w-0 flex-col gap-1.5" data-testid="text-size">
+      <span aria-hidden="true" className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
         {props.label}
       </span>
-      <div className="grid grid-cols-3 gap-(--mc-size-gap)">
+      <div className={`grid grid-cols-3 gap-(--mc-size-gap) ${TRAY}`}>
         <Button
+          variant="quiet"
           disabled={!smaller}
           onClick={() => smaller && props.onChange(smaller.value)}
           data-testid="text-size-smaller"
@@ -36,12 +38,13 @@ export function TextSizeControl(props: {
           A−<span className="sr-only"> smaller {word}</span>
         </Button>
         <span
-          className="flex min-h-(--mc-size-target) items-center justify-center font-bold"
+          className="flex min-h-(--mc-size-target) items-center justify-center font-medium tabular-nums"
           data-testid="text-size-value"
         >
           {here?.label ?? String(Math.round(props.value))}
         </span>
         <Button
+          variant="quiet"
           disabled={!larger}
           onClick={() => larger && props.onChange(larger.value)}
           data-testid="text-size-larger"

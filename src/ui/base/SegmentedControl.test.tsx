@@ -109,12 +109,14 @@ describe("SegmentedControl", () => {
     expect(checkedName()).toBe("Large");
   });
 
-  it("shows the chosen part by more than color: a 2px accent ring and bold words on the page's background", () => {
+  it("shows the chosen part by more than color: a raised marker with an accent ring, and heavier words", () => {
     render(<Sizes />);
-    const classes = radio("Standard").className;
-    expect(classes).toContain("aria-checked:bg-bg");
-    expect(classes).toContain("aria-checked:shadow-[0_0_0_2px_var(--mc-accent)]");
-    expect(classes).toContain("aria-checked:font-bold");
+    expect(radio("Standard").className).toContain("aria-checked:font-bold");
+    const markers = document.querySelectorAll(".mc-thumb");
+    expect(markers).toHaveLength(1);
+    expect(markers[0]!.parentElement).toBe(radio("Standard"));
+    expect(markers[0]!.className).toContain("bg-(--mc-thumb)");
+    expect(markers[0]!.className).toContain("inset_0_0_0_1.5px_var(--mc-accent)");
   });
 
   it("uses the target-size, focus and color tokens, never literal values", () => {

@@ -212,9 +212,9 @@ function VoicePill({
         data-fading={fading ? "" : undefined}
         className={
           panel
-            ? "mc-voice-pill mc-slide-in-left pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-start gap-2 rounded-[10px] border border-solid border-danger bg-bg py-2 ps-2.5 pe-1 text-(length:--mc-text-base) text-fg shadow-(--mc-shadow)"
+            ? "mc-voice-pill mc-slide-in-left pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-start gap-2 rounded-(--mc-radius) border border-solid border-danger bg-raised py-2 ps-2.5 pe-1 text-(length:--mc-text-base) text-fg shadow-(--mc-shadow)"
             : field
-              ? `mc-voice-pill pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-[10px] bg-bg ps-2.5 pe-1 text-(length:--mc-text-base) text-fg ${
+              ? `mc-voice-pill pointer-events-auto flex min-h-(--mc-size-target) w-full min-w-0 flex-nowrap items-center gap-2 overflow-hidden rounded-(--mc-radius) bg-bg ps-2.5 pe-1 text-(length:--mc-text-base) text-fg ${
                   kind === "error"
                     ? "shadow-[inset_0_0_0_2px_var(--mc-danger)]"
                     : "shadow-[inset_0_0_0_2px_var(--mc-accent)]"

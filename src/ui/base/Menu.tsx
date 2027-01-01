@@ -13,7 +13,7 @@ import { Button, type ButtonProps, type ButtonVariant } from "./Button";
 import { isUnavailable, setRef, stepIndex, type Labelled } from "./behaviour";
 import { ICON } from "./styles";
 import { Check } from "lucide-react";
-import { dangerous, MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR, MENU_TITLE } from "./menuStyles";
+import { dangerous, MENU_DANGER, MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR, MENU_TITLE } from "./menuStyles";
 
 export type MenuItem = {
   /** The words on the item, and its name ("Delete the graph"). Always given: never an icon alone. */
@@ -292,6 +292,7 @@ export function Menu(props: MenuProps) {
         <div
           ref={menu}
           id={menuId}
+          data-anim="pop"
           role="menu"
           aria-labelledby={triggerId}
           tabIndex={-1}
@@ -301,7 +302,7 @@ export function Menu(props: MenuProps) {
               ? { left: placement.left, top: placement.top, maxHeight: placement.maxHeight }
               : { left: 0, top: 0, visibility: "hidden" }
           }
-          className={`fixed inset-auto z-(--mc-z-drawer) m-0 text-fg ${MENU_PANEL}`}
+          className={`fixed inset-auto z-(--mc-z-drawer) m-0 ${MENU_PANEL}`}
         >
           {items.map((item, index) => (
             <Fragment key={index}>
@@ -323,11 +324,11 @@ export function Menu(props: MenuProps) {
                 aria-keyshortcuts={item.shortcut?.keys}
                 {...item.data}
                 onClick={() => choose(index)}
-                className={`${MENU_ITEM} ${dangerous(item.label) ? "text-danger!" : ""}`}
+                className={`${MENU_ITEM} ${dangerous(item.label) ? MENU_DANGER : ""}`}
               >
                 {item.check ? (
-                  <span aria-hidden="true" className={`${ICON} size-5`}>
-                    {item.check.on ? <Check size={18} strokeWidth={3} /> : null}
+                  <span aria-hidden="true" className={`${ICON} size-5 [&_svg]:text-accent!`}>
+                    {item.check.on ? <Check size={18} strokeWidth={2.75} /> : null}
                   </span>
                 ) : null}
                 {item.icon ? (

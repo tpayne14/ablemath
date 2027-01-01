@@ -155,7 +155,7 @@ function Showing({ studentId, classId, kind, helpOn }: ShowingProps) {
       <div
         role="group"
         aria-label="Your teacher's screen"
-        className="flex min-w-0 flex-wrap items-center justify-center gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-2 shadow-(--mc-shadow)"
+        className="flex min-w-0 flex-wrap items-center justify-center gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-raised p-2 shadow-(--mc-shadow)"
       >
         <span className={`min-w-0 font-bold ${WRAP}`}>{names}</span>
         {helped ? <span className={`min-w-0 ${WRAP}`}>{SHOWN_HELP}</span> : null}

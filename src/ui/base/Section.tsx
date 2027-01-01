@@ -1,9 +1,9 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { FOCUS_RING, TARGET, TRANSITION } from "./styles";
 
 export interface SectionProps {
-  /** The section's name, always shown: 16px bold in the text color. */
+  /** The section's name, always shown. */
   title: string;
   /** Open or closed. Controlled: the section only asks for a change, through `onOpenChange`. */
   open: boolean;
@@ -18,7 +18,8 @@ export interface SectionProps {
  * A collapsible section of a panel (docs/design-system.md, section 9): a hairline above, then a header button the
  * full width of the panel holding the title and a chevron, and under it the content. The header is the one control:
  * `aria-expanded`, Enter or Space toggles. A closed section's content is not on the page, so nothing in it is
- * reached by Tab, by a screen reader or by switch scanning until it is opened.
+ * reached by Tab, by a screen reader or by switch scanning until it is opened. It opens the room it needs and closes it
+ * again (`data-anim="collapse"`), and the chevron turns.
  */
 export function Section({ title, open, onOpenChange, children, id, className = "" }: SectionProps) {
   const made = useId();
@@ -31,14 +32,22 @@ export function Section({ title, open, onOpenChange, children, id, className = "
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           onClick={() => onOpenChange(!open)}
-          className={`flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-5 py-1 text-start font-sans text-base font-bold text-fg hover:bg-surface-2 ${TARGET} ${TRANSITION} ${FOCUS_RING} focus-visible:-outline-offset-(--mc-focus-width)`}
+          className={`flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-5 py-1 text-start font-sans text-(length:--mc-text-base) font-bold text-fg hover:bg-surface ${TARGET} ${TRANSITION} ${FOCUS_RING} focus-visible:-outline-offset-(--mc-focus-width)`}
         >
           <span>{title}</span>
-          {open ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
+          <ChevronRight
+            size={18}
+            aria-hidden="true"
+            className={`shrink-0 text-muted transition-[rotate] duration-(--mc-duration) ease-(--mc-ease) ${open ? "rotate-90" : "rtl:rotate-180"}`}
+          />
         </button>
       </h3>
       {open ? (
-        <div id={bodyId} className="flex min-w-0 flex-col gap-3 px-5 pt-1 pb-4 [&>button]:self-start">
+        <div
+          id={bodyId}
+          data-anim="collapse"
+          className="flex min-w-0 flex-col gap-3 px-5 pt-1 pb-4 [&>button]:self-start"
+        >
           {children}
         </div>
       ) : null}

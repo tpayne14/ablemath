@@ -46,7 +46,7 @@ test.describe("color-coded terms", () => {
     await page.keyboard.press("Space");
     await page.keyboard.press("Escape");
     // Light theme: terms with x blue, numbers orange.
-    await expect.poll(() => colors(page)).toEqual(expect.arrayContaining(["rgb(29, 78, 216)", "rgb(162, 71, 10)"]));
+    await expect.poll(() => colors(page)).toEqual(expect.arrayContaining(["rgb(27, 86, 220)", "rgb(162, 71, 10)"]));
     await expect(equation(page).locator(".underline-line").first()).toBeVisible();
     await expect(equation(page).locator(".overline-line").first()).toBeVisible();
     await expect(equation(page).locator(".ML__box").first()).toBeVisible();
@@ -95,7 +95,7 @@ test.describe("color-coded terms", () => {
     await seed(page, { theme: "dark", colorTerms: true });
     await openApp(page);
     await addEquation(page);
-    await expect.poll(() => colors(page)).toEqual(expect.arrayContaining(["rgb(26, 75, 162)", "rgb(116, 38, 0)"]));
+    await expect.poll(() => colors(page)).toEqual(expect.arrayContaining(["rgb(27, 78, 167)", "rgb(116, 38, 0)"]));
   });
 
   for (const theme of ["light", "dark", "high-contrast"] as const) {

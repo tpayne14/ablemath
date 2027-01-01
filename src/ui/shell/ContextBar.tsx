@@ -653,11 +653,12 @@ export function ContextBar({
       role="toolbar"
       aria-label={`${label} tools`}
       data-testid="context-bar"
+      data-anim="rise"
       data-floating-bar=""
       inert={inert}
       onKeyDown={onKeyDown}
       {...consumePointer}
-      className={`fixed top-0 left-0 z-(--mc-z-bar) flex w-max items-center gap-(--mc-size-gap) rounded-[14px] border border-line bg-bg p-1.5 shadow-(--mc-shadow) [&_[data-testid=style-bar]]:rounded-none [&_[data-testid=style-bar]]:border-0 [&_[data-testid=style-bar]]:p-0 [&_[data-testid=style-bar]]:shadow-none ${
+      className={`fixed top-0 left-0 mc-island z-(--mc-z-bar) flex w-max items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-line bg-raised p-(--mc-inset) shadow-(--mc-shadow) [&_[data-testid=style-bar]]:rounded-none [&_[data-testid=style-bar]]:border-0 [&_[data-testid=style-bar]]:p-0 [&_[data-testid=style-bar]]:shadow-none ${
         phone ? "flex-nowrap" : "flex-wrap justify-center"
       }`}
       style={{ visibility: "hidden" }}
@@ -696,7 +697,8 @@ export function ContextBar({
           role="group"
           aria-label="Style"
           data-testid="style-floater"
-          className="fixed inset-x-2 z-(--mc-z-bar) mx-auto flex max-w-md justify-center [&_span.w-px]:hidden rounded-[14px] border border-line bg-bg p-2 shadow-(--mc-shadow)"
+          data-anim="rise"
+          className="fixed inset-x-2 z-(--mc-z-bar) mx-auto flex max-w-md justify-center [&_span.w-px]:hidden rounded-(--mc-radius-lg) border border-line bg-raised p-2 shadow-(--mc-shadow)"
           style={floaterAt}
         >
           {style}

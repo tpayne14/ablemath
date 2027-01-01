@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { LiveRegions } from "../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../settings/settings";
 import { Button, Dialog } from "../../ui/base";
+import { Logo } from "../../ui/brand/Logo";
 import { BigKeyboard } from "../../ui/math/BigKeyboard";
 import { DwellKeyboardPanel, ScanPanel } from "../../ui/shell/ScanPanel";
 import type { MeBody } from "../../../shared/auth";
@@ -335,9 +336,10 @@ function Header({ session, route }: { session: Session | null; route: Route }) {
       data-print="hide"
       data-scan-region="page"
       aria-label="AbleMath"
-      className="flex flex-wrap items-center justify-between gap-(--mc-size-gap) border-0 border-b border-solid border-line p-2"
+      className="flex flex-wrap items-center justify-between gap-(--mc-size-gap) border-0 border-b border-solid border-line bg-bg px-4 py-2"
     >
       <nav aria-label="AbleMath" className="flex flex-wrap items-center gap-(--mc-size-gap)">
+        <Logo size="1.75rem" className="me-3" />
         <a href="/" className={LINK}>
           Back to the board
         </a>

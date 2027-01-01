@@ -912,9 +912,9 @@ test.describe("the SVG board", () => {
     await expect(page.locator('[data-object-id="arrow"] [data-part="arrowhead"]')).toBeVisible();
     await expect(page.locator('[data-object-id="frame"] [data-part="name"]')).toHaveText("Group work");
     await expect(page.locator('[data-object-id="text"] tspan')).toHaveText(["Hello", "board"]);
-    // Board text is in the student's font setting (Atkinson Hyperlegible by default), not Excalidraw's Nunito.
+    // Board text is in the student's font setting (Lexend by default), not Excalidraw's Nunito.
     const font = await page.locator('[data-object-id="text"] text').evaluate((t) => getComputedStyle(t).fontFamily);
-    expect(font).toContain("Atkinson Hyperlegible");
+    expect(font).toContain("Lexend");
     const picture = (await page.locator('[data-object-id="pic"] image').boundingBox())!;
     expect(picture.width).toBeCloseTo(60 * v.s, 0);
 

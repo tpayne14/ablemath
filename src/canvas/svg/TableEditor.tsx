@@ -714,7 +714,7 @@ function EditorMenu({
       onKeyDown={move}
       onMouseDown={(e) => e.preventDefault()}
       style={style}
-      className="absolute z-10 flex w-max min-w-48 flex-col gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg p-1 shadow-(--mc-shadow)"
+      className="absolute z-10 flex w-max min-w-48 flex-col gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-raised p-1 shadow-(--mc-shadow)"
     >
       {items.map((item) => (
         <div key={item.label} className="contents">

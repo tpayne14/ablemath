@@ -7,21 +7,22 @@ import { BUTTON_BASE, TARGET } from "./styles";
 export type ButtonVariant = "default" | "primary" | "danger" | "quiet";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // A `border` edge on the page's background, as in the prototype (.btn).
-  default: "border-border bg-bg text-fg not-aria-disabled:hover:bg-surface-2",
-  // The main action, in `accent`. The design system gives no hover for it, and a surface-2 fill would
-  // drop the accent, so hover underlines the words instead (contrast stays as tested).
-  primary: "border-accent bg-accent text-accent-fg not-aria-disabled:hover:underline",
-  // Deleting: `danger` words and edge. The words say what happens ("Delete the graph"), so not color alone.
-  danger: "border-danger bg-bg text-danger not-aria-disabled:hover:bg-surface-2",
-  // No edge: Cancel beside a primary action, and Close in a dialog's corner (the Dialog design).
-  quiet: "border-transparent bg-transparent text-fg not-aria-disabled:hover:bg-surface-2",
+  // A soft fill with no edge; on a floating bar no fill either (tokens.css, --mc-control).
+  default: "border-control-edge bg-control text-fg not-aria-disabled:hover:bg-control-hover",
+  // The main action, in `accent`, one to a screen: the only button with any depth.
+  primary:
+    "border-transparent bg-accent bg-(image:--mc-accent-fill) bg-origin-border text-accent-fg shadow-(--mc-shadow-sm) not-aria-disabled:hover:bg-none not-aria-disabled:hover:bg-accent-strong",
+  // Deleting: `danger` words on a pale tint. The words say what happens ("Delete the graph"), so not color alone.
+  danger:
+    "mc-danger border-(--mc-danger-edge,transparent) bg-(--mc-danger-fill,var(--mc-danger-bg)) text-danger not-aria-disabled:hover:border-danger not-aria-disabled:hover:bg-danger-bg",
+  // No fill until hovered: Cancel beside a primary action, and Close in a dialog's corner.
+  quiet: "border-transparent bg-transparent text-fg not-aria-disabled:hover:bg-control-hover",
 };
 
 const SIZES = {
-  /** --mc-size-target: 44px at Standard. */
+  /** --mc-size-target: 40px in Compact. */
   target: TARGET,
-  /** --mc-size-target-key: 48px at Standard. Done, and the main action in a bar. */
+  /** --mc-size-target-key: 44px in Compact. Done, and the main action in a bar. */
   key: "min-h-(--mc-size-target-key) min-w-(--mc-size-target-key)",
 } as const;
 

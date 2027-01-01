@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { CLASSES_ON } from "../classesOn";
 import {
+  FONTS,
   GRAPH_SOUND_LENGTHS,
   TEXT_SCALES,
   useMediaQuery,
@@ -27,6 +28,7 @@ import {
 import { speechInputSupported } from "../voice/recognition";
 import { useVoice } from "../voice/voice";
 import { Button, CloseButton, Dialog, SegmentedControl, Switch } from "./base";
+import { FIELD } from "./base/styles";
 import { DWELL_TIMES } from "../access/dwell";
 import { MicMeter } from "./MicMeter";
 import { ProfilesSettings } from "./ProfilesSettings";
@@ -239,7 +241,9 @@ export function SettingsDialog({
                   <SectionBody id={section} open={open} onShortcuts={onShortcuts} />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-0 border-t border-solid border-line px-7 py-3 text-(length:--mc-text-sm) text-muted max-md:px-4">
-                  <span>Changes apply straight away and are saved on this device.</span>
+                  <span className="min-w-0 flex-1 basis-56">
+                    Changes apply straight away and are saved on this device.
+                  </span>
                   <Button onClick={settings.reset}>Reset to defaults</Button>
                 </div>
               </div>
@@ -279,19 +283,8 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             legend="Font"
             value={settings.font}
             onChange={(font) => settings.update({ font })}
-            options={[
-              {
-                value: "hyperlegible",
-                label: "Atkinson Hyperlegible",
-                style: { fontFamily: '"Atkinson Hyperlegible", sans-serif' },
-              },
-              {
-                value: "opendyslexic",
-                label: "OpenDyslexic",
-                style: { fontFamily: '"OpenDyslexic", sans-serif' },
-              },
-              { value: "system", label: "My device's font", style: { fontFamily: "system-ui, sans-serif" } },
-            ]}
+            options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.family } }))}
+            caption="Lexend is made for easier reading. Atkinson Hyperlegible tells similar letters apart for low vision, and OpenDyslexic is made for dyslexia."
           />
           <Segment<MotionSetting>
             legend="Motion"
@@ -302,7 +295,7 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
               { value: "reduce", label: "Reduce motion" },
               { value: "full", label: "Allow motion" },
             ]}
-            caption="Reduce motion stops animated zooming and scrolling."
+            caption="Reduce motion stops everything that slides, fades or zooms."
           />
           <Switch
             label="Color-coded terms"
@@ -637,7 +630,7 @@ function ReadingSettings() {
               value={settings.voiceURI}
               aria-describedby={voiceNoteId}
               onChange={(e) => settings.update({ voiceURI: e.target.value })}
-              className="min-h-(--mc-size-target) w-full rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-2.5 text-(length:--mc-text-base) text-fg"
+              className={`min-h-(--mc-size-target) w-full px-3 ${FIELD}`}
             >
               <option value="">
                 {automatic
@@ -751,7 +744,7 @@ function MicrophoneSettings({ open }: { open: boolean }) {
           value={settings.micDeviceId}
           aria-describedby={microphones.length ? undefined : micNoteId}
           onChange={(e) => settings.update({ micDeviceId: e.target.value })}
-          className="min-h-(--mc-size-target) w-full rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg px-2.5 text-(length:--mc-text-base) text-fg"
+          className={`min-h-(--mc-size-target) w-full px-3 ${FIELD}`}
         >
           <option value="">The browser's default microphone</option>
           {microphones.map((m) => (

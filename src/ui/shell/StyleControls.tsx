@@ -13,7 +13,7 @@ import { paletteColor, slotsChanged, slotsFor, withSlot, withoutSlots, type Slot
 import { BLACK, colorName, HUES, STROKE_WIDTHS, WHITE, type NamedColor } from "../../doc/palette";
 import { useMediaQuery, useSettings } from "../../settings/settings";
 import { Button, ToggleButton, Tooltip } from "../base";
-import { FOCUS_RING, TRANSITION } from "../base/styles";
+import { FOCUS_RING, PRESS, TRANSITION } from "../base/styles";
 import { capital, fillFor, same, TEXT_SIZE_CHOICES } from "./styleHelpers";
 
 /**
@@ -73,13 +73,17 @@ export function Swatch({
         data-swatch=""
         data-changeable={changeable ? "" : undefined}
         onClick={(e) => onPick(e.currentTarget)}
-        className={`relative inline-flex size-(--mc-size-swatch) shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 ${TRANSITION} ${FOCUS_RING}`}
-        style={chosen ? { boxShadow: "0 0 0 2px var(--mc-bg), 0 0 0 4px var(--mc-accent)" } : undefined}
+        className={`group relative inline-flex size-(--mc-size-swatch) shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 ${TRANSITION} ${PRESS} ${FOCUS_RING}`}
         {...rest}
       >
         <span
           aria-hidden="true"
-          className={`absolute inset-0 rounded-full border border-solid border-black/15 ${color !== null && dark ? "mc-embed-dark" : ""}`}
+          // The ring round the chosen one closes in on it: a gap of the page's color, then `accent`.
+          className={`absolute inset-[14%] rounded-full border border-solid border-black/15 transition-[box-shadow,scale] duration-(--mc-duration) ease-(--mc-ease-out) group-not-aria-pressed:group-hover:scale-108 ${
+            chosen
+              ? "shadow-[0_0_0_2px_var(--mc-bg),0_0_0_4px_var(--mc-accent)]"
+              : "shadow-[0_0_0_2px_transparent,0_0_0_2px_transparent]"
+          } ${color !== null && dark ? "mc-embed-dark" : ""}`}
           style={
             color === null
               ? {
@@ -328,7 +332,7 @@ export function MoreColors(props: {
             setAnchor(e.currentTarget);
             setOpen((o) => !o);
           }}
-          className={`inline-flex size-(--mc-size-swatch) shrink-0 items-center justify-center rounded-full border border-solid border-muted bg-bg p-0 text-fg ${TRANSITION} ${FOCUS_RING}`}
+          className={`inline-flex size-(--mc-size-swatch) shrink-0 items-center justify-center rounded-full border-0 bg-control p-0 text-fg shadow-[inset_0_0_0_1px_var(--mc-border)] hover:bg-control-hover aria-expanded:bg-selected aria-expanded:text-accent aria-expanded:shadow-[inset_0_0_0_1.5px_var(--mc-accent)] ${TRANSITION} ${PRESS} ${FOCUS_RING}`}
           style={custom ? { background: custom } : undefined}
         >
           {custom ? <Check size={14} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
@@ -455,7 +459,8 @@ function PalettePanel(props: {
       role="group"
       aria-label={title === "Fill" ? "Fill colors" : "Colors"}
       data-testid="more-colors"
-      className="fixed z-(--mc-z-bar) overflow-y-auto overscroll-contain rounded-(--mc-radius-lg) border border-line bg-bg p-2 shadow-(--mc-shadow)"
+      data-anim="pop"
+      className="fixed z-(--mc-z-bar) overflow-y-auto overscroll-contain mc-popup rounded-(--mc-radius-lg) border border-line bg-raised p-2 shadow-(--mc-shadow)"
       style={at ? { left: at.left, bottom: at.bottom, maxHeight: at.maxHeight } : undefined}
     >
       {heading ? (
@@ -477,7 +482,7 @@ function PalettePanel(props: {
                 onFocus={() => setCursor(c.value)}
                 aria-pressed={same(value, c.value)}
                 aria-label={capital(c.name)}
-                className={`inline-flex min-h-(--mc-size-target) min-w-(--mc-size-target) items-center justify-center rounded-(--mc-radius) border-0 bg-transparent p-0 hover:bg-surface-2 aria-pressed:bg-selected ${FOCUS_RING}`}
+                className={`inline-flex min-h-(--mc-size-target) min-w-(--mc-size-target) items-center justify-center rounded-(--mc-radius) border-0 bg-transparent p-0 hover:bg-surface-2 aria-pressed:bg-selected aria-pressed:shadow-[inset_0_0_0_1.5px_var(--mc-accent)] ${TRANSITION} ${PRESS} ${FOCUS_RING}`}
                 // Each row starts a new line of the grid (the first row is shorter).
                 style={col === 0 ? { gridColumnStart: 1 } : undefined}
                 onKeyDown={(e) => onGridKey(e, r, col)}

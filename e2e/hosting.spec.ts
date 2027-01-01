@@ -32,8 +32,8 @@ test.describe("hosting headers (public/_headers)", () => {
     });
     expect(fonts.failed).toEqual([]);
     // The Excalidraw board writes text in its own Nunito; the new board in the student's font setting.
-    const textFont = (await boardKind(page)) === "svg" ? "Atkinson Hyperlegible" : "Nunito";
-    expect(fonts.loaded).toEqual(expect.arrayContaining([textFont, "Atkinson Hyperlegible", "KaTeX_Main"]));
+    const textFont = (await boardKind(page)) === "svg" ? "Lexend Variable" : "Nunito";
+    expect(fonts.loaded).toEqual(expect.arrayContaining([textFont, "Lexend Variable", "KaTeX_Main"]));
   });
 
   // docs/phase3-plan.md, section 2: the free app never needs the server.

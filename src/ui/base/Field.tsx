@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { useId, type ComponentPropsWithRef } from "react";
 import { isUnavailable } from "./behaviour";
-import { FOCUS_RING, ICON, TRANSITION } from "./styles";
+import { FIELD, ICON } from "./styles";
 
 export type FieldProps = Omit<
   ComponentPropsWithRef<"input">,
@@ -37,7 +37,7 @@ export type FieldProps = Omit<
  * on-screen keyboard; the error goes under the field, as section 9 says. Both describe the input, the
  * error first, then any aria-describedby given.
  *
- * The input is at least --mc-size-target tall, in --mc-text-base, with a `border` edge and the focus ring.
+ * The input is at least --mc-size-target tall, in --mc-text-base, with a `border` edge that becomes the focus ring.
  * `disabled` follows section 7: 50% opacity and aria-disabled, and the field stays focusable but can't be
  * changed (it's made read-only), so a student can still reach it and hear why. `readOnly` alone shows a
  * `surface` fill: the value can be read and copied but not changed.
@@ -65,8 +65,8 @@ export function Field(props: FieldProps) {
   const unavailable = isUnavailable(disabled, ariaDisabled);
   const describedByIds = [invalid ? errorId : "", hint ? hintId : "", describedBy ?? ""].join(" ").trim();
   return (
-    <div className={`flex flex-col gap-1 font-sans leading-tight ${containerClassName}`}>
-      <label htmlFor={id} className="text-(length:--mc-text-sm) text-muted">
+    <div className={`flex flex-col gap-1.5 font-sans leading-tight ${containerClassName}`}>
+      <label htmlFor={id} className="text-(length:--mc-text-sm) font-medium text-fg">
         {label}
       </label>
       {hint ? (
@@ -83,10 +83,7 @@ export function Field(props: FieldProps) {
         aria-describedby={describedByIds || undefined}
         className={[
           "w-full min-h-(--mc-size-target) px-3",
-          "rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg",
-          "font-sans text-(length:--mc-text-base) text-fg placeholder:text-muted",
-          TRANSITION,
-          FOCUS_RING,
+          FIELD,
           // Invalid: a `danger` edge as well, but the icon and sentence below are what say it.
           "aria-invalid:border-danger",
           "read-only:bg-surface",
@@ -96,7 +93,11 @@ export function Field(props: FieldProps) {
         {...rest}
       />
       {invalid ? (
-        <span id={errorId} className="flex items-start gap-2 text-(length:--mc-text-base) text-danger">
+        <span
+          id={errorId}
+          data-anim="collapse"
+          className="flex items-start gap-2 text-(length:--mc-text-sm) leading-snug text-danger"
+        >
           <span aria-hidden="true" className={ICON}>
             <CircleAlert data-testid="field-error-icon" />
           </span>

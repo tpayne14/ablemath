@@ -60,7 +60,11 @@ describe("Switch", () => {
     await user.click(theSwitch());
     expect(theSwitch()).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("switch-track")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByTestId("switch-thumb").className).toContain("group-aria-checked:translate-x-5.5");
+    expect(screen.getByTestId("switch-thumb").className).toContain("group-aria-checked:translate-x-5");
+    // And a check mark on the thumb, so not the track's color alone.
+    expect(screen.getByTestId("switch-thumb").querySelector("svg")?.getAttribute("class")).toContain(
+      "group-aria-checked:opacity-100",
+    );
     expect(screen.getByTestId("switch-track").className).toContain("group-aria-checked:bg-accent");
   });
 
@@ -95,7 +99,7 @@ describe("Switch", () => {
     expect(classes).toContain("focus-visible:outline-(length:--mc-focus-width)");
     expect(screen.getByText("White and yellow on black.").className).toContain("text-(length:--mc-text-sm)");
     // The thumb slides at the motion token's speed, which Reduce motion makes instant.
-    expect(screen.getByTestId("switch-thumb").className).toContain("duration-(--mc-duration-fast)");
+    expect(screen.getByTestId("switch-thumb").className).toContain("duration-(--mc-duration)");
     const all = [theSwitch(), ...theSwitch().querySelectorAll("*")].map((el) => el.getAttribute("class") ?? "");
     expect(all.join(" ")).not.toMatch(/#[0-9a-f]{3,8}\b|\[\d+px\]/i);
   });

@@ -37,7 +37,8 @@ test.describe("saving, export and import", () => {
     await expect(outlineItems(page)).toHaveCount(2);
     // The canvas in the first tab draws it too, and undo there doesn't take back the other tab's change.
     await expect
-      .poll(async () => (await drawnObjects(page)).map((o) => [o.type, o.text]))
+      // A shape's words are drawn in as many lines as its width and the font need.
+      .poll(async () => (await drawnObjects(page)).map((o) => [o.type, o.text?.replace(/\s+/g, " ")]))
       .toEqual([
         ["text", "from the first tab"],
         ["rectangle", "from the second"],

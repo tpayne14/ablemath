@@ -1,8 +1,8 @@
 import { useId, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { FIELD } from "./base/styles";
 
-/** The one field look: the `--mc-border-width` border, `--mc-radius`, `border`, `bg` and the base text size. */
-export const FIELD_LOOK =
-  "rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg text-(length:--mc-text-base) text-fg placeholder:text-muted";
+/** The one field look (base/styles.ts). */
+export const FIELD_LOOK = FIELD;
 /** Where the field sits: at least --mc-size-target tall, padded. Add a width. */
 export const FIELD_SIZE = "min-h-(--mc-size-target) px-3 py-1";
 const INPUT = `${FIELD_SIZE} w-full ${FIELD_LOOK}`;
@@ -38,8 +38,8 @@ function FieldShell({ label, hint, children }: FieldShellProps) {
   const inputId = useId();
   const hintId = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-(length:--mc-text-sm) text-muted">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={inputId} className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
         {label}
       </label>
       {children({ inputId, hintId: hint ? hintId : undefined })}

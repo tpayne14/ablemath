@@ -216,7 +216,7 @@ function Ways({ account, card, words, refusal }: WaysProps) {
       <p className="m-0">Pick any one of these. Your teacher gave you a card or a code.</p>
       <SegmentedControl<"shared" | "own">
         label="Whose device is this?"
-        className="seg w-full grid-flow-row! grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]!"
+        className="seg w-full"
         options={[
           { value: "shared", label: "Shared device" },
           { value: "own", label: "My own device" },
