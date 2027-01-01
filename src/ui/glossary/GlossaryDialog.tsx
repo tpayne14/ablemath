@@ -1,8 +1,9 @@
-import { Search, Volume2 } from "lucide-react";
+import { Plus, Search, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useReadAloud } from "../../audio/useReadAloud";
 import { GLOSSARY, glossaryEntry } from "../../math/glossary";
 import { Button, Dialog } from "../base";
+import { CHOICE, SEARCH, SEARCH_INPUT } from "../base/styles";
 import { VoiceNotice } from "../ReadingStrip";
 import { EquationView } from "../math/EquationView";
 import { GlossaryPicture } from "./GlossaryPicture";
@@ -10,9 +11,10 @@ import { useGlossary } from "./glossaryState";
 
 /**
  * The glossary (roadmap 2.20, K3): the words on the left, found by typing, and the one picked on the right with
- * its meaning, an example, a picture, and a way to hear it. A real dialog: focus stays inside, Escape closes.
+ * its meaning, an example, a picture, a way to hear it, and a way to put it on the board as a card (`onAdd`, left out
+ * where nothing can be added). A real dialog: focus stays inside, Escape closes.
  */
-export function GlossaryDialog() {
+export function GlossaryDialog({ onAdd }: { onAdd?: ((word: string) => void) | undefined } = {}) {
   const { open, word, asked, closeGlossary } = useGlossary();
   const read = useReadAloud();
   const start = useRef<HTMLDivElement>(null);
@@ -83,23 +85,6 @@ export function GlossaryDialog() {
       size="xl"
       initialFocus={start}
       closeOnBackdrop
-      headerExtras={
-        <label className="flex h-(--mc-size-target) w-75 items-center gap-2 rounded-(--mc-radius) bg-surface ps-2.5 pe-2 max-md:order-last max-md:w-full">
-          <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
-          <input
-            className="min-h-(--mc-size-target) min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
-            aria-label="Find a word"
-            placeholder="Find a word"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              // Narrowing the list chooses its first match.
-              const first = matches(e.target.value.trim().toLowerCase())[0];
-              if (first) setPicked(first.word);
-            }}
-          />
-        </label>
-      }
     >
       <div
         ref={start}
@@ -107,14 +92,45 @@ export function GlossaryDialog() {
         role="group"
         aria-label="Glossary"
         // The same two columns at every size (the owner, T10): the words on the left, the meaning on the right, and each
-        // column scrolls by itself.
-        className="grid h-full min-h-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)] outline-none md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]"
+        // column scrolls by itself. The search stands over the words it narrows; on a phone, over both.
+        className="grid h-full min-h-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[auto_minmax(0,1fr)] outline-none md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
       >
+        <div className="col-span-2 border-0 border-solid border-line p-3 max-md:border-b md:col-span-1 md:border-e md:px-4 md:pt-4 md:pb-1">
+          <label className={SEARCH}>
+            <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
+            <input
+              className={SEARCH_INPUT}
+              aria-label="Find a word"
+              placeholder="Find a word"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                // Narrowing the list chooses its first match.
+                const first = matches(e.target.value.trim().toLowerCase())[0];
+                if (first) setPicked(first.word);
+              }}
+            />
+            {query ? (
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<X size={18} />}
+                className="-my-(--mc-border-width) -me-1"
+                aria-label="Clear the search"
+                onClick={(e) => {
+                  setQuery("");
+                  e.currentTarget.closest("label")?.querySelector("input")?.focus();
+                }}
+              />
+            ) : null}
+          </label>
+        </div>
         <div
           ref={listRef}
           role="listbox"
           aria-label="Words"
-          className="m-0 flex min-h-0 flex-col overflow-y-auto overscroll-contain border-0 border-e border-solid border-line p-2 md:p-4"
+          className="m-0 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-0 border-e border-solid border-line p-2 md:px-4 md:pt-2 md:pb-4"
           data-testid="glossary-list"
         >
           {list.map((e) => {
@@ -129,48 +145,72 @@ export function GlossaryDialog() {
                 data-glossary-entry={e.word}
                 onClick={() => setPicked(e.word)}
                 onKeyDown={onListKey}
-                className="flex min-h-(--mc-size-target) w-full shrink-0 cursor-pointer items-center border-0 border-s-[3px] border-solid border-transparent bg-transparent px-3 py-1.5 text-start text-(length:--mc-text-base) text-fg hover:bg-surface-2 aria-selected:border-accent aria-selected:bg-selected aria-selected:font-bold focus-visible:outline-(length:--mc-focus-width) focus-visible:-outline-offset-(--mc-focus-width) focus-visible:outline-focus"
+                className={`${CHOICE} min-h-(--mc-size-target) items-center px-[min(0.75rem,3vw)] py-1.5 text-(length:--mc-text-base)`}
               >
-                {e.word}
+                {/* A long word breaks rather than run out of a narrow column at a big text size. */}
+                <span className="min-w-0 [overflow-wrap:anywhere] hyphens-auto">{e.word}</span>
               </button>
             );
           })}
         </div>
         <section
           aria-live="polite"
-          className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-4 md:p-6"
+          className="@container flex min-h-0 flex-col overflow-y-auto overscroll-contain p-4 md:col-start-2 md:row-span-2 md:row-start-1 md:p-6"
           data-testid="glossary-entry"
         >
           {entry ? (
-            <>
-              <h3 className="m-0 text-(length:--mc-text-xl)">{entry.word}</h3>
-              <p className="m-0 text-(length:--mc-text-lg)" data-testid="glossary-definition">
-                {entry.definition}
-              </p>
-              <div>
-                <p className="m-0 font-semibold">Example</p>
+            // A new word fades in over the last.
+            <div key={entry.word} data-anim="fade" className="flex flex-col gap-4">
+              {/* The word and its buttons on one row where there is room; where there isn't, its meaning comes before them. */}
+              <div className="grid items-center gap-x-4 gap-y-3 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto]">
+                <h3 className="m-0 text-(length:--mc-text-xl) leading-tight tracking-(--mc-tracking-title)">
+                  {entry.word}
+                </h3>
+                <p
+                  className="m-0 max-w-[60ch] text-(length:--mc-text-lg) @min-[34rem]:col-span-2"
+                  data-testid="glossary-definition"
+                >
+                  {entry.definition}
+                </p>
+                <div className="flex flex-wrap gap-(--mc-size-gap) @min-[34rem]:col-start-2 @min-[34rem]:row-start-1">
+                  {read.supported ? (
+                    <Button
+                      variant="quiet"
+                      icon={<Volume2 size={18} />}
+                      onClick={() =>
+                        read.read(`${entry.word}. ${entry.definition} ${entry.example.says} ${entry.pictureText}`)
+                      }
+                    >
+                      Read aloud
+                    </Button>
+                  ) : null}
+                  {onAdd ? (
+                    <Button
+                      icon={<Plus size={18} />}
+                      onClick={() => {
+                        closeGlossary();
+                        onAdd(entry.word);
+                      }}
+                    >
+                      Add to the board
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+              <VoiceNotice />
+              <div className="flex flex-col gap-3 rounded-(--mc-radius-lg) bg-surface p-4 md:p-5">
+                <p className="m-0 text-(length:--mc-text-sm) font-semibold text-muted">Example</p>
                 <div aria-hidden="true">
                   <EquationView latex={entry.example.latex} fontSize={26} decorative />
                 </div>
                 <p className="m-0">{entry.example.says}</p>
+                <GlossaryPicture entry={entry} />
               </div>
-              <GlossaryPicture entry={entry} />
-              {read.supported ? (
-                <div>
-                  <Button
-                    icon={<Volume2 size={20} />}
-                    onClick={() =>
-                      read.read(`${entry.word}. ${entry.definition} ${entry.example.says} ${entry.pictureText}`)
-                    }
-                  >
-                    Read aloud
-                  </Button>
-                </div>
-              ) : null}
-              <VoiceNotice />
-            </>
+            </div>
           ) : (
-            <p className="m-0 text-muted">No word matches “{query.trim()}”. Try another spelling.</p>
+            <p className="m-auto max-w-[30ch] text-center text-muted">
+              No word matches “{query.trim()}”. Try another spelling.
+            </p>
           )}
         </section>
       </div>

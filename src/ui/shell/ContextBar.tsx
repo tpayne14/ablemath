@@ -234,7 +234,7 @@ export function ContextBar({
           !visible || document.querySelector(".mc-table-editor")
             ? null
             : ids.length
-              ? (editorBox(ids) ?? boundsUnion(canvas.current, ids))
+              ? around(ids, canvas.current)
               : area
                 ? { left: area.left + area.width / 2, top: area.top, width: 0, height: 0 }
                 : null;
@@ -428,7 +428,7 @@ export function ContextBar({
       icon={<MoreHorizontal size={18} />}
       model={menuModel}
       objectBox={() => {
-        const box = ids.length ? (editorBox(ids) ?? boundsUnion(canvas.current, ids)) : null;
+        const box = ids.length ? around(ids, canvas.current) : null;
         return box ? { top: box.top, height: box.height } : null;
       }}
       {...(names ? { children: "More" } : { iconOnly: true, "aria-label": "More" })}
@@ -732,13 +732,29 @@ function coverHint(bar: Box | null) {
   }
 }
 
+/** What the bar keeps clear of: what is selected, and the field it is being typed in (which can be the bigger). */
+function around(ids: readonly string[], canvas: CanvasController | null) {
+  const field = editorBox(ids);
+  const objects = boundsUnion(canvas, ids);
+  // A text's own box lags behind what is typed, in size and place; a note's or a shape's field is inside it.
+  if (!field || !objects || field.kind === "text") return field ?? objects;
+  const left = Math.min(field.left, objects.left);
+  const top = Math.min(field.top, objects.top);
+  return {
+    left,
+    top,
+    width: Math.max(field.left + field.width, objects.left + objects.width) - left,
+    height: Math.max(field.top + field.height, objects.top + objects.height) - top,
+  };
+}
+
 /** The box of the text being typed in place, which grows with each new line (the object's own bounds lag behind it). */
 function editorBox(ids: readonly string[]) {
   for (const id of ids) {
     const el = document.querySelector<HTMLElement>(`.mc-text-editor[data-editing-id="${CSS.escape(id)}"]`);
     if (!el) continue;
     const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, width: r.width, height: r.height };
+    return { left: r.left, top: r.top, width: r.width, height: r.height, kind: el.dataset.kind };
   }
   return null;
 }

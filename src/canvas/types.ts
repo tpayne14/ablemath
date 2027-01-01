@@ -183,6 +183,12 @@ export interface CanvasController {
    * passes `zoom: false`: zooming out would not shrink it, so the view only pans. The one way a feature moves the view to show something. True if the view moved.
    */
   bringIntoView(box: PixelRect, area: PixelRect, options?: { zoom?: boolean; atOnce?: boolean }): boolean;
+  /**
+   * Puts these objects in the middle of `area` (the part of the board that can be seen, client pixels), for something
+   * big that has just been added: zoomed out if they don't fit, never in. They needn't be on the board yet, or can be
+   * on its locked background.
+   */
+  showInMiddle(objects: readonly DocObject[], area: PixelRect): void;
   /** Goes back to the view `zoomToObject` left, the same way. Does nothing if it wasn't used. */
   restoreView(): void;
   /** The color, fill and line width new drawings get. */

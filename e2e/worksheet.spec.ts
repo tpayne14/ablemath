@@ -76,7 +76,8 @@ test.describe("a worksheet brought in as pages", () => {
     const again = page.waitForEvent("filechooser");
     await ask(page, "bring in a worksheet");
     await (await again).setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
-    await expect.poll(() => lastAnnouncement(page)).toMatch(/isn't a PDF or a picture/);
+    // Seen as well as heard, until it is closed.
+    await expect(page.getByRole("alert")).toHaveText(/isn't a PDF or a picture/);
     await expect(pageMenu(page)).toHaveAccessibleName(/of 3$/);
   });
 });

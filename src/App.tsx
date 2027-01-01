@@ -13,7 +13,6 @@ import {
   BookOpen,
   Printer,
   ShieldCheck,
-  TriangleAlert,
   Volume2,
 } from "lucide-react";
 import {
@@ -90,19 +89,24 @@ import {
   useResolvedSettings,
   useSettings,
 } from "./settings/settings";
-import { addPositionFor, defaultAddSize, type AddItem } from "./ui/addObject";
+import { aroundPoint, addPositionFor, defaultAddSize, type AddItem } from "./ui/addObject";
 import type { ObjectMenuAction } from "./ui/objectMenu";
 import { LinkGraphDialog } from "./ui/LinkGraphDialog";
 import { ConnectDialog } from "./ui/ConnectDialog";
 import { WireBar } from "./ui/shell/WireBar";
 import { DetailsName, Inspector } from "./ui/Inspector";
 import { type MenuItem } from "./ui/MainMenu";
-import { templateInfo } from "./doc/templates";
+import { templateInfo, templateSize } from "./doc/templates";
 import { BackgroundList, HelpList, MarksList } from "./ui/BackgroundList";
 import { OutlinePanel } from "./ui/OutlinePanel";
 import { PageBar, RenamePageHost } from "./ui/PageControls";
 import { cycleRegion } from "./ui/regions";
 import { importWorksheetFile } from "./ui/worksheet";
+import { BackgroundBanner } from "./ui/BackgroundBanner";
+import { BoardNotice } from "./ui/BoardNotice";
+import { PlacementGhost } from "./ui/PlacementGhost";
+import { closeNotice, showNotice, useBoardNotice } from "./ui/boardNotice";
+import { showingWhatItAdds, showWhole, useShowWhole } from "./ui/showWhole";
 import { PrintDialog } from "./ui/PrintDialog";
 import { isPreparingPrint, printBoard, type PrintScope } from "./ui/print";
 import { registerPrintHandler } from "./ui/printRequest";
@@ -116,7 +120,7 @@ import { openCardPicker, openGlossary, type CardPickerTarget } from "./ui/glossa
 import { GlossaryCardPicker } from "./ui/glossary/GlossaryCardPicker";
 import { GLOSSARY_CARD_DEFAULT_FONT_SIZE, GLOSSARY_CARD_DEFAULT_WIDTH } from "./doc/types";
 import { ShortcutsDialog } from "./ui/ShortcutsDialog";
-import { Button as BaseButton, CloseButton, Dialog } from "./ui/base";
+import { Button as BaseButton, Dialog } from "./ui/base";
 import { NOTICE, NOTICE_DANGER } from "./ui/base/styles";
 import { BoardPanel, type BoardTab } from "./ui/shell/BoardPanel";
 import { ToolDock } from "./ui/shell/ToolDock";
@@ -307,8 +311,11 @@ export interface BoardKeeper {
   show?: { id: ObjectId; seq: number } | null;
 }
 
-export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProps) {
+export function App({ workspace: given = defaultWorkspace, db = null, keeper }: AppProps) {
   useKeyboardGuard();
+  const canvas = useRef<CanvasController>(null);
+  const workspace = useMemo(() => showingWhatItAdds(given), [given]);
+  useShowWhole(canvas);
   const { store, actions } = workspace;
   const doc = useWorkspace(liveDoc, workspace);
   const backdrop = useWorkspace(backdropDoc, workspace);
@@ -323,7 +330,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   useEffect(
     () =>
       registerWorksheetHandler((file) => {
-        void importWorksheetFile(file, { addWorksheet: (sheets) => actions.addWorksheet(sheets), say: announce });
+        void importWorksheetFile(file, { addWorksheet: (sheets) => actions.addWorksheet(sheets), say: showNotice });
       }),
     [actions],
   );
@@ -411,7 +418,6 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   }, [store, actions]);
   useApplySettings(resolved);
 
-  const canvas = useRef<CanvasController>(null);
   useDwell(canvas, (id) => actions.select([id]));
   useScanning({
     objects: () => {
@@ -578,7 +584,6 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     [setDrawer],
   );
   const [focusRequest, setFocusRequest] = useState<{ id: ObjectId; seq: number } | null>(null);
-  const [fileError, setFileError] = useState("");
   /** The words of a graph's description, shown in a dialog (the context bar's Describe, item 55). */
   const [described, setDescribed] = useState<{ name: string; text: string } | null>(null);
 
@@ -730,7 +735,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         actions.update(id, { src: p.src, size: boardSize(p.width, p.height) }, "Replaced the picture");
         announce("Replaced the picture. Check that its description still fits.");
       },
-      () => announce("That file isn't a picture this browser can show."),
+      () => showNotice("That file isn't a picture this browser can show.", "problem"),
     );
   };
 
@@ -1527,6 +1532,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       fontSize: GLOSSARY_CARD_DEFAULT_FONT_SIZE,
     });
     actions.select([added.id]);
+    // A card is wider than a phone's board: whole, rather than off its edge.
+    showWhole([added]);
     announce(`Added a glossary card: ${word}`);
     requestAnimationFrame(() => canvas.current?.focus());
   };
@@ -1572,9 +1579,9 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       return;
     }
     if (kind === "template") {
-      const made = actions.addTemplate(row.template ?? "coordinatePlane", { at: position });
-      if (made)
-        announce(`Added the ${templateInfo(row.template ?? "coordinatePlane").name} template to the background`);
+      const which = row.template ?? "coordinatePlane";
+      const made = actions.addTemplate(which, { at: aroundPoint(center, templateSize(which)) });
+      if (made) showNotice(`Added the ${templateInfo(which).name} template to the background`);
       return;
     }
     if (kind === "glossaryCard") {
@@ -1584,12 +1591,12 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     if (kind === "picture") {
       pickPictureFile((file) => {
         readPicture(file).then(
-          (read) =>
-            show(
-              actions.addPicture({ position, size: boardSize(read.width, read.height), src: read.src, alt: "" }),
-              false,
-            ),
-          (problem) => announce(problem instanceof Error ? problem.message : String(problem), "assertive"),
+          (read) => {
+            const fits = boardSize(read.width, read.height);
+            const where = aroundPoint(center, fits, doc.order.length);
+            show(actions.addPicture({ position: where, size: fits, src: read.src, alt: "" }), false);
+          },
+          (problem) => showNotice(problem instanceof Error ? problem.message : String(problem), "problem"),
         );
       });
       return;
@@ -1644,15 +1651,14 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     if (!file) return;
     try {
       const next = await readBoardFile(file);
-      setFileError("");
+      if (useBoardNotice.getState().notice?.tone === "problem") closeNotice();
       // A file the same as the board changes nothing, so there's no undo step to speak of.
       if (!actions.replaceDocument(next, `Opened ${file.name}`))
         announce(`Opened ${file.name}. It's the same as the board`);
       requestAnimationFrame(() => canvas.current?.fitToContent());
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setFileError(`Couldn't open ${file.name}. ${message}`);
-      announce(`Couldn't open ${file.name}. ${message}`, "assertive");
+      showNotice(`Couldn't open ${file.name}. ${message}`, "problem");
     }
   };
 
@@ -2083,16 +2089,10 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     />
                   </div>
                   <div className="relative z-(--mc-z-top) flex flex-col gap-2" data-canvas-bar="tools">
-                    {fileError ? (
-                      <div data-anim="drop" className={`mx-auto w-fit ${NOTICE} ${NOTICE_DANGER}`}>
-                        <TriangleAlert size={18} aria-hidden="true" className="shrink-0" />
-                        <p role="alert" className="m-0 min-w-0">
-                          {fileError}
-                        </p>
-                        <CloseButton aria-label="Close this message" onClick={() => setFileError("")} />
-                      </div>
-                    ) : null}
                     <FocusBanner doc={doc} select={actions.select} />
+                    {pageBackground === "open" ? (
+                      <BackgroundBanner onLock={() => actions.editBackground(false)} />
+                    ) : null}
                     <ReadingStrip />
                   </div>
                   {keeper?.banner ? (
@@ -2322,7 +2322,11 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                 <ScanPanel />
                 <DwellKeyboardPanel />
                 <BigKeyboard />
+                <BoardNotice />
                 {placement ? <PlacementLayer tool={placement} canvas={canvas} onPlace={placeOnBoard} /> : null}
+                {placement || tool === "table" ? (
+                  <PlacementGhost key={placement ?? tool} tool={placement ?? "table"} canvas={canvas} />
+                ) : null}
                 {inlineEdit && inlineEdit.edit.kind === "system" ? (
                   <InlineSystemEditor
                     key={JSON.stringify(inlineEdit.edit.position)}
@@ -2734,7 +2738,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
             setShortcutsOpen(true);
           }}
         />
-        <GlossaryDialog />
+        <GlossaryDialog onAdd={keeper?.viewOnly ? undefined : (word) => chooseCardWord(word, { kind: "new" })} />
         <GlossaryCardPicker onChoose={chooseCardWord} />
         <ShortcutsDialog
           open={shortcutsOpen}

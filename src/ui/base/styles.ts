@@ -92,6 +92,12 @@ export const NOTICE_DANGER = "border-danger! text-danger!";
 export const FIELD =
   "mc-field rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg font-sans text-(length:--mc-text-base) text-fg placeholder:text-hint transition-[border-color,box-shadow,background-color] duration-(--mc-duration-fast) ease-(--mc-ease) not-aria-disabled:not-read-only:hover:border-muted";
 
+/**
+ * A row of a list where one is chosen and shown beside it or used (the glossary's words): tinted, heavier, and with a
+ * marker at its start, so it is never told by color alone. Add the height, the padding and the text size.
+ */
+export const CHOICE = `relative flex w-full shrink-0 cursor-pointer rounded-(--mc-radius) border-0 bg-transparent text-start font-sans text-fg hover:bg-surface-2 before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:scale-y-0 before:rounded-full before:bg-accent before:transition-[scale] before:duration-(--mc-duration) before:ease-(--mc-ease) aria-selected:bg-selected aria-selected:font-semibold aria-selected:before:scale-y-100 ${TRANSITION} ${FOCUS_RING}`;
+
 /** A search field: this on the label round it, and SEARCH_INPUT on the input, after its magnifying glass. */
 export const SEARCH = `flex min-h-(--mc-size-target) shrink-0 items-center gap-2.5 ps-3 pe-2 ${FIELD}`;
 export const SEARCH_INPUT =

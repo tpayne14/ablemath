@@ -4,7 +4,7 @@ import { describeInDocument } from "./describe";
 import { displayName } from "./naming";
 import { backdropOf, backgroundSpeech, liveDoc, pageObjectIds, shownDoc } from "./pages";
 import { createWorkspaceStore } from "./store";
-import { createTemplate, TEMPLATE_IDS, TEMPLATES, templateInfo, templateNamed } from "./templates";
+import { createTemplate, TEMPLATE_IDS, TEMPLATES, templateInfo, templateNamed, templateSize } from "./templates";
 import { pagesOf, type WorkspaceDocument } from "./types";
 import { validateDocument } from "./validate";
 import { documentOf } from "../test/documents";
@@ -38,6 +38,27 @@ describe("templates", () => {
     const frame = frayer.objects[frayer.order[0]!]!;
     expect(frame.type).toBe("frame");
     expect(describeInDocument(frayer, frame)).toMatch(/Definition/i);
+  });
+
+  it("keeps every part inside its frame, and no heading under the Frayer model's word in the middle", () => {
+    for (const id of ["frayer", "cornell"] as const) {
+      const [frame, ...parts] = createTemplate(id, { x: 100, y: 50 });
+      const { width, height } = templateSize(id);
+      expect(frame).toMatchObject({ type: "frame", size: { width, height } });
+      for (const part of parts) {
+        const size = "size" in part && part.size ? part.size : { width: 0, height: 0 };
+        expect(part.position.x).toBeGreaterThan(100);
+        expect(part.position.y).toBeGreaterThan(50);
+        expect(part.position.x + size.width).toBeLessThan(100 + width);
+        expect(part.position.y + size.height).toBeLessThan(50 + height);
+      }
+    }
+    const frayer = createTemplate("frayer", { x: 0, y: 0 });
+    const word = frayer.at(-1) as { position: { x: number; y: number }; size: { width: number; height: number } };
+    for (const heading of frayer.filter((o) => o.type === "text"))
+      expect(
+        heading.position.y + 25 <= word.position.y || heading.position.y >= word.position.y + word.size.height,
+      ).toBe(true);
   });
 
   it("is told by its structure: a frame stands for its parts", () => {

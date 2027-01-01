@@ -64,7 +64,7 @@ import { displayName } from "../doc/naming";
 import { colorByName, SPOKEN_COLOR_EXAMPLES } from "../doc/palette";
 import { styleParts } from "../doc/style";
 import { NOTE_COLORS, type NoteColor } from "../doc/types";
-import { templateInfo } from "../doc/templates";
+import { templateInfo, templateSize, type TemplateId } from "../doc/templates";
 import { openWorksheetPicker } from "../ui/worksheetPicker";
 import { requestRenamePage } from "../ui/pageRequest";
 import { requestPrint } from "../ui/printRequest";
@@ -387,9 +387,10 @@ function centred(ctx: BoardContext, size: { width: number; height: number }) {
 }
 
 /** Where a template's top-left goes: so it sits in the middle of what the student is looking at. */
-function templateCorner(ctx: BoardContext) {
+function templateCorner(ctx: BoardContext, id: TemplateId) {
   const center = ctx.canvas?.getViewportCenter() ?? { x: 200, y: 150 };
-  return { x: Math.round(center.x - 240), y: Math.round(center.y - 200) };
+  const { width, height } = templateSize(id);
+  return { x: Math.round(center.x - width / 2), y: Math.round(center.y - height / 2) };
 }
 
 /**
@@ -1067,7 +1068,7 @@ export function runBoardCommand(command: BoardCommand, ctx: BoardContext): Board
     case "template": {
       if (useSettings.getState().mode !== "teacher")
         return { ok: false, message: "Only a teacher can add a template. Switch to Teacher mode first." };
-      const at = templateCorner(ctx);
+      const at = templateCorner(ctx, command.id);
       const added = actions.addTemplate(command.id, { at, newPage: command.newPage });
       if (!added) return { ok: false, message: "This board has as many pages as it can." };
       const info = templateInfo(command.id);

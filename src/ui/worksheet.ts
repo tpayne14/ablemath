@@ -1,4 +1,5 @@
 import { MAX_PICTURE_SIDE, readPicture } from "./pictures";
+import type { NoticeTone } from "./boardNotice";
 import { WORKSHEET_MAX_SHEETS, worksheetRefusal, type Sheet } from "../doc/worksheet";
 
 /**
@@ -80,8 +81,8 @@ export const MAX_SHEETS = WORKSHEET_MAX_SHEETS;
 /** What the import needs from the board and from the announcer: so it can be tested without either. */
 export interface WorksheetImportHost {
   addWorksheet(sheets: readonly Sheet[]): unknown[] | null;
-  /** Says something to everyone, politely. */
-  say(message: string): void;
+  /** Shows and says something: what it is doing and how far it has got, that it is done, or what went wrong. */
+  say(message: string, tone?: NoticeTone, progress?: { done: number; total: number }): void;
 }
 
 /**
@@ -90,11 +91,13 @@ export interface WorksheetImportHost {
  */
 export async function importWorksheetFile(file: File, host: WorksheetImportHost): Promise<boolean> {
   try {
-    host.say(`Reading ${file.name}`);
-    const { sheets } = await readWorksheet(file, (done, total) => host.say(`Reading page ${done} of ${total}`));
+    host.say(`Reading ${file.name}`, "busy");
+    const { sheets } = await readWorksheet(file, (done, total) =>
+      host.say(`Reading page ${done} of ${total}`, "busy", { done, total }),
+    );
     const added = host.addWorksheet(sheets);
     if (!added) {
-      host.say("The worksheet couldn't be added: the board has as many pages as it can.");
+      host.say("The worksheet couldn't be added: the board has as many pages as it can.", "problem");
       return false;
     }
     host.say(
@@ -104,7 +107,7 @@ export async function importWorksheetFile(file: File, host: WorksheetImportHost)
     );
     return true;
   } catch (problem) {
-    host.say(problem instanceof Error ? problem.message : "That worksheet couldn't be read.");
+    host.say(problem instanceof Error ? problem.message : "That worksheet couldn't be read.", "problem");
     return false;
   }
 }

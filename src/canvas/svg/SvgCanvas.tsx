@@ -1,7 +1,8 @@
-import { ClipboardCheck } from "lucide-react";
-import { NOTICE } from "../../ui/base/styles";
+import { showNotice } from "../../ui/boardNotice";
 import { useObjectMotion } from "./objectMotion";
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
+import { takeWorksheet } from "../../ui/worksheetPicker";
 import { announce } from "../../a11y/announcer";
 import { ObjectContextMenu } from "../../ui/shell/ObjectMenu";
 import { objectMenu } from "../../ui/objectMenu";
@@ -18,7 +19,7 @@ import {
   DEFAULT_STYLE,
   DEFAULT_TABLE_FONT_SIZE,
 } from "../../doc/factories";
-import { rememberedTextSize } from "../../settings/settings";
+import { rememberedTextSize, useSettings } from "../../settings/settings";
 import {
   boxAt,
   boxCorner,
@@ -89,6 +90,9 @@ import {
   placedBox,
   rotatePoint,
   rotationCenter,
+  darkHighlighterColor,
+  HIGHLIGHTER_SIZE_PER_WIDTH,
+  PEN_SIZE_PER_WIDTH,
 } from "./drawing";
 import { leadOf, selectionFor, strokeGroupOf } from "./readingOrder";
 import { groupName } from "./strokeGroups";
@@ -163,6 +167,7 @@ import {
   applyWheel,
   blendViews,
   bringIntoView,
+  inMiddleOf,
   centeredOn,
   FOCUS_MS,
   focusView,
@@ -286,8 +291,6 @@ function frameNameAt(board: Element, x: number, y: number): ObjectId | null {
 const PICTURE_STEP = 24;
 /** How long after a click on the selected object the one behind it is picked: past a double-click's second press. */
 const PICK_BEHIND_MS = 350;
-/** How long a copy's message shows over the board. */
-const NOTICE_MS = 4000;
 
 /** The eraser's ring, in screen pixels: what it touches, it takes. */
 const ERASER_RADIUS_PX = 10;
@@ -316,6 +319,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
   const chromeViewLayer = useRef<SVGGElement>(null);
   const ring = useRef<SVGPolygonElement>(null);
   const eraserRing = useRef<SVGCircleElement>(null);
+  const penTip = useRef<SVGCircleElement>(null);
   const outlines = useRef<SVGGElement>(null);
   /** The one box round a multi-selection (T41). */
   const groupOutline = useRef<SVGPolygonElement>(null);
@@ -451,13 +455,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
     /** The board's region, where the menu goes (ContextMenu's `container`). */
     region: Element | null;
   } | null>(null);
-  // What a copy as picture said, shown for a moment over the board (and announced).
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  /** A file is being dragged over the board: it says where it will go. */
+  const [dropping, setDropping] = useState(false);
   /** Copies the selection (or, with nothing selected, the whole board) as a PNG picture. */
   const copyPicture = useRef(() => {
     const el = board.current;
@@ -473,15 +472,11 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (!p) throw new Error("Nothing to copy.");
       return p;
     });
-    const done = (text: string) => {
-      setNotice(text);
-      announce(text);
-    };
     copyToClipboard(picture, window.devicePixelRatio || 1).then(
-      () => done(`Copied ${what} as a picture`),
+      () => showNotice(`Copied ${what} as a picture`),
       (error: unknown) => {
         console.error(error);
-        done("Couldn't copy it. The browser may not allow copying here.");
+        showNotice("Couldn't copy it. The browser may not allow copying here.", "problem");
       },
     );
   });
@@ -992,7 +987,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       };
     } else if (obj?.type === "note") {
       // Written inside the card, from its top left corner, wrapped as the card wraps it.
-      const { width, padding } = noteLayout(obj);
+      const { width, height, padding } = noteLayout(obj);
       edit = {
         id: obj.id,
         kind: "note",
@@ -1000,6 +995,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
         fontSize: obj.fontSize,
         color: obj.style.stroke,
         width: width - padding * 2,
+        height: height - padding * 2,
+        inset: padding,
         rotation: obj.rotation,
         value: obj.text,
         name: `Text of ${displayName(obj)}`,
@@ -1762,7 +1759,28 @@ export default function SvgCanvas(props: CanvasViewProps) {
       ring.setAttribute("cy", String(at.y));
       ring.setAttribute("visibility", "visible");
     };
+    /** The tip of the pen or highlighter, for a mouse or a pen held above the screen; gone while it draws. */
+    const showTip = (e: PointerEvent | null) => {
+      const tip = penTip.current;
+      if (!tip) return;
+      const highlighter = s.tool === "highlighter";
+      if (!e || e.pointerType === "touch" || e.buttons || !(highlighter || s.tool === "freehand")) {
+        tip.setAttribute("visibility", "hidden");
+        return;
+      }
+      const at = vp.local(e.clientX, e.clientY);
+      const { stroke = DEFAULT_STYLE.stroke, strokeWidth = DEFAULT_STYLE.strokeWidth } = s.drawingStyle;
+      const across = strokeWidth * (highlighter ? HIGHLIGHTER_SIZE_PER_WIDTH : PEN_SIZE_PER_WIDTH) * s.view.s;
+      tip.setAttribute("cx", String(at.x));
+      tip.setAttribute("cy", String(at.y));
+      tip.setAttribute("r", String(Math.max(2, across / 2)));
+      tip.setAttribute("fill", stroke);
+      // Under the dark theme's inversion a marker's own color goes dark, as its strokes would (board.css).
+      tip.style.setProperty("--mc-dark-fill", highlighter ? darkHighlighterColor(stroke) : stroke);
+      tip.setAttribute("visibility", "visible");
+    };
     const down = (e: PointerEvent) => {
+      showTip(null);
       // Another press (the second of a double-click) keeps the object in front.
       cancelPickBehind();
       const middleButton = e.pointerType === "mouse" && e.button === 1;
@@ -2065,6 +2083,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
     };
     const move = (e: PointerEvent) => {
       if (s.tool === "eraser") showEraser(e);
+      else showTip(e);
       if (e.pointerType === "touch" && touches.has(e.pointerId)) {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pinch && touches.size >= 2) {
@@ -2747,7 +2766,10 @@ export default function SvgCanvas(props: CanvasViewProps) {
     document.addEventListener("keydown", tab, true);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    const leave = () => showEraser(null);
+    const leave = () => {
+      showEraser(null);
+      showTip(null);
+    };
     el.addEventListener("pointerleave", leave);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -2826,7 +2848,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
           ];
         });
         if (!objects.length) {
-          announce("That file isn't a picture this browser can show.");
+          showNotice("That file isn't a picture this browser can show.", "problem");
           return;
         }
         latest.current.onChanges(objects.map((object) => ({ kind: "add", object })));
@@ -2859,20 +2881,33 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (!hasFiles(e)) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      setDropping(true);
+    };
+    // Off the board (or the window), not onto something in it.
+    const dragLeave = (e: DragEvent) => {
+      if (!(e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) setDropping(false);
     };
     const drop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      addPictures([...(e.dataTransfer?.files ?? [])], { x: e.clientX, y: e.clientY });
+      setDropping(false);
+      const files = [...(e.dataTransfer?.files ?? [])];
+      if (addPictures(files, { x: e.clientX, y: e.clientY })) return;
+      // A teacher's PDF is a worksheet, as it is from the + menu.
+      const pdf = files.find((f) => f.type === "application/pdf");
+      if (pdf && useSettings.getState().mode === "teacher" && takeWorksheet(pdf)) return;
+      showNotice("Only pictures can be dropped on the board.", "problem");
     };
     el.addEventListener("paste", paste);
     el.addEventListener("dragenter", dragOver);
     el.addEventListener("dragover", dragOver);
+    el.addEventListener("dragleave", dragLeave);
     el.addEventListener("drop", drop);
     return () => {
       el.removeEventListener("paste", paste);
       el.removeEventListener("dragenter", dragOver);
       el.removeEventListener("dragover", dragOver);
+      el.removeEventListener("dragleave", dragLeave);
       el.removeEventListener("drop", drop);
       el.removeEventListener("contextmenu", contextMenu);
       el.removeEventListener("mousedown", rightPress);
@@ -3078,6 +3113,15 @@ export default function SvgCanvas(props: CanvasViewProps) {
         animateTo(to, options?.atOnce);
         return true;
       },
+      showInMiddle: (objects, area) => {
+        const v = vp();
+        const box = boundsOfObjects(objects);
+        if (!v || !box) return;
+        const a = v.local(area.left, area.top);
+        const b = v.local(area.right, area.bottom);
+        const to = inMiddleOf(s.view, box, { left: a.x, top: a.y, right: b.x, bottom: b.y }, v.size().width / 2);
+        if (to !== s.view) animateTo(to);
+      },
       restoreView: () => {
         const back = s.focusFrom;
         s.focusFrom = null;
@@ -3146,6 +3190,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
             <Objects doc={drawn} except={aboveMath} inert={inertIds} />
           </g>
         </g>
+        <circle ref={penTip} className="mc-pen-tip" visibility="hidden" aria-hidden="true" />
       </svg>
       <div className="mc-board-html" ref={htmlLayer}>
         <MathLayer doc={drawn} inert={inertIds} {...mathCallbacks} />
@@ -3335,10 +3380,12 @@ export default function SvgCanvas(props: CanvasViewProps) {
           }}
         />
       ) : null}
-      {notice ? (
-        <div className={`mc-board-notice ${NOTICE}`} aria-hidden="true" data-anim="drop" data-testid="board-notice">
-          <ClipboardCheck size={18} className="shrink-0 text-accent" />
-          {notice}
+      {dropping ? (
+        <div className="mc-drop-zone" aria-hidden="true" data-anim="fade" data-testid="drop-zone">
+          <span>
+            <ImagePlus size={20} />
+            Drop the picture on the board
+          </span>
         </div>
       ) : null}
     </div>

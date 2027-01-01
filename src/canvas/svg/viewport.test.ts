@@ -24,6 +24,7 @@ import {
   type PixelBox,
   type Viewport,
   type WheelInput,
+  inMiddleOf,
 } from "./viewport";
 
 const coordinate = fc.double({ min: -1e5, max: 1e5, noNaN: true });
@@ -292,5 +293,46 @@ describe("bringIntoView without zooming", () => {
     expect(to.s).toBe(1);
     expect(to.ty).toBe(-284);
     expect(to.tx).toBe(6);
+  });
+});
+
+describe("inMiddleOf (something big just added)", () => {
+  const area = { left: 60, top: 70, right: 1000, bottom: 700 };
+  const box = (width: number, height: number) => ({ minX: 500, minY: 400, maxX: 500 + width, maxY: 400 + height });
+  const onScreen = (view: Viewport, b: ReturnType<typeof box>) => ({
+    left: b.minX * view.s + view.tx,
+    top: b.minY * view.s + view.ty,
+    right: b.maxX * view.s + view.tx,
+    bottom: b.maxY * view.s + view.ty,
+  });
+
+  it("puts it in the middle of the board, whole, at the same zoom when it fits", () => {
+    const b = box(480, 480);
+    const view = inMiddleOf({ s: 1, tx: 0, ty: 0 }, b, area, 640);
+    expect(view.s).toBe(1);
+    const at = onScreen(view, b);
+    expect((at.left + at.right) / 2).toBeCloseTo(640);
+    expect((at.top + at.bottom) / 2).toBeCloseTo(385);
+  });
+
+  it("zooms out for what doesn't fit, and never in", () => {
+    const b = box(2000, 1000);
+    const at = onScreen(inMiddleOf({ s: 1, tx: 0, ty: 0 }, b, area, 640), b);
+    expect(at.left).toBeGreaterThanOrEqual(area.left);
+    expect(at.right).toBeLessThanOrEqual(area.right);
+    expect(at.top).toBeGreaterThanOrEqual(area.top);
+    expect(at.bottom).toBeLessThanOrEqual(area.bottom);
+    expect(inMiddleOf({ s: 0.5, tx: 0, ty: 0 }, box(10, 10), area, 640).s).toBe(0.5);
+  });
+
+  it("keeps inside the area rather than in the board's middle when it can't have both", () => {
+    const b = box(800, 100);
+    const at = onScreen(inMiddleOf({ s: 1, tx: 0, ty: 0 }, b, area, 900), b);
+    expect(at.right).toBeLessThanOrEqual(area.right);
+  });
+
+  it("leaves the view alone where there is no room at all", () => {
+    const view = { s: 1, tx: 5, ty: 6 };
+    expect(inMiddleOf(view, box(10, 10), { left: 0, top: 0, right: 20, bottom: 20 }, 10)).toBe(view);
   });
 });

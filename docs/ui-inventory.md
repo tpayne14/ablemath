@@ -186,31 +186,31 @@ What a person does with anything already on the board: select, move, resize, con
 
 ## Batch 4: Writing, drawing and picture tools
 
-- [ ] **Batch 4 done** (all items ticked and its checks pass)
+- [x] **Batch 4 done** (all items ticked and its checks pass)
 
 Tools that put freeform content on the board. Together because they share the style bar, placement, and the "where does it go" flow.
 **Shared:** Batch 3 handles and bar, `src/ui/Placement.tsx`, style controls. **Depends on:** 1 to 3.
 **Check:** e2e `sticky-notes`, `text-box`, `glossary`, `glossary-cards`, `pictures`, `background`, `templates`, `add-object-menu`; unit `src/canvas/svg/drawing.test.ts`, `erasing.test.ts`, `pen.test.ts`, `textLayout.test.ts`, `ui/glossary/*.test.tsx`, `ui/gestures.test.ts`, `ui/twoFingers.test.ts`.
 
-- [ ] **Select tool** · All · dock or `S` · `src/ui/tools.tsx`, `SvgCanvas.tsx` · hint: click, Shift-click, drag, Alt, F6
-- [ ] **Move (hand) tool** · All · dock · same · hint: drag, scroll or pinch
-- [ ] **Placement prompt layer (ghost and "click where it goes")** · All · after picking a placing tool · `src/ui/Placement.tsx` · Enter puts it in the middle; Esc cancels · SW and DW
-- [ ] **Rectangle, Diamond, Oval, Arrow, Line tools** · All · Shapes · `SvgCanvas.tsx`, `shapes.ts` · Shift for even sides or 45°
-- [ ] **Pen** · All · dock · `pen.ts`, `strokeWidths.ts` · widths, colors; stylus-only option
-- [ ] **Highlighter** · All · dock · same · translucent; no fill
-- [ ] **Eraser** · All · dock · `erasing.ts` · erases pen drawings only
-- [ ] **Text tool and text editor** · All · dock → Text · `src/canvas/svg/TextEditor.tsx`, `textLayout.ts` · plain and wrapping boxes, formula inside text (Alt+=), Esc done
-- [ ] **Sticky note and note editor** · All · dock → Note · `TextEditor.tsx`, `objects.tsx` · colors; drag for bigger
-- [ ] **Sticker** · T on marking boards · Add → Stickers · `src/doc/stickers.ts`, `src/ui/stickerIcons.ts` · Well done, Good effort, Great thinking, Check this, Nearly there, Neat work; move and delete only · VO
-- [ ] **Picture (from a file, paste, drop)** · All · Add → Picture, Ctrl+V, drag in · `src/ui/pictures.ts`, `SvgCanvas.tsx` · too big or wrong-type messages; alt text prompt; Replace picture
-- [ ] **Template objects (Coordinate plane, Graph paper, Number line, Frayer model, Cornell notes, others)** · T (teacher mode) · Add → For teachers · `src/doc/templates.ts`, `addObject.ts` · locked background
-- [ ] **Worksheet import (PDF pages)** · T · Add → For teachers → Worksheet, Pages menu · `src/ui/worksheet.ts`, `worksheetPicker.ts`, `src/doc/worksheet.ts` · "Reading page N of M", password/damaged PDF, too many pages
-- [ ] **Locked background and "Unlock the background"** · T · Pages menu or voice · `src/App.tsx`, `PageControls.tsx` · key hint "background"
-- [ ] **Glossary dialog** · All · menu → Glossary · `src/ui/glossary/GlossaryDialog.tsx` · search, definitions, pictures, example, Read aloud, no-match state
-- [ ] **Glossary word popovers in hints and text** · All · tap a dotted word · `src/ui/glossary/GlossaryText.tsx` · "what does it mean?"
-- [ ] **Glossary card picker** · All · Add → Glossary card, or "Change word" · `src/ui/glossary/GlossaryCardPicker.tsx`, `GlossarySearch.tsx` · add vs change word
-- [ ] **Glossary card on the board** · All · · `objects.tsx`, `GlossaryPicture.tsx` · diagrams (lines, parabolas, number lines, mapping) read by SR
-- [ ] **Frame object** · All · Add → Frame · `objects.tsx` · empty and filled
+- [x] **Select tool** · All · dock or `S` · `src/ui/tools.tsx`, `SvgCanvas.tsx` · hint: click, Shift-click, drag, Alt, F6
+- [x] **Move (hand) tool** · All · dock · same · hint: drag, scroll or pinch
+- [x] **Placement prompt layer (ghost and "click where it goes")** · All · after picking a placing tool · `src/ui/Placement.tsx` · Enter puts it in the middle; Esc cancels · SW and DW
+- [x] **Rectangle, Diamond, Oval, Arrow, Line tools** · All · Shapes · `SvgCanvas.tsx`, `shapes.ts` · Shift for even sides or 45°
+- [x] **Pen** · All · dock · `pen.ts`, `strokeWidths.ts` · widths, colors; stylus-only option
+- [x] **Highlighter** · All · dock · same · translucent; no fill
+- [x] **Eraser** · All · dock · `erasing.ts` · erases pen drawings only
+- [x] **Text tool and text editor** · All · dock → Text · `src/canvas/svg/TextEditor.tsx`, `textLayout.ts` · plain and wrapping boxes, formula inside text (Alt+=), Esc done
+- [x] **Sticky note and note editor** · All · dock → Note · `TextEditor.tsx`, `objects.tsx` · colors; drag for bigger
+- [x] **Sticker** · T on marking boards · Add → Stickers · `src/doc/stickers.ts`, `src/ui/stickerIcons.ts` · Well done, Good effort, Great thinking, Check this, Nearly there, Neat work; move and delete only · VO
+- [x] **Picture (from a file, paste, drop)** · All · Add → Picture, Ctrl+V, drag in · `src/ui/pictures.ts`, `SvgCanvas.tsx` · too big or wrong-type messages; alt text prompt; Replace picture
+- [x] **Template objects (Coordinate plane, Graph paper, Number line, Frayer model, Cornell notes, others)** · T (teacher mode) · Add → For teachers · `src/doc/templates.ts`, `addObject.ts` · locked background
+- [x] **Worksheet import (PDF pages)** · T · Add → For teachers → Worksheet, Pages menu · `src/ui/worksheet.ts`, `worksheetPicker.ts`, `src/doc/worksheet.ts` · "Reading page N of M", password/damaged PDF, too many pages
+- [x] **Locked background and "Unlock the background"** · T · Pages menu or voice · `src/App.tsx`, `PageControls.tsx` · key hint "background"
+- [x] **Glossary dialog** · All · menu → Glossary · `src/ui/glossary/GlossaryDialog.tsx` · search, definitions, pictures, example, Read aloud, no-match state
+- [x] **Glossary word popovers in hints and text** · All · tap a dotted word · `src/ui/glossary/GlossaryText.tsx` · "what does it mean?"
+- [x] **Glossary card picker** · All · Add → Glossary card, or "Change word" · `src/ui/glossary/GlossaryCardPicker.tsx`, `GlossarySearch.tsx` · add vs change word
+- [x] **Glossary card on the board** · All · · `objects.tsx`, `GlossaryPicture.tsx` · diagrams (lines, parabolas, number lines, mapping) read by SR
+- [x] **Frame object** · All · Add → Frame · `objects.tsx` · empty and filled
 
 ## Batch 5: Math editors (equations, systems, calculator, tables, grid math)
 

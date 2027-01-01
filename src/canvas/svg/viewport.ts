@@ -248,3 +248,23 @@ export function bringIntoView(view: Viewport, box: PixelBox, area: PixelBox, mar
   const dy = pan(shown.top, shown.bottom, area.top + margin, area.bottom - margin);
   return dx === 0 && dy === 0 && next === view ? view : { s: next.s, tx: next.tx + dx, ty: next.ty + dy };
 }
+
+/**
+ * The view with `box` (canvas units) in the middle of `area` (screen pixels), whole, with `margin` all round: zoomed
+ * out if it must be, never in. It stands in the middle of the board (`middle`) rather than of the area when it can, so
+ * it doesn't look pushed aside by the buttons in one corner.
+ */
+export function inMiddleOf(view: Viewport, box: CanvasBox, area: PixelBox, middle: number, margin = 24): Viewport {
+  const w = box.maxX - box.minX;
+  const h = box.maxY - box.minY;
+  const roomW = area.right - area.left - 2 * margin;
+  const roomH = area.bottom - area.top - 2 * margin;
+  if (!(roomW > 0 && roomH > 0 && w > 0 && h > 0)) return view;
+  const s = clampZoom(Math.min(view.s, roomW / w, roomH / h));
+  const left = Math.min(
+    Math.max(middle - (w * s) / 2, area.left + margin),
+    Math.max(area.left + margin, area.right - margin - w * s),
+  );
+  const top = (area.top + area.bottom - h * s) / 2;
+  return { s, tx: left - box.minX * s, ty: top - box.minY * s };
+}

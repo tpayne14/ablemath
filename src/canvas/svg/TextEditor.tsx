@@ -27,6 +27,9 @@ export interface TextEdit {
   color: string;
   /** A shape's text, or a text box's, wraps at this width (canvas units). */
   width?: number;
+  /** A note's: the field fills the card, this tall at least and this far inside it, so a click low on it still types. */
+  height?: number;
+  inset?: number;
   /** A text object's style (Ctrl + B, I, U). */
   bold?: boolean;
   italic?: boolean;
@@ -80,6 +83,8 @@ function PlainTextEditor({ edit, onFinish }: { edit: TextEdit; onFinish(value: s
       : edit.kind === "note"
         ? {
             width: edit.width,
+            minHeight: edit.height,
+            "--mc-edit-inset": `${edit.inset ?? 0}px`,
             ...(edit.rotation ? { transform: `rotate(${edit.rotation}deg)`, transformOrigin: "0 0" } : {}),
           }
         : edit.kind === "name"
@@ -87,7 +92,7 @@ function PlainTextEditor({ edit, onFinish }: { edit: TextEdit; onFinish(value: s
           : edit.rotation
             ? { transform: `rotate(${edit.rotation}deg)`, transformOrigin: "0 0" }
             : {}),
-  };
+  } as CSSProperties;
   return (
     <textarea
       ref={field}

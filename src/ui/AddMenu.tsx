@@ -7,7 +7,6 @@ import {
   FileUp,
   Grid2x2,
   Image as ImageIcon,
-  Layers,
 } from "lucide-react";
 import { useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import type { StickerKind } from "../doc/stickers";
@@ -15,6 +14,7 @@ import { useMediaQuery, useSettings } from "../settings/settings";
 import { STICKER_ICONS } from "./stickerIcons";
 import { SearchMenu, type SearchMenuGroup, type SearchMenuOption } from "./base";
 import { ADD_GROUPS, addItemsFor, matchAddItems, type AddItem, type AddKind } from "./addObject";
+import { TemplateIcon } from "./TemplateIcon";
 import { TOOL_INFO } from "./tools";
 
 const ICONS: Partial<Record<AddKind, ReactNode>> = {
@@ -37,7 +37,6 @@ const ICONS: Partial<Record<AddKind, ReactNode>> = {
   frame: <FrameIcon size={20} />,
   glossaryCard: <BookOpen size={20} />,
   picture: <ImageIcon size={20} />,
-  template: <Layers size={20} />,
   worksheet: <FileUp size={20} />,
   question: <CircleHelp size={20} />,
 };
@@ -79,7 +78,13 @@ export function AddMenu({ open, anchor, id, onChoose, onClose, shortcut, extra, 
         .map((item): Row => ({
           id: item.id,
           label: item.label,
-          icon: item.sticker ? stickerIcon(item.sticker) : ICONS[item.kind],
+          icon: item.sticker ? (
+            stickerIcon(item.sticker)
+          ) : item.template ? (
+            <TemplateIcon id={item.template} />
+          ) : (
+            ICONS[item.kind]
+          ),
           item,
         })),
     [teacher, extra, hide],

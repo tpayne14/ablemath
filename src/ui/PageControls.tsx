@@ -17,6 +17,8 @@ import { Button, ButtonGroup, Dialog, Field, Menu, type MenuItem } from "./base"
 import type { WorkspaceActions } from "../doc/actions";
 import { TEMPLATES } from "../doc/templates";
 import { useSettings } from "../settings/settings";
+import { FOCUS_RING, PRESS, TRANSITION } from "./base/styles";
+import { TemplateIcon } from "./TemplateIcon";
 import { openWorksheetPicker } from "./worksheetPicker";
 import { registerRenamePageHandler } from "./pageRequest";
 import { PAGE_NAME_MAX, type ObjectId, type Page } from "../doc/types";
@@ -178,22 +180,30 @@ function TemplatePageDialog({
       description="Adds a page with the template on its locked background, under whatever is written on it."
       footer={<Button onClick={onClose}>Cancel</Button>}
     >
-      <ul aria-label="Templates" className="m-0 flex list-none flex-col gap-(--mc-size-gap) p-0">
+      {/* Each by its picture, as it is chosen by its shape: three to a row, or one under another on a phone. */}
+      <ul
+        aria-label="Templates"
+        className="m-0 grid list-none gap-2 md:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] md:gap-3 p-0"
+      >
         {TEMPLATES.map((t) => (
           <li key={t.id}>
-            <Button
-              className="w-full justify-start text-start"
+            <button
+              type="button"
+              className={`flex h-full w-full cursor-pointer items-center gap-3 rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-2 text-start md:flex-col md:items-stretch md:gap-2 md:pb-3 font-[inherit] text-fg hover:border-border hover:bg-surface ${TRANSITION} ${FOCUS_RING} ${PRESS}`}
               onClick={() => {
                 actions.addTemplate(t.id, { newPage: true });
                 onClose();
               }}
             >
-              {t.name}
-              <span className="sr-only">: {t.structure}</span>
-              <span aria-hidden="true" className="ms-2 font-normal text-muted">
-                {t.structure}
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-(--mc-radius) bg-surface text-muted md:h-24 md:w-auto">
+                <TemplateIcon id={t.id} size={56} line={1.5} />
               </span>
-            </Button>
+              <span className="flex min-w-0 flex-col gap-0.5 px-1">
+                <span className="text-(length:--mc-text-base) font-semibold">{t.name}</span>
+                <span className="sr-only">: </span>
+                <span className="text-(length:--mc-text-sm) text-muted">{t.structure}</span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>

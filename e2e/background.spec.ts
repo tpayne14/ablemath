@@ -115,7 +115,7 @@ test.describe("the locked background", () => {
     // Unlocked: it is in the outline (named as on the background), selectable, and moves with the keys.
     await expect(outlineItems(page)).toHaveCount(2);
     await expect(backgroundList(page)).toHaveCount(0);
-    await expect(page.getByTestId("key-hint")).toContainText("Background unlocked");
+    await expect(page.getByTestId("key-hint")).toContainText("Select and change the background");
     const sheet = (await objects(page)).find((o) => o.onBackground)!;
     await outlineItems(page).first().click();
     await page.locator(`#canvas-region [data-object-id="${sheet.id}"]`).focus();

@@ -1,4 +1,4 @@
-import { SEARCH, SEARCH_INPUT } from "../base/styles";
+import { CHOICE, SEARCH, SEARCH_INPUT } from "../base/styles";
 import { Search } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { searchGlossary } from "./glossaryState";
@@ -63,7 +63,8 @@ export function GlossarySearch({
         id={`${id}-list`}
         role="listbox"
         aria-label="Matching words"
-        className="flex flex-col gap-2"
+        // As tall as its six words whatever is found, so the dialog doesn't jump about as you type.
+        className="flex min-h-[calc(6*max(3.25rem,var(--mc-size-target)))] flex-col gap-0.5"
         data-testid="glossary-results"
       >
         {results.map((e, i) => (
@@ -76,14 +77,16 @@ export function GlossarySearch({
               tabIndex={-1}
               data-glossary-result={e.word}
               onClick={() => onChoose(e.word)}
-              className="flex min-h-(--mc-size-target) w-full flex-col items-start justify-center rounded-(--mc-radius) border border-solid border-line bg-bg px-3 py-1.5 text-start text-fg hover:bg-surface-2 aria-selected:bg-selected aria-selected:shadow-[inset_0_0_0_2px_var(--mc-accent)] focus-visible:outline-(length:--mc-focus-width) focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className={`${CHOICE} min-h-[max(3.25rem,var(--mc-size-target))] flex-col items-start justify-center px-3 py-1.5`}
             >
-              <span className="font-semibold">{e.word}</span>
-              <span className="text-(length:--mc-text-sm) text-muted">{shortMeaning(e.definition)}</span>
+              <span className="text-(length:--mc-text-base) font-semibold">{e.word}</span>
+              <span className="text-(length:--mc-text-sm) font-normal text-muted">{shortMeaning(e.definition)}</span>
             </button>
           </div>
         ))}
-        {results.length === 0 ? <p className="m-0 text-muted">No word matches “{query}”.</p> : null}
+        {results.length === 0 ? (
+          <p className="m-auto text-center text-muted">No word matches “{query}”. Try another spelling.</p>
+        ) : null}
       </div>
     </div>
   );

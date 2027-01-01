@@ -183,6 +183,15 @@ export function addPositionFor(center: Point, objectCount: number): Point {
   return { x: center.x - 80 + offset, y: center.y - 50 + offset };
 }
 
+/** Where something this big goes to be centered on a point, staggered in the same way. */
+export function aroundPoint(center: Point, size: Size, objectCount = 0): Point {
+  const offset = (objectCount % 5) * 24;
+  return {
+    x: Math.round(center.x - size.width / 2 + offset),
+    y: Math.round(center.y - size.height / 2 + offset),
+  };
+}
+
 /** What is said aloud once an object is added ("Added a sticky note"). */
 export function addedMessage(row: AddItem): string {
   return `Added ${/^[aeiou]/.test(row.adds) ? "an" : "a"} ${row.adds}`;

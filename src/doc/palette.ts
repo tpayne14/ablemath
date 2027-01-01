@@ -163,16 +163,18 @@ export interface NamedNoteColor {
   readonly name: string;
   /** The card's fill. Light shades, so the dark ink (BLACK) reads on every one; the same as `--mc-note-<id>` in tokens.css. */
   readonly value: string;
+  /** The card's edge: the same color, deep enough to see on a white board (3:1), so it is never told by its fill alone. */
+  readonly edge: string;
 }
 
 /** The colors of a sticky note, in the order they are offered (the first is a new note's). */
 export const NOTE_COLOR_INFO: readonly NamedNoteColor[] = [
-  { id: "yellow", name: "yellow", value: "#fff2a8" },
-  { id: "pink", name: "pink", value: "#ffd1e3" },
-  { id: "blue", name: "blue", value: "#cfe6ff" },
-  { id: "green", name: "green", value: "#d3f3d0" },
-  { id: "orange", name: "orange", value: "#ffd9b0" },
-  { id: "purple", name: "purple", value: "#e3d4ff" },
+  { id: "yellow", name: "yellow", value: "#fff2a8", edge: "#a38300" },
+  { id: "pink", name: "pink", value: "#ffd1e3", edge: "#cc5c8f" },
+  { id: "blue", name: "blue", value: "#cfe6ff", edge: "#4f86c6" },
+  { id: "green", name: "green", value: "#d3f3d0", edge: "#4d9650" },
+  { id: "orange", name: "orange", value: "#ffd9b0", edge: "#bd7630" },
+  { id: "purple", name: "purple", value: "#e3d4ff", edge: "#8c68d0" },
 ];
 
 /** A sticky note color's fill and spoken name. */

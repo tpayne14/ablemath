@@ -400,6 +400,69 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   }
 }
 
+/* What a placing tool will put there, under the pointer and while its box is dragged (PlacementGhost.tsx). */
+.mc-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  border: 1.5px dashed var(--mc-accent);
+  border-radius: var(--mc-radius-sm);
+  background: color-mix(in srgb, var(--mc-accent) 5%, transparent);
+  pointer-events: none;
+}
+.mc-ghost svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+}
+.mc-ghost svg path {
+  vector-effect: non-scaling-stroke;
+}
+.mc-ghost[data-ghost="note"] {
+  border-color: transparent;
+  background: var(--mc-note-yellow);
+  box-shadow: var(--mc-shadow);
+  opacity: 0.8;
+}
+.mc-ghost[data-ghost="numberLine"] {
+  border-color: transparent;
+  background: transparent;
+}
+/* Where the first letter goes. */
+.mc-ghost[data-ghost="formula"] {
+  border-color: transparent;
+  border-inline-start: 2px solid var(--mc-accent);
+  border-radius: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--mc-accent) 12%, transparent), transparent);
+}
+@media (forced-colors: active) {
+  .mc-ghost {
+    border-color: Highlight !important;
+  }
+}
+
+/* The pen's or the highlighter's tip under the pointer: its color, and how wide it draws at this zoom. */
+.mc-pen-tip {
+  pointer-events: none;
+}
+.mc-board:not([data-tool="freehand"], [data-tool="highlighter"]) .mc-pen-tip {
+  display: none;
+}
+.mc-board[data-tool="highlighter"] .mc-pen-tip {
+  opacity: 0.6;
+}
+.mc-board[data-theme="dark"][data-tool="highlighter"] .mc-pen-tip {
+  fill: var(--mc-dark-fill);
+  opacity: 0.75;
+}
+
 /* A highlighter stroke (the owner's request, 1 December 2026) darkens what's under it as a marker does, so
    writing it goes over stays dark and sharp, not tinted. */
 .mc-board [data-part="highlight"] {
@@ -459,18 +522,28 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   white-space: pre-wrap;
 }
 
+/* The line round what is being typed is the selection's own: as thin, and as far outside, at any zoom. On a note it is
+   round the whole card, which the field fills. */
+.mc-text-editor {
+  --mc-edit-line: var(--mc-accent);
+  caret-color: var(--mc-edit-line);
+}
 .mc-text-editor:focus-visible {
-  outline: var(--mc-focus-width) solid var(--mc-focus);
-  outline-offset: var(--mc-focus-offset);
+  outline: calc(1.5px / var(--mc-zoom, 1)) solid var(--mc-edit-line);
+  outline-offset: calc(5px / var(--mc-zoom, 1));
+  border-radius: calc(2px / var(--mc-zoom, 1));
+}
+.mc-text-editor[data-kind="note"]:focus-visible {
+  outline-offset: calc(var(--mc-edit-inset, 0px) + 3.5px / var(--mc-zoom, 1));
+}
+:root[data-theme="high-contrast"] .mc-text-editor:focus-visible {
+  outline-width: calc(var(--mc-focus-width) / var(--mc-zoom, 1));
 }
 
-/* A sticky note's soft shadow; the high-contrast theme draws solid edges instead of shadows. */
-.mc-note-shadow {
-  fill: rgb(0 0 0 / 0.16);
-  pointer-events: none;
-}
-
-:root[data-theme="high-contrast"] .mc-note-shadow {
+/* A card's soft shadow. Not in the dark theme, whose inversion would make it a glow, nor in high contrast, which draws
+   solid edges instead. */
+.mc-board[data-theme="dark"] .mc-card-shadow,
+:root[data-theme="high-contrast"] .mc-card-shadow {
   display: none;
 }
 
@@ -486,6 +559,10 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
 /* In the dark theme the field's ink is darkened as the drawing is, so it matches what it will be. */
 .mc-board[data-theme="dark"] .mc-text-editor {
   filter: invert(93%) hue-rotate(180deg);
+  /* What the field draws in the app's colors is turned over with it, so it starts from the light theme's (tokens.css):
+     the theme's own came out dark on dark, and a formula's ink could not be seen on its highlight. */
+  --mc-edit-line: #1b56dc;
+  --mc-math-highlight: #e3eeff;
 }
 
 /* A graph edited in place (step 14) takes the pointer, so its points drag and its plane moves and zooms; the
@@ -521,14 +598,41 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   z-index: var(--mc-z-drawer);
   width: max-content;
   max-width: calc(100% - 1rem);
-  padding-inline-end: 0.875rem;
-  pointer-events: none;
 }
 /* On a phone the key hint has the line under the top row. */
 @media (width < 48rem) {
   .mc-board-notice {
     top: calc(var(--mc-head-end, 3.5rem) + 2.75rem);
   }
+}
+
+/* A file held over the board: the whole board takes it, and it goes where it is let go. */
+.mc-drop-zone {
+  position: absolute;
+  inset: 0.5rem;
+  z-index: var(--mc-z-drawer);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--mc-accent);
+  border-radius: var(--mc-radius-lg);
+  background: color-mix(in srgb, var(--mc-accent) 7%, transparent);
+  pointer-events: none;
+}
+.mc-drop-zone > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.125rem;
+  border: 1px solid var(--mc-line);
+  border-radius: var(--mc-radius-lg);
+  background: var(--mc-raised);
+  color: var(--mc-fg);
+  box-shadow: var(--mc-shadow);
+  font-size: var(--mc-text-base);
+  font-weight: 500;
+}
+.mc-drop-zone svg {
+  color: var(--mc-accent);
 }
 
 /* What the Eraser has touched, until it lifts and it goes (1.8). */
@@ -553,20 +657,19 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
 
 /* The text editor that can hold formulas: a box of text, wrapping only where it's broken. */
 .mc-rich-text-editor {
-  outline: none;
   cursor: text;
-}
-.mc-rich-text-editor:focus-visible {
-  outline: var(--mc-focus-width) solid var(--mc-focus);
-  outline-offset: var(--mc-focus-offset);
 }
 /* A formula being written in the text: the field in the line, on the same highlight, with no frame. */
 .mc-inline-math-editor {
   display: inline-block;
   vertical-align: middle;
 }
+.mc-inline-math-editor:focus-within {
+  outline: calc(1.5px / var(--mc-zoom, 1)) solid var(--mc-edit-line, var(--mc-accent));
+}
 .mc-inline-math-editor math-field {
   display: inline-block;
+  outline: none;
   min-width: 1em;
   padding: 0;
   border: 0;
@@ -1050,7 +1153,9 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
    light theme's values in tokens.css. */
 .mc-board[data-theme="dark"] .mc-glossary-card {
   --mc-bg: #ffffff;
+  --mc-raised: #f3f6fb;
   --mc-surface: #f6f8fc;
+  --mc-line: #d5dbe7;
   --mc-fg: #111827;
   --mc-muted: #48536a;
   --mc-border: #7b869c;

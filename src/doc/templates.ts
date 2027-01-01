@@ -1,5 +1,5 @@
 import { createFrame, createGeometry, createGraph, createShape, createText } from "./factories";
-import type { DocObject, Point } from "./types";
+import type { DocObject, Point, Size } from "./types";
 
 /**
  * Templates (roadmap 2.13, Track D step D3): a coordinate plane, graph paper, a number line, a Frayer model and
@@ -74,26 +74,38 @@ function box(at: Point, width: number, height: number, name: string, frameId: st
   };
 }
 
+/** The space between a template's boxes, and round them inside its frame. */
+const GAP = 12;
+/** A heading stands this far inside its box. */
+const INSET = { x: 12, y: 8 } as const;
+
 /** A Frayer model: a word in the middle of four boxes. Every part is a named object inside one named frame. */
 function frayer(at: Point): DocObject[] {
   const w = 300;
   const h = 200;
+  const word = { width: 180, height: 80 };
+  const size = { width: 2 * w + 3 * GAP, height: 2 * h + 3 * GAP };
   const name = "Frayer model: definition, characteristics, examples, non-examples";
-  const frame = createFrame({ position: at, size: { width: 2 * w, height: 2 * h }, label: name });
-  const part = (col: number, row: number, title: string): DocObject[] => [
-    box({ x: at.x + col * w, y: at.y + row * h }, w, h, `Frayer model, ${title.toLowerCase()} box`, frame.id),
-    heading(
-      title,
-      { x: at.x + col * w + 12, y: at.y + row * h + 8 },
-      `Frayer model, ${title.toLowerCase()} heading`,
-      frame.id,
-    ),
-  ];
+  const frame = createFrame({ position: at, size, label: name });
+  const part = (col: number, row: number, title: string): DocObject[] => {
+    const corner = { x: at.x + GAP + col * (w + GAP), y: at.y + GAP + row * (h + GAP) };
+    // The lower headings start below the word in the middle, which would cover the one beside it.
+    const down = row ? word.height / 2 : 0;
+    return [
+      box(corner, w, h, `Frayer model, ${title.toLowerCase()} box`, frame.id),
+      heading(
+        title,
+        { x: corner.x + INSET.x, y: corner.y + INSET.y + down },
+        `Frayer model, ${title.toLowerCase()} heading`,
+        frame.id,
+      ),
+    ];
+  };
   const center: DocObject = {
     ...createShape({
       kind: "ellipse",
-      position: { x: at.x + w - 90, y: at.y + h - 40 },
-      size: { width: 180, height: 80 },
+      position: { x: at.x + (size.width - word.width) / 2, y: at.y + (size.height - word.height) / 2 },
+      size: word,
       label: "Frayer model, the word in the middle",
       text: "Word",
       // White, named so, so the lines of the boxes do not run through the word.
@@ -118,15 +130,24 @@ function cornell(at: Point): DocObject[] {
   const body = 520;
   const summary = 160;
   const name = "Cornell notes: cue column, notes, summary";
-  const frame = createFrame({ position: at, size: { width: cue + notes, height: body + summary }, label: name });
+  const size = { width: cue + notes + 3 * GAP, height: body + summary + 3 * GAP };
+  const frame = createFrame({ position: at, size, label: name });
+  const part = (corner: Point, width: number, height: number, title: string, what: string): DocObject[] => [
+    box(corner, width, height, `Cornell notes, ${what}`, frame.id),
+    heading(
+      title,
+      { x: corner.x + INSET.x, y: corner.y + INSET.y },
+      title === "Notes" ? "Cornell notes, notes heading" : `Cornell notes, ${what.replace(" row", "")} heading`,
+      frame.id,
+    ),
+  ];
+  const left = at.x + GAP;
+  const top = at.y + GAP;
   return [
     frame,
-    box(at, cue, body, "Cornell notes, cue column", frame.id),
-    heading("Cues", { x: at.x + 12, y: at.y + 8 }, "Cornell notes, cue column heading", frame.id),
-    box({ x: at.x + cue, y: at.y }, notes, body, "Cornell notes, notes area", frame.id),
-    heading("Notes", { x: at.x + cue + 12, y: at.y + 8 }, "Cornell notes, notes heading", frame.id),
-    box({ x: at.x, y: at.y + body }, cue + notes, summary, "Cornell notes, summary row", frame.id),
-    heading("Summary", { x: at.x + 12, y: at.y + body + 8 }, "Cornell notes, summary heading", frame.id),
+    ...part({ x: left, y: top }, cue, body, "Cues", "cue column"),
+    ...part({ x: left + cue + GAP, y: top }, notes, body, "Notes", "notes area"),
+    ...part({ x: left, y: top + body + GAP }, size.width - 2 * GAP, summary, "Summary", "summary row"),
   ];
 }
 
@@ -162,4 +183,12 @@ export function createTemplate(id: TemplateId, at: Point): DocObject[] {
             ? frayer(at)
             : cornell(at);
   return made.map((o) => ({ ...o, onBackground: true }) as DocObject);
+}
+
+/** How much room a template takes, so it can be put in the middle of what is seen. */
+export function templateSize(id: TemplateId): Size {
+  const all = createTemplate(id, { x: 0, y: 0 });
+  const far = (side: "width" | "height", from: "x" | "y") =>
+    Math.max(...all.map((o) => o.position[from] + ("size" in o && o.size ? o.size[side] : 0)));
+  return { width: far("width", "x"), height: far("height", "y") };
 }

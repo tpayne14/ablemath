@@ -120,8 +120,8 @@ test.describe("glossary", () => {
     // The chosen row: the accent bar on its leading edge, bold text, and the selected fill.
     const look = (loc: import("@playwright/test").Locator) =>
       loc.evaluate((el) => {
-        const cs = getComputedStyle(el);
-        return { bar: cs.borderInlineStartWidth, barColor: cs.borderInlineStartColor, weight: Number(cs.fontWeight) };
+        const bar = getComputedStyle(el, "::before");
+        return { bar: bar.width, barScale: bar.scale, weight: Number(getComputedStyle(el).fontWeight) };
       });
     const on = await look(first);
     const off = await look(options.nth(1));
@@ -129,7 +129,8 @@ test.describe("glossary", () => {
     // Semibold (--mc-weight-strong) against regular.
     expect(on.weight).toBeGreaterThanOrEqual(600);
     expect(off.weight).toBeLessThan(500);
-    expect(on.barColor).not.toBe(off.barColor);
+    // Drawn at its full height on the chosen row, and not at all on the others.
+    expect([on.barScale, off.barScale]).toEqual(["1", "1 0"]);
     expect(await first.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(40);
 
     await first.focus();

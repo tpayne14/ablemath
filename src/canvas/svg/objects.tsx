@@ -58,13 +58,15 @@ import {
  * darkens the whole drawing for the dark theme (board.css), as the Excalidraw board does.
  */
 
-/** A frame's edge and name, as the Excalidraw board draws them (build.ts: its fixed gray edge). */
-const FRAME_EDGE = "#bbbbbb";
-const FRAME_NAME = "#999999";
+/** A frame's edge (3:1 on the board) and its name (4.5:1): quieter than what is in it. */
+const FRAME_EDGE = "#8790a3";
+const FRAME_NAME = "#5f6675";
 export const FRAME_NAME_SIZE = 14;
-/** The gap between a frame's name and its top edge (the name's baseline). */
-export const FRAME_NAME_GAP = 6;
-const FRAME_RADIUS = 8;
+/** The gap between a frame's name and its top edge (the name's baseline): clear of the line round a selected frame. */
+export const FRAME_NAME_GAP = 10;
+const FRAME_RADIUS = 10;
+const NOTE_RADIUS = 8;
+const CARD_RADIUS = 12;
 /** Excalidraw writes this above a frame with no name. */
 const UNNAMED_FRAME = "Frame";
 
@@ -107,6 +109,17 @@ function drawText(obj: TextBlock): ReactNode {
   );
 }
 
+/** What makes a card (a note, a glossary card, a sticker) look laid on the board: a near shadow and a far, soft one. */
+function cardShadow(width: number, height: number, rx: number): ReactNode {
+  return (
+    <g className="mc-card-shadow" data-part="shadow" fill="#0b1220" pointerEvents="none">
+      <rect x={1.5} y={7} width={Math.max(0, width - 3)} height={height} rx={rx} fillOpacity={0.05} />
+      <rect x={0.5} y={4} width={Math.max(0, width - 1)} height={height} rx={rx} fillOpacity={0.06} />
+      <rect y={1.5} width={width} height={height} rx={rx} fillOpacity={0.09} />
+    </g>
+  );
+}
+
 /**
  * A sticky note: a card in its color with a solid edge (so it shows in the high-contrast theme, where the shadow
  * is dropped, and never by its color alone) and its writing wrapped inside. It grows downward with its text.
@@ -115,16 +128,15 @@ function drawNote(obj: Note): ReactNode {
   const { width, height, lines: shown, padding } = noteLayout(obj);
   return (
     <>
-      <rect className="mc-note-shadow" data-part="shadow" x={3} y={4} width={width} height={height} rx={4} />
+      {cardShadow(width, height, NOTE_RADIUS)}
       <rect
         data-part="card"
         width={width}
         height={height}
-        rx={4}
+        rx={NOTE_RADIUS}
         fill={noteColor(obj.color).value}
-        stroke="#1e1e1e"
-        strokeOpacity={0.55}
-        strokeWidth={1.5}
+        stroke={noteColor(obj.color).edge}
+        strokeWidth={1.25}
         vectorEffect="non-scaling-stroke"
         pointerEvents="all"
       />
@@ -146,15 +158,15 @@ function drawGlossaryCard(obj: GlossaryCard): ReactNode {
   const ruleY = rule ? rule.y + rule.lines.length * rule.size * GLOSSARY_LINE_HEIGHT + 3 : 0;
   return (
     <g className="mc-glossary-card">
-      <rect className="mc-note-shadow" data-part="shadow" x={3} y={4} width={width} height={height} rx={8} />
+      {cardShadow(width, height, CARD_RADIUS)}
       <rect
         data-part="card"
         width={width}
         height={height}
-        rx={8}
-        fill="var(--mc-surface)"
+        rx={CARD_RADIUS}
+        fill="var(--mc-raised)"
         stroke="var(--mc-border)"
-        strokeWidth={1.5}
+        strokeWidth={1.25}
         vectorEffect="non-scaling-stroke"
         pointerEvents="all"
       />
@@ -178,7 +190,7 @@ function drawGlossaryCard(obj: GlossaryCard): ReactNode {
           x2={width - padding}
           y1={ruleY}
           y2={ruleY}
-          stroke="var(--mc-border)"
+          stroke="var(--mc-line)"
           strokeWidth={1.5}
           vectorEffect="non-scaling-stroke"
         />
@@ -664,7 +676,7 @@ function drawFrame(obj: Frame): ReactNode {
         ry={FRAME_RADIUS}
         fill="none"
         stroke={FRAME_EDGE}
-        strokeWidth={2}
+        strokeWidth={1.5}
         vectorEffect="non-scaling-stroke"
       />
       <text className="mc-text" data-part="name" x={0} y={-FRAME_NAME_GAP} fontSize={FRAME_NAME_SIZE} fill={FRAME_NAME}>
@@ -691,6 +703,7 @@ function drawSticker(obj: Sticker): ReactNode {
   const middle = STICKER_SIZE.height / 2;
   return (
     <>
+      {cardShadow(width, height, height / 2)}
       <rect
         data-part="box"
         width={width}
@@ -698,7 +711,7 @@ function drawSticker(obj: Sticker): ReactNode {
         rx={height / 2}
         fill={card}
         stroke={edge}
-        strokeWidth={2}
+        strokeWidth={1.25}
         vectorEffect="non-scaling-stroke"
         pointerEvents="all"
       />
@@ -706,15 +719,15 @@ function drawSticker(obj: Sticker): ReactNode {
         data-part="sticker"
         transform={`translate(${(width - STICKER_SIZE.width * scale) / 2} ${(height - STICKER_SIZE.height * scale) / 2}) scale(${scale})`}
       >
-        <circle cx={middle} cy={middle} r={22} fill={badge} stroke={ink} strokeWidth={1.5} />
-        <Icon x={middle - 14} y={middle - 14} width={28} height={28} color={ink} aria-hidden="true" />
+        <circle cx={middle} cy={middle} r={22} fill={badge} />
+        <Icon x={middle - 13} y={middle - 13} width={26} height={26} color={ink} aria-hidden="true" />
         <text
           className="mc-text"
           x={middle + 32}
           y={middle}
           dy="0.35em"
           fontSize={STICKER_FONT_SIZE}
-          fontWeight={700}
+          fontWeight={600}
           fill={ink}
         >
           {STICKER_WORDS[obj.sticker]}

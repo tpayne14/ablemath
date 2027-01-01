@@ -228,10 +228,7 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   folders: [key("Enter", "opens a folder"), words("Options has Move and Rename")],
   moveClass: [key("Tab", "to Move"), key("Enter", "asks before moving")],
   // A teacher has unlocked the page's background (Track D, step D2): it is selected and changed like anything else.
-  background: [
-    words("Background unlocked: select and change it like anything else"),
-    words("say “lock the background” when done"),
-  ],
+  background: [words("Select and change the background like anything else")],
 };
 
 /** Added to Geometry's and Interactive graphing's line while a tool's flyout of options shows above the dock. */
@@ -341,10 +338,7 @@ const TOUCH_OVERRIDES: Partial<Record<string, Hint>> = {
   "editing:gridMove": [words("Next spot and Previous spot choose where it goes"), words("Place here puts it down")],
   "editing:graph": [words("Type a function"), words("tap outside when finished")],
   "mode:solving": [words("Write the next line"), words("Check to try it")],
-  "mode:background": [
-    words("Background unlocked: tap to select and change it"),
-    words("say “lock the background” when done"),
-  ],
+  "mode:background": [words("Tap to select and change the background")],
   "mode:geometry": [words("Drag a shape from the dock below"), words("tap Done when finished")],
   "mode:graphing": [words("Drag a piece from the dock below onto the graph"), words("tap Done when finished")],
   "mode:replay": [words("Tap Play, or step through")],

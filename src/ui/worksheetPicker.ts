@@ -16,6 +16,12 @@ export function registerWorksheetHandler(next: Handler): () => void {
   };
 }
 
+/** Hands over a file that came another way (dropped on the board). False if nothing is registered to take it. */
+export function takeWorksheet(file: File): boolean {
+  handler?.(file);
+  return Boolean(handler);
+}
+
 /** Opens the file chooser for a PDF or a picture. False if nothing is registered to take the file. */
 export function openWorksheetPicker(): boolean {
   if (!handler) return false;

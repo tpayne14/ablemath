@@ -16,6 +16,7 @@ import { rememberedTextSize } from "../settings/settings";
 import { setEquationDraft } from "./canvasEditing";
 import { newSystemEdit, type InlineEdit, type Placed } from "./inlineEdit";
 import { functionKind } from "./system/functionKind";
+import { GhostDrawing } from "./PlacementGhost";
 import type { PlacementTool } from "./tools";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
@@ -150,9 +151,8 @@ export function PlacementLayer(props: {
       onPointerCancel={() => setDrag(null)}
     >
       {drag && tool !== "formula" ? (
-        <div
-          aria-hidden="true"
-          className="absolute rounded-sm border-2 border-dashed border-accent"
+        <GhostDrawing
+          tool={tool}
           style={{
             left: Math.min(drag.x0, drag.x1) - drag.left,
             top: Math.min(drag.y0, drag.y1) - drag.top,
