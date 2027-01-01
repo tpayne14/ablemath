@@ -201,7 +201,9 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 th, td { border: 1.5pt solid #000; padding: 3pt 5pt; vertical-align: top; text-align: left; overflow-wrap: break-word; }
 thead { display: table-header-group; }
 tr, li { break-inside: avoid; }
-.n { width: 5%; } .f { width: 25%; } .b { width: 44%; } .y { width: 9%; } .c { width: 17%; } .u { width: 27%; }
+.n { width: 5%; } .f { width: 25%; } .b { width: 44%; } .y { width: 9%; } .c { width: 17%; } .u { width: 29%; }
+.words .n { width: 5%; } .words .f { width: 16%; } .words .y { width: 8%; } .words .c { width: 13%; }
+.words .cells { font-size: 16pt; } .words .dots { font-size: 9pt; }
 .latex { font: 10pt/1.3 "DejaVu Sans Mono", Consolas, monospace; margin-top: 4pt; overflow-wrap: anywhere; }
 .cells { font: 23pt/1.2 "DejaVu Sans", "Segoe UI Symbol", "Apple Braille", sans-serif; overflow-wrap: anywhere; }
 .dots { font-size: 11pt; margin-top: 4pt; }
@@ -225,7 +227,7 @@ ${rows
 </tbody>
 </table>
 <h2>Words (Unified English Braille)</h2>
-<table>
+<table class="words">
 <thead><tr><th class="n">No.</th><th class="f">Print</th><th class="u">Uncontracted (grade 1)</th><th class="u">Contracted (grade 2)</th><th class="y">Correct? (Y/N)</th><th class="c">Correct braille / notes</th></tr></thead>
 <tbody>
 ${words
