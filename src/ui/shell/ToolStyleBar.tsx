@@ -123,16 +123,12 @@ export function ToolStyleBar({ tool, style, onStyle, onTool, dark, textSize, onT
           onPick={(stroke) => onStyle(colorPatch({ stroke: style.stroke, fill: style.fill }, stroke))}
         />
       ) : null}
+      {/* The colors together (line, then fill), then the width. */}
+      {parts.fill ? <FillChoice fill={style.fill} stroke={style.stroke} onPick={(fill) => onStyle({ fill })} /> : null}
       {parts.width ? (
         <>
           <Divider />
           <WidthChoices value={style.strokeWidth} onPick={(strokeWidth) => onStyle({ strokeWidth })} />
-        </>
-      ) : null}
-      {parts.fill ? (
-        <>
-          <Divider />
-          <FillChoice fill={style.fill} stroke={style.stroke} onPick={(fill) => onStyle({ fill })} />
         </>
       ) : null}
       {tool === "text" ? (

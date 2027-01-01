@@ -4192,6 +4192,7 @@
                 },
               ),
           },
+          { sep: true },
           {
             label: "Show",
             pop: () => [
@@ -4249,8 +4250,10 @@
               },
             ],
           },
+          { sep: true },
           { label: "Exact\u2026", icon: "details", run: () => openBoard("details") },
           { label: "Duplicate", icon: "copy", run: () => (exitFocus(true), duplicate(o.id)) },
+          { sep: true },
           { label: "Delete", icon: "trash", run: () => (exitFocus(true), removeObj(o.id)) },
         ];
       }
@@ -4258,39 +4261,46 @@
         return [
           { label: "Edit", icon: "edit", run: () => edit(o.id) },
           { label: "Step by step", icon: "solve", run: () => startSteps(o.id), hidden: !!state.steps[o.id] },
+          { sep: true },
           { label: "Read aloud", icon: "read", run: () => readObj(o) },
           { label: "Color terms", icon: "color", pressed: colorOn, run: toggleColor },
-          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { label: "More", icon: "more", more: true },
         ];
       if (o.type === "graph")
         return [
           { label: "Edit function", icon: "edit", run: () => editGraphFn(o) },
+          { sep: true },
           { label: "Listen", icon: "listen", run: () => listen(o) },
           { label: "Describe", icon: "describe", run: () => readOut(graphDescription(o)) },
-          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { label: "More", icon: "more", more: true },
         ];
       if (o.type === "geo")
         return [
           { label: "Edit shape", icon: "focus", primary: true, run: () => enterFocus(o.id) },
-          { label: "Describe", icon: "describe", run: () => readOut(geoDescription(o)) },
-          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { sep: true },
+          { label: "Describe", icon: "describe", run: () => readOut(geoDescription(o)) },
+          { sep: true },
+          { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
           { label: "More", icon: "more", more: true },
         ];
       return [
         { label: "Edit", icon: "edit", run: () => edit(o.id) },
+        { sep: true },
         { label: "Read aloud", icon: "read", run: () => readObj(o) },
+        { sep: true },
         // One Color button; the slots are in a flyout. The chosen one, pressed again, opens the palette editor; a third
         // press closes it (the real app's ColorButton).
         { label: "Color", name: `Color: ${o.colorName || "black"}`, icon: "palette", more: true, colorFlyout: true },
+        { sep: true },
         { label: "A\u02C4", name: "Bigger text", run: () => resizeText(o, 2) },
         { label: "A\u02C5", name: "Smaller text", run: () => resizeText(o, -2) },
-        { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
         { sep: true },
+        { sep: true },
+        { label: "Move and resize", icon: "move", more: true, moveMenu: true, hidden: !movesWithoutDragging() },
         { label: "More", icon: "more", more: true },
       ];
     }
@@ -4308,7 +4318,7 @@
       for (const a of actionsFor(o)) {
         if (a.hidden) continue;
         if (a.sep) {
-          bar.insertAdjacentHTML("beforeend", '<span class="sep" aria-hidden="true"></span>');
+          bar.insertAdjacentHTML("beforeend", '<span class="sep" role="separator" aria-orientation="vertical"></span>');
           continue;
         }
         const b = document.createElement("button");

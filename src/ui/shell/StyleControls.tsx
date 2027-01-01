@@ -27,6 +27,22 @@ export function Divider() {
   return <span aria-hidden="true" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />;
 }
 
+/**
+ * The light vertical line between two groups of a context bar: a real separator for screen readers, not
+ * focusable, so the Tab, arrow and switch-scanning orders are only the buttons. At the end or start of a wrapped
+ * line it is made invisible (barRows.ts), never removed, so the layout cannot jump.
+ */
+export function BarSeparator() {
+  return (
+    <span
+      role="separator"
+      aria-orientation="vertical"
+      data-bar-separator=""
+      className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line data-row-end:opacity-0"
+    />
+  );
+}
+
 /** A named set of controls ("Color", "Line width"): a group for screen readers, laid out in a row. */
 export function ControlGroup({
   title,

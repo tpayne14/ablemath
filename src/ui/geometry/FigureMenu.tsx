@@ -17,6 +17,7 @@ import { Button, Menu, type MenuItem } from "../base";
 import { ISLAND } from "../base/styles";
 import { useCloseOnOutsidePress, useUnderSpot, type Spot } from "../floatingMenu";
 import { ColorMenu } from "../shell/ColorMenu";
+import { BarSeparator } from "../shell/StyleControls";
 import { PIECE_COLORS } from "../graphing/pieceEdits";
 import { UNIT_OPTIONS } from "./units";
 
@@ -27,8 +28,6 @@ const Worded = ({ children }: { children: ReactNode }) => (
     <ChevronDown aria-hidden="true" size={16} />
   </>
 );
-
-const Divider = () => <span aria-hidden="true" className="mx-1 my-1.5 w-px self-stretch bg-line" />;
 
 /**
  * The options for the shapes selected (one tapped, or several in a box), beside them, never over them, in one short
@@ -313,7 +312,7 @@ export function FigureMenu({
           onPick={(c) => onChange({ color: c })}
           data-testid="figure-color"
         />
-        <Divider />
+        <BarSeparator />
         {showItems.length ? (
           <Menu {...placing} variant="quiet" items={showItems} data-testid="figure-show">
             <Worded>Show</Worded>
@@ -329,7 +328,7 @@ export function FigureMenu({
             <Worded>Reset</Worded>
           </Menu>
         ) : null}
-        <Divider />
+        <BarSeparator />
         <Button
           ref={exactRef}
           variant="quiet"
@@ -342,6 +341,7 @@ export function FigureMenu({
           Exact…
         </Button>
         <Button variant="quiet" iconOnly icon={<Copy size={20} />} aria-label="Duplicate" onClick={onDuplicate} />
+        <BarSeparator />
         <Button
           variant="danger"
           iconOnly

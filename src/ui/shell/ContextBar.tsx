@@ -62,7 +62,19 @@ import { overlaps, placeBar } from "./contextBarPlacement";
 import { stepFontSize } from "./textSizes";
 import { ALIGNMENTS, type Align } from "./alignObjects";
 import { rememberTextSize, useMediaQuery } from "../../settings/settings";
-import { barActions, hasTextSize, showsMoveAndResize, type BarAction, type BarContext } from "./contextBarActions";
+import {
+  BAR_GROUPS,
+  barActions,
+  GROUP_OF,
+  hasTextSize,
+  showsMoveAndResize,
+  type BarAction,
+  type BarContext,
+  type BarGroup,
+} from "./contextBarActions";
+import { SelectionStyle, type SelectionStyleProps } from "./SelectionStyle";
+import { BarSeparator } from "./StyleControls";
+import { markRowEnds } from "./barRows";
 import { isSquareGraph } from "../math/squareGraph";
 import { consumePointer } from "../floatingUi";
 
@@ -116,8 +128,8 @@ export function ContextBar({
   inert?: boolean;
   /** The bar's name when nothing is selected ("Pen"): the drawing tool in hand. */
   title?: string;
-  /** The style controls (color, fill, width), shown first. */
-  style?: ReactNode;
+  /** The style controls: the colors and the size and line style, each in its own group of the bar. */
+  style?: Omit<SelectionStyleProps, "colorButton" | "moreColors" | "moreLook" | "only">;
   onLink?(id: string): void;
   /** Runs a typed or spoken command ("solve", "play") as the command box would. */
   onCommand?(text: string): void;
@@ -250,6 +262,7 @@ export function ContextBar({
           el.style.maxHeight = at.maxHeight ? `${at.maxHeight}px` : "";
           el.style.overflowY = at.maxHeight ? "auto" : "";
           el.style.visibility = "visible";
+          markRowEnds(el);
           // left and top, not a transform: a transform would make the menus (fixed to the screen) follow the bar.
           el.style.left = `${Math.round(at.left)}px`;
           el.style.top = `${Math.round(at.top)}px`;
@@ -647,6 +660,51 @@ export function ContextBar({
     squareGraph: only?.type === "graph" ? isSquareGraph(only) : false,
     frameHasContents: Boolean(frameHasContents),
   };
+
+  /* The renderers read refs only in click handlers, never while rendering. */
+  /* eslint-disable react-hooks/refs */
+  // The bar's groups in their one order, with a line between each two that have something in them. Each render is
+  // called in the order drawn: the roving Tab stop counts them.
+  const actions = objects.length ? barActions(barContext) : [];
+  const drawn = (group: BarGroup) =>
+    actions.filter((id) => GROUP_OF[id] === group).map((id) => <Fragment key={id}>{render[id]?.()}</Fragment>);
+  // The simple view has no style controls (a sticky note's color and the text size stay).
+  const styled = style && !(simple && objects.length) ? style : null;
+  const groups: ReactNode[] = [];
+  const push = (key: string, content: ReactNode) => {
+    if (!content || (Array.isArray(content) && !content.length)) return;
+    if (groups.length) groups.push(<BarSeparator key={`${key}-line`} />);
+    groups.push(<Fragment key={key}>{content}</Fragment>);
+  };
+  for (const group of BAR_GROUPS) {
+    if (group === "look" && styled && !phone) continue; // Drawn with the colors, in the style group.
+    if (group === "colors" && styled) {
+      const some = (list: ReactNode[]) => (list.length ? list : undefined);
+      const colors = some(drawn("colors"));
+      if (phone) push(group, <SelectionStyle {...styled} colorButton only="colors" moreColors={colors} />);
+      else push(group, <SelectionStyle {...styled} colorButton moreColors={colors} moreLook={some(drawn("look"))} />);
+    } else if (group === "look" && styled) {
+      // A phone: the line width and text styles open in a floater from Style; the text size stays in the row.
+      const more = styled.parts.width || (styled.textStyle && styled.onTextStyle);
+      const styleToggle = more ? (
+        <Button
+          key="style"
+          ref={styleButton}
+          data-bar-item=""
+          tabIndex={tab(n++)}
+          icon={<Palette size={18} />}
+          aria-expanded={styleOpen}
+          aria-haspopup="dialog"
+          onClick={() => setStyleOpen((o) => !o)}
+        >
+          Style
+        </Button>
+      ) : null;
+      const rest = drawn("look");
+      push(group, styleToggle || rest.length ? [styleToggle, ...rest] : null);
+    } else push(group, drawn(group));
+  }
+  /* eslint-enable react-hooks/refs */
   return (
     <div
       ref={bar}
@@ -671,26 +729,9 @@ export function ContextBar({
         }
         data-testid="context-bar-row"
       >
-        {simple && objects.length ? null : phone && style ? (
-          <Button
-            ref={styleButton}
-            data-bar-item=""
-            tabIndex={tab(n++)}
-            icon={<Palette size={18} />}
-            aria-expanded={styleOpen}
-            aria-haspopup="dialog"
-            onClick={() => setStyleOpen((o) => !o)}
-          >
-            Style
-          </Button>
-        ) : (
-          style
-        )}
-        {/* The renderers read refs only in click handlers, never while rendering. */}
-        {/* eslint-disable-next-line react-hooks/refs */}
-        {objects.length ? <>{barActions(barContext).map((id) => render[id]?.())}</> : null}
+        {groups}
       </div>
-      {phone && style && styleOpen ? (
+      {phone && styled && styleOpen ? (
         <div
           ref={floater}
           role="group"
@@ -699,7 +740,7 @@ export function ContextBar({
           className="fixed inset-x-2 z-(--mc-z-bar) mx-auto flex max-w-md justify-center [&_span.w-px]:hidden rounded-[14px] border border-line bg-bg p-2 shadow-(--mc-shadow)"
           style={floaterAt}
         >
-          {style}
+          <SelectionStyle {...styled} colorButton only="look" testId="style-floater-controls" />
         </div>
       ) : null}
     </div>

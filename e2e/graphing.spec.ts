@@ -719,7 +719,7 @@ test.describe("Interactive graphing", () => {
 });
 
 test.describe("the link icon", () => {
-  test("shows only beside a selected equation or graph, while the details are closed, and opens them", async ({
+  test("shows beside a selected equation or graph, only while the details are closed, and opens them", async ({
     page,
   }) => {
     await openApp(page);
@@ -744,7 +744,7 @@ test.describe("the link icon", () => {
     const box = (await icon.boundingBox())!;
     // Just past the graph's top-right corner.
     expect(box.x).toBeGreaterThan(graph.x + graph.width);
-    expect(box.x).toBeLessThan(graph.x + graph.width + 40);
+    expect(box.x).toBeLessThan(graph.x + graph.width + 48);
     // It follows the graph while it's dragged, not only once it's let go (the owner's report).
     await page.mouse.move(graph.x + graph.width * 0.3, graph.y + graph.height * 0.3);
     await page.mouse.down();

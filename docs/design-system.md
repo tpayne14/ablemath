@@ -175,6 +175,21 @@ The prototype shows each of these. **Next in 0.2:** build them as React componen
 | Color menu                      | One button showing the current color as a swatch, named "Color: blue" (Q4, Q9)                         | Opens a base Menu of the colors, each with its swatch and its name, a check on the current one; a color from a file that is not on the list is added so it can show as chosen. The shape bar's Color and a function's swatch are the same component                                                                                                                                                                                                                                                                                                                                                                                             |
 | Function row                    | One function of a graph: the same in the floating Functions panel and in Details (Q9)                  | A swatch button ("Color of function 1: blue", the Color menu), the math field with a keyboard button, a ··· menu (Solid or Dashed line, Read the formula out) and a quiet trash button named "Delete function 1"; the short description under the field in `muted` 14 px (red words when it says what is wrong). The list ends with one empty row ("Type a function") that becomes a function when typed into, replacing an Add button. At least one function stays: the last one has no trash. The panel has one Close X, titled with the graph's name, then Listen and Move points                                                            |
 
+### The contextual bar's order
+
+Every context bar keeps one order, so a button is in the same place whatever is selected. A group shows only when it has something in it, and a thin line (`--mc-line`, 1 px, with 12 px either side) is between each two that show: never first, last or doubled, and invisible where the bar wraps at it. The line is a `role="separator"` (`aria-orientation="vertical"`), not focusable: that says "a new group" in one word without naming every group, and leaves the Tab, arrow and switch-scanning orders as just the buttons, in the order seen. The order is `BAR_GROUPS` in `src/ui/shell/contextBarActions.ts`.
+
+| Order | Group               | What goes in it                                                                                                                                                         |
+| ----- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Main action         | Edit, Step by step, Change word, Fill in the boxes, Edit table, Open question, Write in boxes, Rename                                                                   |
+| 2     | This object's tools | Link to graph, Listen, Make square, Describe, Replace, Change a box, Hint, Write factored form, Move a term, Swap rows and columns, Drop objects from frame, Read aloud |
+| 3     | Colors              | Every color setting, side by side: Color or Text color, Note color, Fill                                                                                                |
+| 4     | Size and style      | Line width, Bold, Italic, Underline, Bigger and Smaller text                                                                                                            |
+| 5     | Arrange and more    | Align, Move and resize, More (Duplicate, Lock, Arrange, Link, Details)                                                                                                  |
+| 6     | Delete              | Delete, on its own                                                                                                                                                      |
+
+The box-and-arrow button that opens an object's details shows beside any one selected object, since every kind has a Details panel.
+
 ## 10. Checks
 
 - **Automatic, with the unit tests** (`src/design/tokens.test.ts`):

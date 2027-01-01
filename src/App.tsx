@@ -158,13 +158,13 @@ import { InlineMathEditor, PlacementLayer } from "./ui/Placement";
 import { CalculatorEditor } from "./ui/CalculatorEditor";
 import { calculateLine } from "./doc/calculatorKeys";
 import { InlineSystemEditor } from "./ui/SystemEditor";
+import type { TextStyleKey } from "./ui/shell/SelectionStyle";
 import { LinkIcon } from "./ui/LinkIcon";
 import { boardSize, pickPictureFile, readPicture } from "./ui/pictures";
 import { ContextBar } from "./ui/shell/ContextBar";
 import { ALIGNMENTS, alignMoves, type Align } from "./ui/shell/alignObjects";
 import { workspaceOf } from "./ui/shell/workspaces";
 import { OpenLink } from "./ui/OpenLink";
-import { SelectionStyle, type TextStyleKey } from "./ui/shell/SelectionStyle";
 import { NoteFlyout, ToolStyleBar } from "./ui/shell/ToolStyleBar";
 import { FunctionFlyout } from "./ui/shell/FunctionFlyout";
 import { VoiceStrip } from "./ui/VoiceControls";
@@ -1655,18 +1655,19 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   };
 
   const selectedObjects = selection.map((id) => doc.objects[id]).filter((o) => o !== undefined);
-  // The link icon shows on one selected equation, graph or geometry, while nothing is being typed or dragged on the
-  // board, and only while the details panel is closed (the owner's request: open, it's already showing them).
+  // The details opener (the blue box and arrow) shows on any one selected object (every kind has Details), while
+  // nothing is being typed or dragged on the board, and only while the details panel is closed (the owner's request:
+  // open, it's already showing them).
   const linked =
     !detailsShown &&
     selectedObjects.length === 1 &&
-    (selectedObjects[0]!.type === "equation" ||
-      selectedObjects[0]!.type === "graph" ||
-      selectedObjects[0]!.type === "geometry") &&
     tool === "select" &&
     !placement &&
     !inlineEdit &&
+    !calcEdit &&
     !graphEdit &&
+    !boardEditing &&
+    !solving &&
     !covered
       ? selectedObjects[0]!
       : null;
@@ -2332,6 +2333,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     id={linked.id}
                     name={displayName(linked)}
                     canvas={canvas}
+                    belowLink={webLinked?.id === linked.id}
                     onOpen={() => focusInSidebar(() => firstField.current ?? nameField.current)}
                   />
                 ) : null}
@@ -2342,19 +2344,18 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     doc={doc}
                     title={TOOL_INFO[tool].label}
                     style={
-                      styleBar ? (
-                        <SelectionStyle
-                          label={styleBar.label}
-                          parts={styleBar.parts}
-                          value={styleBar.value}
-                          dark={resolved.canvasTheme === "dark"}
-                          onChange={onStyle}
-                          textStyle={textStyle}
-                          onTextStyle={onTextStyle}
-                          colorButton
-                          strokeKind={selectedObjects.every((o) => o.type === "note") ? "text" : "color"}
-                        />
-                      ) : undefined
+                      styleBar
+                        ? {
+                            label: styleBar.label,
+                            parts: styleBar.parts,
+                            value: styleBar.value,
+                            dark: resolved.canvasTheme === "dark",
+                            onChange: onStyle,
+                            textStyle,
+                            onTextStyle,
+                            strokeKind: selectedObjects.every((o) => o.type === "note") ? "text" : "color",
+                          }
+                        : undefined
                     }
                     onLink={() => {
                       setDetailsSection("links", true);
