@@ -25,13 +25,7 @@ async function settings(page: Page, values: object) {
 }
 
 async function openPanel(page: Page) {
-  const button = boardPanelButton(page);
-  if (await button.isVisible()) await button.click();
-  else {
-    // A portrait phone has the Board panel's button in Settings.
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Board panel" }).click();
-  }
+  await boardPanelButton(page).click();
   await expect(boardPanel(page)).toBeVisible();
 }
 
@@ -74,11 +68,12 @@ test("on a small window with the largest sizes, Settings still opens whole and c
   await settings(page, { textScale: 2, buttonSize: "largest" });
   await openShell(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const panel = page.getByRole("group", { name: "Text, buttons and view" });
+  const panel = page.getByRole("group", { name: "Settings", exact: true });
   await expect(panel).toBeInViewport({ ratio: 0.99 });
-  const largest = panel.getByRole("checkbox", { name: "Largest (64 px)" });
-  await largest.click();
-  await expect(largest).not.toBeChecked();
+  const compact = panel.getByRole("radio", { name: "Compact" });
+  await compact.click();
+  await expect(compact).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-targets", "compact");
 });
 
 /** What is wrong inside a panel's own controls (what an open panel lies over isn't its overlap). */
@@ -89,17 +84,15 @@ const inside = async (page: Page) =>
 
 for (const textScale of [1, 1.5, 2])
   for (const buttonSize of ["compact", "accessible", "largest"])
-    test(`Settings' switches hold their words at 360x640, text ${textScale * 100}%, ${buttonSize}`, async ({
-      page,
-    }) => {
+    test(`Settings' choices hold their words at 360x640, text ${textScale * 100}%, ${buttonSize}`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 640 });
       await settings(page, { textScale, buttonSize });
       await openShell(page);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      await expect(page.getByRole("switch", { name: "Accessible sizes" })).toBeVisible();
+      await expect(page.getByRole("radio", { name: "Accessible", exact: true })).toBeVisible();
       await expect.poll(() => inside(page), { message: "the panel from the top bar" }).toEqual([]);
       await page.keyboard.press("Escape");
       const dialog = await openSettings(page, "Look and text");
-      await expect(dialog.getByRole("switch", { name: "Accessible sizes" })).toBeVisible();
+      await expect(dialog.getByRole("radio", { name: "Accessible", exact: true })).toBeVisible();
       await expect.poll(() => findLayoutProblems(page), { message: "the Settings dialog" }).toEqual([]);
     });

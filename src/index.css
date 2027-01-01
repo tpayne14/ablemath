@@ -483,8 +483,29 @@ body:has(dialog[open], [data-canvas-bar] [aria-expanded="true"]) [data-testid="k
     display: none;
   }
 }
+/* On a phone the hint is just under the top buttons, where their tooltips open: one line of help at a time. */
+@media (width < 48rem) {
+  body:has([role="tooltip"]) .mc-key-hint {
+    opacity: 0;
+  }
+}
 html[data-motion="reduce"] .mc-key-hint {
   transition: none;
+}
+
+/* A row that scrolls sideways fades out where there is more of it (useScrollEdges). What is focused or chosen is
+   scrolled clear of the fade. */
+.mc-scroll-fade {
+  scroll-padding-inline: 2rem;
+}
+.mc-scroll-fade[data-more="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.mc-scroll-fade[data-more="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+.mc-scroll-fade[data-more="start end"] {
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
 /* Out of room (large text and buttons on a short or narrow screen; src/ui/shell/useCramped.ts sets
@@ -558,12 +579,6 @@ html[data-motion="reduce"] .mc-key-hint {
 }
 [data-shell][data-cramped] [data-hint-slot] {
   display: none;
-}
-/* A phone's "Back to board" takes a line of its own. */
-[data-shell][data-cramped] [data-hint-slot]:has(button) {
-  display: block;
-  order: 1;
-  flex-basis: 100%;
 }
 [data-shell][data-cramped] [data-corners] {
   position: static;

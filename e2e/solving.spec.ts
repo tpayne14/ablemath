@@ -14,6 +14,7 @@ import {
   typeMath,
   openDetails,
   openList,
+  openSettings,
 } from "./helpers";
 
 /** Solving step by step on the board (docs/modes-plan.md, Step 2): no dialog, the equation grows downward. */
@@ -177,10 +178,7 @@ test.describe("solving step by step, on the board", () => {
   }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Formula", latex: "2x+3=7" });
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Settings" });
-    await dialog.getByRole("button", { name: "Step by step" }).click();
+    const dialog = await openSettings(page, "Step by step");
     await expect(dialog).toContainText("For teachers.");
     // The public site's build: nothing about classes (src/classesOn.ts).
     await expect(dialog).not.toContainText("class settings");

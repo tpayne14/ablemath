@@ -130,7 +130,7 @@ test("the board's settings hold in the class area, and the other way round", asy
   await press(page, button(page, "Display settings"));
   await checkScreen(page, testInfo, "display-settings");
   // A choice of several is one tab stop, moved in with the arrows.
-  await press(page, page.getByRole("radio", { name: "System" }), "ArrowRight");
+  await press(page, page.getByRole("radio", { name: "Auto" }), "ArrowRight");
   await page.keyboard.press("ArrowRight");
   await press(page, button(page, "Bigger text"));
   await press(page, page.getByRole("radio", { name: "Compact" }), "ArrowRight");

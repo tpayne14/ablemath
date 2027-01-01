@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { allSuggestions, matchSuggestions, parseTypedMath, rowsFor, rowsForText } from "./commands";
+import {
+  allSuggestions,
+  matchSuggestions,
+  parseTypedMath,
+  rowsFor,
+  rowsForText,
+  startingSuggestions,
+} from "./commands";
 
 const all = allSuggestions();
 const labels = (rows: { label: string }[]) => rows.map((r) => r.label);
@@ -31,6 +38,35 @@ describe("matchSuggestions", () => {
     for (const row of ["Add an equation", "Add a graph", "Add text", "Add a table", "Add geometry", "Zoom in"]) {
       expect(labels(all)).toContain(row);
     }
+  });
+});
+
+describe("startingSuggestions", () => {
+  it("offers how to start a board when nothing is selected", () => {
+    expect(labels(startingSuggestions(all, [])).slice(0, 4)).toEqual([
+      "Add an equation",
+      "Add a graph",
+      "Add text",
+      "Add a table",
+    ]);
+  });
+
+  it("offers what the selected kind can do first, then what any object can", () => {
+    const equation = startingSuggestions(all, ["equation"]).map((s) => s.id);
+    expect(equation[0]).toBe("solve");
+    expect(equation).toEqual(expect.arrayContaining(["edit", "read-selected", "delete"]));
+    expect(startingSuggestions(all, ["table"]).map((s) => s.id)).not.toContain("solve");
+  });
+
+  it("offers only what works on all of them when the kinds differ", () => {
+    const mixed = startingSuggestions(all, ["equation", "graph"]).map((s) => s.id);
+    expect(mixed).toEqual(["edit", "read-selected", "focus-start", "delete"]);
+  });
+
+  it("has a row for every id it names, for every kind of object", () => {
+    const kinds = ["equation", "system", "graph", "table", "tiles", "xbox", "calculator", "note"] as const;
+    for (const kind of [...kinds, "glossaryCard", "gridMath", "text"] as const)
+      expect(startingSuggestions(all, [kind]).length, kind).toBeGreaterThanOrEqual(5);
   });
 });
 

@@ -127,8 +127,7 @@ test.describe("no precision or timing", () => {
     await bigger.click();
     await expect.poll(scale).toBe("1.5");
 
-    // Off again: two quick presses are two steps.
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    // Off again, from the panel that is still open: two quick presses are two steps.
     const again = await openSettings(page, "Drawing");
     await again
       .getByRole("radiogroup", { name: "Ignore a repeated press" })

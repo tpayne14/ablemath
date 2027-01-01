@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Fullscreen, Maximize, Minimize, Redo2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { Fullscreen, Maximize2, Minimize2, Redo2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button, ButtonGroup } from "../base";
 import { ISLAND } from "../base/styles";
 import { useCanvasZoom } from "../canvasZoom";
@@ -84,7 +84,7 @@ export function ZoomBar(props: ZoomBarProps) {
       {props.onFit ? (
         <Button
           iconOnly
-          icon={<Maximize size={20} />}
+          icon={<Fullscreen size={20} />}
           aria-label="Fit all"
           tooltip="Fit everything on the board in view"
           className={FLOAT}
@@ -95,7 +95,7 @@ export function ZoomBar(props: ZoomBarProps) {
       {fullscreen.supported ? (
         <Button
           iconOnly
-          icon={fullscreen.on ? <Minimize size={20} /> : <Fullscreen size={20} />}
+          icon={fullscreen.on ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
           aria-label={fullscreen.on ? "Leave full screen" : "Full screen"}
           aria-pressed={fullscreen.on}
           data-testid="fullscreen"
@@ -109,9 +109,9 @@ export function ZoomBar(props: ZoomBarProps) {
 
 /**
  * Undo and redo, side by side at the bottom right of the board, and after them, when given, the page bar: one row (the
- * owner, 1 January 2027: an efficient use of space, in a logical place). With more pages than the row has room for, undo
- * and redo take the row above and the page bar stays, so New page is never pulled from under the finger pressing it.
- * `max-w` is the page bar at its longest, and the room the dock leaves each corner (App.tsx), or a small phone's width.
+ * owner, 1 January 2027: an efficient use of space, in a logical place), whatever the number of pages. New page is last
+ * and at the window's edge, so it is never pulled from under the finger pressing it. Only a window narrower than the
+ * row, with large text, puts undo and redo above.
  */
 export function HistoryBar(props: HistoryBarProps) {
   const island = useRef<HTMLDivElement>(null);
@@ -141,7 +141,7 @@ export function HistoryBar(props: HistoryBarProps) {
     <div
       ref={island}
       data-testid="history-island"
-      className={`${ISLAND} max-w-[min(calc(100vw-1.625rem),calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem))] flex-wrap justify-end`}
+      className={`${ISLAND} max-w-[calc(100vw-1.625rem)] flex-wrap justify-end`}
     >
       <ButtonGroup
         label="History"
@@ -169,6 +169,7 @@ export function HistoryBar(props: HistoryBarProps) {
           aria-keyshortcuts="Control+Y Control+Shift+Z"
         />
       </ButtonGroup>
+      {props.pages ? <span aria-hidden="true" className="mx-0.5 my-1.5 w-px shrink-0 self-stretch bg-line" /> : null}
       {props.pages}
     </div>
   );

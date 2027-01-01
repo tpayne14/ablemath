@@ -3,6 +3,7 @@ import { workspace } from "../doc/workspace";
 import { announce } from "../a11y/announcer";
 import { useSaveStatus } from "../persistence/autosave";
 import { downloadDocument } from "../persistence/file";
+import { BUTTON_BASE } from "./base/styles";
 
 /**
  * The safety net for errors (the owner's request, 1 December 2026): an error while something is drawn no
@@ -57,9 +58,8 @@ function workKept(): string {
  * Plain markup with the token classes only, on purpose: no base components, no settings hooks, nothing that
  * can fail the way the app just did, so it still draws when the rest has crashed.
  */
-const BUTTON =
-  "inline-flex min-h-(--mc-size-target) items-center justify-center rounded-(--mc-radius) border-(length:--mc-border-width) border-solid px-4 text-(length:--mc-text-base) font-medium";
-const PRIMARY = `${BUTTON} min-h-(--mc-size-target-key) border-accent bg-accent text-accent-fg hover:bg-accent-strong`;
+const BUTTON = `${BUTTON_BASE} min-h-(--mc-size-target-key) px-4 text-(length:--mc-text-base)`;
+const PRIMARY = `${BUTTON} border-transparent bg-accent bg-(image:--mc-accent-fill) bg-origin-border text-accent-fg shadow-(--mc-shadow-sm) hover:bg-accent-strong hover:bg-none`;
 const PLAIN = `${BUTTON} border-control-edge bg-control text-fg hover:bg-control-hover`;
 
 function save() {
@@ -72,26 +72,33 @@ function ErrorCard({
   words,
   error,
   testId,
+  whole = false,
   buttons,
 }: {
   title: string;
   words: string;
   error: Error | undefined;
   testId: string;
+  /** The card has the whole window, not only the board's place. */
+  whole?: boolean;
   buttons: ReactNode;
 }) {
   const detail = `${error?.name ?? "Error"}: ${error?.message ?? "unknown"} · ${new Date().toLocaleString()}`;
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg p-4 text-fg" data-testid={testId}>
+    <div
+      className={`flex items-center justify-center bg-bg p-4 text-fg ${whole ? "min-h-dvh" : "min-h-full"}`}
+      data-testid={testId}
+    >
       <section
         role="alert"
         aria-labelledby={`${testId}-title`}
-        className="flex w-130 max-w-full flex-col gap-4 rounded-(--mc-radius-xl) border border-solid border-line bg-raised p-8 shadow-(--mc-shadow-lg)"
+        data-anim="rise"
+        className="flex w-130 max-w-full flex-col gap-4 rounded-(--mc-radius-xl) border border-solid border-line bg-raised p-(--mc-pad) shadow-(--mc-shadow-lg)"
       >
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="size-10 text-warn"
+          className="size-8 text-warn"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.75"
@@ -100,13 +107,25 @@ function ErrorCard({
         >
           <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />
         </svg>
-        <h1 id={`${testId}-title`} className="m-0 text-(length:--mc-text-xl) leading-tight font-bold">
+        <h1 id={`${testId}-title`} className="m-0 text-(length:--mc-text-xl) leading-tight font-bold tracking-title">
           {title}
         </h1>
         <p className="m-0">{words}</p>
         <div className="flex flex-wrap gap-2">{buttons}</div>
-        <details className="text-(length:--mc-text-sm) text-muted">
-          <summary className="flex min-h-(--mc-size-target) cursor-pointer items-center">
+        <details className="group text-(length:--mc-text-sm) text-muted">
+          <summary className="flex min-h-(--mc-size-target) cursor-pointer list-none items-center gap-2 rounded-(--mc-radius) hover:text-fg">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-4 shrink-0 group-open:rotate-90"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
             What happened (for a teacher or helper)
           </summary>
           <p className="mt-2 font-mono break-words">{detail}</p>
@@ -144,6 +163,7 @@ function AppStopped({ error }: { error: Error | undefined }) {
   return (
     <ErrorCard
       testId="app-stopped"
+      whole
       error={error}
       title="AbleMath stopped"
       words={`Something went wrong. ${workKept()} Reload to carry on where you left off.`}

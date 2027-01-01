@@ -63,7 +63,7 @@ test("the menu, Settings and the shortcuts offer no classes or plans, even to a 
 
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByTestId("main-menu");
-  await expect(menu.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Glossary", exact: true })).toBeVisible();
   await expect(menu.getByText(/class|plans|schools/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
 
@@ -86,16 +86,14 @@ test("the menu, Settings and the shortcuts offer no classes or plans, even to a 
   expect(asked).toEqual([]);
 });
 
-test("a phone's Settings has no Class button", async ({ page }) => {
+test("a phone has no Class button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() =>
     localStorage.setItem("ablemath-settings", JSON.stringify({ state: { mode: "teacher" }, version: 16 })),
   );
   await openShell(page);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const panels = page.getByRole("group", { name: "Panels" });
-  await expect(panels.getByRole("button", { name: "Board panel" })).toBeVisible();
-  await expect(panels.getByRole("button", { name: "Class" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Board panel", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Class", exact: true })).toHaveCount(0);
 });
 
 test("the built files hold no class area, and the service worker keeps none", async ({ page }) => {

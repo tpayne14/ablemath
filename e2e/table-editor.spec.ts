@@ -121,7 +121,7 @@ test.describe("the table editor", () => {
       expect(box.height).toBeGreaterThanOrEqual(39.5);
     }
     const hint = page.getByTestId("key-hint");
-    await expect(hint).toHaveText("Tab next cell · Enter next row · Ctrl+Enter insert row · Esc done");
+    await expect(hint).toHaveText("Tab next cell · Enter next row · Esc done");
     const top = (await hint.boundingBox())!;
     expect(top.y).toBeLessThan(grid.y);
   });

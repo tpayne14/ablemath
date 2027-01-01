@@ -1,6 +1,5 @@
 import { Search } from "lucide-react";
 import {
-  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -10,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { twoColumns } from "./twoColumns";
 import { ICON, FOCUS_RING, KEY, POPUP, SEARCH, SEARCH_INPUT } from "./styles";
 import { MENU_ITEM, MENU_TITLE } from "./menuStyles";
 
@@ -52,6 +52,11 @@ export interface SearchMenuProps<T extends SearchMenuOption = SearchMenuOption> 
   focusSearch?: boolean;
   /** The key that opens the menu ("Shift + A"), shown beside the search box. */
   shortcut?: string | undefined;
+  /**
+   * The groups stand in two columns as even as they can be, so that a long list is seen whole (for a screen wide enough).
+   * Left and Right then go across, while nothing is typed.
+   */
+  wide?: boolean;
   /** The id of the menu's box, which the anchor's `aria-controls` names while it is open. */
   id: string;
 }
@@ -79,6 +84,7 @@ export function SearchMenu<T extends SearchMenuOption>(props: SearchMenuProps<T>
     id,
     focusSearch = true,
     shortcut,
+    wide = false,
   } = props;
   if (!open) return null;
   return (
@@ -94,6 +100,7 @@ export function SearchMenu<T extends SearchMenuOption>(props: SearchMenuProps<T>
       id={id}
       focusSearch={focusSearch}
       shortcut={shortcut}
+      wide={wide}
     />
   );
 }
@@ -110,6 +117,7 @@ function Popup<T extends SearchMenuOption>({
   id,
   focusSearch,
   shortcut,
+  wide,
 }: Omit<SearchMenuProps<T>, "open" | "focusSearch"> & { empty: string; focusSearch: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -121,7 +129,8 @@ function Popup<T extends SearchMenuOption>({
   const listId = useId();
   const typed = query.trim() !== "";
   const found = typed ? search(query) : [];
-  const shown: readonly SearchMenuGroup<T>[] = typed ? [{ label: "Matches", options: found }] : groups;
+  const columns = typed ? [[{ label: "Matches", options: found }]] : wide ? twoColumns(groups) : [groups];
+  const shown: readonly SearchMenuGroup<T>[] = columns.flat();
   const flat = shown.flatMap((g) => g.options);
   const current = Math.min(active, Math.max(0, flat.length - 1));
   const optionId = (n: number) => `${listId}-${n}`;
@@ -198,7 +207,30 @@ function Popup<T extends SearchMenuOption>({
     onChoose(option);
   };
 
+  /** The row level with the highlighted one in the other column, or -1. */
+  const across = (to: -1 | 1): number => {
+    const here = document.getElementById(optionId(current))?.getBoundingClientRect();
+    if (!here) return -1;
+    let best = -1;
+    let least = Infinity;
+    flat.forEach((_, n) => {
+      const there = document.getElementById(optionId(n))?.getBoundingClientRect();
+      if (!there || (there.left - here.left) * to < here.width / 2) return;
+      const off = Math.abs(there.top - here.top);
+      if (off < least) [best, least] = [n, off];
+    });
+    return best;
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (wide && !typed && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      const to = across(event.key === "ArrowLeft" ? -1 : 1);
+      if (to >= 0) {
+        event.preventDefault();
+        setActive(to);
+      }
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!flat.length) return;
@@ -239,7 +271,7 @@ function Popup<T extends SearchMenuOption>({
           ? { left: placement.left, top: placement.top, bottom: placement.bottom, maxHeight: placement.maxHeight }
           : { left: 0, top: 0, visibility: "hidden" }
       }
-      className={`fixed inset-auto z-(--mc-z-drawer) m-0 flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-(--mc-inset) p-(--mc-inset) ${POPUP} ${FOCUS_RING}`}
+      className={`fixed inset-auto z-(--mc-z-drawer) m-0 flex ${wide ? "w-[min(34rem,calc(100vw-1rem))]" : "w-[min(22rem,calc(100vw-1rem))]"} flex-col gap-(--mc-inset) p-(--mc-inset) ${POPUP} ${FOCUS_RING}`}
     >
       <label className={SEARCH}>
         <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
@@ -263,7 +295,7 @@ function Popup<T extends SearchMenuOption>({
           onKeyDown={onKeyDown}
         />
         {shortcut ? (
-          <kbd aria-hidden="true" className={`text-muted ${KEY}`}>
+          <kbd aria-hidden="true" className={`text-muted max-md:hidden ${KEY}`}>
             {shortcut}
           </kbd>
         ) : null}
@@ -275,43 +307,52 @@ function Popup<T extends SearchMenuOption>({
         tabIndex={-1}
         // The search box keeps the focus: pressing a row must not take it.
         onMouseDown={(e) => e.preventDefault()}
-        className="flex min-h-0 flex-col gap-(--mc-size-gap) overflow-y-auto overscroll-contain rounded-(--mc-radius)"
+        className={`grid min-h-0 items-start gap-x-2 overflow-y-auto overscroll-contain rounded-(--mc-radius) ${
+          columns.length > 1 ? "grid-cols-2" : ""
+        }`}
       >
         {flat.length === 0 ? (
           <p className="m-0 px-2.5 py-3 text-muted">{empty}</p>
         ) : (
-          shown.map((group) => (
-            <Fragment key={group.label}>
-              <div role="group" aria-label={group.label} className="flex flex-col gap-(--mc-size-gap)">
-                {typed ? null : (
-                  <div role="presentation" className={`${MENU_TITLE} font-bold`}>
-                    {group.label}
-                  </div>
-                )}
-                {group.options.map((option) => {
-                  const n = ++row;
-                  return (
-                    <button
-                      key={option.id}
-                      id={optionId(n)}
-                      type="button"
-                      role="option"
-                      tabIndex={-1}
-                      aria-selected={n === current}
-                      onClick={() => choose(option)}
-                      className={`${MENU_ITEM} aria-selected:bg-selected! aria-selected:font-medium aria-selected:shadow-[inset_0_0_0_1.5px_var(--mc-accent)] aria-selected:[&_svg]:text-accent!`}
-                    >
-                      {option.icon ? (
-                        <span aria-hidden="true" className={ICON}>
-                          {option.icon}
-                        </span>
-                      ) : null}
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </Fragment>
+          columns.map((column, c) => (
+            <div key={c} role="presentation" className="flex min-w-0 flex-col gap-(--mc-size-gap)">
+              {column.map((group) => (
+                <div
+                  key={group.label}
+                  role="group"
+                  aria-label={group.label}
+                  className="flex flex-col gap-(--mc-size-gap)"
+                >
+                  {typed ? null : (
+                    <div role="presentation" className={`${MENU_TITLE} font-bold`}>
+                      {group.label}
+                    </div>
+                  )}
+                  {group.options.map((option) => {
+                    const n = ++row;
+                    return (
+                      <button
+                        key={option.id}
+                        id={optionId(n)}
+                        type="button"
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={n === current}
+                        onClick={() => choose(option)}
+                        className={`${MENU_ITEM} aria-selected:bg-selected! aria-selected:font-medium aria-selected:shadow-[inset_0_0_0_1.5px_var(--mc-accent)] aria-selected:[&_svg]:text-accent!`}
+                      >
+                        {option.icon ? (
+                          <span aria-hidden="true" className={ICON}>
+                            {option.icon}
+                          </span>
+                        ) : null}
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           ))
         )}
       </div>

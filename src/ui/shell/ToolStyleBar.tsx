@@ -1,9 +1,12 @@
-import { HIGHLIGHTER_COLORS, STROKE_COLORS } from "../../doc/palette";
+import { colorName, HIGHLIGHTER_COLORS, STROKE_COLORS } from "../../doc/palette";
 import type { ObjectStyle } from "../../doc/types";
+import { useMediaQuery } from "../../settings/settings";
 import { ToggleButton, Tooltip } from "../base";
 import { ISLAND } from "../base/styles";
 import { TOOL_INFO, TOOL_STYLE, type AppTool } from "../tools";
 import { ColorSwatches, ControlGroup, Divider, FillChoice, TextSizeChoice, WidthChoices } from "./StyleControls";
+import { ColorButton } from "./ColorButton";
+import { FlyoutSwatches } from "./SelectionStyle";
 import { isShapeTool, SHAPE_TOOLS } from "./shapeTools";
 import { colorPatch } from "./styleHelpers";
 import type { CanvasTool } from "../../canvas";
@@ -27,7 +30,7 @@ export function WritingChoice({ tool, onTool }: { tool: AppTool; onTool(tool: Ap
               aria-label={label}
               data-testid={`writing-${t}`}
               onPressedChange={() => onTool(t)}
-              className="flex-col gap-1 px-1"
+              className="flex-col gap-1 px-1!"
             >
               <span aria-hidden="true">{TOOL_INFO[t].icon}</span>
               <span className="hidden text-(length:--mc-text-sm) names:block">{label}</span>
@@ -74,17 +77,30 @@ export interface ToolStyleBarProps {
  * writes the style new drawings get; once something is selected the contextual bar has the same controls.
  */
 export function ToolStyleBar({ tool, style, onStyle, onTool, dark, textSize, onTextSize }: ToolStyleBarProps) {
+  const phone = useMediaQuery("(width < 48rem)");
+  const narrow = useMediaQuery("(width < 70rem)");
   const parts = TOOL_STYLE[tool as CanvasTool];
   if (!parts) return null;
   const highlighter = tool === "highlighter";
   const shape = isShapeTool(tool);
+  // The shapes' bar is the longest: it has room for a row of colors only on a wide window, and Text's only off a phone.
+  const tight = narrow && (shape || (phone && tool === "text"));
+  const colors = {
+    picks: highlighter ? HIGHLIGHTER_COLORS : STROKE_PICKS,
+    row: highlighter ? ("highlighter" as const) : ("stroke" as const),
+    value: style.stroke,
+    // The highlighter's swatches always show their own colors; the board dims them on a dark canvas.
+    dark: dark && !highlighter,
+    onPick: (stroke: string) => onStyle(colorPatch({ stroke: style.stroke, fill: style.fill }, stroke)),
+  };
   return (
     <div
       role="group"
       aria-label={`${shape ? "Shapes" : TOOL_INFO[tool].label} style`}
       data-testid="style-bar"
       data-floating-bar=""
-      className={`${ISLAND} max-w-full overflow-x-auto`}
+      data-anim="rise"
+      className={`${ISLAND} max-w-full overflow-x-auto min-[48rem]:flex-wrap min-[48rem]:justify-center`}
     >
       {shape ? (
         <>
@@ -96,7 +112,7 @@ export function ToolStyleBar({ tool, style, onStyle, onTool, dark, textSize, onT
                   pressed={tool === t}
                   aria-label={TOOL_INFO[t].label}
                   onPressedChange={() => onTool(t)}
-                  className="flex-col gap-1 px-1"
+                  className="flex-col gap-1 px-1!"
                 >
                   <span aria-hidden="true">{TOOL_INFO[t].icon}</span>
                   <span className="hidden text-(length:--mc-text-sm) names:block">{TOOL_INFO[t].label}</span>
@@ -114,21 +130,22 @@ export function ToolStyleBar({ tool, style, onStyle, onTool, dark, textSize, onT
         </>
       ) : null}
       {parts.stroke ? (
-        <ColorSwatches
-          picks={highlighter ? HIGHLIGHTER_COLORS : STROKE_PICKS}
-          row={highlighter ? "highlighter" : "stroke"}
-          value={style.stroke}
-          // The highlighter's swatches always show their own colors; the board dims them on a dark canvas.
-          dark={dark && !highlighter}
-          onPick={(stroke) => onStyle(colorPatch({ stroke: style.stroke, fill: style.fill }, stroke))}
-        />
+        tight ? (
+          // The same one Color button as in the bar over a selection, so that every choice is in sight.
+          <ColorButton dark={colors.dark} swatch={style.stroke} valueName={colorName(style.stroke)}>
+            <FlyoutSwatches {...colors} />
+          </ColorButton>
+        ) : (
+          <ColorSwatches {...colors} />
+        )
       ) : null}
       {/* The colors together (line, then fill), then the width. */}
       {parts.fill ? <FillChoice fill={style.fill} stroke={style.stroke} onPick={(fill) => onStyle({ fill })} /> : null}
       {parts.width ? (
         <>
-          <Divider />
-          <WidthChoices value={style.strokeWidth} onPick={(strokeWidth) => onStyle({ strokeWidth })} />
+          {/* A phone is just wide enough for every choice without this line. */}
+          {phone && shape ? null : <Divider />}
+          <WidthChoices value={style.strokeWidth} one={phone} onPick={(strokeWidth) => onStyle({ strokeWidth })} />
         </>
       ) : null}
       {tool === "text" ? (

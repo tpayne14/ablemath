@@ -20,7 +20,7 @@ function dock(tool: AppTool = "select", handlers: { onTool?(t: AppTool): void; o
 const names = () =>
   within(screen.getByRole("group", { name: "Tools" }))
     .getAllByRole("button")
-    .map((b) => b.textContent);
+    .map((b) => b.getAttribute("aria-label") ?? b.textContent);
 
 describe("ToolDock", () => {
   it("lists the tools in groups, with Shapes in the drawing group (after Pen, Highlighter and Eraser) standing for the five shapes", () => {
@@ -46,7 +46,7 @@ describe("ToolDock", () => {
   it("presses the tool in use, on the accent marker that slides to it, and only that one", () => {
     dock("freehand");
     const pressed = screen.getAllByRole("button", { pressed: true });
-    expect(pressed.map((b) => b.textContent)).toEqual(["Pen"]);
+    expect(pressed.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Pen"]);
     expect(pressed[0]!.className).toContain("aria-pressed:text-accent-fg");
     expect(pressed[0]!.querySelector(".mc-thumb")?.className).toContain("bg-accent");
     expect(document.querySelectorAll(".mc-thumb")).toHaveLength(1);

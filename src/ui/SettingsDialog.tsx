@@ -1,15 +1,11 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { CLASSES_ON } from "../classesOn";
 import {
-  FONTS,
   GRAPH_SOUND_LENGTHS,
-  TEXT_SCALES,
   useMediaQuery,
   useSettings,
-  type FontSetting,
   type GeometryMeasurements,
   type MotionSetting,
-  type ThemeSetting,
 } from "../settings/settings";
 import { ArrowLeft, Keyboard, Mic, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -34,6 +30,7 @@ import { DWELL_TIMES } from "../access/dwell";
 import { MicMeter } from "./MicMeter";
 import { ProfilesSettings } from "./ProfilesSettings";
 import { ScanningSettings } from "./ScanningSettings";
+import { ButtonSizeRow, FontRow, TextSizeRow, ThemeRow } from "./shell/settingRows";
 
 /** One section's controls, stacked. */
 function Section({ children }: { children: ReactNode }) {
@@ -262,31 +259,10 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
     case "look":
       return (
         <Section>
-          <Segment<ThemeSetting>
-            legend="Colors"
-            value={settings.theme}
-            onChange={(theme) => settings.update({ theme })}
-            options={[
-              { value: "system", label: "Match my device" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-              { value: "high-contrast", label: "High contrast" },
-            ]}
-            caption="High contrast is white and yellow on black."
-          />
-          <Segment<number>
-            legend="Text size"
-            value={settings.textScale}
-            onChange={(textScale) => settings.update({ textScale })}
-            options={TEXT_SCALES.map((s) => ({ value: s, label: `${Math.round(s * 100)}%` }))}
-          />
-          <Segment<FontSetting>
-            legend="Font"
-            value={settings.font}
-            onChange={(font) => settings.update({ font })}
-            options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.family } }))}
-            caption="Lexend is made for easier reading. Atkinson Hyperlegible tells similar letters apart for low vision, and OpenDyslexic is made for dyslexia."
-          />
+          <ThemeRow caption="Auto matches your device. High contrast is white and yellow on black." />
+          <TextSizeRow />
+          <ButtonSizeRow caption="Accessible buttons are 56 px and 8 px apart, with names under every tool. Largest are 64 px, for eye gaze, a head pointer or a switch." />
+          <FontRow caption="Lexend is made for easier reading. Atkinson Hyperlegible tells similar letters apart for low vision, and OpenDyslexic is made for dyslexia." />
           <Segment<MotionSetting>
             legend="Motion"
             value={settings.motion}
@@ -322,26 +298,6 @@ function SectionBody({ id, open, onShortcuts }: { id: SectionId; open: boolean; 
             checked={settings.showWireLetters}
             onCheckedChange={(showWireLetters) => settings.update({ showWireLetters })}
           />
-          <Divider />
-          <Switch
-            label="Accessible sizes"
-            description="Buttons 56 px and 8 px apart, with names under every tool. Also in the gear (Settings) menu."
-            checked={settings.buttonSize !== "compact"}
-            onCheckedChange={(on) => settings.update({ buttonSize: on ? "accessible" : "compact" })}
-          />
-          {settings.buttonSize !== "compact" ? (
-            <div className="ps-6">
-              <Switch
-                label="Largest (64 px)"
-                description="For eye gaze, a head pointer or a switch."
-                checked={settings.buttonSize === "largest"}
-                onCheckedChange={(on) => settings.update({ buttonSize: on ? "largest" : "accessible" })}
-              />
-            </div>
-          ) : null}
-          <p className="m-0 text-(length:--mc-text-sm) text-muted">
-            The font setting changes the menus and outline. Text on the canvas uses Nunito.
-          </p>
         </Section>
       );
     case "reading":

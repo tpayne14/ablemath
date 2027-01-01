@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useSettings } from "../../settings/settings";
+import { useMediaQuery, useSettings } from "../../settings/settings";
 import { AddMenu } from "../AddMenu";
 import type { AddItem } from "../addObject";
 import { ToolButton } from "../base";
@@ -8,6 +8,7 @@ import { ISLAND } from "../base/styles";
 import { TOOL_INFO, type AppTool } from "../tools";
 import { isShapeTool, type ShapeTool } from "./shapeTools";
 import { workspaceOf, workspaceTools } from "./workspaces";
+import { useScrollEdges } from "./useScrollEdges";
 
 /** Select and Move, then the drawing tools, then Text and Formula (the text and function group): every workspace has them. */
 const POINTERS: readonly AppTool[] = ["select", "hand"];
@@ -30,6 +31,8 @@ export interface ToolDockProps {
   hideAdd?: readonly string[] | undefined;
   canvasReady: boolean;
   inert?: boolean;
+  /** The shell's rows have run out of room (useCramped): on a phone the + scrolls with the tools, to leave them theirs. */
+  cramped?: boolean;
 }
 
 /**
@@ -37,7 +40,7 @@ export interface ToolDockProps {
  * on every device, as in the design's Dock. Icons with a tooltip, or with Accessible sizes the name under
  * each. The tool in use is filled, lifted and `aria-pressed`. Similar tools share a flyout, and Shapes stands with the drawing tools (Pen, Highlighter, Eraser): Shapes stands
  * for Rectangle, Diamond, Oval, Line and Arrow (its kinds open in the tool style bar above, and R, D, O,
- * L and A still choose each). The dock is centered when it fits; when it doesn't it wraps into rows, and on a phone it scrolls sideways instead.
+ * L and A still choose each). The dock is centered when it fits; when it doesn't it wraps into rows, and on a phone it scrolls sideways instead, beside the + button, which stays.
  */
 export function ToolDock({
   tool,
@@ -48,10 +51,13 @@ export function ToolDock({
   hideAdd,
   canvasReady,
   inert,
+  cramped = false,
 }: ToolDockProps) {
   const letters = useSettings((s) => s.letterShortcuts);
   const workspace = workspaceOf(useSettings((s) => s.workspace));
   const nav = useRef<HTMLElement>(null);
+  const phone = useMediaQuery("(width < 48rem)");
+  const addStays = phone && !cramped;
   // The + button's Add menu: a searchable menu above it.
   const addButton = useRef<HTMLButtonElement>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -76,6 +82,9 @@ export function ToolDock({
     chosen?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [tool]);
 
+  const tools = useRef<HTMLDivElement>(null);
+  useScrollEdges(tools);
+
   const button = (t: AppTool) => {
     const info = TOOL_INFO[t];
     return (
@@ -95,26 +104,54 @@ export function ToolDock({
     );
   };
   const divider = (
-    <span aria-hidden="true" data-scan-break="" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />
+    <span
+      aria-hidden="true"
+      data-scan-break=""
+      className={`my-1.5 w-px shrink-0 self-stretch bg-line ${phone ? "" : "mx-1"}`}
+    />
   );
   const shape = TOOL_INFO[lastShape];
   // The first two and the last two are never split between rows, so no row is ever left with one button (the + alone).
   const pair = "flex shrink-0 items-center gap-(--mc-size-gap)";
   const tail = inline.length ? inline.slice(-1) : writing.slice(-1);
+  const add = (
+    <ToolButton
+      look="dock"
+      nameBySize
+      label="Add object"
+      shortLabel="Add"
+      icon={<Plus size={20} />}
+      pressed={null}
+      onSelect={() => setAddOpen((was) => !was)}
+      ref={addButton}
+      disabled={!canvasReady}
+      shortcut={letters ? "Shift + A" : undefined}
+      aria-keyshortcuts={letters ? "Shift+A" : undefined}
+      aria-haspopup="listbox"
+      aria-expanded={addOpen}
+      aria-controls={addOpen ? addMenuId : undefined}
+      className="shrink-0"
+    />
+  );
   return (
     <nav
       ref={nav}
       aria-label="Tools"
       data-floating-bar=""
       inert={inert}
-      className={`${ISLAND} relative z-(--mc-z-dock) max-w-full max-[47.99rem]:overflow-x-auto`}
+      className={`${ISLAND} relative z-(--mc-z-dock) max-w-full`}
     >
-      {/* On a phone the tools are one row that scrolls sideways; on anything wider they wrap into rows, so the dock never
-          scrolls sideways at large text or button sizes (the owner, 17 December 2026, T48). */}
+      {/* On a phone the tools are one row that scrolls sideways, and the + stays beside it, always in reach. On anything
+          wider they wrap into rows, so the dock never scrolls sideways at large text or button sizes (the owner,
+          17 December 2026, T48). */}
       <div
+        ref={tools}
         role="group"
         aria-label="Tools"
-        className="flex w-max items-center gap-(--mc-size-gap) min-[48rem]:w-auto min-[48rem]:flex-wrap min-[48rem]:justify-center"
+        className={`flex items-center gap-(--mc-size-gap) ${
+          // The scroller's own padding keeps the chosen tool's glow and the focus ring from being cut off.
+          phone ? "mc-scroll-fade -m-1.5 min-w-0 flex-1 overflow-x-auto p-1.5" : "flex-wrap justify-center"
+        }`}
       >
         <span className={pair}>{POINTERS.map(button)}</span>
         {divider}
@@ -141,40 +178,35 @@ export function ToolDock({
           </span>
         )}
         {inline.filter((t) => !tail.includes(t)).map(button)}
-        <span className={pair}>
-          {tail.map(button)}
-          {divider}
-          <ToolButton
-            look="dock"
-            nameBySize
-            label="Add object"
-            icon={<Plus size={20} />}
-            pressed={null}
-            onSelect={() => setAddOpen((was) => !was)}
-            ref={addButton}
-            disabled={!canvasReady}
-            shortcut={letters ? "Shift + A" : undefined}
-            aria-keyshortcuts={letters ? "Shift+A" : undefined}
-            aria-haspopup="listbox"
-            aria-expanded={addOpen}
-            aria-controls={addOpen ? addMenuId : undefined}
-            className="shrink-0"
-          />
-        </span>
-        <AddMenu
-          open={addOpen}
-          anchor={addButton}
-          id={addMenuId}
-          onClose={(returnFocus) => {
-            setAddOpen(false);
-            if (returnFocus) addButton.current?.focus();
-          }}
-          onChoose={onAdd}
-          shortcut={letters ? "Shift + A" : undefined}
-          extra={addItems}
-          hide={hideAdd}
-        />
+        {addStays ? (
+          tail.map(button)
+        ) : (
+          <span className={pair}>
+            {tail.map(button)}
+            {divider}
+            {add}
+          </span>
+        )}
       </div>
+      {addStays ? (
+        <>
+          <span aria-hidden="true" data-scan-break="" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />
+          {add}
+        </>
+      ) : null}
+      <AddMenu
+        open={addOpen}
+        anchor={addButton}
+        id={addMenuId}
+        onClose={(returnFocus) => {
+          setAddOpen(false);
+          if (returnFocus) addButton.current?.focus();
+        }}
+        onChoose={onAdd}
+        shortcut={letters ? "Shift + A" : undefined}
+        extra={addItems}
+        hide={hideAdd}
+      />
     </nav>
   );
 }

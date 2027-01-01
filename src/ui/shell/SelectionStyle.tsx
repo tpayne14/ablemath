@@ -20,7 +20,8 @@ const TEXT_STYLES: { key: TextStyleKey; name: string; shortcut: string; icon: Re
 const STROKE_PICKS = STROKE_COLORS.slice(0, 5);
 
 /** The color slots inside the flyout: choosing one (or one from More colors) applies it and closes the flyout. */
-function FlyoutSwatches(props: Omit<ComponentProps<typeof ColorSwatches>, "className">) {
+/** The color choices inside a Color button's flyout: choosing one closes it. */
+export function FlyoutSwatches(props: Omit<ComponentProps<typeof ColorSwatches>, "className">) {
   const close = useCloseColorFlyout();
   return (
     <ColorSwatches
@@ -89,7 +90,12 @@ export function SelectionStyle({
   const pick = (stroke: string) => onChange(colorPatch({ stroke: value.stroke, fill: value.fill }, stroke));
   // The one color button: its swatch is the current color; the flyout holds the slots (and the editor).
   const colorFlyout = (kind: "palette" | "text") => (
-    <ColorButton kind={kind} swatch={value.stroke} valueName={value.stroke ? colorName(value.stroke) : "mixed"}>
+    <ColorButton
+      kind={kind}
+      dark={dim}
+      swatch={value.stroke}
+      valueName={value.stroke ? colorName(value.stroke) : "mixed"}
+    >
       <FlyoutSwatches picks={strokePicks} row={row} value={value.stroke} dark={dim} onPick={pick} />
     </ColorButton>
   );

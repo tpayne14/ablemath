@@ -1,4 +1,4 @@
-import { NOTE_COLORS } from "../../doc/types";
+import { NOTE_COLORS, type DocObject } from "../../doc/types";
 import { TEMPLATES } from "../../doc/templates";
 import { spokenToLatex } from "../../voice/spokenMath";
 import { boardCommand, type BoardCommand } from "../../voice/commands";
@@ -148,7 +148,7 @@ export function allSuggestions(): Suggestion[] {
       kind: "background",
       what: "read",
     }),
-    board("background-unlock", "Edit the background", "Edit", "unlock worksheet template teacher", {
+    board("background-unlock", "Unlock the background", "Edit", "edit worksheet template teacher", {
       kind: "background",
       what: "unlock",
     }),
@@ -375,6 +375,38 @@ export function allSuggestions(): Suggestion[] {
   ];
 }
 
+/** What the field offers before anything is typed, with nothing selected: how a board is started, heard and seen. */
+const START = ["add-equation", "add-graph", "add-text", "add-table", "read-board", "zoom-fit", "page-add", "help"];
+/** With something selected: first what only its kind can do, then what any object can. */
+const START_BY_KIND: Partial<Record<DocObject["type"], readonly string[]>> = {
+  equation: ["solve", "connect-to", "braille"],
+  system: ["solve", "connect-to"],
+  graph: ["play", "connect-to", "equations-show", "square"],
+  table: ["connect-to", "swap-table"],
+  tiles: ["tiles-zero-pairs", "tiles-write"],
+  xbox: ["xbox-hint", "xbox-write"],
+  calculator: ["calculator-clear", "calculator-angle"],
+  note: ["note-yellow", "note-green", "note-blue"],
+  glossaryCard: ["change-card-word"],
+  gridMath: ["grid-equation"],
+  text: ["parts-start"],
+};
+const START_SELECTED = ["edit", "read-selected", "focus-start", "delete"];
+
+/** The starting list (docs/ui-brief.md, section 5: what is used is in reach): only rows that do something right now. */
+export function startingSuggestions(
+  suggestions: readonly Suggestion[],
+  selected: readonly DocObject["type"][],
+  limit = 8,
+): Suggestion[] {
+  const kinds = [...new Set(selected)];
+  const ids = kinds.length
+    ? [...(kinds.length === 1 ? (START_BY_KIND[kinds[0]!] ?? []) : []), ...START_SELECTED]
+    : START;
+  const byId = new Map(suggestions.map((s) => [s.id, s]));
+  return ids.flatMap((id) => byId.get(id) ?? []).slice(0, limit);
+}
+
 const tokens = (text: string) =>
   text
     .toLowerCase()
@@ -489,8 +521,16 @@ export function rowsForText(text: string): Suggestion[] {
   return rows;
 }
 
-/** The rows to show for what's typed: its own rows first, then the matching suggestions without repeats. */
-export function rowsFor(text: string, suggestions: readonly Suggestion[]): Suggestion[] {
+/**
+ * The rows to show for what's typed: its own rows first, then the matching suggestions without repeats. Nothing typed:
+ * what is most likely wanted, given what is `selected`.
+ */
+export function rowsFor(
+  text: string,
+  suggestions: readonly Suggestion[],
+  selected: readonly DocObject["type"][] = [],
+): Suggestion[] {
+  if (!text.trim()) return startingSuggestions(suggestions, selected);
   const own = rowsForText(text);
   const taken = new Set(own.map((r) => (r.run.type === "board" ? JSON.stringify(r.run.command) : r.id)));
   const rest = matchSuggestions(text, suggestions).filter(

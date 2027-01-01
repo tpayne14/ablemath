@@ -67,8 +67,8 @@ test.describe("motion", () => {
     await pressSlowed(page, () => page.keyboard.press("Escape"));
     await expect(leaving(page)).toHaveCount(1);
     await menuButton(page).click();
-    await page.getByTestId("main-menu").getByRole("button", { name: "Settings" }).click();
-    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await page.getByTestId("main-menu").getByRole("button", { name: "Glossary" }).click();
+    await expect(page.getByRole("dialog", { name: /Glossary/ })).toBeVisible();
   });
 
   test("a dialog rises as the page dims, and both go together", async ({ page }) => {

@@ -81,7 +81,7 @@ export function FocusFrame({
   }, [canvas, id]);
 
   return (
-    <div ref={root} data-testid="focus-frame" className="pointer-events-none fixed z-0">
+    <div ref={root} data-testid="focus-frame" data-anim="fade" className="pointer-events-none fixed z-0">
       {/* The dim: a shadow thrown outward from the object's box, so the object stays clear. */}
       <div
         ref={hole}
@@ -121,7 +121,7 @@ export function FocusFrame({
           {compact ? null : (
             <KeyHint
               hint={[{ text: `Editing the ${name}` }, { key: "Esc", text: "also goes back" }]}
-              className="rounded-md bg-bg px-3 py-1"
+              className="rounded-(--mc-radius) bg-raised px-3 py-1.5"
             />
           )}
         </div>

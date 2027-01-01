@@ -94,9 +94,8 @@ test.describe("on a phone", () => {
   }) => {
     await openApp(page);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    const panel = page.getByRole("group", { name: "Text, buttons and view" });
-    await panel.getByRole("switch", { name: "Accessible sizes" }).click();
-    await panel.getByRole("checkbox", { name: "Largest (64 px)" }).check();
+    const panel = page.getByRole("group", { name: "Settings", exact: true });
+    await panel.getByRole("radio", { name: "Largest" }).click();
     const bigger = panel.getByRole("button", { name: "Bigger text" });
     for (let i = 0; i < 8; i++) if (await bigger.isEnabled()) await bigger.click();
     // The panel is placed again a moment after the layout changes.
@@ -127,7 +126,7 @@ test.describe("on a phone", () => {
     expect(squeezed).toEqual([]);
 
     // And it can be set back.
-    await panel.getByRole("switch", { name: "Accessible sizes" }).click();
+    await panel.getByRole("radio", { name: "Compact" }).click();
     await inside();
   });
 

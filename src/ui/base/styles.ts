@@ -81,6 +81,13 @@ export const ISLAND =
 export const POPUP =
   "mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised text-fg shadow-(--mc-shadow)";
 
+/**
+ * A short message that floats over the board: what went wrong, or what the board is doing. Its icon and words say which;
+ * NOTICE_DANGER adds the color and a stronger edge. Give it `data-anim="drop"` at the top, `"rise"` at the bottom.
+ */
+export const NOTICE = `pointer-events-auto flex max-w-full items-center gap-2 py-(--mc-inset) ps-3.5 pe-(--mc-inset) text-(length:--mc-text-base) font-medium ${POPUP}`;
+export const NOTICE_DANGER = "border-danger! text-danger!";
+
 /** Something to type or choose in: `border` edge (3:1), and the edge becomes the focus ring (`mc-field`, index.css). */
 export const FIELD =
   "mc-field rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg font-sans text-(length:--mc-text-base) text-fg placeholder:text-hint transition-[border-color,box-shadow,background-color] duration-(--mc-duration-fast) ease-(--mc-ease) not-aria-disabled:not-read-only:hover:border-muted";

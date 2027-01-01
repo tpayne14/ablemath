@@ -13,8 +13,8 @@ test.describe("Accommodation profiles", () => {
 
     // Set things up the way a student needs them, then keep that as a profile.
     const dialog = await openSettings(page, "Look and text");
-    await dialog.getByRole("switch", { name: "Accessible sizes" }).click();
-    await dialog.getByRole("radio", { name: "150%" }).click();
+    await dialog.getByRole("radio", { name: "Accessible", exact: true }).click();
+    for (let i = 0; i < 2; i++) await dialog.getByRole("button", { name: "Bigger text" }).click();
     await expect(html).toHaveAttribute("data-targets", "accessible");
     await expect.poll(scale).toBe("1.5");
 

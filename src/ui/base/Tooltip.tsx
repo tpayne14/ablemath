@@ -38,12 +38,30 @@ function waitFor(delay: number): number {
 const GAP = 8;
 const EDGE = 8;
 
+/** Whether a control's middle is on show, not scrolled out of sight inside a row or panel that clips it. */
+function onShow(el: HTMLElement, box: DOMRect): boolean {
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(up);
+    const clipsX = overflowX !== "visible" && overflowX !== "";
+    const clipsY = overflowY !== "visible" && overflowY !== "";
+    if (clipsX || clipsY) {
+      const clip = up.getBoundingClientRect();
+      if ((clipsX && (x < clip.left || x > clip.right)) || (clipsY && (y < clip.top || y > clip.bottom))) return false;
+    }
+    // Nothing round a dialog or a popover clips it: it is in the browser's top layer.
+    if (up.matches("dialog, [popover]")) break;
+  }
+  return true;
+}
+
 /**
  * The name and key of an icon-only control (docs/design-system.md, section 9), shown on hover after
  * 400 ms and at once on keyboard focus (`:focus-visible`), so compact buttons stay named for everyone.
  * Escape hides it (WCAG 1.4.13), it never takes the pointer, and it stays while the control is hovered
  * or focused. `role="tooltip"` and `aria-describedby` link it to its control. It floats on `--mc-z-toast`,
- * in the page's body so a scrolling dock doesn't clip it, and Reduce motion makes it come and go at once.
+ * in the page's body so a scrolling dock doesn't clip it (and hides while its control is scrolled out of sight), and Reduce motion makes it come and go at once.
  */
 export function Tooltip(props: TooltipProps) {
   // No words, no tooltip: a control whose hint is sometimes empty (a menu item that is only sometimes unavailable).
@@ -101,7 +119,10 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
     let frame = 0;
     const place = () => {
       if (!tip.current) return;
+      frame = requestAnimationFrame(place);
       const a = anchor.getBoundingClientRect();
+      // A control scrolled out of sight takes its tooltip with it, and brings it back.
+      if (!onShow(anchor, a)) return setSpot(null);
       // Its own size, whatever size it is drawn at as it arrives (motion.ts).
       const t = { width: tip.current.offsetWidth, height: tip.current.offsetHeight };
       const fitsAbove = a.top - GAP - t.height >= EDGE;
@@ -110,7 +131,6 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
       const left = Math.min(Math.max(a.left + a.width / 2 - t.width / 2, EDGE), window.innerWidth - t.width - EDGE);
       const top = above ? a.top - GAP - t.height : a.bottom + GAP;
       setSpot((was) => (was && was.left === left && was.top === top ? was : { left, top }));
-      frame = requestAnimationFrame(place);
     };
     place();
     return () => cancelAnimationFrame(frame);

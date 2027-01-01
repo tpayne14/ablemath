@@ -31,6 +31,26 @@ const menu = (page: Page) => page.getByRole("group", { name: "Add", exact: true 
 const options = (page: Page) => menu(page).getByRole("option");
 
 test.describe("the Add menu", () => {
+  test("stands in two columns on a wide screen: every choice in sight, and Left and Right go across", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.getByRole("button", { name: "Add object" }).click();
+    const list = menu(page).getByRole("listbox");
+    expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    const active = () =>
+      search(page).evaluate((el) => document.getElementById(el.getAttribute("aria-activedescendant")!)?.textContent);
+    await expect.poll(active).toBe("Equation");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(active).toBe("Text");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(active).toBe("Equation");
+    // Once something is typed they move in the words, as in any search box.
+    await search(page).fill("graph");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(active).toBe("Graph");
+  });
+
   test("offers no stickers: they are a teacher's marks on a student's work, in the class area", async ({ page }) => {
     await seed(page, { mode: "teacher" });
     await openApp(page);

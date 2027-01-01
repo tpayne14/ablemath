@@ -42,7 +42,7 @@ export function FunctionFlyout() {
                 chooseFunctionKind(c.kind);
                 announce(`${c.label}. Click the board to place one.`);
               }}
-              className="flex-col gap-1 px-1"
+              className="flex-col gap-1 px-1!"
             >
               <span aria-hidden="true">{c.icon}</span>
               <span className="hidden text-(length:--mc-text-sm) names:block">{c.label}</span>

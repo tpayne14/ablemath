@@ -17,7 +17,10 @@ const box = async (locator: Locator) => (await locator.boundingBox())!;
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Every visible button, link and switch in the shell's own bars, as [name, box]. */
+/**
+ * Every visible button, link and switch in the shell's own bars: its name, its box, and the part of it on show (a tool
+ * scrolled under the end of a phone's dock can't be pressed there, so it covers nothing).
+ */
 async function controls(page: Page) {
   return page.evaluate(() =>
     [
@@ -27,12 +30,21 @@ async function controls(page: Page) {
     ]
       .map((el) => {
         const r = el.getBoundingClientRect();
+        let left = r.left;
+        let right = r.right;
+        for (let up = el.parentElement; up; up = up.parentElement) {
+          if (getComputedStyle(up).overflowX === "visible") continue;
+          const clip = up.getBoundingClientRect();
+          left = Math.max(left, clip.left);
+          right = Math.min(right, clip.right);
+        }
         return {
           name: el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
           x: r.x,
           y: r.y,
           width: r.width,
           height: r.height,
+          shown: { x: left, y: r.y, width: Math.max(0, right - left), height: r.height },
         };
       })
       .filter((c) => c.width > 0 && c.height > 0),
@@ -59,7 +71,7 @@ test.describe("the shell", () => {
         expect(dockBox.y).toBeGreaterThan(layout.height / 2);
         expect(Math.abs(dockBox.x + dockBox.width / 2 - layout.width / 2)).toBeLessThanOrEqual(2);
         // It scrolls sideways only where it doesn't fit.
-        const scrolls = await dock.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        const scrolls = await dock.getByRole("group").evaluate((el) => el.scrollWidth > el.clientWidth + 1);
         expect(scrolls).toBe(layout.scrolls);
         expect(overlap(bar, dockBox)).toBe(false);
         expect(overlap(dockBox, zoom)).toBe(false);
@@ -86,9 +98,18 @@ test.describe("the shell", () => {
           expect(c.width, `${c.name} width`).toBeGreaterThanOrEqual(40);
           expect(c.height, `${c.name} height`).toBeGreaterThanOrEqual(40);
         }
-        for (const [i, a] of all.entries()) {
-          for (const b of all.slice(i + 1)) {
-            expect(overlap(a, b), `${a.name} and ${b.name} overlap`).toBe(false);
+        const shown = all.filter((c) => c.shown.width > 0);
+        // Add stays in sight and whole at the end of the dock, however far its tools scroll.
+        const add = shown.find((c) => c.name === "Add object")!;
+        expect(add.shown.width).toBe(add.width);
+        // And the tools fade where there are more of them, instead of stopping at a cut-off button.
+        await expect(page.locator("nav[aria-label=Tools] [role=group]")).toHaveAttribute(
+          "data-more",
+          layout.scrolls ? "end" : "",
+        );
+        for (const [i, a] of shown.entries()) {
+          for (const b of shown.slice(i + 1)) {
+            expect(overlap(a.shown, b.shown), `${a.name} and ${b.name} overlap`).toBe(false);
           }
         }
       });
@@ -112,8 +133,7 @@ test.describe("the shell", () => {
     expect(last.y, "Zoom stands vertically").toBeGreaterThan(first.y + first.height - 1);
     expect(Math.abs(last.x - first.x), "Zoom is one column").toBeLessThanOrEqual(first.width);
 
-    // One page: undo, redo and the page bar are one row. More pages: undo and redo are a row above, and New page stays
-    // where it was pressed.
+    // Undo, redo and the page bar are one row, whatever the number of pages, and New page stays where it was pressed.
     const box = async (name: string) => (await page.getByRole("button", { name, exact: true }).boundingBox())!;
     const [undo, redo, add] = [await box("Undo"), await box("Redo"), await box("New page")];
     expect(redo.x).toBeGreaterThanOrEqual(undo.x + undo.width);
@@ -126,7 +146,7 @@ test.describe("the shell", () => {
     expect(addNow.x).toBeCloseTo(add.x, 0);
     expect(addNow.y).toBeCloseTo(add.y, 0);
     expect(redoNow.y).toBe(undoNow.y);
-    expect(undoNow.y + undoNow.height).toBeLessThanOrEqual(addNow.y);
+    expect(undoNow.y).toBe(addNow.y);
   });
 
   test("the tools keep their names, keys and order, and the dock scrolls to reach them all", async ({ page }) => {
@@ -134,7 +154,7 @@ test.describe("the shell", () => {
     const names = await page
       .getByRole("group", { name: "Tools" })
       .getByRole("button")
-      .evaluateAll((els) => els.map((el) => el.textContent?.trim()));
+      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim()));
     expect(names).toEqual([
       "Select",
       "Move",
@@ -186,19 +206,19 @@ test.describe("the shell", () => {
     await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("the Aa menu changes the text size, the button size and high contrast", async ({ page }) => {
+  test("the gear's panel changes the text size, the button size and high contrast", async ({ page }) => {
     await openShell(page);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Bigger text" }).click();
     await expect(page.locator("html")).toHaveCSS("--mc-text-scale", "1.25");
-    await page.getByRole("switch", { name: "Accessible sizes" }).click();
+    await page.getByRole("radio", { name: "Accessible", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-targets", "accessible");
-    await page.getByRole("checkbox", { name: "Largest (64 px)" }).click();
+    await page.getByRole("radio", { name: "Largest" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-targets", "largest");
     await page.getByRole("radio", { name: "High contrast" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "high-contrast");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("switch", { name: "Accessible sizes" })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Largest" })).toHaveCount(0);
   });
 
   for (const theme of ["light", "dark", "high-contrast"] as const) {

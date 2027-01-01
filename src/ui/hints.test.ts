@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDITORS, MODES, TOOL_HINTS, hintFor, hintText, touchHintFor, type HintContext } from "./hints";
+import { EDITORS, MODES, TOOL_HINTS, hintFor, hintText, shortHint, touchHintFor, type HintContext } from "./hints";
 import { TOOLS } from "./tools";
 
 // This test is what makes the rule (docs/design-system.md, principle 5) bite: a new tool, mode or editor
@@ -32,6 +32,13 @@ describe("key hints", () => {
       "Tab next cell · Enter next row · Ctrl+Enter insert row · Esc done",
     );
     expect(hintText(hintFor({ kind: "selection" })!)).toContain("Del to delete");
+  });
+
+  it("is cut to three things for the shell, and never loses the way out", () => {
+    const short = (editor: "table" | "text" | "gridMath") => hintText(shortHint(hintFor({ kind: "editing", editor })!));
+    expect(short("table")).toBe("Tab next cell · Enter next row · Esc done");
+    expect(short("text")).toBe("Enter new line · Alt+= a function or formula · Esc done");
+    expect(short("gridMath")).toBe("One term to a box · Space next box · Esc done");
   });
 
   it("names Alt+= for a function or formula in a text object", () => {

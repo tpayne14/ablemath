@@ -83,12 +83,12 @@ test.describe("Track J with two switches only", () => {
     expect(await colored(page)).toBe(0);
     await focusBoard(page);
     await page.keyboard.press("Enter");
-    // The ring goes into the top corners to the menu button; once the menu is open it lists the menu's items.
-    await choose(page, "Top corners", /^Top corners, part 1/, "Menu");
-    await choose(page, "Top corners", /^Top corners, part 1/, "Settings");
+    // The ring goes into the top corners to the gear; once its panel is open it lists what is in it.
+    await choose(page, "Top corners", "Top corners, part 3", "Settings");
+    await choose(page, "Settings", "Settings, part 6", "All settings");
     // Settings opens on Look and text; its controls are read in parts, so each is tried, going Back out of the wrong ones.
     await choose(page, "Settings");
-    for (let part = 2; part <= 7; part++) {
+    for (let part = 2; part <= 8; part++) {
       await choose(page, `Settings, part ${part}`);
       try {
         await scanTo(page, /^Color-coded terms/, 30);
@@ -119,8 +119,8 @@ test.describe("Track J with dwell only", () => {
       const box = (await el.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     };
-    await rest(page.getByRole("button", { name: "Menu", exact: true }));
-    await rest(page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }));
+    await rest(page.getByRole("button", { name: "Settings", exact: true }));
+    await rest(page.getByRole("button", { name: "All settings", exact: true }));
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await rest(dialog.getByRole("button", { name: "Look and text", exact: true }));
     await rest(dialog.getByRole("switch", { name: "Color-coded terms" }));

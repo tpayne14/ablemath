@@ -1,6 +1,5 @@
 import { createSticker } from "./doc/factories";
 import {
-  ArrowLeft,
   CloudOff,
   Copy,
   Lock,
@@ -12,8 +11,8 @@ import {
   Keyboard,
   BookOpen,
   Printer,
-  Settings,
   ShieldCheck,
+  TriangleAlert,
   Volume2,
 } from "lucide-react";
 import {
@@ -116,7 +115,8 @@ import { openCardPicker, openGlossary, type CardPickerTarget } from "./ui/glossa
 import { GlossaryCardPicker } from "./ui/glossary/GlossaryCardPicker";
 import { GLOSSARY_CARD_DEFAULT_FONT_SIZE, GLOSSARY_CARD_DEFAULT_WIDTH } from "./doc/types";
 import { ShortcutsDialog } from "./ui/ShortcutsDialog";
-import { Button as BaseButton, Dialog } from "./ui/base";
+import { Button as BaseButton, CloseButton, Dialog } from "./ui/base";
+import { NOTICE, NOTICE_DANGER } from "./ui/base/styles";
 import { BoardPanel, type BoardTab } from "./ui/shell/BoardPanel";
 import { ToolDock } from "./ui/shell/ToolDock";
 import { useDockFit } from "./ui/shell/useDockFit";
@@ -226,8 +226,9 @@ const ClassPanel = CLASSES_ON ? lazy(() => import("./class/screens/panel/ClassPa
  * never covers it, nor a tool's style bar that reaches under it (`--mc-panel-floor`, useCramped). Its body scrolls inside.
  */
 const PANEL_PLACE =
-  "top-[calc(var(--mc-size-target)+2.25rem)] max-h-[calc(min(var(--mc-island-top,calc(100%-var(--mc-size-target)-4rem)),var(--mc-panel-floor,100dvh))-var(--mc-size-target)-2.25rem-var(--mc-size-gap))]";
-const PHONE_DRAWER = "pt-[calc(var(--mc-size-target)+2rem)]";
+  "top-[calc(var(--mc-head-end,calc(var(--mc-size-target)+1rem))+1.25rem)] max-h-[calc(min(var(--mc-island-top,calc(100%-var(--mc-size-target)-4rem)),var(--mc-panel-floor,100dvh))-var(--mc-head-end,calc(var(--mc-size-target)+1rem))-1.25rem-var(--mc-size-gap))]";
+/** Under the top row, however many lines that takes (--mc-head-end, useCramped). */
+const PHONE_DRAWER = "pt-[calc(var(--mc-head-end,calc(var(--mc-size-target)+1rem))+1rem)]";
 /** With the rows in trays (useCramped), the panel sits between them; a phone's drawer scrolls as a whole. */
 const PANEL_PLACE_CRAMPED = "top-(--mc-panel-top) max-h-(--mc-panel-max)";
 const PHONE_DRAWER_CRAMPED = "top-(--mc-panel-top)! overflow-y-auto [&>*]:shrink-0 [&>div:last-child]:overflow-visible";
@@ -1653,6 +1654,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   };
 
   const selectedObjects = selection.map((id) => doc.objects[id]).filter((o) => o !== undefined);
+  const selectedTypes = selectedObjects.map((o) => o.type);
   // The details opener (the blue box and arrow) shows on any one selected object (every kind has Details), while
   // nothing is being typed or dragged on the board, and only while the details panel is closed (the owner's request:
   // open, it's already showing them).
@@ -1731,6 +1733,10 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     </>
   );
 
+  /** Teacher mode, on a page with a locked background (a template or a worksheet): whether it is unlocked for editing. */
+  const pageBackground =
+    mode === "teacher" && (backdrop || editBackground) ? (editBackground ? "open" : "locked") : undefined;
+
   const menuItems: MenuItem[] = [
     // A board kept elsewhere has its own way out and nothing to start over: "New board" would empty this one.
     ...(keeper
@@ -1747,9 +1753,9 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
     { label: "Save file", icon: <Download size={20} />, onSelect: onExport },
     { label: "Print or save as PDF", icon: <Printer size={20} />, onSelect: () => setPrintOpen("board"), dialog: true },
     {
-      label: "Settings",
-      icon: <Settings size={20} />,
-      onSelect: () => setSettingsOpen(true),
+      label: "Glossary",
+      icon: <BookOpen size={20} />,
+      onSelect: () => openGlossary(),
       dialog: true,
       groupStart: true,
     },
@@ -1763,16 +1769,17 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       },
       dialog: true,
     },
-    {
-      label: "Glossary",
-      icon: <BookOpen size={20} />,
-      onSelect: () => openGlossary(),
-      dialog: true,
-    },
     // Its own area, loaded only there (src/main.tsx): choosing it leaves the board, which is saved on the device.
     // Not on the public site until classes are switched on (src/classesOn.ts).
     ...(CLASSES_ON && !keeper
-      ? [{ label: "Classes", icon: <GraduationCap size={20} />, onSelect: () => window.location.assign("/class") }]
+      ? [
+          {
+            label: "Classes",
+            icon: <GraduationCap size={20} />,
+            onSelect: () => window.location.assign("/class"),
+            groupStart: true,
+          },
+        ]
       : []),
   ];
   const menuFooter = (
@@ -1915,7 +1922,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                                         : keeper?.help && shownTool === "select"
                                           ? { kind: "mode", mode: "help" }
                                           : { kind: "tool", tool: shownTool };
-  // On a phone a drawer covers the board: the dock and corners go, the top row stays, and its hint becomes a way back.
+  // On a phone a drawer covers the board: the dock and corners go, and the top row stays, with the button that closes it.
   const phoneDrawerOpen = phone && (panelOpen || classOpen);
   const boardInert = phoneDrawerOpen || covered;
   // The Board panel floats over the board and moves nothing, so it doesn't change where the corners sit.
@@ -1973,6 +1980,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         hideAdd={keeper?.hideAdd}
         canvasReady={canvasReady}
         inert={covered}
+        cramped={cramped}
       />
     );
 
@@ -2036,13 +2044,13 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                       menuItems={menuItems}
                       menuFooter={menuFooter}
                       focusRequest={commandRequest}
+                      selected={selectedTypes}
                       onRun={runFromCommandBox}
                       onReturnFocus={() => canvas.current?.focus()}
                       onClass={onClass}
                       classOpen={teacherRemembered() ? classOpen : undefined}
                       classRef={classButton}
-                      backgroundEditing={editBackground}
-                      onBackgroundEditing={(on) => actions.editBackground(on)}
+                      onAllSettings={() => setSettingsOpen(true)}
                       readLabel={selection.length ? "Read selected" : "Read board"}
                       speechSupported={reader.supported}
                       onRead={() =>
@@ -2052,22 +2060,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                             : textForSeen(doc, page, backdrop, { under, over, helped, helpTitle }),
                         )
                       }
-                      hint={
-                        phoneDrawerOpen ? (
-                          <BaseButton
-                            icon={<ArrowLeft size={18} />}
-                            className="pointer-events-auto relative z-(--mc-z-top) mx-auto bg-raised shadow-(--mc-shadow)"
-                            onClick={() => {
-                              setPanel(false);
-                              setClassOpen(false);
-                            }}
-                          >
-                            Back to board
-                          </BaseButton>
-                        ) : (
-                          <ShellKeyHint context={hintContext} />
-                        )
-                      }
+                      hint={phoneDrawerOpen ? null : <ShellKeyHint context={hintContext} />}
+                      hintBelow={phone && !phoneDrawerOpen}
                       phone={phone}
                       panelRef={panelButton}
                       panelOpen={panelOpen}
@@ -2077,12 +2071,13 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   </div>
                   <div className="relative z-(--mc-z-top) flex flex-col gap-2" data-canvas-bar="tools">
                     {fileError ? (
-                      <p
-                        role="alert"
-                        className="pointer-events-auto mx-auto rounded-md border-2 border-danger bg-bg px-3 py-2 font-semibold text-danger shadow-md"
-                      >
-                        {fileError}
-                      </p>
+                      <div data-anim="drop" className={`mx-auto w-fit ${NOTICE} ${NOTICE_DANGER}`}>
+                        <TriangleAlert size={18} aria-hidden="true" className="shrink-0" />
+                        <p role="alert" className="m-0 min-w-0">
+                          {fileError}
+                        </p>
+                        <CloseButton aria-label="Close this message" onClick={() => setFileError("")} />
+                      </div>
                     ) : null}
                     <FocusBanner doc={doc} select={actions.select} />
                     <ReadingStrip />
@@ -2161,10 +2156,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                           </div>
                         </>
                       ) : saveStatus === "unavailable" ? (
-                        <div
-                          data-save-warning=""
-                          className="pointer-events-auto flex items-center gap-1 self-center rounded-md border-2 border-danger bg-bg px-2 py-1 text-sm font-semibold text-danger"
-                        >
+                        <div data-save-warning="" className={`self-center pe-3.5! ${NOTICE} ${NOTICE_DANGER}`}>
                           {saveNote}
                         </div>
                       ) : null}
@@ -2177,7 +2169,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                         redoLabel={lastFuture}
                         onUndo={() => actions.undo()}
                         onRedo={() => actions.redo()}
-                        pages={<PageBar pages={pages} current={page} actions={actions} />}
+                        pages={<PageBar pages={pages} current={page} actions={actions} background={pageBackground} />}
                       />
                     </div>
                   </div>
@@ -2190,7 +2182,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                     {toolBar ? (
                       // Centered over the dock. One wider than the dock goes on into the room beside it, never over a corner.
                       <div
-                        className="pointer-events-none flex self-stretch [&>[data-floating-bar]]:pointer-events-auto"
+                        className="pointer-events-none flex self-stretch [&>[data-floating-bar]]:pointer-events-auto [&>[data-floating-bar]]:shrink-0"
                         style={{ marginLeft: -(beside?.spareLeft ?? 0), marginRight: -(beside?.spareRight ?? 0) }}
                       >
                         <span
@@ -2252,7 +2244,13 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   middle of the view. With an equation or graph selected, press Enter to edit it on the board.
                 </p>
                 <ErrorBoundary scope="board">
-                  <Suspense fallback={<p className="p-4 pt-32 text-muted">Loading the canvas…</p>}>
+                  <Suspense
+                    fallback={
+                      <p className="m-0 flex h-full items-center justify-center text-muted" role="status">
+                        Opening the board…
+                      </p>
+                    }
+                  >
                     <Canvas
                       ref={canvas}
                       document={doc}

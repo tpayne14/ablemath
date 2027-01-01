@@ -130,8 +130,8 @@ test("a pause reaches the work at once: dimmed and out of reach, read aloud stil
   // By keyboard: read aloud, then Settings, and on out of the panel (no trap).
   await press(student, paused(student).getByRole("button", { name: "Read board" }));
   await expect.poll(() => spoken(student)).toContain("two and three");
-  await press(student, button(student, "Menu"));
-  await press(student, student.getByTestId("main-menu").getByRole("button", { name: "Settings" }));
+  await press(student, button(student, "Settings"));
+  await press(student, button(student, "All settings"));
   await expect(student.getByRole("dialog")).toBeVisible();
   await student.keyboard.press("Escape");
   await expect(student.getByRole("dialog")).toHaveCount(0);
@@ -163,8 +163,8 @@ test("tools the class turned off are gone, access supports stay, and they come b
   await offered(0);
   // Read aloud and the settings are still there.
   await expect(button(student, "Read board")).toBeVisible();
-  await button(student, "Menu").click();
-  await expect(student.getByTestId("main-menu").getByRole("button", { name: "Settings" })).toBeVisible();
+  await button(student, "Settings").click();
+  await expect(button(student, "All settings")).toBeVisible();
   await student.keyboard.press("Escape");
   await say("tools", { calculator: true, hints: true });
   await offered(1);

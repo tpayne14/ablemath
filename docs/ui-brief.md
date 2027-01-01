@@ -101,12 +101,30 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 | Batch          | State                | What changed                                                                                                                                                                                                                                                                                                                |
 | -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Foundations | Done, 1 January 2027 | Lexend; the logo as vectors; new colors, depth, corners, type scale and motion tokens in every theme; the motion engine; every base component. Also early from batch 2: the dock fits on one row at 1280 wide, opening Add no longer makes the bottom of the board jump, and undo, redo and the page controls share one row |
+| 2. App shell   | Done, 1 January 2027 | One place for each thing (below); short hints that are never cut off; tool bars that show whole and glide in; one look for every notice; error screens in the new look                                                                                                                                                      |
 
-**Next: batch 2, the app shell.** Seen while doing batch 1, and worth a look there:
+**What moved in batch 2, and why:**
 
-- The key hint at the top is long, and is cut off with "…" at 1280 wide and on phones. Say less, or show it only when it helps.
-- The display menu (the gear at the top right) and Settings in the main menu overlap. One place for each setting would be calmer.
-- The logo is in the main menu. The top-left button could be the mark itself.
-- In the dark theme the color button's bar doesn't show black.
-- Between 768 and about 1200 wide, the Shapes tool's style bar is wider than its room and scrolls sideways (140 px hidden at 1024, an iPad on its side). It should show whole.
-- The tool style bars don't animate yet: they come and go at once when the tool changes.
+| What                            | Before                                                   | Now                                                                                | Why                                                       |
+| ------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Settings                        | The gear's panel, and again in the main menu             | The gear only: a labeled panel, with "All settings" at its end                     | Two doors to overlapping settings; some rows had no label |
+| Button size                     | A switch, then a check box under it                      | One choice: Compact, Accessible, Largest                                           | One press instead of two, and all three in sight          |
+| The rows themselves             | Drawn three times, differently                           | The same rows (`settingRows.tsx`) in the panel, the full dialog and the class area | Learn it once                                             |
+| Main menu                       | ☰, with the logo inside                                 | The logo is the button                                                             | A row saved; the brand always in sight                    |
+| Unlock the background (teacher) | The gear's panel                                         | The Pages menu                                                                     | It is about the page, not the display                     |
+| Undo, redo and pages            | Jumped to two rows with a second page                    | One row at any count: "Page 1", then "2 of 3"                                      | The corner no longer changes shape                        |
+| Fit all and Full screen         | Nearly the same icon                                     | Two clearly different icons                                                        | They were mistaken for each other                         |
+| + on a phone                    | At the far end of a dock that scrolls                    | Always in sight at the end of it                                                   | It is used most                                           |
+| Board panel on a phone          | Two presses, in a menu                                   | One, at the top right                                                              | It is how a board is read and found                       |
+| "Back to board" on a phone      | A floating button on a line of its own, beside a Close X | The panel's Close X, or the lit Board button above it                              | A third way to do one thing, and it pushed the panel down |
+| Add                             | One long list that scrolled                              | Two columns on a wide screen                                                       | Every choice is in sight at once                          |
+| Command field                   | The same suggestions always, some that could not run     | What fits what is selected                                                         | Every row does something                                  |
+| Line width on a phone           | Three buttons, off the edge                              | One button that steps through them                                                 | The whole bar fits                                        |
+
+**Next: batch 3, the board and objects on it.** Seen while doing batch 2, and worth a look there:
+
+- The button beside a selected object (a box and an arrow) opens its Details, but looks like "opens a new window". It should match the Board panel's icon.
+- On a phone the bar under a selected shape is wider than the screen: Delete is half hidden at the end. Shapes could use the one-button line width of the tool bar, and a bar that still scrolls should fade at its end as the dock does (`useScrollEdges`).
+- The dashed focus frame and the selection's frame draw over each other in focus mode.
+
+**For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.

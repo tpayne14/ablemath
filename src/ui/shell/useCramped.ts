@@ -10,15 +10,18 @@ function scrollTray(tray: Element, y: number) {
   tray.scrollTop = y;
 }
 
-/** The top of the lowest rows' style bar, if it lies across the floating Board panel's side of the window. */
-function styleBarUnderPanel(foot: HTMLElement): number | null {
+/**
+ * The top of what the lowest rows have across the floating panel's side of the window: a tool's style bar or, where the
+ * panel is nearly as wide as the window, the zoom buttons at the far side.
+ */
+function rowsUnderPanel(foot: HTMLElement): number | null {
   // The class panel sits where the Board panel does.
   const panel = document.querySelector<HTMLElement>("#board-panel, #class-panel");
   if (!panel?.offsetWidth) return null;
   // Where the panel comes to rest, not where it is while it slides in: offsets leave transforms out.
   const left = (panel.offsetParent?.getBoundingClientRect().left ?? 0) + panel.offsetLeft;
   const sides = { left, right: left + panel.offsetWidth };
-  const tops = [...foot.querySelectorAll("[data-floating-bar]")]
+  const tops = [...foot.querySelectorAll('[data-floating-bar], [role="group"][aria-label="Zoom"]')]
     .map((bar) => bar.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.right > sides.left && r.left < sides.right)
     .map((r) => r.top);
@@ -52,19 +55,17 @@ function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel
   const wide =
     headBoxes.some(sideways) ||
     // The dock scrolls sideways on a phone, so what is past its end there isn't a lack of room.
-    (width >= 48 * 16 && footBoxes.some(sideways)) ||
-    [...head.querySelectorAll<HTMLElement>("[data-hint-slot] button")].some(
-      (b) => b.offsetWidth > b.closest<HTMLElement>("[data-hint-slot]")!.clientWidth,
-    );
+    (width >= 48 * 16 && footBoxes.some(sideways));
   const shellTop = shell.getBoundingClientRect().top;
   const headEnd = Math.max(0, ...headBoxes.map((r) => r.bottom - shellTop));
+  shell.style.setProperty("--mc-head-end", `${Math.ceil(headEnd)}px`);
   const footStart = Math.min(height, ...footBoxes.map((r) => r.top - shellTop));
   const below = footBoxes.some((r) => r.bottom - shellTop > height + 1);
   // The Board panel needs its header and at least one row under it.
   const panelMin = 2 * target + 1.625 * rem;
   const island = foot.querySelector('[data-testid="history-island"]')?.getBoundingClientRect();
-  // The floating panel also stops above a style bar that reaches under it (the pen's colors, with large text).
-  const floor = panel === "floating" ? styleBarUnderPanel(foot) : null;
+  // The floating panel also stops above a bar or the zoom buttons, where they reach under it (with large text).
+  const floor = panel === "floating" ? rowsUnderPanel(foot) : null;
   if (floor === null) shell.style.removeProperty("--mc-panel-floor");
   else shell.style.setProperty("--mc-panel-floor", `${Math.floor(floor)}px`);
   const panelEnd = Math.min(island?.top ?? Infinity, floor ?? Infinity);
@@ -110,8 +111,8 @@ function measure(shell: HTMLElement, head: HTMLElement, foot: HTMLElement, panel
  *
  * It's always worked out from the ordinary layout (the attribute comes off while measuring, before anything is
  * painted), so it can't flip back and forth. It also writes the room left for each part on the shell, as CSS
- * variables: `--mc-top-max`, `--mc-bottom-max` (the trays), `--mc-panel-top` and `--mc-panel-max`; and, in the
- * ordinary layout, `--mc-panel-floor` when a tool's style bar reaches under the Board panel.
+ * variables: `--mc-head-end` (where the top row's buttons stop, in the ordinary layout), `--mc-top-max`, `--mc-bottom-max` (the trays), `--mc-panel-top` and `--mc-panel-max`; and, in the
+ * ordinary layout, `--mc-panel-floor` when a tool's style bar or the zoom buttons reach under the Board panel.
  */
 export function useCramped(
   shell: RefObject<HTMLElement | null>,

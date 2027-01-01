@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import type { StickerKind } from "../doc/stickers";
-import { useSettings } from "../settings/settings";
+import { useMediaQuery, useSettings } from "../settings/settings";
 import { STICKER_ICONS } from "./stickerIcons";
 import { SearchMenu, type SearchMenuGroup, type SearchMenuOption } from "./base";
 import { ADD_GROUPS, addItemsFor, matchAddItems, type AddItem, type AddKind } from "./addObject";
@@ -69,6 +69,7 @@ export interface AddMenuProps {
  * worksheets are a teacher's to add, so a student doesn't see them.
  */
 export function AddMenu({ open, anchor, id, onChoose, onClose, shortcut, extra, hide }: AddMenuProps) {
+  const wide = useMediaQuery("(width >= 48rem)");
   const teacher = useSettings((s) => s.mode) === "teacher";
   const scanning = useSettings((s) => s.scanning) !== "off";
   const rows = useMemo(
@@ -113,6 +114,7 @@ export function AddMenu({ open, anchor, id, onChoose, onClose, shortcut, extra, 
       onChoose={(row) => onChoose(row.item)}
       onClose={onClose}
       focusSearch={!scanning}
+      wide={wide}
       empty="Nothing fits that. Try another word, like graph, note or picture."
     />
   );

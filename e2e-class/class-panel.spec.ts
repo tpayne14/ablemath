@@ -122,13 +122,9 @@ for (const [width, height] of [
         await page.goto("/class");
         await page.evaluate(SETTINGS({ textScale, buttonSize }));
         await openBoard(page);
-        const toggle = button(page, "Class");
-        if (await toggle.isVisible()) await toggle.click();
-        else {
-          // A portrait phone has the Class button in Settings.
-          await button(page, "Settings").click();
-          await page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Class" }).click();
-        }
+        await button(page, "Class").click();
+        // Off every control, as in checkScreen: the pointer would rest on what moves under it, and show its tooltip.
+        await page.mouse.move(1, height / 2);
         await expect(panel(page).getByRole("button", { name: "Pause screens" })).toBeAttached();
         await expect
           .poll(() => findLayoutProblems(page), { message: `text ${textScale * 100}%, ${buttonSize}` })

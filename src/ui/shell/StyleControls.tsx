@@ -24,7 +24,7 @@ import { capital, fillFor, same, TEXT_SIZE_CHOICES } from "./styleHelpers";
 
 /** A color group's divider. */
 export function Divider() {
-  return <span aria-hidden="true" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />;
+  return <span aria-hidden="true" className="mx-0.5 my-1.5 w-px shrink-0 self-stretch bg-line min-[48rem]:mx-1" />;
 }
 
 /**
@@ -218,8 +218,55 @@ export function ColorSwatches(props: {
   );
 }
 
+/** A line as thick as it will be drawn. */
+function WidthIcon({ name }: { name: string }) {
+  return (
+    <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">
+      <line
+        x1="3"
+        y1="7"
+        x2="19"
+        y2="7"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth={name === "thin" ? 1.5 : name === "medium" ? 3 : 5.5}
+      />
+    </svg>
+  );
+}
+
 /** Thin, Medium and Thick, drawn as line samples; their names show under them with Accessible sizes. */
-export function WidthChoices({ value, onPick }: { value: number | null | undefined; onPick(width: number): void }) {
+export function WidthChoices({
+  value,
+  onPick,
+  one = false,
+}: {
+  value: number | null | undefined;
+  onPick(width: number): void;
+  /** One button that goes on to the next width at each press (a phone, where three don't fit beside the colors). */
+  one?: boolean;
+}) {
+  if (one) {
+    const at = STROKE_WIDTHS.findIndex((w) => w.value === value);
+    const now = STROKE_WIDTHS[at];
+    const next = STROKE_WIDTHS[(at + 1) % STROKE_WIDTHS.length]!;
+    return (
+      <ControlGroup title="Line width">
+        <Tooltip label="Line width">
+          <Button
+            variant="quiet"
+            iconOnly
+            icon={<WidthIcon name={now?.name ?? "medium"} />}
+            aria-label={`Line width: ${now?.name ?? "mixed"}`}
+            onClick={() => {
+              onPick(next.value);
+              announce(`Line width: ${next.name}`);
+            }}
+          />
+        </Tooltip>
+      </ControlGroup>
+    );
+  }
   return (
     <ControlGroup title="Line width">
       {STROKE_WIDTHS.map((w) => {
@@ -232,19 +279,9 @@ export function WidthChoices({ value, onPick }: { value: number | null | undefin
               pressed={chosen}
               aria-label={name}
               onPressedChange={() => onPick(w.value)}
-              className="flex-col gap-1 px-1"
+              className="flex-col gap-1 px-1!"
             >
-              <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">
-                <line
-                  x1="3"
-                  y1="7"
-                  x2="19"
-                  y2="7"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth={w.name === "thin" ? 1.5 : w.name === "medium" ? 3 : 5.5}
-                />
-              </svg>
+              <WidthIcon name={w.name} />
               <span className="hidden text-(length:--mc-text-sm) names:block">{name}</span>
             </ToggleButton>
           </Tooltip>
@@ -276,7 +313,7 @@ export function FillChoice({
           mixed={mixed}
           aria-label="Fill"
           onPressedChange={(pressed) => onPick(pressed ? fillFor(stroke ?? BLACK.value) : null)}
-          className="flex-col gap-1 px-1"
+          className="flex-col gap-1 px-1!"
         >
           <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">
             <rect
@@ -309,7 +346,7 @@ export function TextSizeChoice({ size, onPick }: { size: number | null | undefin
             pressed={chosen === c.size}
             aria-label={`${c.label}, ${c.name.toLowerCase()}`}
             onPressedChange={() => onPick(c.size)}
-            className="px-2"
+            className="px-2!"
           >
             {c.label}
           </ToggleButton>

@@ -21,6 +21,7 @@ export function VoiceNotice() {
       aria-label="Reading aloud"
       data-testid="voice-notice"
       data-scan-region="reading"
+      data-anim="drop"
       className={`${ISLAND} w-fit flex-wrap`}
     >
       <VolumeX size={20} aria-hidden="true" className="shrink-0 text-accent" />
@@ -58,6 +59,7 @@ export function ReadingStrip() {
       data-testid="reading-strip"
       data-scan-region="reading"
       // The canvas's Voice and reading aloud: one island under the top corners, what's read in words, and Stop.
+      data-anim="drop"
       className={`${ISLAND} max-h-32 w-fit overflow-y-auto`}
     >
       <Volume2 size={20} aria-hidden="true" className="shrink-0 text-accent" />

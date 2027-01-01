@@ -39,12 +39,12 @@ const menuNames = () =>
     .map((i) => i.textContent);
 
 describe("the page bar", () => {
-  it("on a one-page board has only Page 1 of 1 and New page, and New page makes the second", async () => {
+  it("on a one-page board has only Page 1 and New page, and New page makes the second", async () => {
     const { ws, user } = setup();
     expect(screen.getByTestId("page-bar")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Previous page" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Pages, Page 1 of 1" })).toHaveTextContent("Page 1 of 1");
+    expect(screen.getByRole("button", { name: "Pages, Page 1 of 1" })).toHaveTextContent(/^Page 1$/);
     await openMenu(user);
     // Nothing to go to, move or delete: those are left out, not disabled.
     expect(menuNames()).toEqual(["Rename this page…"]);
@@ -52,7 +52,7 @@ describe("the page bar", () => {
     await user.click(screen.getByRole("button", { name: "New page" }));
     expect(pagesOf(ws.store.getState().doc)).toHaveLength(2);
     expect(pageNow(ws)).toBe("Page 2");
-    expect(screen.getByRole("button", { name: "Pages, Page 2 of 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pages, Page 2 of 2" })).toHaveTextContent(/^2 of 2$/);
     expect(screen.getByRole("button", { name: "Previous page" })).toBeInTheDocument();
   });
 

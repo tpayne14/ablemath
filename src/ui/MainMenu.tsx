@@ -1,7 +1,8 @@
-import { Menu } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Button } from "./base";
-import { Logo } from "./brand/Logo";
+import { Button, Tooltip } from "./base";
+import { OPENED } from "./base/styles";
+import { LogoMark } from "./brand/Logo";
 import { MENU_ITEM, MENU_KEY, MENU_PANEL, MENU_SEPARATOR } from "./base/menuStyles";
 import { Fragment } from "react";
 
@@ -19,7 +20,8 @@ export interface MenuItem {
 }
 
 /**
- * The ☰ menu at the top left of the top bar. A disclosure (a button that
+ * The main menu, behind the logo at the top left: what is done to the board as a whole (open, save, print), then help.
+ * Settings are not here: the gear is their one place. A disclosure (a button that
  * shows a list of buttons), not an ARIA menu, so it works the same with Tab,
  * screen readers and switches. Escape, a click outside or tabbing away closes it.
  */
@@ -66,15 +68,20 @@ export function MainMenu({ items, footer }: { items: readonly MenuItem[]; footer
 
   return (
     <div ref={wrapper} className="pointer-events-auto relative">
-      <Button
-        ref={button}
-        icon={<Menu size={22} />}
-        iconOnly
-        aria-label="Menu"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
-      />
+      <Tooltip label="Menu" placement="bottom">
+        <Button
+          ref={button}
+          variant="quiet"
+          aria-label="Menu"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className={`gap-0.5! px-1.5! ${OPENED}`}
+        >
+          <LogoMark size="1.625rem" />
+          <ChevronDown size={14} aria-hidden="true" className="text-muted" />
+        </Button>
+      </Tooltip>
       {/* Always on the page, so that the save status in it can be read at any time; motion.ts animates `hidden` too. */}
       <div
         id={panelId}
@@ -85,10 +92,6 @@ export function MainMenu({ items, footer }: { items: readonly MenuItem[]; footer
         style={{ maxHeight: "calc(100dvh - 5.5rem)" }}
         className={`absolute top-full left-0 z-40 mt-3 max-w-[calc(100vw-2rem)] min-w-70 ${MENU_PANEL}`}
       >
-        <div className="px-2.5 pt-2 pb-2.5">
-          <Logo size="1.75rem" />
-        </div>
-        <div role="separator" className={MENU_SEPARATOR} />
         {items.map((item) => (
           <Fragment key={item.label}>
             {item.groupStart ? <div role="separator" className={MENU_SEPARATOR} /> : null}

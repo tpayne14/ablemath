@@ -28,7 +28,8 @@ const ask = async (page: Page, text: string) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox", { name: "Things to do" })).toHaveCount(0);
 };
-const display = (page: Page) => page.getByRole("button", { name: "Settings", exact: true });
+/** The page's own menu, where a teacher unlocks and locks its background. */
+const pageMenu = (page: Page) => page.getByTestId("page-bar").getByRole("button", { name: /^Pages, / });
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((values) => {
@@ -71,7 +72,7 @@ test.describe("the locked background", () => {
     page,
   }) => {
     await worksheetBehindWork(page);
-    await display(page).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("radio", { name: "Student" }).click();
     await page.keyboard.press("Escape");
     const sheet = (await objects(page)).find((o) => o.onBackground)!;
@@ -97,22 +98,20 @@ test.describe("the locked background", () => {
     await ask(page, "select rectangle 1");
     expect(await selectedIds(page)).toEqual([]);
     // And a student has no way to unlock it.
-    await display(page).click();
-    await expect(page.getByRole("switch", { name: "Edit the background" })).toHaveCount(0);
+    await pageMenu(page).click();
+    await expect(page.getByRole("menuitem", { name: /Rename/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /the background/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await ask(page, "edit the background");
     await expect.poll(() => lastAnnouncement(page, "assertive")).toContain("Only a teacher");
   });
 
-  test("a teacher unlocks it with the switch, moves it, takes it off, and locks it again", async ({ page }) => {
+  test("a teacher unlocks it in the page's menu, moves it, takes it off, and locks it again", async ({ page }) => {
     await worksheetBehindWork(page);
     await expect(outlineItems(page)).toHaveCount(1);
-    await display(page).click();
-    const unlock = page.getByRole("switch", { name: "Edit the background" });
-    await unlock.focus();
-    await page.keyboard.press("Space");
-    await expect(unlock).toBeChecked();
-    await page.keyboard.press("Escape");
+    await pageMenu(page).click();
+    await page.getByRole("menuitem", { name: "Unlock the background" }).focus();
+    await page.keyboard.press("Enter");
     // Unlocked: it is in the outline (named as on the background), selectable, and moves with the keys.
     await expect(outlineItems(page)).toHaveCount(2);
     await expect(backgroundList(page)).toHaveCount(0);
@@ -225,11 +224,10 @@ test.describe("the background at the largest buttons, in every theme", () => {
       await expect(page.locator("html")).toHaveAttribute("data-targets", "largest");
       await expect(backgroundList(page)).toBeVisible();
       await expectAccessible(page, testInfo, `background-locked-${theme}`);
-      await display(page).click();
-      await expect(page.getByRole("switch", { name: "Edit the background" })).toBeVisible();
-      await expectAccessible(page, testInfo, `background-switch-${theme}`);
-      await page.getByRole("switch", { name: "Edit the background" }).click();
-      await page.keyboard.press("Escape");
+      await pageMenu(page).click();
+      await expect(page.getByRole("menuitem", { name: "Unlock the background" })).toBeVisible();
+      await expectAccessible(page, testInfo, `background-menu-${theme}`);
+      await page.getByRole("menuitem", { name: "Unlock the background" }).click();
       await outlineItems(page).first().click();
       await page
         .getByRole("toolbar", { name: /tools$/ })

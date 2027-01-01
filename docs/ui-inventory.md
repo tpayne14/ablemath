@@ -35,30 +35,30 @@
 
 ## Batches
 
-| Batch   | Title                                                              | Items   |
-| ------- | ------------------------------------------------------------------ | ------- |
-| 1       | Foundations (tokens, type and base components), done               | 29      |
-| 2       | App shell (top corners, menus, dock, bars, panels, hints, notices) | 35      |
-| 3       | The board and objects on it                                        | 33      |
-| 4       | Writing, drawing and picture tools                                 | 19      |
-| 5       | Math editors (equations, systems, calculator, tables, grid math)   | 17      |
-| 6       | Graphs, number lines and interactive graphing                      | 18      |
-| 7       | Geometry mode                                                      | 14      |
-| 8       | Step-by-step solving, algebra tiles, X-box                         | 12      |
-| 9       | Accessibility input surfaces                                       | 13      |
-| 10      | Settings, help, printing and files                                 | 20      |
-| 11      | Class area shell and shared class pieces                           | 15      |
-| 12      | Teacher class pages: classes, students, joining, people, settings  | 30      |
-| 13      | Assignments and questions (teacher authoring)                      | 25      |
-| 14      | Saved boards (My boards and folders)                               | 8       |
-| 15      | Marking, review and replay                                         | 7       |
-| 16      | Live class (teacher)                                               | 9       |
-| 17      | Student side                                                       | 22      |
-| 18      | Sign-in, accounts, plans and billing                               | 15      |
-| 19      | Admin, caseload and owner pages                                    | 16      |
-| 20      | Goals, reports and exports                                         | 13      |
-| 21      | Demo, offline, public build and static pages                       | 10      |
-| **All** | **21 batches**                                                     | **380** |
+| Batch   | Title                                                             | Items   |
+| ------- | ----------------------------------------------------------------- | ------- |
+| 1       | Foundations (tokens, type and base components), done              | 29      |
+| 2       | App shell (top corners, menus, dock, bars, panels, hints), done   | 35      |
+| 3       | The board and objects on it                                       | 33      |
+| 4       | Writing, drawing and picture tools                                | 19      |
+| 5       | Math editors (equations, systems, calculator, tables, grid math)  | 17      |
+| 6       | Graphs, number lines and interactive graphing                     | 18      |
+| 7       | Geometry mode                                                     | 14      |
+| 8       | Step-by-step solving, algebra tiles, X-box                        | 12      |
+| 9       | Accessibility input surfaces                                      | 13      |
+| 10      | Settings, help, printing and files                                | 20      |
+| 11      | Class area shell and shared class pieces                          | 15      |
+| 12      | Teacher class pages: classes, students, joining, people, settings | 30      |
+| 13      | Assignments and questions (teacher authoring)                     | 25      |
+| 14      | Saved boards (My boards and folders)                              | 8       |
+| 15      | Marking, review and replay                                        | 7       |
+| 16      | Live class (teacher)                                              | 9       |
+| 17      | Student side                                                      | 22      |
+| 18      | Sign-in, accounts, plans and billing                              | 15      |
+| 19      | Admin, caseload and owner pages                                   | 16      |
+| 20      | Goals, reports and exports                                        | 13      |
+| 21      | Demo, offline, public build and static pages                      | 10      |
+| **All** | **21 batches**                                                    | **380** |
 
 ## Batch 1: Foundations (tokens, type and base components)
 
@@ -100,47 +100,47 @@ Everything else is drawn from these, so fix them first: a change here changes ev
 
 ## Batch 2: App shell (top corners, menus, dock, bars, panels, hints, notices)
 
-- [ ] **Batch 2 done** (all items ticked and its checks pass)
+- [x] **Batch 2 done** (all items ticked and its checks pass)
 
 The frame that is always on screen. Do it before the board and tools so they have a stable place to sit; check overlap with the board at every size.
 **Shared:** Batch 1; `src/ui/shell/*`, `src/ui/hints.ts`, `src/ui/floatingUi.ts`, `floatingMenu.ts`, `shell/useCramped.ts`. **Depends on:** 1.
 **Check:** e2e `shell`, `context-bars`, `third-list-bars`, `third-list-menus`, `phone`, `key-hints`, `workspaces`, `command-box`, `board-panel`, `board-panel-island`, `add-object-menu`, `pages`, `fullscreen`, `track-b` to `track-n`, `focus-mode`; unit `src/ui/shell/*.test.tsx`, `src/ui/hints.test.ts`, `src/ui/PageControls.test.tsx`. Screenshot: the empty board and a board with a selection, both sizes.
 
-- [ ] **Top-left island (menu, board name, command field, mic)** · All · top left · `src/ui/shell/TopCorners.tsx` · hidden in geometry, graphing and tile modes; phone: field becomes a search icon
-- [ ] **Main menu (☰)** · All · top left button · `src/ui/MainMenu.tsx` · New board (disabled when empty), Open file, Save file, Print or save as PDF, Settings, Keyboard shortcuts, Glossary, Classes (preview only); footer shows save status; inside class/assignment boards the items differ (see Batches 13 to 17)
-- [ ] **Save status line in the menu** · All · menu footer · `src/App.tsx` (`saveNote`) · "Saving on this device…", "Saved only on this device. No account, no tracking.", "Can't save in this browser. Use Save file…"
-- [ ] **Cannot-save warning on the board** · All · bottom left, only when storage fails · `src/App.tsx` (`data-save-warning`) · danger style with icon
-- [ ] **Command field ("What would you like to do?")** · All · press `/`, or click the field or search icon · `src/ui/shell/CommandField.tsx`, `commands.ts` · suggestions list with counts, "Nothing matches yet…", close button; VO: "Or hold the mic and say it"; every command row is listed here (tool, add, view, focus mode, solve)
-- [ ] **Top-right island: Read aloud** · All · top right · `TopCorners.tsx` · "Read board" / "Read selected"; disabled with a reason when the browser can't speak
-- [ ] **Top-right island: Board panel button** · All · top right · `TopCorners.tsx` · pressed when open
-- [ ] **Top-right island: Class button** · T and anyone on a preview build · top right · `TopCorners.tsx` · opens the class panel (T) or the license page · preview only
-- [ ] **Display menu (Aa): Theme, Text size, Accessible sizes, Largest** · All · Aa · `src/ui/shell/AaMenu.tsx` · switches and steppers inside a popover
-- [ ] **Display menu (Aa): View (Simple / Advanced), Edit the background, Panels** · All; background editing for T · Aa · `AaMenu.tsx`, `ModeControl.tsx` · Simple hides tools
-- [ ] **Workspace picker (All tools, Elementary, Middle school, Algebra, Geometry, Precalculus and calculus, Statistics)** · All · Aa → Workspace · `src/ui/shell/WorkspaceSelect.tsx`, `workspaces.ts` · changes which tools the dock shows
-- [ ] **Mode switch (Student / Teacher)** · All · Aa · `src/ui/shell/ModeControl.tsx` · teacher mode shows background and teacher-only add rows
-- [ ] **Profile picker** · All with profiles · Aa / Settings · `src/ui/shell/ProfileSelect.tsx` · "No profile", "Profile"
-- [ ] **Key hint line (top center)** · All · always while a tool or editor is in hand · `src/ui/shell/KeyHint.tsx`, `src/ui/hints.ts` · off in Settings; hidden while a menu, dialog or command field is open; dwell adds "Rest on a button to press it"; switch scanning shows its keys; touch-only wording; connecting and graph-label hints. **Known issue, 31 Dec 2026:** on a phone the hint is cut off with "…" on boards, the goal page and account deletion, and it mentions Click, Tab and Enter (the touch wording in `hints.ts` isn't reaching it, or the space is too small). Check the same component on the class screens (Batches 14, 18, 20)
-- [ ] **Tool dock** · All · bottom center · `src/ui/shell/ToolDock.tsx`, `src/ui/tools.tsx` · Select, Move, tools grouped in flyouts; hidden in modes; a row may wrap. The "+" no longer wraps alone at 1280 wide (1 January 2027); check it on teacher boards (Batches 13 to 15)
-- [ ] **Shapes flyout** · All · dock → Shapes · `ToolDock.tsx`, `shapeTools.ts` · Rectangle, Diamond, Oval, Line, Arrow; last used is shown
-- [ ] **Add object button and search** · All · dock "+" · `src/ui/AddMenu.tsx`, `addObject.ts` · groups Math, Writing and shapes, Pictures and more, For teachers, Stickers; "Nothing fits that…" empty state
-- [ ] **Tool style bar (pen, highlighter, shapes, text)** · All · above the dock while a drawing tool is in hand · `src/ui/shell/ToolStyleBar.tsx`, `StyleControls.tsx` · color, width, fill, text size, shape chooser
-- [ ] **Sticky note flyout** · All · choose Note · `ToolStyleBar.tsx` (`NoteFlyout`) · note colors
-- [ ] **Formula "Function / System of equations" flyout** · All · choose Formula · `src/ui/shell/FunctionFlyout.tsx`
-- [ ] **Zoom island (−, %, +, Fit all, Full screen)** · All · bottom left · `src/ui/shell/ZoomBar.tsx`, `zoomLabel.ts`, `useFullscreen.ts`, `canvasZoom.ts` · percent is a reset button; "Leave full screen"; hidden while paused
-- [ ] **History island (Undo, Redo)** · All · bottom right · `ZoomBar.tsx` (`HistoryBar`) · disabled; tooltips name the action · one row with the page bar; with several pages undo and redo take the row above (the owner, 1 January 2027)
-- [ ] **Page bar and Pages menu** · All · bottom right, in the history island · `src/ui/PageControls.tsx` · previous/next (Alt+Page Up/Down), New page, New page from template, New pages from a worksheet, Rename, Move earlier/later, Delete; one page vs many
-- [ ] **Name this page dialog** · All · Pages menu → Rename · `PageControls.tsx` (`NamePageDialog`) · empty returns to number
-- [ ] **Delete this page dialog** · All · Pages menu → Delete · `PageControls.tsx` · danger; can be undone
-- [ ] **New page from template dialog** · All · Pages menu · `PageControls.tsx` · template list
-- [ ] **Board panel (drawer with List and Details tabs)** · All · top-right button, or `F6` · `src/ui/shell/BoardPanel.tsx` · count "N things", "Nothing selected", phone: full sheet with "Back to board"; "Back to list"; cramped placement
-- [ ] **"Back to board" button on phones** · All · phone with a panel open · `src/App.tsx`
-- [ ] **File error banner** · All · after a bad Open file · `src/App.tsx` (`fileError`) · "Couldn't open NAME. …"
-- [ ] **Focus mode banner (previous, next, exit)** · All · "focus" command, object menu or voice · `src/ui/FocusBanner.tsx`, `focusMode.ts` · "Focus: that problem is gone"
-- [ ] **Editing frame over an editor (Done, "also goes back")** · All · while editing in place · `src/ui/shell/FocusFrame.tsx` · "Editing the {object}"
-- [ ] **Update available notice** · All · bottom of screen after a new version · `src/pwa/UpdateNotice.tsx`, `words.ts` · "Reload"/"Later", "Close your other AbleMath tabs" variant; not printed; overlaps the dock on phones: check
-- [ ] **Board failed screen ("The board stopped")** · All · only on a crash · `src/ui/ErrorBoundary.tsx` · Show the board again, Reload, Save a copy, "What happened (for a teacher or helper)"
-- [ ] **App failed screen ("AbleMath stopped")** · All · crash outside the board · `ErrorBoundary.tsx` · Reload, Save a copy
-- [ ] **Loading states: "Loading the canvas…" and "The board isn't ready yet."** · All · slow first load · `src/App.tsx` · also the blank page before fonts
+- [x] **Top-left island (menu, board name, command field, mic)** · All · top left · `src/ui/shell/TopCorners.tsx` · hidden in geometry, graphing and tile modes; phone: field becomes a search icon
+- [x] **Main menu (the logo)** · All · top left button · `src/ui/MainMenu.tsx` · New board (disabled when empty), Open file, Save file, Print or save as PDF, Glossary, Keyboard shortcuts, Classes (preview only); no Settings: that is the gear's; footer shows save status; inside class/assignment boards the items differ (see Batches 13 to 17)
+- [x] **Save status line in the menu** · All · menu footer · `src/App.tsx` (`saveNote`) · "Saving on this device…", "Saved only on this device. No account, no tracking.", "Can't save in this browser. Use Save file…"
+- [x] **Cannot-save warning on the board** · All · bottom left, only when storage fails · `src/App.tsx` (`data-save-warning`) · danger style with icon
+- [x] **Command field ("What would you like to do?")** · All · press `/`, or click the field or search icon · `src/ui/shell/CommandField.tsx`, `commands.ts` · starts with eight rows that fit what is selected (`startingSuggestions`), then what matches, "Nothing matches yet…", close button; VO: "Or hold the mic and say it"; every command row is listed here (tool, add, view, focus mode, solve)
+- [x] **Top-right island: Read aloud** · All · top right · `TopCorners.tsx` · "Read board" / "Read selected"; disabled with a reason when the browser can't speak
+- [x] **Top-right island: Board panel button** · All · top right · `TopCorners.tsx` · pressed when open
+- [x] **Top-right island: Class button** · T and anyone on a preview build · top right · `TopCorners.tsx` · opens the class panel (T) or the license page · preview only
+- [x] **Settings panel (gear): Theme, Text size, Buttons (Compact, Accessible, Largest), All settings** · All · the gear, top right · `src/ui/shell/QuickSettings.tsx`, `settingRows.tsx` · the same rows as the full dialog's first page and the class area's Display page
+- [x] **Settings panel (gear): View (Simple / Advanced)** · All · the gear · `QuickSettings.tsx`, `settingRows.tsx` · Simple hides tools. Unlocking the background is in the Pages menu now
+- [x] **Workspace picker (All tools, Elementary, Middle school, Algebra, Geometry, Precalculus and calculus, Statistics)** · All · the gear → Workspace · `src/ui/shell/settingRows.tsx`, `workspaces.ts` · changes which tools the dock shows
+- [x] **Mode switch (Student / Teacher)** · All · the gear · `src/ui/shell/settingRows.tsx` · teacher mode shows background and teacher-only add rows
+- [x] **Profile picker** · All with profiles · the gear / Settings · `src/ui/shell/ProfileSelect.tsx` · "No profile", "Profile"
+- [x] **Key hint line (top center)** · All · always while a tool or editor is in hand · `src/ui/shell/KeyHint.tsx`, `src/ui/hints.ts` · off in Settings; hidden while a menu, dialog or command field is open; dwell adds "Rest on a button to press it"; switch scanning shows its keys; touch-only wording; connecting and graph-label hints. One line at most three parts long that leaves out a whole part where it would not fit, never "…" (on a phone it has its own line under the corners). The class screens use the same component: look at it there in Batches 14, 18 and 20
+- [x] **Tool dock** · All · bottom center · `src/ui/shell/ToolDock.tsx`, `src/ui/tools.tsx` · Select, Move, tools grouped in flyouts; hidden in modes; a row may wrap. On a phone the tools scroll and the "+" stands still at the end. Check it on teacher boards (Batches 13 to 15)
+- [x] **Shapes flyout** · All · dock → Shapes · `ToolDock.tsx`, `shapeTools.ts` · Rectangle, Diamond, Oval, Line, Arrow; last used is shown
+- [x] **Add object button and search** · All · dock "+" · `src/ui/AddMenu.tsx`, `addObject.ts` · groups Math, Writing and shapes, Pictures and more, For teachers, Stickers; "Nothing fits that…" empty state; two columns from 48rem wide, where Left and Right go across
+- [x] **Tool style bar (pen, highlighter, shapes, text)** · All · above the dock while a drawing tool is in hand · `src/ui/shell/ToolStyleBar.tsx`, `StyleControls.tsx` · color, width, fill, text size, shape chooser
+- [x] **Sticky note flyout** · All · choose Note · `ToolStyleBar.tsx` (`NoteFlyout`) · note colors
+- [x] **Formula "Function / System of equations" flyout** · All · choose Formula · `src/ui/shell/FunctionFlyout.tsx`
+- [x] **Zoom island (−, %, +, Fit all, Full screen)** · All · bottom left · `src/ui/shell/ZoomBar.tsx`, `zoomLabel.ts`, `useFullscreen.ts`, `canvasZoom.ts` · percent is a reset button; "Leave full screen"; hidden while paused
+- [x] **History island (Undo, Redo)** · All · bottom right · `ZoomBar.tsx` (`HistoryBar`) · disabled; tooltips name the action · always one row with the page bar
+- [x] **Page bar and Pages menu** · All · bottom right, in the history island · `src/ui/PageControls.tsx` · previous/next (Alt+Page Up/Down), New page, New page from template, New pages from a worksheet, Rename, Move earlier/later, Delete, and for a teacher Unlock or Lock the background; "Page 1" alone, "2 of 3" of many
+- [x] **Name this page dialog** · All · Pages menu → Rename · `PageControls.tsx` (`NamePageDialog`) · empty returns to number
+- [x] **Delete this page dialog** · All · Pages menu → Delete · `PageControls.tsx` · danger; can be undone
+- [x] **New page from template dialog** · All · Pages menu · `PageControls.tsx` · template list
+- [x] **Board panel (drawer with List and Details tabs)** · All · top-right button, or `F6` · `src/ui/shell/BoardPanel.tsx` · count "N things", "Nothing selected", phone: a full sheet under the top row; "Back to list"; cramped placement
+- [x] **The way back to the board on phones** · All · phone with a panel open · `src/ui/shell/TopCorners.tsx`, `BoardPanel.tsx` · the panel's Close X, or the lit Board button in the top row; the floating "Back to board" button is gone (1 January 2027)
+- [x] **File error banner** · All · after a bad Open file · `src/App.tsx` (`fileError`) · "Couldn't open NAME. …"
+- [x] **Focus mode banner (previous, next, exit)** · All · "focus" command, object menu or voice · `src/ui/FocusBanner.tsx`, `focusMode.ts` · "Focus: that problem is gone"
+- [x] **Editing frame over an editor (Done, "also goes back")** · All · while editing in place · `src/ui/shell/FocusFrame.tsx` · "Editing the {object}"
+- [x] **Update available notice** · All · under the top row after a new version (the bottom of a page without a board) · `src/pwa/UpdateNotice.tsx`, `words.ts` · "Reload"/"Later", "Close your other AbleMath tabs" variant; not printed
+- [x] **Board failed screen ("The board stopped")** · All · only on a crash · `src/ui/ErrorBoundary.tsx` · Show the board again, Reload, Save a copy, "What happened (for a teacher or helper)"
+- [x] **App failed screen ("AbleMath stopped")** · All · crash outside the board · `ErrorBoundary.tsx` · Reload, Save a copy
+- [x] **Loading states: "Loading the canvas…" and "The board isn't ready yet."** · All · slow first load · `src/App.tsx` · also the blank page before fonts
 
 ## Batch 3: The board and objects on it
 
@@ -205,7 +205,7 @@ Tools that put freeform content on the board. Together because they share the st
 - [ ] **Picture (from a file, paste, drop)** · All · Add → Picture, Ctrl+V, drag in · `src/ui/pictures.ts`, `SvgCanvas.tsx` · too big or wrong-type messages; alt text prompt; Replace picture
 - [ ] **Template objects (Coordinate plane, Graph paper, Number line, Frayer model, Cornell notes, others)** · T (teacher mode) · Add → For teachers · `src/doc/templates.ts`, `addObject.ts` · locked background
 - [ ] **Worksheet import (PDF pages)** · T · Add → For teachers → Worksheet, Pages menu · `src/ui/worksheet.ts`, `worksheetPicker.ts`, `src/doc/worksheet.ts` · "Reading page N of M", password/damaged PDF, too many pages
-- [ ] **Locked background and "Edit the background"** · T · Aa switch or voice · `src/App.tsx`, `AaMenu.tsx` · key hint "background"
+- [ ] **Locked background and "Unlock the background"** · T · Pages menu or voice · `src/App.tsx`, `PageControls.tsx` · key hint "background"
 - [ ] **Glossary dialog** · All · menu → Glossary · `src/ui/glossary/GlossaryDialog.tsx` · search, definitions, pictures, example, Read aloud, no-match state
 - [ ] **Glossary word popovers in hints and text** · All · tap a dotted word · `src/ui/glossary/GlossaryText.tsx` · "what does it mean?"
 - [ ] **Glossary card picker** · All · Add → Glossary card, or "Change word" · `src/ui/glossary/GlossaryCardPicker.tsx`, `GlossarySearch.tsx` · add vs change word
@@ -656,7 +656,6 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Assignment settings form (when checked, tries, points, due date, lock, test, shuffle, numbers, time limit) — 13
 - Assignments list (New, ready-made, options) — 13
 - Attach points (arrows onto shapes) — 3
-- "Back to board" button on phones — 2
 - Background list / "The student's work, locked" — 3
 - Before students use a class (school approval confirm) — 18
 - Before you start notice — 17
@@ -736,8 +735,6 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Details: web link — 3
 - Details: "Words in this equation" and listen/copy (LaTeX, MathJSON) — 5
 - Dialog — 1
-- Display menu (Aa): Theme, Text size, Accessible sizes, Largest — 2
-- Display menu (Aa): View (Simple / Advanced), Edit the background, Panels — 2
 - Display settings dialog (theme, text size, button size, font) — 11
 - Download one student's record — 12
 - Download the class (zip progress) — 12
@@ -816,10 +813,10 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Lists, rows and links styles — 11
 - Live tab wall (work picker, stuck, away, boards grid) — 16
 - Loading states: "Loading the canvas…" and "The board isn't ready yet." — 2
-- Locked background and "Edit the background" — 4
+- Locked background and "Unlock the background" — 4
 - Logo — 1
 - Looking at a class as an admin (read-only) — 19
-- Main menu (☰) — 2
+- Main menu (the logo) — 2
 - Make a free account (year of birth) — 18
 - Manage payment / refund the unused part — 18
 - Marking page (one student's work: per question, points, comment, Done / Not yet) — 15
@@ -910,6 +907,8 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Select tool — 4
 - Selection box, resize and rotate handles — 3
 - Send back to fix / count late answers confirms — 15
+- Settings panel (gear): Theme, Text size, Buttons, All settings — 2
+- Settings panel (gear): View (Simple / Advanced) — 2
 - Settings: About and source code — 10
 - Settings dialog (section list and Back on phones, Reset to defaults) — 10
 - Settings: Drawing (stylus only, repeated press, dwell) — 10
@@ -996,6 +995,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Voice strip / pill ("Speak now", "Heard …", Dismiss) — 9
 - Waiting for your teacher — 17
 - Waiting to join list (Let in, Not this class) — 12
+- Way back to the board on phones — 2
 - Ways to join dialog (card, code, personal code) — 12
 - "What a student will see" example dialog — 13
 - When each student last joined (Look again, Sign out everywhere) — 12

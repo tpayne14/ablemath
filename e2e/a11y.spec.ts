@@ -141,7 +141,7 @@ test.describe("axe: no serious or critical violations", () => {
 
   test("Settings dialog", async ({ page }, testInfo) => {
     await openApp(page);
-    await chooseFromMenu(page, "Settings");
+    await openSettings(page);
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await expectAccessible(page, testInfo, "settings-dialog");
   });
@@ -167,10 +167,7 @@ test.describe("axe: no serious or critical violations", () => {
     await addWithKeyboard(page, { kind: "Oval" });
     await expectAccessible(page, testInfo, "phone");
     // On a phone the Board panel starts closed and covers the board when opened.
-    // On a phone its button is in the Display panel.
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    const list = page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Board panel", exact: true });
-    // The panel is over the floating zoom buttons: nothing of them is on top of its buttons.
+    const list = page.getByRole("button", { name: "Board panel", exact: true });
     const topmost = await list.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -180,7 +177,7 @@ test.describe("axe: no serious or critical violations", () => {
     await expect(outlineItems(page)).toHaveCount(1);
     await expectAccessible(page, testInfo, "phone-outline");
     await page.locator("#board-panel").getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeFocused();
+    await expect(list).toBeFocused();
   });
 });
 
@@ -289,9 +286,8 @@ test.describe("layout and targets", () => {
     await openApp(page);
     await expect(page.locator("html")).toHaveAttribute("data-targets", "compact");
     await openSettings(page, "Look and text");
-    await expect(page.getByRole("switch", { name: "Accessible sizes" })).not.toBeChecked();
-    await page.getByRole("switch", { name: "Accessible sizes" }).click();
-    await page.getByRole("switch", { name: "Largest (64 px)" }).click();
+    await expect(page.getByRole("radio", { name: "Compact" })).toBeChecked();
+    await page.getByRole("radio", { name: "Largest" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-targets", "largest");
   });
 

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { Button } from "../base";
 import { useVoice } from "../../voice/voice";
 import { VoiceButton, VoiceStrip } from "../VoiceControls";
+import type { DocObject } from "../../doc/types";
 import { allSuggestions, rowsFor, type Run } from "./commands";
 import { KEY } from "../base/styles";
 
@@ -16,6 +17,8 @@ export interface CommandFieldProps {
   onRun(run: Run, text: string): void;
   /** Where focus goes when the field is left with no one to go back to (the board). */
   onReturnFocus(): void;
+  /** The types of the selected objects: what is offered before anything is typed follows them. */
+  selected?: readonly DocObject["type"][];
   /** A portrait phone: the field is a search icon until pressed, then spreads across the top. */
   phone?: boolean;
 }
@@ -31,7 +34,7 @@ const PLACEHOLDER = "What would you like to do?";
  * spreads across the top. Rows are tools, things to add and what the voice commands do; typed math offers to
  * add or solve it; text that reads as a voice command is offered as one.
  */
-export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false }: CommandFieldProps) {
+export function CommandField({ focusRequest, onRun, onReturnFocus, selected, phone = false }: CommandFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const [text, setText] = useState("");
@@ -43,7 +46,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
   const [searching, setSearching] = useState(false);
   const id = useId();
   const suggestions = useMemo(() => allSuggestions(), []);
-  const rows = useMemo(() => rowsFor(text, suggestions), [text, suggestions]);
+  const rows = useMemo(() => rowsFor(text, suggestions, selected), [text, suggestions, selected]);
   const chosen = Math.min(active, Math.max(0, rows.length - 1));
   const open = focused || (phone && searching);
 
@@ -211,7 +214,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
             aria-label="Things to do"
             // The rows are for pointers and touch; keeping focus in the field is what lets the arrow keys choose.
             onMouseDown={(e) => e.preventDefault()}
-            className="flex max-h-[min(50vh,20rem)] flex-col gap-0.5 overflow-y-auto"
+            className="flex max-h-[calc(100dvh-10rem)] flex-col gap-0.5 overflow-y-auto"
           >
             {rows.map((row, i) => (
               // Keyboard users choose with the arrow keys from the field; the rows are for pointers and touch.
@@ -230,7 +233,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
                     : "hover:bg-surface-2"
                 }`}
               >
-                <span className="min-w-0 truncate">{row.label}</span>
+                <span className="min-w-0">{row.label}</span>
                 <span className="shrink-0 text-(length:--mc-text-sm) text-muted">{row.kind}</span>
               </div>
             ))}

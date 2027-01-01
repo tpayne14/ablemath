@@ -25,6 +25,8 @@ export interface ColorButtonProps {
   name?: string;
   /** The current color's CSS value (a note's color: its `var(--mc-note-…)`), or null when the selection is mixed. */
   swatch: string | null;
+  /** Show the swatch as the color looks on a dark canvas. */
+  dark?: boolean;
   /** The current color said in words: "blue", "mixed". */
   valueName: string;
   /** The flyout's content; it calls `useCloseColorFlyout()` once a color is chosen. */
@@ -34,12 +36,12 @@ export interface ColorButtonProps {
 const KIND_NAME: Record<ColorButtonKind, string> = { palette: "Color", text: "Text color", note: "Note color" };
 
 /** The icon: its shape says what is colored, the bar (or fill) under or in it says the color. */
-function ColorIcon({ kind, swatch }: { kind: ColorButtonKind; swatch: string | null }) {
+function ColorIcon({ kind, swatch, dark }: { kind: ColorButtonKind; swatch: string | null; dark?: boolean }) {
   const bar = (
     <span
       aria-hidden="true"
       data-testid="color-bar"
-      className="block h-1 w-5 rounded-full border border-solid border-black/25"
+      className={`block h-1 w-5 rounded-full border border-solid border-black/25 ${dark ? "mc-embed-dark" : ""}`}
       style={
         swatch
           ? { background: swatch }
@@ -74,7 +76,7 @@ function ColorIcon({ kind, swatch }: { kind: ColorButtonKind; swatch: string | n
   );
 }
 
-export function ColorButton({ kind = "palette", name, swatch, valueName, children }: ColorButtonProps) {
+export function ColorButton({ kind = "palette", name, swatch, dark, valueName, children }: ColorButtonProps) {
   const label = name ?? KIND_NAME[kind];
   const full = `${label}: ${valueName}`;
   const names = useSettings((s) => s.buttonSize) !== "compact";
@@ -158,13 +160,13 @@ export function ColorButton({ kind = "palette", name, swatch, valueName, childre
         aria-expanded={open}
         aria-controls={open ? flyoutId : undefined}
         tooltip={full}
-        className={names ? "flex-col gap-0.5 px-2" : "px-2"}
+        className={names ? "flex-col gap-0.5 px-2" : "px-1!"}
         onClick={() => {
           setAt(null);
           setOpen((o) => !o);
         }}
       >
-        <ColorIcon kind={kind} swatch={swatch} />
+        <ColorIcon kind={kind} swatch={swatch} dark={dark} />
         {names ? <span className="text-(length:--mc-text-sm)">{label}</span> : null}
       </Button>
       {open ? (

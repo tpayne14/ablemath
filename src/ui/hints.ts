@@ -93,13 +93,7 @@ const SHAPE: Hint = [words("Drag to draw"), key("Shift", "for even sides")];
 const STRAIGHT: Hint = [words("Drag to draw"), key("Shift", "level, upright or at 45°")];
 
 export const TOOL_HINTS: Record<AppTool, Hint> = {
-  select: [
-    words("Click to select"),
-    key("Shift", "click to add"),
-    words("Drag to move"),
-    key("Alt", "drag: no grid snapping"),
-    key("F6", "to reach the toolbars"),
-  ],
+  select: [words("Click to select"), words("Drag to move"), key("Shift", "click to add")],
   hand: [words("Drag to move around"), words("Scroll or pinch to zoom")],
   rectangle: SHAPE,
   diamond: SHAPE,
@@ -108,13 +102,9 @@ export const TOOL_HINTS: Record<AppTool, Hint> = {
   line: STRAIGHT,
   freehand: [words("Drag to draw"), key("Ctrl+Z", "to undo")],
   highlighter: [words("Drag over anything to highlight it"), key("Ctrl+Z", "to undo")],
-  text: [words("Click to type"), words("Drag for a box the text wraps in"), words("Sticky note in the bar above")],
+  text: [words("Click to type"), words("Drag for a box the text wraps in")],
   note: [words("Click for a sticky note"), words("Drag for a bigger one"), key("Enter", "puts one in the middle")],
-  formula: [
-    words("Click where the math goes"),
-    words("then type it"),
-    words("Function or System of equations in the bar above"),
-  ],
+  formula: [words("Click where the math goes, then type it")],
   graph: [words("Drag a box"), words("then type a function")],
   numberLine: [words("Drag a line"), words("then type an inequality like x > 3")],
   geometry: [words("Drag a box"), words("then add shapes in Geometry mode")],
@@ -123,7 +113,6 @@ export const TOOL_HINTS: Record<AppTool, Hint> = {
     words("Click a box to write there"),
     words("Drag a written term to move it"),
     key("Enter", "starts a block in the middle"),
-    words("or say “grid math”"),
   ],
   eraser: [words("Drag over a pen drawing to erase it")],
 };
@@ -138,19 +127,8 @@ export const EDITOR_HINTS: Record<EditorKind, Hint> = {
     words("or say “change the word to slope”"),
     key("Arrows", "to nudge"),
   ],
-  formula: [
-    words("Type the math"),
-    key("Enter", "done"),
-    key("Esc", "done"),
-    key("Alt+W", "where am I"),
-    words("say “braille”"),
-  ],
-  system: [
-    words("Type each function"),
-    key("Enter", "next function, then done"),
-    key("Esc", "done"),
-    words("Add function and Delete function are under the fields"),
-  ],
+  formula: [words("Type the math"), key("Enter", "done"), key("Esc", "done"), key("Alt+W", "where am I")],
+  system: [words("Type each function"), key("Enter", "next function, then done"), key("Esc", "done")],
   table: [key("Tab", "next cell"), key("Enter", "next row"), key("Ctrl+Enter", "insert row"), key("Esc", "done")],
   graph: [words("Type a function"), key("Enter", "done"), key("Esc", "done")],
   gridMath: [
@@ -259,7 +237,7 @@ export const FLYOUT_HINT: Hint = [key("↑", "for its options"), key("Esc", "clo
 const SELECTION: Hint = [key("Enter", "to edit"), key("Del", "to delete"), key("Arrows", "to nudge, Shift for more")];
 
 /** An object with wires: how to step to them from it. */
-const WIRED_SELECTION: Hint = [...SELECTION, key("W", "its wires")];
+const WIRED_SELECTION: Hint = [SELECTION[0]!, key("W", "its wires"), ...SELECTION.slice(1)];
 
 /** A wire chosen (Disconnect is in the bar over it). */
 const WIRE: Hint = [
@@ -378,6 +356,12 @@ function touchWords(hint: Hint): Hint | null {
     .filter((p) => !p.key)
     .map((p) => ({ text: p.text.replace(/^Click\b/, "Tap").replace(/^Scroll or pinch/, "Pinch") }));
   return parts.length ? parts : null;
+}
+
+/** The line the shell shows: the three most useful things. A way out (Esc) that comes later takes the third place. */
+export function shortHint(hint: Hint): Hint {
+  const out = hint.slice(3).find((p) => p.key === "Esc");
+  return out ? [...hint.slice(0, 2), out] : hint.slice(0, 3);
 }
 
 /** `hintFor`, for a device with only touch: see TOUCH_OVERRIDES. */

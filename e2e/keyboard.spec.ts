@@ -2,7 +2,6 @@ import { expect, test } from "./test";
 import {
   addWithKeyboard,
   boardElement,
-  chooseFromMenu,
   chooseShape,
   drawnObjects,
   focusBoard,
@@ -154,18 +153,28 @@ test.describe("keyboard-only use", () => {
     await expect(menu).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }).focus();
+    await page.getByTestId("main-menu").getByRole("button", { name: "Glossary", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: /Glossary/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /Glossary/ })).toBeHidden();
+    await expect(menu).toBeFocused();
+
+    // The gear's panel and the full Settings behind it give the focus back to the gear.
+    const gear = page.getByRole("button", { name: "Settings", exact: true });
+    await gear.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "All settings", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
-    await expect(menu).toBeFocused();
+    await expect(gear).toBeFocused();
   });
 
   test("clicking outside a dialog closes it", async ({ page }) => {
     await openApp(page);
-    await chooseFromMenu(page, "Settings");
-    const dialog = page.getByRole("dialog", { name: "Settings" });
+    const dialog = await openSettings(page);
     await expect(dialog).toBeVisible();
     // A click inside doesn't close it…
     await dialog.getByRole("heading", { name: "Settings" }).click();

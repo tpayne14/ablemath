@@ -54,6 +54,26 @@ describe("Tooltip", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("hides while its control is scrolled out of sight, and comes back with it", async () => {
+    const user = userEvent.setup();
+    render(
+      <div data-testid="row" style={{ overflowX: "auto", overflowY: "auto" }}>
+        <Tooltip label="Undo">
+          <button type="button">Undo</button>
+        </Tooltip>
+      </div>,
+    );
+    const at = (left: number) => new DOMRect(left, 0, 40, 40);
+    vi.spyOn(screen.getByTestId("row"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 40));
+    const place = vi.spyOn(screen.getByRole("button"), "getBoundingClientRect").mockReturnValue(at(300));
+    await user.tab();
+    expect(screen.getByRole("tooltip")).toHaveStyle({ opacity: 0 });
+    place.mockReturnValue(at(100));
+    await vi.waitFor(() => expect(screen.getByRole("tooltip")).toHaveStyle({ opacity: 1 }));
+    place.mockReturnValue(at(300));
+    await vi.waitFor(() => expect(screen.getByRole("tooltip")).toHaveStyle({ opacity: 0 }));
+  });
+
   it("comes sooner along a row of buttons, once one has shown", () => {
     vi.useFakeTimers();
     vi.advanceTimersByTime(1000);

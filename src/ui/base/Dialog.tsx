@@ -283,7 +283,7 @@ function OpenDialog(props: DialogProps) {
               squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-(--mc-pad) pt-3 pb-6" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-(--mc-pad) pt-3 pb-6 empty:pt-0 empty:pb-5" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>

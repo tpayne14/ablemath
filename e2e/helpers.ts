@@ -311,15 +311,20 @@ export async function lastAnnouncement(page: Page, priority: "polite" | "asserti
   return text.endsWith(String.fromCharCode(0xa0)) ? text.slice(0, -1) : text;
 }
 
-/** Chooses an item from the ☰ menu. */
+/** Chooses an item from the main menu (the logo). */
 export async function chooseFromMenu(page: Page, item: string) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByTestId("main-menu").getByRole("button", { name: item, exact: true }).click();
 }
 
-/** Opens Settings on one of its sections (they show one at a time) and returns the dialog. */
+/**
+ * Opens the full Settings on one of its sections (they show one at a time) and returns the dialog: by its one door, the
+ * gear at the top right, then All settings.
+ */
 export async function openSettings(page: Page, section = "Look and text") {
-  await chooseFromMenu(page, "Settings");
+  const all = page.getByRole("button", { name: "All settings", exact: true });
+  if (!(await all.isVisible())) await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await all.click();
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await dialog.getByRole("button", { name: section, exact: true }).click();
   return dialog;
@@ -384,8 +389,8 @@ async function typeIntoBoardText(page: Page, text: string) {
  */
 export async function setPositionWithKeyboard(page: Page, at: { x?: number; y?: number }) {
   const button = boardPanelButton(page);
-  // On a portrait phone the Board panel's button is in the Settings panel, and the panel covers the board.
-  const phone = (await button.count()) === 0 || !(await button.isVisible());
+  // On a portrait phone the panel covers the board.
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
   const wasOpen = !phone && (await button.getAttribute("aria-expanded")) === "true";
   const wasTab = wasOpen
     ? (await boardPanel(page).getByRole("tab", { selected: true }).textContent())?.startsWith("Details")
@@ -393,8 +398,7 @@ export async function setPositionWithKeyboard(page: Page, at: { x?: number; y?: 
       : "List"
     : null;
   if (phone) {
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "Board panel", exact: true }).click();
+    await button.click();
     const tab = boardPanel(page).getByRole("tab", { name: /^Details/ });
     await tab.focus();
     await page.keyboard.press("Enter");

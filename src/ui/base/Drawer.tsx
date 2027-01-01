@@ -154,13 +154,13 @@ function OpenDrawer(props: DrawerProps) {
     >
       {/* The title with a quiet note after it, a quiet X, and a hairline under them. */}
       <div
-        className={`flex items-center gap-2 border-0 border-b border-solid border-line pe-2 ${floating ? "flex-wrap py-2 ps-4" : "py-3 ps-5"}`}
+        className={`flex items-center gap-2 border-0 border-b border-solid border-line pe-2 ${floating ? "flex-wrap py-2 ps-4" : `py-3 ps-5 ${headerExtra ? "flex-wrap" : ""}`}`}
       >
         <h2
           ref={heading}
           id={titleId}
           tabIndex={-1}
-          className={`m-0 ${headerExtra ? "" : "me-auto"} flex min-w-0 items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold tracking-title ${FOCUS_RING}`}
+          className={`m-0 ${headerExtra ? "shrink-0" : "me-auto min-w-0"} flex items-baseline gap-2 text-(length:--mc-text-lg) leading-tight font-bold tracking-title ${FOCUS_RING}`}
         >
           {title}
           {titleExtra ? (

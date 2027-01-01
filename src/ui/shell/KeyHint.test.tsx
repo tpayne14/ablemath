@@ -25,9 +25,13 @@ describe("KeyHint", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("can show just the first parts", () => {
-    render(<KeyHint hint={[{ text: "a" }, { text: "b" }, { text: "c" }]} max={2} testId="h" />);
-    expect(screen.getByTestId("h").textContent).toBe("a · b");
+  it("keeps to one line by leaving out whole parts, never cutting one off", () => {
+    render(<KeyHint hint={[{ text: "a" }, { key: "B", text: "b" }]} oneLine testId="h" />);
+    const hint = screen.getByTestId("h");
+    expect(hint.textContent).toBe("a · B b");
+    // Each part is one unbreakable piece in a line that hides what wraps (the layout itself is checked in the browser).
+    expect(hint.children).toHaveLength(2);
+    expect(hint).toHaveClass("overflow-hidden", "flex-wrap");
   });
 });
 

@@ -1,4 +1,17 @@
-import { FileUp, Layers, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, FilePlus2, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  FilePlus2,
+  FileUp,
+  Layers,
+  Lock,
+  LockOpen,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { announce } from "../a11y/announcer";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button, ButtonGroup, Dialog, Field, Menu, type MenuItem } from "./base";
 import type { WorkspaceActions } from "../doc/actions";
@@ -13,7 +26,10 @@ export interface PageControlsProps {
   pages: readonly Page[];
   /** The page being looked at (one of `pages`). */
   current: ObjectId;
-  actions: Pick<WorkspaceActions, "goToPage" | "addPage" | "renamePage" | "deletePage" | "movePage" | "addTemplate">;
+  actions: Pick<WorkspaceActions, "goToPage" | "addPage" | "renamePage" | "deletePage" | "movePage" | "addTemplate"> &
+    Partial<Pick<WorkspaceActions, "editBackground">>;
+  /** The page has a background a teacher can change (a template or a worksheet): locked behind the work, or open. */
+  background?: "locked" | "open" | undefined;
 }
 
 /** Where the page being looked at is, and what it is called, for a button's name: "Warm-up, page 2 of 3". */
@@ -190,18 +206,18 @@ const NEXT = { label: "Next page", shortcut: "Alt + Page Down", keys: "Alt+PageD
 
 /**
  * The page bar, in the island with undo and redo at the bottom right of the board (roadmap 2.12, Track D step D1;
- * Track Q, Q7): Previous page and Next page (only when there is more than one page), "Page 2 of 3", which opens a
+ * Track Q, Q7): Previous page and Next page (only when there is more than one page), "2 of 3", which opens a
  * menu of every page and of what can be done to the page being looked at, and New page (always). Items that can't
  * be used are left out, not disabled. Each is a button of the usual size, so keys, switch scanning and dwell reach
  * it, and none needs a drag. It has no island of its own: the History island holds it.
  */
 export function PageBar(props: PageControlsProps) {
-  const { pages, actions } = props;
+  const { pages, actions, background } = props;
   const [renaming, setRenaming] = useState(false);
   const [templating, setTemplating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const teacher = useSettings((s) => s.mode) === "teacher";
-  const { at, label, place, name } = describePage(props);
+  const { at, label, name } = describePage(props);
   const only = pages.length < 2;
   const items: MenuItem[] = [
     // Every page by number and name, the one being looked at checked: the way to a page by its number.
@@ -229,6 +245,27 @@ export function PageBar(props: PageControlsProps) {
         ]
       : []),
     { label: "Rename this page…", icon: <Pencil size={18} />, groupStart: true, onSelect: () => setRenaming(true) },
+    ...(background
+      ? [
+          background === "locked"
+            ? {
+                label: "Unlock the background",
+                icon: <LockOpen size={18} />,
+                onSelect: () => {
+                  actions.editBackground?.(true);
+                  announce("Background unlocked: select and change it like anything else");
+                },
+              }
+            : {
+                label: "Lock the background",
+                icon: <Lock size={18} />,
+                onSelect: () => {
+                  actions.editBackground?.(false);
+                  announce("Background locked");
+                },
+              },
+        ]
+      : []),
     ...(at > 0
       ? [{ label: "Move this page earlier", icon: <ArrowUp size={18} />, onSelect: () => void actions.movePage(at) }]
       : []),
@@ -260,11 +297,12 @@ export function PageBar(props: PageControlsProps) {
         )}
         <Menu
           items={items}
+          preferAbove
           data-testid="page-menu"
           aria-label={`Pages, ${label}`}
           title="Pages: go to a page, rename, move or delete this one"
         >
-          <span className="whitespace-nowrap tabular-nums">{place}</span>
+          <span className="whitespace-nowrap tabular-nums">{only ? "Page 1" : `${at + 1} of ${pages.length}`}</span>
         </Menu>
         {only ? null : (
           <Button

@@ -41,16 +41,15 @@ test.describe("Settings", () => {
     await expect(again.getByText("Changes apply straight away and are saved on this device.")).toBeVisible();
   });
 
-  test("Button size and Show tool names are gone; Accessible sizes still sets data-targets", async ({ page }) => {
+  test("Show tool names is gone; Buttons sets data-targets", async ({ page }) => {
     await openApp(page);
     const dialog = await openSettings(page, "Look and text");
     await expect(dialog.getByText("Show tool names")).toHaveCount(0);
-    await expect(dialog.getByText("Button size")).toHaveCount(0);
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-targets", "compact");
-    await dialog.getByRole("switch", { name: "Accessible sizes" }).click();
+    await dialog.getByRole("radio", { name: "Accessible", exact: true }).click();
     await expect(html).toHaveAttribute("data-targets", "accessible");
-    await dialog.getByRole("switch", { name: "Largest (64 px)" }).click();
+    await dialog.getByRole("radio", { name: "Largest" }).click();
     await expect(html).toHaveAttribute("data-targets", "largest");
   });
 
@@ -64,8 +63,8 @@ test.describe("Settings", () => {
   test("on a phone the list is the first screen and a section opens over it, with Back", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openApp(page);
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page.getByTestId("main-menu").getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "All settings", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await expect(dialog.getByRole("heading", { name: "Look and text" })).toHaveCount(0);
     await dialog.getByRole("button", { name: "Voice input", exact: true }).click();

@@ -8,6 +8,8 @@ import { Tooltip } from "./Tooltip";
 export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" | "aria-pressed" | "aria-label"> & {
   /** The tool's name, shown under its icon. Always given, so a tool always has a name. */
   label: string;
+  /** A shorter form of the name to show under the icon ("Read" for "Read board"): words of `label`, which stays its name. */
+  shortLabel?: string;
   /** The tool's icon, shown above its name. Hidden from screen readers: the name is the button's name. */
   icon: ReactNode;
   /** Whether this is the tool in use. One tool at a time is pressed. `null`: not a tool but an action (Add object). */
@@ -29,6 +31,8 @@ export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" |
   nameBySize?: boolean;
   /** The tool's key ("P"), shown in its tooltip. */
   shortcut?: string;
+  /** Where its tooltip opens when there is room: above (default), or below for a row at the top of the screen. */
+  tooltipPlacement?: "top" | "bottom";
   /**
    * The bottom dock's look: the tool in use sits on an `accent` marker with its icon in `accent-fg`, as well as
    * `aria-pressed`. The marker slides from tool to tool (Thumb; simply there with Reduce motion).
@@ -50,12 +54,14 @@ const DOCK_THUMB =
 export function ToolButton(props: ToolButtonProps) {
   const {
     label,
+    shortLabel,
     icon,
     pressed,
     onSelect,
     iconOnly,
     nameBySize,
     shortcut,
+    tooltipPlacement,
     look = "default",
     className = "",
     type = "button",
@@ -72,6 +78,7 @@ export function ToolButton(props: ToolButtonProps) {
     <button
       type={type}
       className={`${BUTTON_BASE} ${TARGET} flex-col gap-1 px-1 py-2 text-center text-(length:--mc-text-sm) border-transparent bg-transparent text-fg ${HOVER} ${look === "dock" ? DOCK : PRESSED} ${className}`}
+      aria-label={shortLabel ? label : undefined}
       aria-pressed={pressed ?? undefined}
       aria-disabled={unavailable || undefined}
       onClick={guardedClick(unavailable, onClick, onSelect)}
@@ -82,10 +89,10 @@ export function ToolButton(props: ToolButtonProps) {
         {icon}
       </span>
       <span
-        data-reserve={label}
+        data-reserve={shortLabel ?? label}
         className={`${RESERVE_BOLD} ${iconOnly ? "sr-only" : nameBySize ? "sr-only names:not-sr-only" : ""}`}
       >
-        {label}
+        {shortLabel ?? label}
       </span>
     </button>
   );
@@ -93,7 +100,7 @@ export function ToolButton(props: ToolButtonProps) {
   return named && !title ? (
     button
   ) : (
-    <Tooltip label={title ?? label} shortcut={shortcut}>
+    <Tooltip label={title ?? label} shortcut={shortcut} placement={tooltipPlacement}>
       {button}
     </Tooltip>
   );

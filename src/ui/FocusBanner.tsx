@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { announce } from "../a11y/announcer";
 import type { ObjectId, WorkspaceDocument } from "../doc/types";
 import { Button } from "./base";
+import { NOTICE } from "./base/styles";
 import { describeFocus, endFocus, moveFocus, useFocusMode, type FocusOutcome } from "./focusMode";
 
 /**
@@ -35,10 +36,11 @@ export function FocusBanner({ doc, select }: { doc: WorkspaceDocument; select(id
       aria-label="Focus mode"
       data-testid="focus-banner"
       data-scan-region="reading"
-      className="pointer-events-auto mx-auto flex w-fit max-w-3xl items-center gap-2 rounded-(--mc-radius-lg) border border-solid border-line bg-raised py-1 ps-3.5 pe-1 shadow-(--mc-shadow)"
+      data-anim="drop"
+      className={`mx-auto w-fit max-w-3xl ${NOTICE}`}
     >
       <Focus size={20} aria-hidden="true" className="shrink-0 text-accent" />
-      <span className="min-w-0 flex-1 px-1 font-semibold" data-testid="focus-text">
+      <span className="min-w-0 flex-1 pe-1" data-testid="focus-text">
         {doc.objects[id] ? describeFocus(doc, id) : "Focus: that problem is gone"}
       </span>
       <Button

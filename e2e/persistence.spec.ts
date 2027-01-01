@@ -153,7 +153,9 @@ test.describe("settings", () => {
     await openApp(page);
     const dialog = await openSettings(page, "Look and text");
     await dialog.getByRole("radio", { name: /High contrast/ }).check();
-    await dialog.getByRole("radio", { name: "150%" }).check();
+    // 100%, 125%, 150%.
+    await dialog.getByRole("button", { name: "Bigger text" }).click();
+    await dialog.getByRole("button", { name: "Bigger text" }).click();
     await dialog.getByRole("radio", { name: /OpenDyslexic/ }).check();
     await dialog.getByRole("radio", { name: "Reduce motion" }).check();
     const html = page.locator("html");
