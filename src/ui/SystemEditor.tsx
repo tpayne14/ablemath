@@ -170,6 +170,7 @@ export function InlineSystemEditor(props: {
                   else fields.current.delete(row.id);
                 }}
                 startHere={row.id === startRow}
+                leftStart={() => current.current !== startRow}
                 last={i === rows.length - 1}
                 onFocus={() => {
                   current.current = row.id;
@@ -249,6 +250,8 @@ function SystemRow(props: {
   fontSize: number;
   /** The cursor starts in this one when the editor opens. */
   startHere: boolean;
+  /** Whether the cursor has since moved to another function. */
+  leftStart(): boolean;
   last: boolean;
   register(el: MathfieldElement | null): void;
   onFocus(): void;
@@ -275,7 +278,9 @@ function SystemRow(props: {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         e.stopPropagation();
-        requestAnimationFrame(() => callbacks.current.onEnter());
+        // Now, not a frame later: a second Enter or the next letter, typed before the next frame (a busy
+        // computer makes those long), must land in the next function.
+        callbacks.current.onEnter();
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -290,7 +295,8 @@ function SystemRow(props: {
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("focusout", onFocusOut);
     const stopReturn = onVirtualReturn(el, () => callbacks.current.onEnter());
-    const stopFocusing = props.startHere ? focusField(el) : () => {};
+    // It stops asking once another function has had the focus (Enter, typed before it got its first frame).
+    const stopFocusing = props.startHere ? focusField(el, () => callbacks.current.leftStart()) : () => {};
     return () => {
       stopFocusing();
       stopReturn();
