@@ -93,8 +93,15 @@ describe("public/_headers", () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 
-  it("lets no script turn text into code (no 'unsafe-eval')", () => {
-    expect(page.get("content-security-policy") ?? "").not.toMatch(/unsafe-eval/);
+  it("lets no script turn text into code (no 'unsafe-eval'), and allows WebAssembly for braille only that far", () => {
+    const csp = page.get("content-security-policy") ?? "";
+    expect(csp).not.toContain("'unsafe-eval'");
+    expect(
+      csp
+        .split(";")
+        .find((d) => d.trim().startsWith("script-src"))
+        ?.trim(),
+    ).toBe("script-src 'self' 'wasm-unsafe-eval'");
   });
 
   it("has the service worker asked about every time, and the worker allowed by the policy", () => {

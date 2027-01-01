@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>AbleMath Nemeth braille test sheet</title>
+    <title>AbleMath braille test sheet</title>
     <style>
       @page {
         size: letter landscape;
@@ -68,6 +68,27 @@
       .c {
         width: 17%;
       }
+      .u {
+        width: 29%;
+      }
+      .words .n {
+        width: 5%;
+      }
+      .words .f {
+        width: 16%;
+      }
+      .words .y {
+        width: 8%;
+      }
+      .words .c {
+        width: 13%;
+      }
+      .words .cells {
+        font-size: 16pt;
+      }
+      .words .dots {
+        font-size: 9pt;
+      }
       .latex {
         font:
           10pt/1.3 "DejaVu Sans Mono",
@@ -94,17 +115,19 @@
     </style>
   </head>
   <body>
-    <h1>AbleMath Nemeth braille test sheet</h1>
-    <p><strong>1 January 2027. AbleMath 0.1.0, commit 6c06a8a.</strong></p>
+    <h1>AbleMath braille test sheet</h1>
+    <p><strong>1 January 2027. AbleMath 0.1.0, commit bc61471.</strong></p>
     <p>
       AbleMath is an accessible math workspace for students. It writes a formula in Nemeth braille with the Speech Rule
-      Engine, an open-source program. No braille transcriber has checked it yet.
+      Engine, and words in Unified English Braille (UEB), contracted and uncontracted, with liblouis. Both are
+      open-source programs. No braille transcriber has checked what comes out yet.
     </p>
     <p>
-      Please mark each row Y or N. Where it is wrong, write the correct Nemeth (cells or dot numbers) and any notes.
+      Please mark each row Y or N. Where it is wrong, write the correct braille (cells or dot numbers) and any notes.
       There are questions at the end. Send it back to support@ablemath.app. Thank you!
     </p>
     <p>Every example is made up. In the dot numbers, each group is one cell, and “space” is a blank cell.</p>
+    <h2>Math (Nemeth)</h2>
     <table>
       <thead>
         <tr>
@@ -575,6 +598,254 @@
         </tr>
       </tbody>
     </table>
+    <h2>Words (Unified English Braille)</h2>
+    <table class="words">
+      <thead>
+        <tr>
+          <th class="n">No.</th>
+          <th class="f">Print</th>
+          <th class="u">Uncontracted (grade 1)</th>
+          <th class="u">Contracted (grade 2)</th>
+          <th class="y">Correct? (Y/N)</th>
+          <th class="c">Correct braille / notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>W1</td>
+          <td>The cat sat on the mat.</td>
+          <td>
+            <div class="cells">⠠⠞⠓⠑⠀<wbr />⠉⠁⠞⠀<wbr />⠎⠁⠞⠀<wbr />⠕⠝⠀<wbr />⠞⠓⠑⠀<wbr />⠍⠁⠞⠲</div>
+            <div class="dots">
+              6, 2345, 125, 15, space, 14, 1, 2345, space, 234, 1, 2345, space, 135, 1345, space, 2345, 125, 15, space,
+              134, 1, 2345, 256
+            </div>
+          </td>
+          <td>
+            <div class="cells">⠠⠮⠀<wbr />⠉⠁⠞⠀<wbr />⠎⠁⠞⠀<wbr />⠕⠝⠀<wbr />⠮⠀<wbr />⠍⠁⠞⠲</div>
+            <div class="dots">
+              6, 2346, space, 14, 1, 2345, space, 234, 1, 2345, space, 135, 1345, space, 2346, space, 134, 1, 2345, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W2</td>
+          <td>Sam has 12 apples and 3 pears.</td>
+          <td>
+            <div class="cells">⠠⠎⠁⠍⠀<wbr />⠓⠁⠎⠀<wbr />⠼⠁⠃⠀<wbr />⠁⠏⠏⠇⠑⠎⠀<wbr />⠁⠝⠙⠀<wbr />⠼⠉⠀<wbr />⠏⠑⠁⠗⠎⠲</div>
+            <div class="dots">
+              6, 234, 1, 134, space, 125, 1, 234, space, 3456, 1, 12, space, 1, 1234, 1234, 123, 15, 234, space, 1,
+              1345, 145, space, 3456, 14, space, 1234, 15, 1, 1235, 234, 256
+            </div>
+          </td>
+          <td>
+            <div class="cells">⠠⠎⠁⠍⠀<wbr />⠓⠁⠎⠀<wbr />⠼⠁⠃⠀<wbr />⠁⠏⠏⠇⠑⠎⠀<wbr />⠯⠀<wbr />⠼⠉⠀<wbr />⠏⠑⠜⠎⠲</div>
+            <div class="dots">
+              6, 234, 1, 134, space, 125, 1, 234, space, 3456, 1, 12, space, 1, 1234, 1234, 123, 15, 234, space, 12346,
+              space, 3456, 14, space, 1234, 15, 345, 234, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W3</td>
+          <td>Can you find the slope of this line?</td>
+          <td>
+            <div class="cells">
+              ⠠⠉⠁⠝⠀<wbr />⠽⠕⠥⠀<wbr />⠋⠊⠝⠙⠀<wbr />⠞⠓⠑⠀<wbr />⠎⠇⠕⠏⠑⠀<wbr />⠕⠋⠀<wbr />⠞⠓⠊⠎⠀<wbr />⠇⠊⠝⠑⠦
+            </div>
+            <div class="dots">
+              6, 14, 1, 1345, space, 13456, 135, 136, space, 124, 24, 1345, 145, space, 2345, 125, 15, space, 234, 123,
+              135, 1234, 15, space, 135, 124, space, 2345, 125, 24, 234, space, 123, 24, 1345, 15, 236
+            </div>
+          </td>
+          <td>
+            <div class="cells">⠠⠉⠀<wbr />⠽⠀<wbr />⠋⠔⠙⠀<wbr />⠮⠀<wbr />⠎⠇⠕⠏⠑⠀<wbr />⠷⠀<wbr />⠹⠀<wbr />⠇⠔⠑⠦</div>
+            <div class="dots">
+              6, 14, space, 13456, space, 124, 35, 145, space, 2346, space, 234, 123, 135, 1234, 15, space, 12356,
+              space, 1456, space, 123, 35, 15, 236
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W4</td>
+          <td>We will meet on Friday, March 5, at 2:30.</td>
+          <td>
+            <div class="cells">
+              ⠠⠺⠑⠀<wbr />⠺⠊⠇⠇⠀<wbr />⠍⠑⠑⠞⠀<wbr />⠕⠝⠀<wbr />⠠⠋⠗⠊⠙⠁⠽⠂⠀<wbr />⠠⠍⠁⠗⠉⠓⠀<wbr />⠼⠑⠂⠀<wbr />⠁⠞⠀<wbr />⠼⠃⠒⠼⠉⠚⠲
+            </div>
+            <div class="dots">
+              6, 2456, 15, space, 2456, 24, 123, 123, space, 134, 15, 15, 2345, space, 135, 1345, space, 6, 124, 1235,
+              24, 145, 1, 13456, 2, space, 6, 134, 1, 1235, 14, 125, space, 3456, 15, 2, space, 1, 2345, space, 3456,
+              12, 25, 3456, 14, 245, 256
+            </div>
+          </td>
+          <td>
+            <div class="cells">
+              ⠠⠺⠑⠀<wbr />⠺⠀<wbr />⠍⠑⠑⠞⠀<wbr />⠕⠝⠀<wbr />⠠⠋⠗⠊⠐⠙⠂⠀<wbr />⠠⠍⠜⠡⠀<wbr />⠼⠑⠂⠀<wbr />⠁⠞⠀<wbr />⠼⠃⠒⠼⠉⠚⠲
+            </div>
+            <div class="dots">
+              6, 2456, 15, space, 2456, space, 134, 15, 15, 2345, space, 135, 1345, space, 6, 124, 1235, 24, 5, 145, 2,
+              space, 6, 134, 345, 16, space, 3456, 15, 2, space, 1, 2345, space, 3456, 12, 25, 3456, 14, 245, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W5</td>
+          <td>Add $4.50 to $10; then take 25% off.</td>
+          <td>
+            <div class="cells">
+              ⠠⠁⠙⠙⠀<wbr />⠈⠎⠼⠙⠲⠑⠚⠀<wbr />⠞⠕⠀<wbr />⠈⠎⠼⠁⠚⠆⠀<wbr />⠞⠓⠑⠝⠀<wbr />⠞⠁⠅⠑⠀<wbr />⠼⠃⠑⠨⠴⠀<wbr />⠕⠋⠋⠲
+            </div>
+            <div class="dots">
+              6, 1, 145, 145, space, 4, 234, 3456, 145, 256, 15, 245, space, 2345, 135, space, 4, 234, 3456, 1, 245, 23,
+              space, 2345, 125, 15, 1345, space, 2345, 1, 13, 15, space, 3456, 12, 15, 46, 356, space, 135, 124, 124,
+              256
+            </div>
+          </td>
+          <td>
+            <div class="cells">
+              ⠠⠁⠙⠙⠀<wbr />⠈⠎⠼⠙⠲⠑⠚⠀<wbr />⠞⠕⠀<wbr />⠈⠎⠼⠁⠚⠆⠀<wbr />⠮⠝⠀<wbr />⠞⠁⠅⠑⠀<wbr />⠼⠃⠑⠨⠴⠀<wbr />⠷⠋⠲
+            </div>
+            <div class="dots">
+              6, 1, 145, 145, space, 4, 234, 3456, 145, 256, 15, 245, space, 2345, 135, space, 4, 234, 3456, 1, 245, 23,
+              space, 2346, 1345, space, 2345, 1, 13, 15, space, 3456, 12, 15, 46, 356, space, 12356, 124, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W6</td>
+          <td>Rosa said, “I know the answer!”</td>
+          <td>
+            <div class="cells">⠠⠗⠕⠎⠁⠀<wbr />⠎⠁⠊⠙⠂⠀<wbr />⠦⠠⠊⠀<wbr />⠅⠝⠕⠺⠀<wbr />⠞⠓⠑⠀<wbr />⠁⠝⠎⠺⠑⠗⠖⠴</div>
+            <div class="dots">
+              6, 1235, 135, 234, 1, space, 234, 1, 24, 145, 2, space, 236, 6, 24, space, 13, 1345, 135, 2456, space,
+              2345, 125, 15, space, 1, 1345, 234, 2456, 15, 1235, 235, 356
+            </div>
+          </td>
+          <td>
+            <div class="cells">⠠⠗⠕⠎⠁⠀<wbr />⠎⠙⠂⠀<wbr />⠦⠠⠊⠀<wbr />⠐⠅⠀<wbr />⠮⠀<wbr />⠁⠝⠎⠺⠻⠖⠴</div>
+            <div class="dots">
+              6, 1235, 135, 234, 1, space, 234, 145, 2, space, 236, 6, 24, space, 5, 13, space, 2346, space, 1, 1345,
+              234, 2456, 12456, 235, 356
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W7</td>
+          <td>Your brother and your friend went to the children’s library.</td>
+          <td>
+            <div class="cells">
+              ⠠⠽⠕⠥⠗⠀<wbr />⠃⠗⠕⠞⠓⠑⠗⠀<wbr />⠁⠝⠙⠀<wbr />⠽⠕⠥⠗⠀<wbr />⠋⠗⠊⠑⠝⠙⠀<wbr />⠺⠑⠝⠞⠀<wbr />⠞⠕⠀<wbr />⠞⠓⠑⠀<wbr />⠉⠓⠊⠇⠙⠗⠑⠝⠄⠎⠀<wbr />⠇⠊⠃⠗⠁⠗⠽⠲
+            </div>
+            <div class="dots">
+              6, 13456, 135, 136, 1235, space, 12, 1235, 135, 2345, 125, 15, 1235, space, 1, 1345, 145, space, 13456,
+              135, 136, 1235, space, 124, 1235, 24, 15, 1345, 145, space, 2456, 15, 1345, 2345, space, 2345, 135, space,
+              2345, 125, 15, space, 14, 125, 24, 123, 145, 1235, 15, 1345, 3, 234, space, 123, 24, 12, 1235, 1, 1235,
+              13456, 256
+            </div>
+          </td>
+          <td>
+            <div class="cells">
+              ⠠⠽⠗⠀<wbr />⠃⠗⠕⠮⠗⠀<wbr />⠯⠀<wbr />⠽⠗⠀<wbr />⠋⠗⠀<wbr />⠺⠢⠞⠀<wbr />⠞⠕⠀<wbr />⠮⠀<wbr />⠡⠝⠄⠎⠀<wbr />⠇⠊⠃⠗⠜⠽⠲
+            </div>
+            <div class="dots">
+              6, 13456, 1235, space, 12, 1235, 135, 2346, 1235, space, 12346, space, 13456, 1235, space, 124, 1235,
+              space, 2456, 26, 2345, space, 2345, 135, space, 2346, space, 16, 1345, 3, 234, space, 123, 24, 12, 1235,
+              345, 13456, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W8</td>
+          <td>STOP and check: is every step right?</td>
+          <td>
+            <div class="cells">⠠⠠⠎⠞⠕⠏⠀<wbr />⠁⠝⠙⠀<wbr />⠉⠓⠑⠉⠅⠒⠀<wbr />⠊⠎⠀<wbr />⠑⠧⠑⠗⠽⠀<wbr />⠎⠞⠑⠏⠀<wbr />⠗⠊⠛⠓⠞⠦</div>
+            <div class="dots">
+              6, 6, 234, 2345, 135, 1234, space, 1, 1345, 145, space, 14, 125, 15, 14, 13, 25, space, 24, 234, space,
+              15, 1236, 15, 1235, 13456, space, 234, 2345, 15, 1234, space, 1235, 24, 1245, 125, 2345, 236
+            </div>
+          </td>
+          <td>
+            <div class="cells">⠠⠠⠌⠕⠏⠀<wbr />⠯⠀<wbr />⠡⠑⠉⠅⠒⠀<wbr />⠊⠎⠀<wbr />⠑⠀<wbr />⠌⠑⠏⠀<wbr />⠐⠗⠦</div>
+            <div class="dots">
+              6, 6, 34, 135, 1234, space, 12346, space, 16, 15, 14, 13, 25, space, 24, 234, space, 15, space, 34, 15,
+              1234, space, 5, 1235, 236
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W9</td>
+          <td>Word problem 1: A bus holds 48 people. How many buses are needed for 130 people?</td>
+          <td>
+            <div class="cells">
+              ⠠⠺⠕⠗⠙⠀<wbr />⠏⠗⠕⠃⠇⠑⠍⠀<wbr />⠼⠁⠒⠀<wbr />⠠⠁⠀<wbr />⠃⠥⠎⠀<wbr />⠓⠕⠇⠙⠎⠀<wbr />⠼⠙⠓⠀<wbr />⠏⠑⠕⠏⠇⠑⠲⠀<wbr />⠠⠓⠕⠺⠀<wbr />⠍⠁⠝⠽⠀<wbr />⠃⠥⠎⠑⠎⠀<wbr />⠁⠗⠑⠀<wbr />⠝⠑⠑⠙⠑⠙⠀<wbr />⠋⠕⠗⠀<wbr />⠼⠁⠉⠚⠀<wbr />⠏⠑⠕⠏⠇⠑⠦
+            </div>
+            <div class="dots">
+              6, 2456, 135, 1235, 145, space, 1234, 1235, 135, 12, 123, 15, 134, space, 3456, 1, 25, space, 6, 1, space,
+              12, 136, 234, space, 125, 135, 123, 145, 234, space, 3456, 145, 125, space, 1234, 15, 135, 1234, 123, 15,
+              256, space, 6, 125, 135, 2456, space, 134, 1, 1345, 13456, space, 12, 136, 234, 15, 234, space, 1, 1235,
+              15, space, 1345, 15, 15, 145, 15, 145, space, 124, 135, 1235, space, 3456, 1, 14, 245, space, 1234, 15,
+              135, 1234, 123, 15, 236
+            </div>
+          </td>
+          <td>
+            <div class="cells">
+              ⠠⠘⠺⠀<wbr />⠏⠗⠕⠃⠇⠑⠍⠀<wbr />⠼⠁⠒⠀<wbr />⠠⠁⠀<wbr />⠃⠥⠎⠀<wbr />⠓⠕⠇⠙⠎⠀<wbr />⠼⠙⠓⠀<wbr />⠏⠲⠀<wbr />⠠⠓⠪⠀<wbr />⠸⠍⠀<wbr />⠃⠥⠎⠑⠎⠀<wbr />⠜⠑⠀<wbr />⠝⠑⠫⠫⠀<wbr />⠿⠀<wbr />⠼⠁⠉⠚⠀<wbr />⠏⠦
+            </div>
+            <div class="dots">
+              6, 45, 2456, space, 1234, 1235, 135, 12, 123, 15, 134, space, 3456, 1, 25, space, 6, 1, space, 12, 136,
+              234, space, 125, 135, 123, 145, 234, space, 3456, 145, 125, space, 1234, 256, space, 6, 125, 246, space,
+              456, 134, space, 12, 136, 234, 15, 234, space, 345, 15, space, 1345, 15, 1246, 1246, space, 123456, space,
+              3456, 1, 14, 245, space, 1234, 236
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>W10</td>
+          <td>Solve 2x+3=7 and check your answer.</td>
+          <td>
+            <div class="cells">
+              ⠠⠎⠕⠇⠧⠑⠀<wbr />⠸⠩⠀<wbr />⠼⠆⠭⠬⠒⠀<wbr />⠨⠅⠀<wbr />⠼⠶⠀<wbr />⠸⠱⠀<wbr />⠁⠝⠙⠀<wbr />⠉⠓⠑⠉⠅⠀<wbr />⠽⠕⠥⠗⠀<wbr />⠁⠝⠎⠺⠑⠗⠲
+            </div>
+            <div class="dots">
+              6, 234, 135, 123, 1236, 15, space, 456, 146, space, 3456, 23, 1346, 346, 25, space, 46, 13, space, 3456,
+              2356, space, 456, 156, space, 1, 1345, 145, space, 14, 125, 15, 14, 13, space, 13456, 135, 136, 1235,
+              space, 1, 1345, 234, 2456, 15, 1235, 256
+            </div>
+          </td>
+          <td>
+            <div class="cells">
+              ⠠⠎⠕⠇⠧⠑⠀<wbr />⠸⠩⠀<wbr />⠼⠆⠭⠬⠒⠀<wbr />⠨⠅⠀<wbr />⠼⠶⠀<wbr />⠸⠱⠀<wbr />⠯⠀<wbr />⠡⠑⠉⠅⠀<wbr />⠽⠗⠀<wbr />⠁⠝⠎⠺⠻⠲
+            </div>
+            <div class="dots">
+              6, 234, 135, 123, 1236, 15, space, 456, 146, space, 3456, 23, 1346, 346, 25, space, 46, 13, space, 3456,
+              2356, space, 456, 156, space, 12346, space, 16, 15, 14, 13, space, 13456, 1235, space, 1, 1345, 234, 2456,
+              12456, 256
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
     <section>
       <h2>Questions we are unsure about</h2>
       <ol>
@@ -596,6 +867,11 @@
         <li>Double and triple primes (f″, f‴): are these right?</li>
         <li>A system of equations: is this layout acceptable, or must it be laid out on separate lines?</li>
         <li>AbleMath says it can’t write the product sign ∏, “not” (¬) or a star (⋆). What should the cells be?</li>
+        <li>
+          Words: are the Nemeth opening and terminator indicators around math in a sentence (W10) placed and spaced
+          correctly?
+        </li>
+        <li>Words: bold, italic and underlined text are not marked in the braille. Is that acceptable?</li>
       </ol>
     </section>
   </body>
