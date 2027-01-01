@@ -87,7 +87,7 @@ export function LinkIcon({
         className="group fixed top-0 left-0 z-[6] flex size-[max(44px,var(--mc-size-target))] items-center justify-center border-0 bg-transparent p-0"
         style={{ visibility: "hidden" }}
       >
-        <span className="flex size-[30px] items-center justify-center rounded-md border border-border bg-bg text-[#1971c2] shadow-sm group-hover:bg-surface-2">
+        <span className="flex size-[30px] items-center justify-center rounded-(--mc-radius) border border-border bg-raised text-accent shadow-(--mc-shadow-sm) group-hover:bg-control-hover">
           <ExternalLink size={18} strokeWidth={2.5} aria-hidden="true" />
         </span>
       </button>
