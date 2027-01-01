@@ -2720,6 +2720,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
         e.preventDefault();
     };
     el.addEventListener("dblclick", doubleClick);
+    // A double-click is for the object in front, even one that won't open (a calculator the teacher turned off).
+    // Heard on the window first: the app takes the double-clicks it edits itself before they reach the board.
+    window.addEventListener("dblclick", cancelPickBehind, true);
     // Each press's tool, before anything on the board (the math layer's objects too) handles it.
     const notePress = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -2834,6 +2837,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("keydown", key);
       el.removeEventListener("dblclick", doubleClick);
+      window.removeEventListener("dblclick", cancelPickBehind, true);
       if (pinchFrame) cancelAnimationFrame(pinchFrame);
       el.removeEventListener("pointerdown", notePress, { capture: true });
       setPanning(false);

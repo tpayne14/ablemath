@@ -28,6 +28,7 @@ export type SwitchProps = Omit<
  * The whole row, name and description included, is the button, so all of it is the target, at least
  * --mc-size-target tall. On and off differ by the knob's side and a check mark on it, as well as color.
  * The knob slides, and stretches a little while it is held; Reduce motion makes that instant (index.css).
+ * It moves only for the one using it: a change of text size must not set every knob sliding.
  */
 export function Switch(props: SwitchProps) {
   const {
@@ -76,11 +77,11 @@ export function Switch(props: SwitchProps) {
       <span
         aria-hidden="true"
         data-testid="switch-track"
-        className="relative box-border h-7 w-12 shrink-0 overflow-clip rounded-(--mc-radius-full) bg-border transition-[background-color] duration-(--mc-duration) ease-(--mc-ease) group-aria-checked:bg-accent"
+        className="relative box-border h-7 w-12 shrink-0 rounded-(--mc-radius-full) bg-border transition-[background-color] duration-(--mc-duration) ease-(--mc-ease) group-aria-checked:bg-accent"
       >
         <span
           data-testid="switch-thumb"
-          className="absolute start-[0.1875rem] top-[0.1875rem] flex h-5.5 w-5.5 items-center justify-center rounded-(--mc-radius-full) bg-bg text-accent shadow-[0_1px_3px_rgb(17_34_84/0.28)] transition-[translate,width] duration-(--mc-duration) ease-(--mc-ease-out) group-not-aria-disabled:group-active:w-6.5 group-aria-checked:translate-x-5 group-aria-checked:group-not-aria-disabled:group-active:translate-x-4 rtl:group-aria-checked:-translate-x-5"
+          className="absolute start-[0.1875rem] top-[0.1875rem] flex h-5.5 w-5.5 items-center justify-center rounded-(--mc-radius-full) bg-bg text-accent shadow-[0_1px_3px_rgb(17_34_84/0.28)] transition-none duration-(--mc-duration) ease-(--mc-ease-out) group-hover:transition-[translate,width] group-focus:transition-[translate,width] group-active:transition-[translate,width] group-not-aria-disabled:group-active:w-6.5 group-aria-checked:translate-x-5 group-aria-checked:group-not-aria-disabled:group-active:translate-x-4 rtl:group-aria-checked:-translate-x-5"
         >
           <svg
             viewBox="0 0 24 24"

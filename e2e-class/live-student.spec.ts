@@ -195,6 +195,9 @@ test("a calculator already on the board stops working while the class has calcul
   await expect(calculator).toHaveCount(1);
   await tryToType();
   await expect(typing).toHaveCount(0);
+  // Nor does the double-click pick the question behind it, a moment later.
+  await student.waitForTimeout(600);
+  await expect(student.getByRole("toolbar", { name: /^Calculator/ })).toBeVisible();
   // Its details say so too, and the field there can't be typed in.
   await button(student, "Board panel").click();
   await student.getByRole("tab", { name: /^List/ }).click();
