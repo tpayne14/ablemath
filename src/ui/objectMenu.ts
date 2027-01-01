@@ -34,7 +34,11 @@ import {
   Grid2x2Check,
   type LucideIcon,
 } from "lucide-react";
+import { GridMathIcon } from "./GridMathIcon";
 import { canLink } from "../doc/links";
+import { linkKey, portLabel, wiresOfObject } from "../doc/connections";
+import { graphWiresOf } from "../doc/wireEdits";
+import { selectWire } from "./connectMode";
 import { objectOf, type DocObject, type ObjectId, type WorkspaceDocument } from "../doc/types";
 import { SHORTCUTS, type BoardAction } from "../canvas/svg/boardActions";
 
@@ -109,7 +113,7 @@ const flippable = (chosen: readonly DocObject[]) =>
   chosen.every((o) => o.type === "shape" || o.type === "freehand" || o.type === "image");
 
 export function objectMenu(
-  doc: Pick<WorkspaceDocument, "objects" | "order">,
+  doc: Pick<WorkspaceDocument, "objects" | "order" | "links">,
   selection: readonly ObjectId[],
   host: ObjectMenuHost,
 ): ObjectMenuModel {
@@ -206,7 +210,7 @@ export function objectMenu(
     );
   }
   if (command && (one?.type === "equation" || one?.type === "system"))
-    showAs.push(make("gridBoxes", "Grid boxes", Grid3x3, () => command("put in grid boxes")));
+    showAs.push(make("gridBoxes", "Grid boxes", GridMathIcon, () => command("put in grid boxes")));
   if (command && one?.type === "gridMath")
     showAs.push(make("equation", "An equation", Pencil, () => command("make an equation from the grid")));
   if (showAs.length) groups.push({ label: "Show as", items: showAs });
@@ -233,10 +237,19 @@ export function objectMenu(
     chosen.some((o) => o.type === "graph")
   )
     links.push(board("linkFunction", "Link function to graph", ChartLine));
+  // Each wire of the object, to choose it (then Disconnect): the way to a wire with a switch, a voice or a menu.
+  if (one)
+    for (const link of wiresOfObject(doc, one.id)) {
+      const end = link.from.object === one.id ? `to ${portLabel(doc, link.to)}` : `from ${portLabel(doc, link.from)}`;
+      links.push(make(`wire:${linkKey(link)}`, `Select wire ${end}`, Cable, () => selectWire(linkKey(link), one.id)));
+    }
+  const toGraphs =
+    one?.type === "table" || one?.type === "equation" || one?.type === "system"
+      ? Boolean(one.graphLink) || graphWiresOf(doc, one.id).length > 0
+      : false;
   if (one?.type === "table")
-    links.push(board("linkGraph", one.graphLink ? "Change graph…" : "Link to graph…", ChartLine));
-  if ((one?.type === "table" || one?.type === "equation" || one?.type === "system") && one.graphLink)
-    links.push(board("unlinkGraph", "Unlink from graph", Unlink));
+    links.push(board("linkGraph", toGraphs ? "Link to another graph…" : "Link to graph…", ChartLine));
+  if (toGraphs) links.push(board("unlinkGraph", "Unlink from graph", Unlink));
   if (one?.type === "graph" && one.display !== "numberLine" && command)
     links.push(
       make("equations", host.showingEquations ? "Hide equations" : "Show equations", ListTree, () =>

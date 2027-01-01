@@ -190,14 +190,18 @@ describe("linking from the actions", () => {
     expect(store.getState().doc.objects.t).toMatchObject({ graphLink: graph!.id });
   });
 
-  it("linking again moves the link to the other graph", () => {
+  it("linking again adds a wire to the other graph", () => {
     const store = createWorkspaceStore(
       documentOf([createGraph({ id: "g", position: at }), createGraph({ id: "h", position: at }), table([], "t")]),
     );
     const actions = createActions(store);
     actions.linkGraph("t", "g");
     actions.linkGraph("t", "h");
-    expect(store.getState().doc.objects.t).toMatchObject({ graphLink: "h" });
+    expect(
+      effectiveLinks(store.getState().doc)
+        .map((l) => l.to.object)
+        .sort(),
+    ).toEqual(["g", "h"]);
     expect(actions.linkGraph("t", "h")).toBe(false);
   });
 });

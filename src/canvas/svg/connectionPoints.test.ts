@@ -62,13 +62,17 @@ describe("attachment points", () => {
     expect(allPoints(line, () => true)).toEqual([]);
   });
 
-  it("from an equation, only the graph is offered", () => {
-    expect(keys(offeredFrom(doc, { object: "e" }))).toEqual(["g"]);
+  it("from an equation, the graph and every table column are offered", () => {
+    expect(keys(offeredFrom(doc, { object: "e" }))).toEqual(
+      keys([{ object: "g" }, { object: "t", column: 1 }, { object: "t", column: 2 }]),
+    );
   });
 
   it("from a function, every table column is offered; from a column, the graph and every function", () => {
     expect(keys(offeredFrom(doc, fn(1)))).toEqual(["t#1", "t#2"]);
-    expect(keys(offeredFrom(doc, { object: "t", column: 2 }))).toEqual(keys([{ object: "g" }, fn(0), fn(1)]));
+    expect(keys(offeredFrom(doc, { object: "t", column: 2 }))).toEqual(
+      keys([{ object: "e" }, { object: "g" }, fn(0), fn(1)]),
+    );
   });
 
   it("joins a column and a graph either way round, and a function and a column", () => {
@@ -76,11 +80,11 @@ describe("attachment points", () => {
     expect(linkBetween(doc, column, { object: "g" })?.from).toEqual(column);
     expect(linkBetween(doc, { object: "g" }, column)?.from).toEqual(column);
     expect(linkBetween(doc, column, fn(0))?.to).toEqual(column);
-    expect(linkBetween(doc, { object: "e" }, column)).toBeNull();
+    expect(linkBetween(doc, { object: "e" }, column)?.to).toEqual(column);
   });
 
   it("says why two ends can't be joined", () => {
-    expect(refusalBetween(doc, { object: "e" }, { object: "t", column: 1 })).toMatch(/table column/i);
+    expect(refusalBetween(doc, { object: "e" }, fn(0))).toMatch(/as a whole/);
     expect(refusalBetween(doc, { object: "e" }, { object: "g" })).toBe("");
   });
 });

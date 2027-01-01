@@ -3,7 +3,7 @@ import { applyCommand } from "./commands";
 import { checkLink } from "./connections";
 import { createEquation, createGraph, createTiles, createTable } from "./factories";
 import { tileCountsOf, pieceList } from "./tilePieces";
-import { isBalanced, tileLinkStatus, PAUSED_MESSAGE } from "./tileLink";
+import { formOf, isBalanced, tileLinkStatus, tilesSay, PAUSED_MESSAGE, type ShownForm } from "./tileLink";
 import { tilesValue } from "./tiles";
 import type { Equation, Link, Tiles, WorkspaceDocument } from "./types";
 import { documentOf } from "../test/documents";
@@ -40,7 +40,7 @@ describe("the equation to tiles link", () => {
     expect(checkLink(doc, { from: { object: "e" }, to: { object: "t" } })).toMatchObject({ ok: false });
   });
 
-  it("lets an equation be on a graph and on a mat at once, and takes the place of only the same kind", () => {
+  it("lets an equation be on a graph and on several mats at once", () => {
     const doc = documentOf([
       createEquation({ id: "e", position: at, latex: "x=1" }),
       createTiles({ id: "m", position: at }),
@@ -50,12 +50,23 @@ describe("the equation to tiles link", () => {
     let d = applyCommand(doc, { type: "connect", link }).doc;
     d = applyCommand(d, { type: "connect", link: { from: { object: "e" }, to: { object: "g" } } }).doc;
     expect(Object.keys(d.links!)).toHaveLength(2);
+    // Writing on one mat writes the equation, and the other mat follows it in the same step.
+    const two = applyCommand(d, { type: "connect", link: { from: { object: "e" }, to: { object: "m2" } } }).doc;
+    const written = applyCommand(two, {
+      type: "update",
+      id: "m",
+      patch: { pieces: {} },
+    }).doc;
+    const m = written.objects.m as Tiles;
+    const m2 = written.objects.m2 as Tiles;
+    expect(tilesSay(m2, formOf((written.objects.e as Equation).latex) as ShownForm)).toBe(true);
+    expect(Object.keys(m2.pieces)).toHaveLength(Object.keys(m.pieces).length);
     d = applyCommand(d, { type: "connect", link: { from: { object: "e" }, to: { object: "m2" } } }).doc;
     expect(
       Object.values(d.links!)
         .map((l) => l.to.object)
         .sort(),
-    ).toEqual(["g", "m2"]);
+    ).toEqual(["g", "m", "m2"]);
   });
 });
 

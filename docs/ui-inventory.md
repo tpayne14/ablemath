@@ -157,7 +157,7 @@ What a person does with anything already on the board: select, move, resize, con
 - [ ] **Keyboard movement and focus ring on objects** · All · Tab, arrows, Enter · `SvgCanvas.tsx`, `focus.ts`, `readingOrder.ts`, `ObjectView.tsx` · SR: reading order
 - [ ] **Stroke groups ("N strokes written together")** · All · Enter on a handwritten group · `ObjectView.tsx`, `strokeGroups.ts`
 - [ ] **Attach points (arrows onto shapes)** · All · drag a line end · `src/canvas/svg/AttachPoints.tsx`, `attaching.ts`
-- [ ] **Connection points, wires and wire letters** · All · Connect mode, table/equation/graph links · `src/canvas/svg/ConnectionPoints.tsx`, `wires.ts`, `src/ui/connectMode.ts` · "+" targets, "Those two can't be connected", wires hidden or lettered by Settings
+- [ ] **Connection points, wires and wire letters** · All · Connect mode, table/equation/graph links · `src/canvas/svg/ConnectionPoints.tsx`, `wires.ts`, `src/ui/connectMode.ts`, `src/ui/shell/WireBar.tsx` (the bar over a chosen wire) · "+" targets, "Those two can't be connected", wires hidden or lettered by Settings
 - [ ] **Function labels beside a graph** · All · graphs with linked functions · `ConnectionPoints.tsx` (`FunctionLabelView`), `labelPlaces.ts` · move with arrows or M, drag
 - [ ] **Link icon on a selected object (Details shortcut)** · All · select an equation, graph or geometry with the panel closed · `src/ui/LinkIcon.tsx`
 - [ ] **Open link button** · All · select an object that has a web link · `src/ui/OpenLink.tsx` · opens in a new tab, Ctrl+click

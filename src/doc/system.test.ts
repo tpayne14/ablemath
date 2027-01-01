@@ -166,7 +166,7 @@ describe("a system (Phase 2, P6)", () => {
         checkLink(store.getState().doc, { from: { object: sys.id }, to: { object: "t", column: 1 } }),
       ).toMatchObject({
         ok: false,
-        reason: "A table column can be filled from a graph's function, not from a system.",
+        reason: "A table column is filled from a graph's function or an equation, not from a system.",
       });
     });
   });

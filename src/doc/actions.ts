@@ -1,9 +1,10 @@
 import { announce } from "../a11y/announcer";
 import { isSystemLatex, rowsOf } from "../math/systemRows";
 import { applyCommand, graphLinkOf, type Command } from "./commands";
-import { checkLink, describeLink } from "./connections";
+import { checkLink, describeLink, effectiveLinks, linkKey } from "./connections";
+import { graphWiresOf, keptWires, removeWires } from "./wireEdits";
 import { linkedFunctions } from "./linkedFunctions";
-import { readTableRows, viewportAround } from "./tablePoints";
+import { fillFunction, readTableRows, viewportAround } from "./tablePoints";
 import { deepEqual } from "./equality";
 import { swapped } from "./table";
 import {
@@ -161,8 +162,8 @@ export interface WorkspaceActions extends MathActions, FrameActions, GeometryAct
   }): DocObject;
   /** Links a table to a graph: its rows plot there. One undo step. False if it changed nothing. */
   linkGraph(source: ObjectId, graph: ObjectId, fill?: boolean): boolean;
-  /** Takes a table's or equation's link to its graph away. One undo step. */
-  unlinkGraph(source: ObjectId): boolean;
+  /** Takes a table's, equation's or system's wires to graphs away (to `graph` only, when given). One undo step. */
+  unlinkGraph(source: ObjectId, graph?: ObjectId): boolean;
   /**
    * Joins two ports with a link (Track N): an equation to a graph, a graph's function to a table column, or a table
    * column to a graph. One undo step. Anything else is refused, with the reason in `message`.
@@ -388,19 +389,45 @@ export function createActions(
       const target = get(graph);
       if (!obj || target?.type !== "graph") return false;
       const filled = fill && obj.type === "table";
-      return execute(
-        { type: "linkGraph", source, graph, ...(filled ? { fill: true } : {}) },
-        `Linked ${displayName(obj)} to ${displayName(target)}${filled ? ", its y column filled from the graph" : ""}`,
-        [source],
-      );
+      const said = `Linked ${displayName(obj)} to ${displayName(target)}${filled ? ", its y column filled from the graph" : ""}`;
+      const wires = graphWiresOf(doc(), source);
+      // With a wire to another graph already, this one is added beside it; the object's own field holds only one.
+      if (!wires.some((l) => l.from.object !== graph && l.to.object !== graph)) {
+        return execute({ type: "linkGraph", source, graph, ...(filled ? { fill: true } : {}) }, said, [source]);
+      }
+      const commands: Command[] = keptWires(doc(), [source, graph]);
+      const plot: Link = {
+        from: { object: source, ...(obj.type === "table" ? { column: 1 } : {}) },
+        to: { object: graph },
+      };
+      const has = new Set(wires.map(linkKey));
+      if (!has.has(linkKey(plot))) commands.push({ type: "connect", link: plot });
+      const fn = target.functions.find((f) => filled && fillFunction(target, f.id));
+      const fills = wires.filter((l) => l.from.object === graph);
+      if (fn && !fills.length) {
+        commands.push({
+          type: "connect",
+          link: { from: { object: graph, function: fn.id }, to: { object: source, column: 1 } },
+        });
+      }
+      const drop = !filled && fills.length ? removeWires(doc(), fills) : null;
+      if (drop) commands.push(drop);
+      if (!commands.some((c) => c.type !== "connect" || !has.has(linkKey(c.link)))) return false;
+      return execute({ type: "batch", commands }, said, [source]);
     },
 
     connect(link) {
       const checked = checkLink(doc(), link);
       if (!checked.ok) return { ok: false, message: checked.reason };
       const said = describeLink(doc(), link);
-      const done = execute({ type: "connect", link }, `Connected ${said}`, [link.from.object]);
-      return { ok: true, message: done ? `Connected ${said}` : `Already connected: ${said}` };
+      if (effectiveLinks(doc()).some((l) => linkKey(l) === linkKey(link)))
+        return { ok: true, message: `Already connected: ${said}` };
+      const kept = keptWires(doc(), [link.from.object, link.to.object]);
+      const make: Command = { type: "connect", link };
+      execute(kept.length ? { type: "batch", commands: [...kept, make] } : make, `Connected ${said}`, [
+        link.from.object,
+      ]);
+      return { ok: true, message: `Connected ${said}` };
     },
 
     addLinked(object, link, label) {
@@ -414,6 +441,7 @@ export function createActions(
           type: "batch",
           commands: [
             { type: "add", entries: [{ object: added! }] },
+            ...keptWires(doc(), [link.from.object, link.to.object]),
             { type: "connect", link },
           ],
         },
@@ -424,19 +452,18 @@ export function createActions(
 
     disconnect(link) {
       const said = describeLink(doc(), link);
-      return execute({ type: "disconnect", link }, `Disconnected ${said}`, [link.from.object]);
+      const command = removeWires(doc(), [link]);
+      return command ? execute(command, `Disconnected ${said}`, [link.from.object]) : false;
     },
 
-    unlinkGraph(source) {
+    unlinkGraph(source, graph) {
       const obj = get(source);
-      const graph = obj && graphLinkOf(obj);
-      if (!obj || graph === undefined) return false;
-      const target = get(graph);
-      return execute(
-        { type: "unlinkGraph", source },
-        `Unlinked ${displayName(obj)}${target ? ` from ${displayName(target)}` : ""}`,
-        [source],
-      );
+      if (!obj) return false;
+      const command = removeWires(doc(), graphWiresOf(doc(), source, graph));
+      if (!command) return false;
+      const only = graph ?? graphLinkOf(obj);
+      const target = only === undefined ? undefined : get(only);
+      return execute(command, `Unlinked ${displayName(obj)}${target ? ` from ${displayName(target)}` : ""}`, [source]);
     },
 
     linkToNewGraph(tableId, fill = false) {
@@ -455,7 +482,16 @@ export function createActions(
           type: "batch",
           commands: [
             { type: "add", entries: [{ object: graph! }] },
-            { type: "linkGraph", source: tableId, graph: graph!.id, ...(fill ? { fill: true } : {}) },
+            // A table that plots on a graph already keeps that wire: this one is added beside it.
+            ...(graphWiresOf(doc(), tableId).length
+              ? [
+                  ...keptWires(doc(), [tableId]),
+                  {
+                    type: "connect" as const,
+                    link: { from: { object: tableId, column: 1 }, to: { object: graph!.id } },
+                  },
+                ]
+              : [{ type: "linkGraph" as const, source: tableId, graph: graph!.id, ...(fill ? { fill: true } : {}) }]),
           ],
         },
         `Made ${displayName(graph!)} for ${displayName(table)}`,

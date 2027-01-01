@@ -1,14 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { announce } from "../../a11y/announcer";
-import { describeLink, portKey, portLabel } from "../../doc/connections";
+import { describeLink, linkKey, portKey, portLabel, wireName, wiresOfObject } from "../../doc/connections";
 import type { GraphLabelPlace, Link, ObjectId, Point, Port, WorkspaceDocument } from "../../doc/types";
 import { EquationView } from "../../ui/math/EquationView";
 import { speakLatex } from "../../math/speech";
 import { useSettings } from "../../settings/settings";
-import { portAt, wirePath, wiresOf } from "./wires";
+import { distanceToWire, portAt, wireMiddle, wirePath, wiresOf } from "./wires";
+import { isSwitchKey } from "../../access/switchKeys";
 import { clearLive, queueLive, useLiveDoc, useLiveDrag } from "./liveDrag";
+import { disconnectWire } from "./disconnectWire";
 import { useBigKeyboard } from "../../ui/math/bigKeyboard";
-import { clearLabelFocus, setLabelFocus, startConnecting, stopConnecting, useConnectMode } from "../../ui/connectMode";
+import {
+  clearLabelFocus,
+  clearWire,
+  selectWire,
+  setLabelFocus,
+  startConnecting,
+  stopConnecting,
+  useConnectMode,
+} from "../../ui/connectMode";
 import {
   allPoints,
   graphFrame,
@@ -30,6 +40,9 @@ import { nextSide, nudgeAlong, placeOf, snapLabel } from "./labelPlaces";
  * and a "+" mark the ones the first end may join, so it is never told by color alone. Tap one, then another.
  * Escape, or a press anywhere else, cancels.
  */
+/** How near a wire a press counts: 44 px across, on screen at any zoom. */
+const WIRE_REACH_PX = 22;
+
 /** Joins two ends if the rules let them: the words to say, and whether the connection was made. */
 function connectEnds(
   doc: WorkspaceDocument,
@@ -48,12 +61,20 @@ export function WireLines({ doc: baseDoc }: { doc: WorkspaceDocument }) {
   // From the document and what a drag in progress shows of it, so the wires follow a move as it happens (T38).
   const doc = useLiveDoc(baseDoc);
   const showWires = useSettings((s) => s.showWires);
-  const wires = showWires ? wiresOf(doc) : [];
+  const chosen = useConnectMode((s) => s.wire?.key);
+  // A chosen wire is drawn even with wires turned off: it is what Disconnect is about.
+  const wires = wiresOf(doc).filter((w) => showWires || linkKey(w.link) === chosen);
   if (!wires.length) return null;
   return (
     <svg className="mc-wires" aria-hidden="true">
       {wires.map((w) => (
-        <path key={w.tag} className="mc-wire" data-wire={w.tag} d={w.d} />
+        <path
+          key={w.tag}
+          className="mc-wire"
+          data-wire={w.tag}
+          data-selected={linkKey(w.link) === chosen ? "" : undefined}
+          d={w.d}
+        />
       ))}
     </svg>
   );
@@ -186,7 +207,9 @@ export function ConnectionPoints({
   selection,
   editing,
   onConnect,
-  onDisconnectPoint,
+  onDisconnect,
+  onClearSelection,
+  onSelectObject,
   onMoveLabel,
 }: {
   doc: WorkspaceDocument;
@@ -194,8 +217,12 @@ export function ConnectionPoints({
   /** The object being edited in place: its own controls sit where its points would, so it shows none. */
   editing?: ObjectId | null;
   onConnect?(link: Link): { ok: boolean; message: string };
-  /** Every connection at this point is removed (one undo step each); the words to say. */
-  onDisconnectPoint?(port: Port): string;
+  /** Takes one wire away (Delete on a chosen wire); false if it couldn't. */
+  onDisconnect?(link: Link): boolean;
+  /** A wire was chosen: nothing else stays selected. */
+  onClearSelection?(): void;
+  /** Escape from a chosen wire: back to the object it was reached from. */
+  onSelectObject?(id: ObjectId): void;
   /** A function label was dragged or moved by key: its new place (a command is made). */
   onMoveLabel?(graph: ObjectId, fn: string, place: GraphLabelPlace | null): void;
 }) {
@@ -209,27 +236,125 @@ export function ConnectionPoints({
   const showWires = useSettings((s) => s.showWires);
   const showLetters = useSettings((s) => s.showWireLetters);
 
-  const latest = useRef({ doc, onConnect, disconnect: onDisconnectPoint });
+  const latest = useRef({ doc, onConnect, onDisconnect, onSelectObject, selection });
   useEffect(() => {
-    latest.current = { doc, onConnect, disconnect: onDisconnectPoint };
+    latest.current = { doc, onConnect, onDisconnect, onSelectObject, selection };
   });
 
-  // Escape cancels the connection being made; a press elsewhere cancels it too, or, from a connected point,
-  // removes that connection.
+  // Choosing a wire lets go of the objects; choosing an object lets go of the wire, as does taking the wire away.
+  const chosenKey = useConnectMode((s) => s.wire?.key ?? null);
+  const handle = useRef<HTMLButtonElement>(null);
+  const clear = useRef(onClearSelection);
+  useEffect(() => {
+    clear.current = onClearSelection;
+  });
+  useEffect(() => {
+    if (!chosenKey) return;
+    if (latest.current.selection.length) clear.current?.();
+    const wire = wiresOf(latest.current.doc).find((w) => linkKey(w.link) === chosenKey);
+    if (!wire) return clearWire();
+    handle.current?.focus({ preventScroll: true });
+    const mine = wiresOfObject(latest.current.doc, useConnectMode.getState().wire!.from);
+    const n = mine.findIndex((l) => linkKey(l) === chosenKey);
+    announce(
+      `${wireName(latest.current.doc, wire.link)} selected${mine.length > 1 ? `, ${n + 1} of ${mine.length}` : ""}. Delete disconnects it.`,
+    );
+  }, [chosenKey]);
+  const selected = selection.join();
+  useEffect(() => {
+    if (selected) clearWire();
+  }, [selected]);
+  useEffect(() => {
+    if (chosenKey && !wiresOf(doc).some((w) => linkKey(w.link) === chosenKey)) clearWire();
+  }, [doc, chosenKey]);
+  useEffect(() => () => clearWire(), []);
+
+  // A press on a wire chooses it (the board's objects are over the wires, so they come first; the reach is 44 px
+  // across). A press anywhere else on the board lets go of it. Keys: W steps through an object's wires, Delete
+  // takes the chosen one away, Escape goes back to the object.
+  useEffect(() => {
+    const press = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !latest.current.onConnect) return;
+      const board = target.closest<HTMLElement>(".mc-board");
+      if (!board) return;
+      if (target.closest(".mc-wire-handle")) return;
+      const empty =
+        board.dataset.tool === "select" && !target.closest("[data-object-id], button, .mc-board-chrome, [role=dialog]");
+      const layer = document.querySelector(".mc-connect-points");
+      const rect = layer?.getBoundingClientRect();
+      const zoom = Number(layer && getComputedStyle(layer).getPropertyValue("--mc-zoom")) || 1;
+      const at = { x: (event.clientX - (rect?.left ?? 0)) / zoom, y: (event.clientY - (rect?.top ?? 0)) / zoom };
+      const shown = useSettings.getState().showWires;
+      const near =
+        empty && event.button === 0 && shown
+          ? wiresOf(latest.current.doc)
+              .map((w) => ({ wire: w, far: distanceToWire(w.from, w.to, at) * zoom }))
+              .filter((c) => c.far <= WIRE_REACH_PX)
+              .sort((a, b) => a.far - b.far)[0]?.wire
+          : undefined;
+      if (!near) return clearWire();
+      event.preventDefault();
+      event.stopPropagation();
+      selectWire(linkKey(near.link), near.link.from.object);
+    };
+    const keys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // Only from the board, the bar over a selection or a wire, or nowhere: never while typing or in a dialog.
+      if (target !== document.body && !target.closest(".mc-board, [data-testid=context-bar]")) return;
+      if (target.closest("input, textarea, select, math-field, [contenteditable=true], [role=menu]")) return;
+      if (isSwitchKey(event)) return;
+      const { doc: now, selection: picked } = latest.current;
+      const chosen = useConnectMode.getState().wire;
+      if (event.key.toLowerCase() === "w" && !event.shiftKey) {
+        const from = chosen?.from ?? (picked.length === 1 ? picked[0] : undefined);
+        if (from === undefined) return;
+        const mine = wiresOfObject(now, from);
+        event.preventDefault();
+        if (!mine.length) return announce("It isn't wired to anything.");
+        const next = mine[(mine.findIndex((l) => linkKey(l) === chosen?.key) + 1) % mine.length]!;
+        if (next && linkKey(next) === chosen?.key) announce(`${wireName(now, next)}. It is the only wire.`);
+        else selectWire(linkKey(next), from);
+        return;
+      }
+      if (!chosen) return;
+      const link = wiresOfObject(now, chosen.from).find((l) => linkKey(l) === chosen.key);
+      if ((event.key === "Delete" || event.key === "Backspace") && link) {
+        event.preventDefault();
+        event.stopPropagation();
+        disconnectWire(now, link, latest.current.onDisconnect);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        clearWire();
+        latest.current.onSelectObject?.(chosen.from);
+        document.querySelector<HTMLElement>("#canvas-region .mc-board")?.focus({ preventScroll: true });
+        announce("Wire let go.");
+      }
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("keydown", keys, true);
+    return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("keydown", keys, true);
+    };
+  }, []);
+
+  // Escape cancels the connection being made, and so does a press anywhere else. Nothing already wired is touched:
+  // a wire is taken away by choosing it and pressing Disconnect.
   useEffect(() => {
     if (!from) return;
-    const cancel = (pressedBoard = false) => {
+    const cancel = () => {
       stopConnecting();
-      // A press on empty board after a connected point removes its connection (the owner's request); Escape cancels.
-      if (pressedBoard && latest.current.disconnect && linkedPortKeys(latest.current.doc).has(portKey(from))) {
-        announce(latest.current.disconnect(from));
-      } else announce("Connection cancelled.");
+      announce("Connection cancelled.");
     };
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") cancel();
     };
     const press = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".mc-connect-point")) cancel(true);
+      if (!(event.target instanceof Element) || !event.target.closest(".mc-connect-point")) cancel();
     };
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", press, true);
@@ -277,7 +402,7 @@ export function ConnectionPoints({
       drag.current = null;
       if (!d?.moved) return;
       clearLive();
-      const { doc: now, onConnect: connect, disconnect } = latest.current;
+      const { doc: now, onConnect: connect } = latest.current;
       const key = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-port]")
         ?.dataset.port;
       const target = key ? allPoints(now, () => true).find((p) => portKey(p.port) === key)?.port : undefined;
@@ -286,10 +411,9 @@ export function ConnectionPoints({
         announce("Connection cancelled.");
         return;
       }
+      // Let go over empty space: only the new wire is given up. What was wired stays wired.
       if (!target || portKey(target) === portKey(d.port)) {
-        // Dropping the end of a connected point on empty board takes the connection away.
-        if (!target && disconnect && linkedPortKeys(now).has(portKey(d.port))) announce(disconnect(d.port));
-        else announce("Connection cancelled.");
+        announce("Connection cancelled.");
         return;
       }
       announce(connectEnds(now, d.port, target, connect).message);
@@ -312,6 +436,7 @@ export function ConnectionPoints({
   }, [doc, from]);
 
   const wires = showWires ? wiresOf(doc) : [];
+  const picked = chosenKey ? wiresOf(doc).find((w) => linkKey(w.link) === chosenKey) : undefined;
   const liveWireFrom = liveWire ? portAt(doc, liveWire.from) : null;
   const visible = (id: ObjectId) => id !== editing;
   if (!onConnect && !wires.length && !equations.length) return null;
@@ -327,7 +452,7 @@ export function ConnectionPoints({
             ),
           );
   const labels = doc.order.filter((id) => visible(id) && equations.includes(id)).flatMap((id) => labelsOf(doc, id));
-  if (!points.length && !wires.length && !labels.length && !liveWire) return null;
+  if (!points.length && !wires.length && !labels.length && !liveWire && !picked) return null;
   const offered = from ? new Set(offeredFrom(doc, from).map(portKey)) : new Set<string>();
   const joined = linkedPortKeys(doc);
 
@@ -361,6 +486,16 @@ export function ConnectionPoints({
           </div>
         )),
       )}
+      {picked ? (
+        <div
+          className="mc-wire-handle"
+          style={{ left: wireMiddle(picked.from, picked.to).x, top: wireMiddle(picked.from, picked.to).y }}
+        >
+          <button ref={handle} type="button" aria-pressed="true" aria-label={wireName(doc, picked.link)}>
+            <span aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
       {points.map((p) => {
         const key = portKey(p.port);
         const isStart = from !== null && portKey(from) === key;

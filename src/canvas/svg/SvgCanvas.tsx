@@ -56,6 +56,7 @@ import {
 } from "./attaching";
 import { AttachPoints } from "./AttachPoints";
 import { ConnectionPoints, WireLines } from "./ConnectionPoints";
+import { effectiveLinks } from "../../doc/connections";
 import { queueLive, useLiveDrag } from "./liveDrag";
 import { setLabelZoom } from "./connectionPoints";
 import { ringTouches } from "./erasing";
@@ -3164,7 +3165,9 @@ export default function SvgCanvas(props: CanvasViewProps) {
           selection={props.selection}
           editing={tableEdit ?? gridEdit?.id ?? carried?.id ?? dragBlock?.id ?? null}
           onConnect={props.onConnect}
-          onDisconnectPoint={props.onDisconnectPoint}
+          onDisconnect={props.onDisconnect}
+          onClearSelection={() => props.onSelectionChange([])}
+          onSelectObject={(id) => props.onSelectionChange([id])}
           onMoveLabel={props.onMoveLabel}
         />
         {tableEdit && objectOf(props.document, tableEdit)?.type === "table" ? (
@@ -3172,6 +3175,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
             key={tableEdit}
             table={effectiveTable(props.document, objectOf(props.document, tableEdit) as Table)}
             yFilled={isFilled(props.document, objectOf(props.document, tableEdit) as Table)}
+            filledBy={
+              effectiveLinks(props.document).some(
+                (l) => l.to.object === tableEdit && l.to.column === 1 && l.from.function === undefined,
+              )
+                ? "equation"
+                : "graph"
+            }
             onChange={(cells, coalesce) => changeTable(tableEdit, cells, coalesce)}
             onFinish={() => finishTableEdit(tableEdit)}
             onDetails={() => latest.current.onEditRequest?.(tableEdit)}

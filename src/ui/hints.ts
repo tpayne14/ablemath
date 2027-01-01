@@ -77,7 +77,10 @@ export type ModeKind = (typeof MODES)[number];
 export type HintContext =
   | { kind: "tool"; tool: AppTool }
   /** The Select tool with something selected. */
-  | { kind: "selection" }
+  /** `wired`: the one selected object has wires. */
+  | { kind: "selection"; wired?: boolean }
+  /** A wire is chosen. */
+  | { kind: "wire" }
   /** Focus is in the Board panel's list (Track Q, Q5): its keys, which the list no longer prints in its footer. */
   | { kind: "list" }
   | { kind: "editing"; editor: EditorKind }
@@ -252,6 +255,17 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
 
 const SELECTION: Hint = [key("Enter", "to edit"), key("Del", "to delete"), key("Arrows", "to nudge, Shift for more")];
 
+/** An object with wires: how to step to them from it. */
+const WIRED_SELECTION: Hint = [...SELECTION, key("W", "its wires")];
+
+/** A wire chosen (Disconnect is in the bar over it). */
+const WIRE: Hint = [
+  words("Disconnect is in the bar"),
+  key("Delete", "disconnects"),
+  key("W", "next wire"),
+  key("Esc", "back"),
+];
+
 const LIST: Hint = [
   key("Arrows", "move"),
   key("Enter", "edit"),
@@ -266,7 +280,9 @@ export function hintFor(context: HintContext): Hint | null {
     case "tool":
       return TOOL_HINTS[context.tool];
     case "selection":
-      return SELECTION;
+      return context.wired ? WIRED_SELECTION : SELECTION;
+    case "wire":
+      return WIRE;
     case "list":
       return LIST;
     case "editing":
@@ -364,7 +380,9 @@ function touchWords(hint: Hint): Hint | null {
 /** `hintFor`, for a device with only touch: see TOUCH_OVERRIDES. */
 export function touchHintFor(context: HintContext): Hint | null {
   const id =
-    context.kind === "selection" || context.kind === "list" ? context.kind : `${context.kind}:${contextName(context)}`;
+    context.kind === "selection" || context.kind === "list" || context.kind === "wire"
+      ? context.kind
+      : `${context.kind}:${contextName(context)}`;
   return TOUCH_OVERRIDES[id] ?? (hintFor(context) ? touchWords(hintFor(context)!) : null);
 }
 
@@ -378,6 +396,7 @@ function contextName(context: HintContext): string {
       return context.mode;
     case "selection":
     case "list":
+    case "wire":
       return "";
   }
 }

@@ -67,15 +67,20 @@ export function ShellKeyHint({ context }: { context: HintContext | null }) {
   const dwell = useSettings((s) => s.dwell);
   const connecting = useConnectMode((s) => s.from !== null);
   const labelFocused = useConnectMode((s) => s.labelFocused);
+  const onWire = useConnectMode((s) => s.wire !== null);
   const own = connecting
     ? CONNECTING_HINT
     : labelFocused
       ? LABEL_HINT
-      : context
+      : onWire
         ? touchOnly
-          ? touchHintFor(context)
-          : hintFor(context)
-        : null;
+          ? touchHintFor({ kind: "wire" })
+          : hintFor({ kind: "wire" })
+        : context
+          ? touchOnly
+            ? touchHintFor(context)
+            : hintFor(context)
+          : null;
   // With dwell on, the line starts by saying how to press (the keys are still there to read after it).
   const scanning = useSettings((s) => s.scanning);
   const nextKey = useSettings((s) => s.scanKeyNext);

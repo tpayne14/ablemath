@@ -1,7 +1,7 @@
 import { Cable, Unplug } from "lucide-react";
 import { announce } from "../a11y/announcer";
 import { pointsOf, offeredFrom, linkBetween } from "../canvas/svg/connectionPoints";
-import { describeLink, effectiveLinks, linkKey, linksOf, portLabel } from "../doc/connections";
+import { describeLink, effectiveLinks, linkKey, portLabel } from "../doc/connections";
 import { displayName } from "../doc/naming";
 import type { Link, WorkspaceDocument } from "../doc/types";
 import { closeConnectDialog, useConnectMode } from "./connectMode";
@@ -20,8 +20,7 @@ export function ConnectDialog({
 }: {
   doc: WorkspaceDocument;
   onConnect(link: Link): { ok: boolean; message: string };
-  /** A link that is stored is disconnected; one the older fields stand for is unlinked. */
-  onDisconnect(link: Link, stored: boolean): void;
+  onDisconnect(link: Link): void;
 }) {
   const dialog = useConnectMode((s) => s.dialog);
   const obj = dialog ? doc.objects[dialog.id] : undefined;
@@ -35,7 +34,6 @@ export function ConnectDialog({
         .filter((g) => g.targets.length)
     : [];
   const links = dialog?.mode === "disconnect" ? effectiveLinks(doc).filter(mine) : [];
-  const stored = new Set(linksOf(doc).map(linkKey));
 
   return (
     <Dialog
@@ -93,7 +91,7 @@ export function ConnectDialog({
                 className="w-full justify-start"
                 onClick={() => {
                   closeConnectDialog();
-                  onDisconnect(link, stored.has(linkKey(link)));
+                  onDisconnect(link);
                 }}
               >
                 {describeLink(doc, link)}
