@@ -12,7 +12,6 @@ import {
   Radical,
   Square,
   StickyNote,
-  Grid3x3,
   Table as TableIcon,
   Triangle,
   Type,
@@ -20,6 +19,7 @@ import {
 import type { ReactNode } from "react";
 import type { CanvasTool } from "../canvas";
 import type { StyleParts } from "../doc/style";
+import { GridMathIcon } from "./GridMathIcon";
 
 const ICON = 20;
 
@@ -96,7 +96,7 @@ export const TOOL_INFO: Record<AppTool, ToolInfo> = {
   gridMath: {
     label: "Grid math",
     hint: "Write math one term to a box of the grid",
-    icon: <Grid3x3 size={ICON} />,
+    icon: <GridMathIcon size={ICON} />,
     key: "X",
   },
   graph: { label: "Graph", hint: "Draw a box, then type a function", icon: <ChartSpline size={ICON} />, key: "G" },

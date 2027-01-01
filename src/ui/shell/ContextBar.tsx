@@ -10,7 +10,6 @@ import {
   Underline,
   ArrowDown,
   Cable,
-  Grid3x3,
   GripVertical,
   Lightbulb,
   Plus,
@@ -58,6 +57,7 @@ import { ObjectMenuButton } from "./ObjectMenu";
 import { objectMenu, type ObjectMenuHost } from "../objectMenu";
 import { useCopiedStyle } from "../../canvas/svg/copiedStyle";
 import { STEP_LABELS, type BoardAction, type StepAction } from "../../canvas/svg/boardActions";
+import { GridMathIcon } from "../GridMathIcon";
 import { overlaps, placeBar } from "./contextBarPlacement";
 import { stepFontSize } from "./textSizes";
 import { ALIGNMENTS, type Align } from "./alignObjects";
@@ -581,7 +581,7 @@ export function ContextBar({
         { primary: true },
       ),
     editGridMath: () =>
-      action("Write in boxes", <Grid3x3 size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
+      action("Write in boxes", <GridMathIcon size={18} />, () => canvas.current?.edit(only!.id), { primary: true }),
     moveGridTerm: () => action("Move a term", <GripVertical size={18} />, () => canvas.current?.moveTerm(only!.id)),
     swapTable: () =>
       action(SWAP_LABEL, <SwapTableIcon />, () => onCommand!("swap rows and columns"), {
