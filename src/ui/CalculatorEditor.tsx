@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import type { CanvasController } from "../canvas";
 import { calculatorSize, previewOf, stepHistory } from "../doc/calculator";
 import { calculatorTextToLatex, latexToCalculatorText } from "../doc/calculatorLatex";
 import type { Calculator } from "../doc/types";
@@ -8,6 +9,7 @@ import { plainLetters } from "../math/mathlive-setup";
 import { focusField } from "./focusField";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
 import { onVirtualReturn } from "./math/virtualReturn";
+import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
 
 /** A press this soon after the field opens is the second click of a double-click, not clicking away. */
 const DOUBLE_CLICK_MS = 500;
@@ -23,6 +25,8 @@ export function CalculatorEditor(props: {
   /** Where the calculator's top-left corner is on screen, and the canvas zoom. */
   at: { x: number; y: number };
   zoom: number;
+  /** The board, so the view can move to keep the input line above the keyboard. */
+  canvas?: RefObject<CanvasController | null>;
   /** Enter: works the text out. `ok` false leaves the text in the field, with `message` said. */
   onCalculate(text: string): { ok: boolean; message: string };
   /** Done typing: the text is kept. `byKeyboard`: focus should go back to the board. */
@@ -42,8 +46,9 @@ export function CalculatorEditor(props: {
 
   const u = calc.unit;
   const { width } = calculatorSize(u);
-  const left = at.x;
-  const top = at.y + u * 4.15 * zoom;
+  const holder = useRef<HTMLDivElement>(null);
+  const line = u * 4.15 * zoom;
+  const { pos } = useKeepAboveKeyboard({ canvas: props.canvas, holder, position: calc.position, at, below: line });
 
   useEffect(() => {
     const el = field.current;
@@ -166,7 +171,11 @@ export function CalculatorEditor(props: {
         }}
         onMouseDown={(e) => e.preventDefault()}
       />
-      <div className="fixed z-[7] flex flex-col items-end gap-1" style={{ left, top, width: width * zoom }}>
+      <div
+        ref={holder}
+        className="fixed z-[7] flex flex-col items-end gap-1"
+        style={{ left: pos.x, top: pos.y + line, width: width * zoom }}
+      >
         <math-field
           ref={field}
           aria-label="Sum to work out. Enter to calculate, Escape to finish."

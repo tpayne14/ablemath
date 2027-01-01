@@ -56,6 +56,8 @@ export interface AddMenuProps {
   id: string;
   onChoose(item: AddItem): void;
   onClose(returnFocus: boolean): void;
+  /** The key that opens it, shown beside the search box. */
+  shortcut?: string | undefined;
   /** Rows of whoever opened the board, shown before the rest. */
   extra?: readonly AddItem[] | undefined;
   /** Ids of rows not offered here (a test without a calculator). */
@@ -66,7 +68,7 @@ export interface AddMenuProps {
  * The Add menu (Track Q, Q10): everything that can go on the board, in groups, with a search box. Templates and
  * worksheets are a teacher's to add, so a student doesn't see them.
  */
-export function AddMenu({ open, anchor, id, onChoose, onClose, extra, hide }: AddMenuProps) {
+export function AddMenu({ open, anchor, id, onChoose, onClose, shortcut, extra, hide }: AddMenuProps) {
   const teacher = useSettings((s) => s.mode) === "teacher";
   const scanning = useSettings((s) => s.scanning) !== "off";
   const rows = useMemo(
@@ -104,6 +106,7 @@ export function AddMenu({ open, anchor, id, onChoose, onClose, extra, hide }: Ad
       anchor={anchor}
       id={id}
       label="Add"
+      shortcut={shortcut}
       placeholder="Search what to add"
       groups={groups}
       search={search}
