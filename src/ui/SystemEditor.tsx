@@ -181,10 +181,10 @@ export function InlineSystemEditor(props: {
                   draftIds.current.add(row.id);
                   setEquationDraft(row.id, latex);
                 }}
-                onEnter={() => {
+                onNext={() => {
                   const next = rowsRef.current[i + 1];
                   if (next) focusRow(next.id);
-                  else requestAnimationFrame(() => finishRef.current(true));
+                  return Boolean(next);
                 }}
                 onFinish={(byKeyboard) => finishRef.current(byKeyboard)}
                 onLeave={() =>
@@ -256,7 +256,8 @@ function SystemRow(props: {
   register(el: MathfieldElement | null): void;
   onFocus(): void;
   onTyped(latex: string): void;
-  onEnter(): void;
+  /** Moves to the next function; false from the last one. */
+  onNext(): boolean;
   onFinish(byKeyboard: boolean): void;
   onLeave(): void;
 }) {
@@ -280,7 +281,7 @@ function SystemRow(props: {
         e.stopPropagation();
         // Now, not a frame later: a second Enter or the next letter, typed before the next frame (a busy
         // computer makes those long), must land in the next function.
-        callbacks.current.onEnter();
+        if (!callbacks.current.onNext()) requestAnimationFrame(() => callbacks.current.onFinish(true));
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -294,7 +295,12 @@ function SystemRow(props: {
     el.addEventListener("input", onInput);
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("focusout", onFocusOut);
-    const stopReturn = onVirtualReturn(el, () => callbacks.current.onEnter());
+    // The on-screen keyboard's Return does the same, and the keyboard stays up between functions.
+    const stopReturn = onVirtualReturn(
+      el,
+      () => callbacks.current.onFinish(true),
+      () => callbacks.current.onNext(),
+    );
     // It stops asking once another function has had the focus (Enter, typed before it got its first frame).
     const stopFocusing = props.startHere ? focusField(el, () => callbacks.current.leftStart()) : () => {};
     return () => {
