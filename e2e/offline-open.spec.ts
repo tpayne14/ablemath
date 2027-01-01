@@ -2,7 +2,15 @@
 // playwright.offline.config.ts, against a build that has the service worker.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { addWithKeyboard, expectAccessible, mathOnBoard, openApp } from "./helpers";
+import {
+  addWithKeyboard,
+  expectAccessible,
+  focusBoard,
+  mathOnBoard,
+  openApp,
+  openDetails,
+  openDetailsSection,
+} from "./helpers";
 import { expect, test } from "./test";
 
 const WORKER = "dist-offline/sw.js";
@@ -51,6 +59,24 @@ test("after one visit, the app opens and reloads with no internet, and keeps wha
   await page.reload();
   await expect(objects).toHaveCount(3);
   await expect(mathOnBoard(page).locator(".ML__latex")).toBeVisible();
+});
+
+test("braille for words works with no internet, its translator and tables kept with the rest", async ({
+  page,
+  context,
+}) => {
+  await openApp(page);
+  await addWithKeyboard(page, { kind: "Text", text: "and the" });
+  await kept(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Shapes" })).toBeEnabled({ timeout: 30_000 });
+  await focusBoard(page);
+  await page.keyboard.press("Tab");
+  await openDetails(page);
+  await openDetailsSection(page, "Listen and read");
+  await page.getByRole("button", { name: "Show braille" }).click();
+  await expect(page.getByTestId("braille-cells")).toHaveText("⠯⠀⠮");
 });
 
 test("every file of the build is kept, so nothing loaded later is missing, and nothing else", async ({ page }) => {

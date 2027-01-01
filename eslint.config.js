@@ -14,6 +14,7 @@ export default tseslint.config(
       "dist-offline",
       "dist-public",
       "public/excalidraw-assets",
+      "src/braille/liblouis/liblouis.js",
       "playwright-report",
       "test-results",
       "coverage",

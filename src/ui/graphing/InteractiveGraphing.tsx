@@ -26,6 +26,7 @@ import { ModePanel } from "../shell/ModePanel";
 import { ModeTop } from "../shell/ModeTop";
 import { useDrawerInset } from "../shell/useDrawerInset";
 import { FocusFrame } from "../shell/FocusFrame";
+import { FLYOUT_HINT } from "../hints";
 import { KeyHint } from "../shell/KeyHint";
 import { SliderRow } from "../math/SliderRow";
 import { GraphView } from "../math/GraphView";
@@ -212,14 +213,25 @@ export function InteractiveGraphing({
   history,
 }: InteractiveGraphingProps) {
   const titleId = useId();
+  // The graph's board outline, handles (resize, rotate) and ports are hidden while the mode is open.
+  useEffect(() => {
+    const region = document.getElementById("canvas-region");
+    region?.setAttribute("data-object-mode", "");
+    return () => region?.removeAttribute("data-object-mode");
+  }, []);
+
   // An open List or Details drawer covers the board's edge: the mode keeps clear of it.
   const drawerInset = useDrawerInset();
   const keysId = useId();
   const phone = useMediaQuery("(width < 48rem)");
+  const touchOnly = useMediaQuery("(pointer: coarse) and (hover: none)");
   const letters = useSettings((s) => s.letterShortcuts);
   const numberLine = showsNumberLine(graph.display, graph.functions);
   const tools = useMemo(() => graphingTools(numberLine), [numberLine]);
   const [tool, setTool] = useState<GraphingTool>("select");
+  /** Raised by the S and M keys, to put away a flyout of tool options; and whether one shows. */
+  const [dockReset, setDockReset] = useState(0);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [drag, setDragState] = useState<Drag | null>(null);
   // The drag as it is now, for the pointer and key listeners: set with it, not after the next render, which a
   // busy device can hold back past the pointer being let go (the piece would land where the pointer was before).
@@ -696,6 +708,8 @@ export function InteractiveGraphing({
     const onKeyUp = (e: KeyboardEvent) => void modifier(e);
     const onKeyDown = (e: KeyboardEvent) => {
       if (modifier(e)) return;
+      // Escape in a tool's flyout closes just that.
+      if (e.key === "Escape" && e.target instanceof Element && e.target.closest("[data-mode-flyout]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -747,6 +761,7 @@ export function InteractiveGraphing({
       if (!item) return;
       e.preventDefault();
       e.stopPropagation();
+      if (!isPieceTool(item.tool)) setDockReset((n) => n + 1);
       chooseTool(item.tool, false);
       plot.current?.focus();
     };
@@ -1001,14 +1016,10 @@ export function InteractiveGraphing({
         name={name}
         onDone={onClose}
         doneProps={{ "data-graphing-done": "" }}
-        phone={phone}
+        // The Sliders panel takes the right side of the graph's room: the hint is centered over what's left.
+        hintInset={graph.parameters.length && slidersOpen && !phone ? 312 : 0}
         hint={
-          // Room for its longest wording, so choosing a tool never changes the graph's space (it would move).
-          <KeyHint
-            hint={[{ text: hint }]}
-            className="min-h-[calc(3lh+0.25rem)] text-center md:min-h-[calc(2lh+0.25rem)]"
-            testId="graphing-hint"
-          />
+          <KeyHint hint={[{ text: hint }, ...(flyoutOpen && !touchOnly ? FLYOUT_HINT : [])]} testId="graphing-hint" />
         }
         actionsLabel="Read aloud and voice"
         actions={
@@ -1222,6 +1233,8 @@ export function InteractiveGraphing({
             groups={groups}
             active={tool}
             onSelect={(id, byKeyboard) => chooseTool(id as GraphingTool, byKeyboard)}
+            resetSignal={dockReset}
+            onFlyoutChange={setFlyoutOpen}
             navRef={sidebar}
             navProps={{ "data-removing": drag?.kind === "move" && drag.overSidebar ? "" : undefined }}
             className={

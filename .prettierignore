@@ -10,5 +10,7 @@ package-lock.json
 SPEC.md
 docs/geometry-spec.md
 public/sre-mathmaps
+public/liblouis
+src/braille/liblouis/liblouis.js
 .wrangler/
 server/.preview-deploy.json

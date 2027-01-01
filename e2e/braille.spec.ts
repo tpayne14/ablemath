@@ -13,8 +13,9 @@ import {
 } from "./helpers";
 
 /**
- * Nemeth braille for a formula (roadmap 2.17, Track H steps H1 and H2). The engine loads under the real
- * Content-Security-Policy and Trusted Types (the test helper fails any violation), and the cells show in the details.
+ * Braille (roadmap 2.17, Track H steps H1 and H2): Nemeth for a formula, UEB (liblouis, WebAssembly) for words. Both
+ * load under the real Content-Security-Policy and Trusted Types (the test helper fails any violation), and the cells
+ * show in the details.
  */
 
 const FRACTION = "⠹⠒⠌⠲⠼"; // 3/4
@@ -114,4 +115,51 @@ test.describe("braille for a formula", () => {
       await expectAccessible(page, testInfo, `braille-${theme}`);
     });
   }
+});
+
+// Contracted: "and" ⠯, "the" ⠮, "for" ⠿ (liblouis's en-ueb specs); uncontracted: letter for letter.
+const WORDS = [
+  { grade: "Contracted", cells: "⠠⠯⠀⠮⠀⠿⠀⠼⠑⠲" },
+  { grade: "Uncontracted", cells: "⠠⠁⠝⠙⠀⠞⠓⠑⠀⠋⠕⠗⠀⠼⠑⠲" },
+] as const;
+
+test.describe("braille for words", () => {
+  for (const kind of ["Text", "Sticky note"] as const) {
+    test(`a ${kind.toLowerCase()} is shown in UEB, in both grades, under the site's policy`, async ({ page }) => {
+      const asked: string[] = [];
+      page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+      const response = page.waitForResponse((r) => r.request().resourceType() === "document");
+      await openApp(page);
+      expect((await response).headers()["content-security-policy"]).toContain("script-src 'self' 'wasm-unsafe-eval';");
+      await addWithKeyboard(page, { kind, text: "And the for 5.", x: 100, y: 100 });
+      await openDetails(page);
+      await openDetailsSection(page, "Listen and read");
+      // Nothing of the translator is fetched until braille is asked for (no service worker in this build).
+      expect(asked.filter((p) => /liblouis/.test(p))).toEqual([]);
+      await section(page).getByRole("button", { name: "Show braille" }).click();
+      for (const { grade, cells } of WORDS) {
+        await section(page).getByRole("radio", { name: grade, exact: true }).click();
+        await expect(section(page).getByTestId("braille-cells")).toHaveText(cells);
+        await expect(section(page)).toContainText(`UEB braille, ${grade.toLowerCase()}`);
+      }
+      expect(asked.some((p) => p.endsWith(".wasm"))).toBe(true);
+      await section(page).getByRole("button", { name: "Copy the braille" }).click();
+      await expect.poll(() => lastAnnouncement(page)).toBe("Copied the braille");
+    });
+  }
+
+  test("the command box reads a sticky note in braille, and axe passes", async ({ page }, testInfo) => {
+    await openApp(page);
+    await addWithKeyboard(page, { kind: "Sticky note", text: "And the", x: 100, y: 100 });
+    await focusBoard(page);
+    await page.keyboard.press("/");
+    await page.keyboard.type("braille");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => lastAnnouncement(page, "assertive")).toContain("⠠⠯⠀⠮");
+    await openDetails(page);
+    await openDetailsSection(page, "Listen and read");
+    await section(page).getByRole("button", { name: "Show braille" }).click();
+    await expect(section(page).getByTestId("braille-cells")).toBeVisible();
+    await expectAccessible(page, testInfo, "braille-words");
+  });
 });

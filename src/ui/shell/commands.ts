@@ -346,7 +346,9 @@ export function allSuggestions(): Suggestion[] {
       kind: "glossary",
       word: "",
     }),
-    board("braille", "Show it in braille", "Listen", "nemeth blind dots cells write", { kind: "braille" }),
+    board("braille", "Show it in braille", "Listen", "nemeth ueb contracted blind dots cells write words text", {
+      kind: "braille",
+    }),
     board("stop-reading", "Stop reading", "Listen", "quiet silence", { kind: "stopReading" }),
     board("undo", "Undo", "Edit", "back take back", { kind: "undo" }),
     board("redo", "Redo", "Edit", "again forward", { kind: "redo" }),

@@ -106,12 +106,40 @@ describe("the color button and its flyout (T42, T36, T37)", () => {
     expect(screen.getByTestId("color-flyout")).toBeInTheDocument();
   });
 
-  it("gives a note's writing a Text color button in the text options, with its own icon", () => {
+  it("gives a note's writing a Text color button, with its own icon", () => {
     renderBar({ parts: { stroke: true, fill: false, width: false }, strokeKind: "text" });
-    const text = within(screen.getByRole("group", { name: "Text" })).getByRole("button", {
-      name: "Text color: blue",
-    });
+    const text = screen.getByRole("button", { name: "Text color: blue" });
     expect(text).toHaveAttribute("data-color-button", "text");
     expect(screen.queryByRole("button", { name: /^Color:/ })).toBeNull();
+  });
+});
+
+describe("the context bar's style group (colors together, then size and line style)", () => {
+  const order = () =>
+    [...screen.getByTestId("style-bar").querySelectorAll("button, [role=separator]")].map(
+      (el) => el.getAttribute("aria-label") ?? "|",
+    );
+  const props = {
+    label: "Style of Note 1",
+    parts: { stroke: true, fill: true, width: true },
+    value: { ...value, stroke: "#1971c2" },
+    dark: false,
+    onChange: vi.fn(),
+    colorButton: true,
+  };
+
+  it("puts the color buttons and Fill next to each other, a separator, then the rest", () => {
+    render(<SelectionStyle {...props} moreColors={<button aria-label="Note color" />} />);
+    expect(order()).toEqual(["Color: blue", "Note color", "Fill", "|", "Thin", "Medium", "Thick"]);
+  });
+
+  it("has no separator when one half is empty", () => {
+    render(<SelectionStyle {...props} parts={{ stroke: true, fill: false, width: false }} />);
+    expect(order()).toEqual(["Color: blue"]);
+  });
+
+  it("can draw either half alone, for a phone", () => {
+    render(<SelectionStyle {...props} only="look" />);
+    expect(order()).toEqual(["Thin", "Medium", "Thick"]);
   });
 });

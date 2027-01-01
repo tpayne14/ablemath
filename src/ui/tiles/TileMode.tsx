@@ -910,7 +910,6 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
         name={name}
         onDone={onClose}
         doneProps={{ "data-tiles-done": "" }}
-        phone={phone}
         hint={
           <div className="flex flex-col items-center gap-0.5">
             {/* An empty mat says nothing: a lone "0" over the hint reads as a stray number. */}

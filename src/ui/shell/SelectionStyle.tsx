@@ -6,7 +6,7 @@ import type { ObjectStyle } from "../../doc/types";
 import { ToggleButton, Tooltip } from "../base";
 import { ColorButton } from "./ColorButton";
 import { useCloseColorFlyout } from "./colorFlyout";
-import { ColorSwatches, ControlGroup, Divider, FillChoice, WidthChoices } from "./StyleControls";
+import { BarSeparator, ColorSwatches, ControlGroup, Divider, FillChoice, WidthChoices } from "./StyleControls";
 import { colorPatch } from "./styleHelpers";
 
 export type TextStyleKey = "bold" | "italic" | "underline";
@@ -53,8 +53,14 @@ export interface SelectionStyleProps {
   align?: "center" | "start";
   /** The colors behind one Color button that opens a flyout (the context bar, T42), not a row of swatches. */
   colorButton?: boolean;
-  /** What the color is: "text" (a note's writing) gives a "Text color" button, with a letter A for its icon, in the text options. */
+  /** What the color is: "text" (a note's writing) gives a "Text color" button, with a letter A for its icon. */
   strokeKind?: "color" | "text";
+  /** With `colorButton`: more color controls, beside these (a sticky note's Note color). */
+  moreColors?: ReactNode;
+  /** With `colorButton`: more size and style controls, after these (Bigger text and Smaller text). */
+  moreLook?: ReactNode;
+  /** With `colorButton`: only one half (a phone has the colors in its row and the rest behind Style). */
+  only?: "colors" | "look";
 }
 
 /**
@@ -74,6 +80,9 @@ export function SelectionStyle({
   align = "center",
   colorButton = false,
   strokeKind = "color",
+  moreColors,
+  moreLook,
+  only,
 }: SelectionStyleProps) {
   const dim = dark && strokePicks === STROKE_PICKS;
   const row = strokePicks === STROKE_PICKS ? "stroke" : strokePicks === HIGHLIGHTER_COLORS ? "highlighter" : undefined;
@@ -84,7 +93,82 @@ export function SelectionStyle({
       <FlyoutSwatches picks={strokePicks} row={row} value={value.stroke} dark={dim} onPick={pick} />
     </ColorButton>
   );
-  const inTextOptions = colorButton && parts.stroke && strokeKind === "text";
+  const textButtons =
+    textStyle && onTextStyle ? (
+      <ControlGroup title="Text">
+        {TEXT_STYLES.map((t) => (
+          <Tooltip key={t.key} label={t.name} shortcut={t.shortcut}>
+            <ToggleButton
+              variant="quiet"
+              iconOnly
+              icon={t.icon}
+              aria-label={t.name}
+              aria-keyshortcuts={`Control+${t.shortcut.slice(-1)}`}
+              pressed={textStyle[t.key] === true}
+              mixed={textStyle[t.key] === null}
+              onPressedChange={() => onTextStyle(t.key, textStyle[t.key] !== true)}
+            />
+          </Tooltip>
+        ))}
+      </ControlGroup>
+    ) : null;
+  const fillChoice = parts.fill ? (
+    <FillChoice fill={value.fill} stroke={value.stroke} onPick={(fill) => onChange({ fill })} />
+  ) : null;
+  const widths = parts.width ? (
+    <WidthChoices value={value.strokeWidth} onPick={(strokeWidth) => onChange({ strokeWidth })} />
+  ) : null;
+  // The toggles (line width, bold, italic, underline; in a drawer fill too) stay together on one line: when the bar
+  // is narrow this whole group wraps, never one toggle away from the others (the owner, 17 December 2026).
+  const toggleGroup = (children: ReactNode) => (
+    <div
+      role="group"
+      aria-label="Toggles"
+      data-testid="style-toggles"
+      className="flex flex-nowrap items-center gap-(--mc-size-gap)"
+    >
+      {children}
+    </div>
+  );
+
+  if (colorButton) {
+    // The context bar (docs/design-system.md): the colors together, a line, then size and line style.
+    const colors =
+      only !== "look" && (parts.stroke || parts.fill || moreColors) ? (
+        <>
+          {parts.stroke ? colorFlyout(strokeKind === "text" ? "text" : "palette") : null}
+          {moreColors}
+          {fillChoice}
+        </>
+      ) : null;
+    const look =
+      only !== "colors" && (widths || textButtons || moreLook) ? (
+        <>
+          {widths || textButtons
+            ? toggleGroup(
+                <>
+                  {widths}
+                  {widths && textButtons ? <Divider /> : null}
+                  {textButtons}
+                </>,
+              )
+            : null}
+          {moreLook}
+        </>
+      ) : null;
+    return (
+      <div
+        role="group"
+        aria-label={label}
+        data-testid={testId}
+        className={`flex max-w-full flex-wrap items-center gap-(--mc-size-gap) ${align === "start" ? "justify-start" : "justify-center"}`}
+      >
+        {colors}
+        {colors && look ? <BarSeparator /> : null}
+        {look}
+      </div>
+    );
+  }
   return (
     <div
       role="group"
@@ -92,65 +176,36 @@ export function SelectionStyle({
       data-testid={testId}
       className={`flex max-w-full flex-wrap items-center gap-(--mc-size-gap) ${align === "start" ? "justify-start" : "justify-center"}`}
     >
-      {parts.stroke && !inTextOptions ? (
-        colorButton ? (
-          colorFlyout("palette")
-        ) : (
-          <ColorSwatches
-            picks={strokePicks}
-            row={row}
-            value={value.stroke}
-            // A highlight's swatches always show their own colors; the board dims them on a dark canvas.
-            dark={dim}
-            onPick={pick}
-          />
-        )
+      {parts.stroke ? (
+        <ColorSwatches
+          picks={strokePicks}
+          row={row}
+          value={value.stroke}
+          // A highlight's swatches always show their own colors; the board dims them on a dark canvas.
+          dark={dim}
+          onPick={pick}
+        />
       ) : null}
-      {parts.fill || parts.width || (textStyle && onTextStyle) || inTextOptions ? (
+      {parts.fill || parts.width || textButtons ? (
         <>
-          {parts.stroke && !inTextOptions ? <Divider /> : null}
-          {/* The toggles (fill, line width, bold, italic, underline) stay together on one line: when the bar is
-              narrow this whole group wraps, never one toggle away from the others (the owner, 17 December 2026). */}
-          <div
-            role="group"
-            aria-label="Toggles"
-            data-testid="style-toggles"
-            className="flex flex-nowrap items-center gap-(--mc-size-gap)"
-          >
-            {parts.fill ? (
-              <FillChoice fill={value.fill} stroke={value.stroke} onPick={(fill) => onChange({ fill })} />
-            ) : null}
-            {parts.width ? (
-              <>
-                {parts.fill ? <Divider /> : null}
-                <WidthChoices value={value.strokeWidth} onPick={(strokeWidth) => onChange({ strokeWidth })} />
-              </>
-            ) : null}
-            {(textStyle && onTextStyle) || inTextOptions ? (
-              <>
-                {parts.fill || parts.width ? <Divider /> : null}
-                <ControlGroup title="Text">
-                  {inTextOptions ? colorFlyout("text") : null}
-                  {textStyle && onTextStyle
-                    ? TEXT_STYLES.map((t) => (
-                        <Tooltip key={t.key} label={t.name} shortcut={t.shortcut}>
-                          <ToggleButton
-                            variant="quiet"
-                            iconOnly
-                            icon={t.icon}
-                            aria-label={t.name}
-                            aria-keyshortcuts={`Control+${t.shortcut.slice(-1)}`}
-                            pressed={textStyle[t.key] === true}
-                            mixed={textStyle[t.key] === null}
-                            onPressedChange={() => onTextStyle(t.key, textStyle[t.key] !== true)}
-                          />
-                        </Tooltip>
-                      ))
-                    : null}
-                </ControlGroup>
-              </>
-            ) : null}
-          </div>
+          {parts.stroke ? <Divider /> : null}
+          {toggleGroup(
+            <>
+              {fillChoice}
+              {widths ? (
+                <>
+                  {parts.fill ? <Divider /> : null}
+                  {widths}
+                </>
+              ) : null}
+              {textButtons ? (
+                <>
+                  {parts.fill || parts.width ? <Divider /> : null}
+                  {textButtons}
+                </>
+              ) : null}
+            </>,
+          )}
         </>
       ) : null}
     </div>

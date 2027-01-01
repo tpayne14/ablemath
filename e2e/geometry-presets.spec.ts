@@ -12,7 +12,7 @@ import {
 } from "./helpers";
 
 const mode = (page: Page) => page.getByTestId("geometry-mode");
-const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]`);
+const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]:not([data-member])`);
 const handle = (page: Page, label: RegExp) =>
   page.locator("[data-handle]").and(page.getByRole("button", { name: label }));
 const more = (page: Page) => page.getByTestId("more-shapes");

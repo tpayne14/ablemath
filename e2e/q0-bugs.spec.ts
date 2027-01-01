@@ -153,7 +153,7 @@ test.describe("Geometry menus", () => {
     await expect(page.getByRole("tooltip")).toBeVisible();
     const menu = await openFlyout(page, "Constructions");
     await expect(menu).toBeVisible();
-    await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await expect(menu.getByRole("menuitemradio").last()).toBeVisible();
+    await expect(page.getByRole("tooltip").filter({ hasText: /^Constructions/ })).toHaveCount(0);
+    await expect(menu.getByRole("button").last()).toBeVisible();
   });
 });

@@ -208,8 +208,10 @@ test.describe("on a phone", () => {
     await addWithKeyboard(page, { kind: "Rectangle", x: 40, y: 200 });
     const bar = page.getByTestId("context-bar");
     await expect(bar).toBeVisible();
-    // The controls aren't in the row: one Style button is.
+    // The colors are in the row; line width is behind one Style button.
     await expect(bar.getByTestId("context-bar-row").getByRole("group", { name: "Color" })).toHaveCount(0);
+    await chooseBarColor(bar, "Red");
+    await bar.getByRole("button", { name: "Fill", exact: true }).click();
     const style = bar.getByRole("button", { name: "Style", exact: true });
     await expect(style).toHaveAttribute("aria-expanded", "false");
     await style.click();
@@ -218,9 +220,7 @@ test.describe("on a phone", () => {
     const box = (await floater.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
-    await chooseBarColor(floater, "Red");
     await floater.getByRole("button", { name: "Thick", exact: true }).click();
-    await floater.getByRole("button", { name: "Fill", exact: true }).click();
     await expect
       .poll(async () => (await boardObjects(page))[0])
       .toMatchObject({
@@ -311,11 +311,9 @@ test.describe("on a phone, with a coarse pointer", () => {
     const before = (await card.boundingBox())!;
     for (const name of ["ray", "pan", "select"]) {
       if (name === "ray") {
-        // Ray is in the Lines flyout: a first tap chooses the one shown, a second opens the others.
-        const lines = page.getByRole("button", { name: /^Lines: / });
-        await lines.tap();
-        await lines.tap();
-        await page.getByRole("menuitemradio", { name: "Ray" }).tap();
+        // Ray is in the Lines flyout: a tap chooses the one shown and opens the others.
+        await page.getByRole("button", { name: /^Lines: / }).tap();
+        await page.getByTestId("mode-flyout").getByRole("button", { name: "Ray" }).tap();
       } else await page.locator(`[data-graphing-tool="${name}"]`).tap();
       for (let i = 0; i < 6; i++) {
         await page.waitForTimeout(100);

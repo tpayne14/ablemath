@@ -64,6 +64,8 @@ export interface SettingsValues {
   motion: MotionSetting;
   /** Read-aloud speed: 0.5 (slow) to 2 (fast). */
   speechRate: number;
+  /** The grade of UEB braille for words on the board (roadmap 2.17): contracted (grade 2) or uncontracted (grade 1). */
+  brailleWords: "contracted" | "uncontracted";
   /**
    * A voice's voiceURI, or "" for the most natural voice on this device. Only the voice picker writes one, so a
    * saved online voice is one the person chose, and it is kept.
@@ -268,6 +270,7 @@ const BASE_SETTINGS: Omit<SettingsValues, "profiles" | "activeProfile" | "noProf
   colorTerms: false,
   showWires: true,
   showWireLetters: false,
+  brailleWords: "contracted",
 };
 
 export const DEFAULT_SETTINGS: SettingsValues = {

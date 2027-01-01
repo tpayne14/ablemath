@@ -9,7 +9,7 @@ import {
   createText,
   createTiles,
 } from "../../doc/factories";
-import { barActions, showsMoveAndResize, type BarContext } from "./contextBarActions";
+import { BAR_GROUPS, barActions, GROUP_OF, showsMoveAndResize, type BarContext } from "./contextBarActions";
 
 const can = {
   edit: true,
@@ -38,10 +38,12 @@ const frame = createFrame({ id: "f", position: { x: 0, y: 0 }, size: { width: 10
 const graph = createGraph({ id: "g", position: { x: 0, y: 0 } });
 
 describe("what a context bar offers", () => {
-  it("ends with Read aloud, More and Delete", () => {
-    for (const o of [text, shape, frame, graph]) {
-      const list = barActions(context([o]));
-      expect(list.slice(-3)).toEqual(["readAloud", "more", "delete"]);
+  it("ends with More and Delete, and keeps the groups in their one order", () => {
+    for (const o of [text, shape, words, frame, graph]) {
+      const list = barActions(context([o], { moveAndResize: true, frameHasContents: true }));
+      expect(list.slice(-3)).toEqual(["move", "more", "delete"]);
+      const groups = list.map((a) => BAR_GROUPS.indexOf(GROUP_OF[a]));
+      expect(groups).toEqual([...groups].sort((a, b) => a - b));
     }
   });
 
@@ -94,7 +96,7 @@ describe("a system's bar (P6)", () => {
   it("offers Edit, Link to graph, Solve, text size, Read aloud, More and Delete, and no Add function or Delete function (T44)", () => {
     for (const one of [system, single]) {
       const list = barActions(context([one]));
-      expect(list).toEqual(["edit", "linkSystem", "solve", "textSize", "readAloud", "more", "delete"]);
+      expect(list).toEqual(["edit", "solve", "linkSystem", "readAloud", "textSize", "more", "delete"]);
       expect(list).not.toContain("addFunction");
       expect(list).not.toContain("removeFunction");
     }
@@ -111,8 +113,8 @@ describe("a sticky note's bar (P9)", () => {
   const note = createNote({ id: "n", position: { x: 0, y: 0 }, text: "hi" });
   const other = createNote({ id: "n2", position: { x: 0, y: 0 }, color: "pink" });
 
-  it("offers Edit, Note color, the text size, Read aloud, More and Delete", () => {
-    expect(barActions(context([note]))).toEqual(["editText", "noteColor", "textSize", "readAloud", "more", "delete"]);
+  it("offers Edit, Read aloud, Note color, the text size, More and Delete", () => {
+    expect(barActions(context([note]))).toEqual(["editText", "readAloud", "noteColor", "textSize", "more", "delete"]);
   });
 
   it("offers the color for several notes together, but not mixed with other objects", () => {
@@ -147,7 +149,7 @@ describe("Move and resize", () => {
 
     it("offers the selection's own actions and none that belong to one object", () => {
       const list = barActions(context([graph, graph2]));
-      expect(list).toEqual(["align", "readAloud", "more", "delete"]);
+      expect(list).toEqual(["readAloud", "align", "more", "delete"]);
       for (const mixed of [
         [shape, text],
         [graph, table],
