@@ -102,7 +102,54 @@ export function showsMoveAndResize(
   );
 }
 
-/** The actions of the bar for these objects, in the order they are drawn (the style controls come before them). */
+/**
+ * The bar's groups, in their one order for every kind of object (docs/design-system.md, "The contextual bar").
+ * A thin line separates each group that has something in it from the next.
+ */
+export const BAR_GROUPS = ["main", "content", "colors", "look", "arrange", "delete"] as const;
+export type BarGroup = (typeof BAR_GROUPS)[number];
+
+/**
+ * Which group each action is in. The style controls are not actions: the colors (text or line color, fill) join
+ * "colors" and the line width, bold, italic and underline join "look" (SelectionStyle).
+ */
+export const GROUP_OF: Record<BarAction, BarGroup> = {
+  edit: "main",
+  editText: "main",
+  editShapeText: "main",
+  solve: "main",
+  changeWord: "main",
+  fillBoxes: "main",
+  editTable: "main",
+  openQuestion: "main",
+  editGridMath: "main",
+  rename: "main",
+  linkSystem: "content",
+  listen: "content",
+  makeSquare: "content",
+  boxMenu: "content",
+  boxHint: "content",
+  factoredForm: "content",
+  moveGridTerm: "content",
+  putInBoxes: "content",
+  makeEquation: "content",
+  swapTable: "content",
+  describe: "content",
+  replace: "content",
+  emptyFrame: "content",
+  readAloud: "content",
+  noteColor: "colors",
+  textFormat: "look",
+  textSize: "look",
+  align: "arrange",
+  move: "arrange",
+  more: "arrange",
+  delete: "delete",
+};
+
+/**
+ * The actions of the bar for these objects, in the order they are drawn: by group (BAR_GROUPS), and inside a
+ * group in the order added here. */
 export function barActions(ctx: BarContext): BarAction[] {
   const { objects, can } = ctx;
   if (!objects.length) return [];
@@ -163,5 +210,6 @@ export function barActions(ctx: BarContext): BarAction[] {
   add("move", ctx.moveAndResize);
   add("more");
   add("delete");
-  return out;
+  // A stable sort: groups in order, and the order added here inside each.
+  return out.sort((a, b) => BAR_GROUPS.indexOf(GROUP_OF[a]) - BAR_GROUPS.indexOf(GROUP_OF[b]));
 }

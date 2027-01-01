@@ -301,7 +301,7 @@ test.describe("algebra tiles", () => {
     await expect(label).toHaveText(/Algebra tiles/);
     await page.keyboard.press("Enter");
     await expect.poll(() => selectedIds(page)).toHaveLength(1);
-    await expect(label).toHaveText(/^Style of/);
+    await expect(label).toHaveText("Algebra tiles tools, part 1");
     await scanTo(/^Algebra tiles tools/);
     await page.keyboard.press("Enter");
     await scanTo("Edit tiles");

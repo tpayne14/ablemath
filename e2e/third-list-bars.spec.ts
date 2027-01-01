@@ -55,7 +55,7 @@ test.describe("T-A: context bars and layers", () => {
     await expect(page.locator(".mc-text-editor")).toHaveCount(0);
   });
 
-  test("T3: a shape's toggles (fill, width) share one group on one line, and keep the bar's size when toggled", async ({
+  test("T3: a shape's line widths share one group on one line, and keep the bar's size when toggled", async ({
     page,
   }) => {
     await openApp(page);
@@ -63,7 +63,7 @@ test.describe("T-A: context bars and layers", () => {
     const shapeBar = bar(page, "Rectangle tools");
     const toggles = shapeBar.getByTestId("style-toggles");
     await expect(toggles).toBeVisible();
-    const names = ["Fill", "Thin", "Medium", "Thick"];
+    const names = ["Thin", "Medium", "Thick"];
     const tops = [];
     for (const name of names) {
       const b = (await toggles.getByRole("button", { name }).boundingBox())!;
@@ -71,7 +71,7 @@ test.describe("T-A: context bars and layers", () => {
     }
     expect(new Set(tops).size).toBe(1);
     const before = (await shapeBar.boundingBox())!;
-    await toggles.getByRole("button", { name: "Fill" }).click();
+    await shapeBar.getByRole("button", { name: "Fill", exact: true }).click();
     await toggles.getByRole("button", { name: "Thick" }).click();
     const after = (await shapeBar.boundingBox())!;
     expect(Math.round(after.width)).toBe(Math.round(before.width));
