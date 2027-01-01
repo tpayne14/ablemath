@@ -241,38 +241,36 @@ export function ContextBar({
         // The Board panel covers the board, and leaves no room under it for even one row: not shown, rather than over it.
         const noRoom = area?.underPanel && area.height < BAR_MARGIN * 2 + MIN_SHRUNK;
         if (union && area && !noRoom) {
-          let room: Box = area;
-          const fit = () => {
+          /** Where it goes with this room, and its size there. */
+          const settle = (room: Box) => {
             // Never wider than the board it floats over (the drawers take the right of it): it wraps instead.
             el.style.maxWidth = `${Math.max(0, room.width - 16)}px`;
             // Measured at its full height: a shrunk bar (placeBar's `maxHeight`) scrolls instead of covering the object.
             el.style.maxHeight = "";
-            return { width: el.offsetWidth, height: el.offsetHeight };
+            const size = { width: el.offsetWidth, height: el.offsetHeight };
+            const box = (at: ReturnType<typeof placeBar>): Box => ({
+              left: at.left,
+              top: at.top,
+              width: size.width,
+              height: at.maxHeight ?? size.height,
+            });
+            let at = placeBar(union, size, room, pinned);
+            // Never over the top bars (the menu and command box, the read-aloud island): where the bar would touch one,
+            // the space it may use starts below them (the owner, 17 December 2026, T47 and T48).
+            const lowest = topBarsBottom(el, box(at));
+            if (lowest !== null && lowest + 8 > room.top)
+              at = placeBar(
+                union,
+                size,
+                { ...room, top: lowest + 8, height: Math.max(0, room.top + room.height - lowest - 8) },
+                pinned,
+              );
+            return { at, box: box(at) };
           };
-          let size = fit();
-          let at = placeBar(union, size, room, pinned);
+          let { at, box } = settle(area);
           // Where it would touch the zoom, undo or page buttons, its room is only what is between them.
-          const near = { left: at.left - 8, top: at.top - 8, width: size.width + 16, height: size.height + 16 };
-          if (area.corners.some((c) => overlaps(near, c))) {
-            room = area.between;
-            size = fit();
-            at = placeBar(union, size, room, pinned);
-          }
-          // Never over the top bars (the menu and command box, the read-aloud island): where the bar would touch one,
-          // the space it may use starts below them (the owner, 17 December 2026, T47 and T48).
-          const lowest = topBarsBottom(el, {
-            left: at.left,
-            top: at.top,
-            width: size.width,
-            height: at.maxHeight ?? size.height,
-          });
-          if (lowest !== null && lowest + 8 > room.top)
-            at = placeBar(
-              union,
-              size,
-              { ...room, top: lowest + 8, height: Math.max(0, room.top + room.height - lowest - 8) },
-              pinned,
-            );
+          const near = { left: box.left - 8, top: box.top - 8, width: box.width + 16, height: box.height + 16 };
+          if (area.corners.some((c) => overlaps(near, c))) ({ at, box } = settle(area.between));
           el.style.maxHeight = at.maxHeight ? `${at.maxHeight}px` : "";
           el.style.overflowY = at.maxHeight ? "auto" : "";
           el.style.visibility = "visible";
@@ -280,7 +278,7 @@ export function ContextBar({
           // left and top, not a transform: a transform would make the menus (fixed to the screen) follow the bar.
           el.style.left = `${Math.round(at.left)}px`;
           el.style.top = `${Math.round(at.top)}px`;
-          coverHint({ left: at.left, top: at.top, width: size.width, height: at.maxHeight ?? size.height });
+          coverHint(box);
         } else {
           el.style.visibility = "hidden";
           coverHint(null);

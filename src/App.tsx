@@ -488,6 +488,12 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   /** Something covers the board and sidebar: they're out of reach until it closes. */
   const covered = Boolean(graphing || geometryOpen || tilesOpen);
   const [canvasReady, setCanvasReady] = useState(false);
+  // The same, known from the moment the tools are drawn as ready: a key pressed just then isn't lost (the listener
+  // below is renewed a little later, and later still on a slow computer).
+  const canvasReadyNow = useRef(false);
+  useLayoutEffect(() => {
+    canvasReadyNow.current = canvasReady;
+  }, [canvasReady]);
   /** Text or a table being edited in place on the board (reported by the canvas). */
   const [boardEditing, setBoardEditing] = useState<"text" | "note" | "table" | "gridMath" | "gridMove" | null>(null);
   /** The table whose "Link to graph…" dialog is open. */
@@ -877,6 +883,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       if (target?.closest("[data-testid=geometry-mode]")) return;
       if (!inCanvas && !target?.closest("header, [data-floating-bar]") && target !== document.body) return;
       const letters = useSettings.getState().letterShortcuts;
+      const ready = canvasReady || canvasReadyNow.current;
       // Shift + A opens the Add menu (the owner's decision, 1 January 2027; Ctrl + A stays Select all). Caps Lock's
       // "A" without Shift is still the Arrow tool. Not in an editor (its buttons are typing too) or a mode.
       if (letters && e.shiftKey && e.key.toLowerCase() === "a") {
@@ -885,7 +892,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         const busy = document.querySelector(
           "[data-testid=inline-math-shield], [data-graph-edit], .mc-table-editor, .mc-grid-editor, .mc-text-editor, [data-testid=tile-mode], [data-testid=interactive-graphing]",
         );
-        if (canvasReady && !busy && !e.repeat) setAddRequest((n) => n + 1);
+        if (ready && !busy && !e.repeat) setAddRequest((n) => n + 1);
         return;
       }
       // I: the selected graph in Interactive graphing, or the selected geometry in Geometry mode.
@@ -906,7 +913,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
         setCommandRequest((n) => n + 1);
         return;
       }
-      const next = letters && canvasReady ? toolForKey(e.key) : undefined;
+      const next = letters && ready ? toolForKey(e.key) : undefined;
       if (next || (letters && e.key === "?") || inCanvas) {
         e.preventDefault();
         e.stopPropagation();

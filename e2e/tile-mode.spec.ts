@@ -349,10 +349,14 @@ test("screenshots: the bank, a mat on the board", async ({ page }) => {
   await expect(async () => {
     const outline = (await page.locator(".mc-selection-outline").first().boundingBox())!;
     const card = (await page.getByTestId("tile-card").boundingBox())!;
-    expect(Math.abs(outline.x - card.x)).toBeLessThan(3);
-    expect(Math.abs(outline.y - card.y)).toBeLessThan(3);
-    expect(Math.abs(outline.width - card.width)).toBeLessThan(4);
-    expect(Math.abs(outline.height - card.height)).toBeLessThan(4);
+    // The outline stands the same little way outside the mat on every side (OUTLINE_GAP, and half its line).
+    const gaps = [
+      card.x - outline.x,
+      card.y - outline.y,
+      outline.x + outline.width - (card.x + card.width),
+      outline.y + outline.height - (card.y + card.height),
+    ];
+    for (const gap of gaps) expect(Math.abs(gap - 4.25)).toBeLessThan(2);
   }).toPass();
   // Zero pairs are a labelled button, unavailable until a pair touches.
   await expect(page.getByRole("button", { name: "Remove zero pairs" })).toHaveAttribute("aria-disabled", "true");
