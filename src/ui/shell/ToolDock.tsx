@@ -98,6 +98,9 @@ export function ToolDock({
     <span aria-hidden="true" data-scan-break="" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />
   );
   const shape = TOOL_INFO[lastShape];
+  // The first two and the last two are never split between rows, so no row is ever left with one button (the + alone).
+  const pair = "flex shrink-0 items-center gap-(--mc-size-gap)";
+  const tail = inline.length ? inline.slice(-1) : writing.slice(-1);
   return (
     <nav
       ref={nav}
@@ -113,7 +116,7 @@ export function ToolDock({
         aria-label="Tools"
         className="flex w-max items-center gap-(--mc-size-gap) min-[48rem]:w-auto min-[48rem]:flex-wrap min-[48rem]:justify-center"
       >
-        {POINTERS.map(button)}
+        <span className={pair}>{POINTERS.map(button)}</span>
         {divider}
         {DRAWING.map(button)}
         {hasShapes ? (
@@ -129,7 +132,7 @@ export function ToolDock({
           />
         ) : null}
         {divider}
-        {writing.map(button)}
+        {writing.filter((t) => !tail.includes(t)).map(button)}
         {inline.length ? divider : null}
         {workspace.id === "all" ? null : (
           // The course's name, then only its tools. The other tools stay reachable from the command box and by key.
@@ -137,24 +140,27 @@ export function ToolDock({
             {workspace.label}
           </span>
         )}
-        {inline.map(button)}
-        {divider}
-        <ToolButton
-          look="dock"
-          nameBySize
-          label="Add object"
-          icon={<Plus size={20} />}
-          pressed={null}
-          onSelect={() => setAddOpen((was) => !was)}
-          ref={addButton}
-          disabled={!canvasReady}
-          shortcut={letters ? "Shift + A" : undefined}
-          aria-keyshortcuts={letters ? "Shift+A" : undefined}
-          aria-haspopup="listbox"
-          aria-expanded={addOpen}
-          aria-controls={addOpen ? addMenuId : undefined}
-          className="shrink-0"
-        />
+        {inline.filter((t) => !tail.includes(t)).map(button)}
+        <span className={pair}>
+          {tail.map(button)}
+          {divider}
+          <ToolButton
+            look="dock"
+            nameBySize
+            label="Add object"
+            icon={<Plus size={20} />}
+            pressed={null}
+            onSelect={() => setAddOpen((was) => !was)}
+            ref={addButton}
+            disabled={!canvasReady}
+            shortcut={letters ? "Shift + A" : undefined}
+            aria-keyshortcuts={letters ? "Shift+A" : undefined}
+            aria-haspopup="listbox"
+            aria-expanded={addOpen}
+            aria-controls={addOpen ? addMenuId : undefined}
+            className="shrink-0"
+          />
+        </span>
         <AddMenu
           open={addOpen}
           anchor={addButton}

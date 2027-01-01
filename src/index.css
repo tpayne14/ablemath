@@ -582,6 +582,8 @@ html[data-motion="reduce"] .mc-key-hint {
 }
 [data-shell][data-cramped] [data-dock-column] {
   max-width: 100%;
+  /* Nothing is beside the dock in a tray. */
+  margin-inline: 0 !important;
 }
 [data-shell][data-cramped] :is(#board-panel, #class-panel) > :first-child {
   flex-wrap: wrap;

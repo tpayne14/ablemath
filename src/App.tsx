@@ -119,6 +119,7 @@ import { ShortcutsDialog } from "./ui/ShortcutsDialog";
 import { Button as BaseButton, Dialog } from "./ui/base";
 import { BoardPanel, type BoardTab } from "./ui/shell/BoardPanel";
 import { ToolDock } from "./ui/shell/ToolDock";
+import { useDockFit } from "./ui/shell/useDockFit";
 import { HistoryBar, ZoomBar } from "./ui/shell/ZoomBar";
 import { stepScale } from "./ui/shell/textScale";
 import { useKeyboardGuard } from "./ui/math/useKeyboardGuard";
@@ -512,7 +513,6 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   // the bottom, and a phone held sideways (or any screen as short) has an icon-only column.
   const compact = useMediaQuery("(width <= 760px), (height <= 520px)");
   // On a wide screen the zoom and undo corners sit at the dock's level; otherwise they're a row above it.
-  const wideScreen = useMediaQuery("(width >= 80rem)");
   const shortScreen = useMediaQuery("(height <= 520px)");
   const rememberedText = useSettings((s) => s.textSizes.text);
   const buttonSize = useSettings((s) => s.buttonSize);
@@ -1919,8 +1919,11 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const phoneDrawerOpen = phone && (panelOpen || classOpen);
   const boardInert = phoneDrawerOpen || covered;
   // The Board panel floats over the board and moves nothing, so it doesn't change where the corners sit.
+  // The corners sit beside the dock only while it keeps to one row there (useDockFit); otherwise in a row above it.
   // A keeper's own controls (Hand in) need the room the dock would take, so the corners go above it.
-  const cornersBesideDock = wideScreen && buttonSize === "compact" && !keeper?.controls;
+  const dockFit = useDockFit(bottomBar, `${textScale} ${buttonSize} ${covered} ${Boolean(keeper?.paused)}`);
+  const beside = !phone && buttonSize === "compact" && !keeper?.controls && dockFit.beside ? dockFit : null;
+  const cornersBesideDock = beside !== null;
   const panelButton = useRef<HTMLButtonElement>(null);
   // Large text and buttons on a short or narrow screen: the floating rows become two scrolling trays (useCramped).
   const shellArea = useRef<HTMLDivElement>(null);
@@ -2164,7 +2167,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   {/* The tool style bar (for the drawing tool in hand) just above the dock, which is centered. */}
                   <div
                     data-dock-column=""
-                    className={`flex min-w-0 flex-col items-center gap-2 ${cornersBesideDock ? "mx-auto max-w-[calc(100%-36rem)]" : ""} ${geometryOpen || graphing || tilesOpen ? "hidden" : ""}`}
+                    style={beside ? { marginLeft: beside.marginLeft, marginRight: beside.marginRight } : undefined}
+                    className={`flex min-w-0 flex-col items-center gap-2 ${geometryOpen || graphing || tilesOpen ? "hidden" : ""}`}
                   >
                     {toolStyle && !placement && tool !== "select" && canvasReady && !boardInert && !paused ? (
                       <ToolStyleBar

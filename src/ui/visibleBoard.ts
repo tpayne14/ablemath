@@ -25,6 +25,25 @@ export function visibleBoardArea(): PixelRect | null {
   // zoom bar and the undo bar at the left and right edges take it off that side (so the area does not depend on
   // where the thing to be shown is, and the view cannot go back and forth).
   const third = board.width / 3;
+  for (const box of bottomControls()) {
+    if (box.top <= top) continue;
+    if (box.right <= board.left + third) left = Math.max(left, box.right + GAP);
+    else if (box.left >= board.right - third) right = Math.min(right, box.left - GAP);
+    else bottom = Math.min(bottom, box.top - GAP);
+  }
+  // The math keyboard covers the bottom of the page.
+  const big = useBigKeyboard.getState().height;
+  const mathlive = window.mathVirtualKeyboard?.visible ? Math.round(window.mathVirtualKeyboard.boundingRect.height) : 0;
+  const keyboard = Math.max(big, mathlive);
+  if (keyboard) bottom = Math.min(bottom, window.innerHeight - keyboard - GAP);
+  const viewport = window.visualViewport;
+  if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - GAP);
+  return { left, top, right, bottom: Math.max(top, bottom) };
+}
+
+/** Where each pressable island along the bottom is: the dock, a tool's bar above it, the zoom and undo corners. */
+function bottomControls(): DOMRect[] {
+  const boxes: DOMRect[] = [];
   for (const bar of document.querySelectorAll<HTMLElement>("[data-canvas-bar=bottom]"))
     for (const control of bar.querySelectorAll<HTMLElement>("*")) {
       if (getComputedStyle(control).pointerEvents !== "auto") continue;
@@ -36,17 +55,33 @@ export function visibleBoardArea(): PixelRect | null {
       )
         continue;
       const box = control.getBoundingClientRect();
-      if (box.width <= 0 || box.height <= 0 || box.top <= top) continue;
-      if (box.right <= board.left + third) left = Math.max(left, box.right + GAP);
-      else if (box.left >= board.right - third) right = Math.min(right, box.left - GAP);
-      else bottom = Math.min(bottom, box.top - GAP);
+      if (box.width > 0 && box.height > 0) boxes.push(box);
     }
-  // The math keyboard covers the bottom of the page.
-  const big = useBigKeyboard.getState().height;
-  const mathlive = window.mathVirtualKeyboard?.visible ? Math.round(window.mathVirtualKeyboard.boundingRect.height) : 0;
-  const keyboard = Math.max(big, mathlive);
-  if (keyboard) bottom = Math.min(bottom, window.innerHeight - keyboard - GAP);
+  return boxes;
+}
+
+/**
+ * The area to show a typed field and its menu in when no math keyboard is up: only what would really cover it takes
+ * room (a bar along the bottom that lies across it), and the view only ever moves up or down for it, never sideways.
+ */
+export function areaForField(field: PixelRect): PixelRect | null {
+  const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+  const seen = visibleBoardArea();
+  if (!board || !seen) return null;
+  const GAP = 8;
+  let bottom = board.bottom;
+  for (const box of bottomControls())
+    if (box.left < field.right && box.right > field.left && box.top > seen.top)
+      bottom = Math.min(bottom, box.top - GAP);
   const viewport = window.visualViewport;
   if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - GAP);
-  return { left, top, right, bottom: Math.max(top, bottom) };
+  // Wider than the field on both sides by more than the margin bringIntoView keeps: no sideways move.
+  const SPARE = 32;
+  return {
+    left: field.left - SPARE,
+    right: field.right + SPARE,
+    // Never a move downwards for a field that is already near the top of the board.
+    top: Math.min(seen.top, field.top - SPARE),
+    bottom: Math.max(seen.top, bottom),
+  };
 }
