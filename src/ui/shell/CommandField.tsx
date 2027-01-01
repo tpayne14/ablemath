@@ -4,6 +4,7 @@ import { Button } from "../base";
 import { useVoice } from "../../voice/voice";
 import { VoiceButton, VoiceStrip } from "../VoiceControls";
 import { allSuggestions, rowsFor, type Run } from "./commands";
+import { KEY } from "../base/styles";
 
 export interface CommandFieldProps {
   /** A request to focus the field (the `/` key, Ctrl or ⌘ + K): each new number asks again. */
@@ -180,10 +181,7 @@ export function CommandField({ focusRequest, onRun, onReturnFocus, phone = false
           />
         </span>
         {open ? null : (
-          <kbd
-            aria-hidden="true"
-            className="shrink-0 rounded-(--mc-radius-sm) bg-bg px-1.5 text-(length:--mc-text-sm) text-muted shadow-[0_0_0_1px_var(--mc-line)]"
-          >
+          <kbd aria-hidden="true" className={`text-muted ${KEY}`}>
             /
           </kbd>
         )}

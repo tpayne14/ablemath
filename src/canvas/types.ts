@@ -191,7 +191,7 @@ export interface CanvasController {
    * this zoom; never zooming in. A box that stays the same size on screen whatever the zoom (a card of lines and keys)
    * passes `zoom: false`: zooming out would not shrink it, so the view only pans. The one way a feature moves the view to show something. True if the view moved.
    */
-  bringIntoView(box: PixelRect, area: PixelRect, options?: { zoom?: boolean }): boolean;
+  bringIntoView(box: PixelRect, area: PixelRect, options?: { zoom?: boolean; atOnce?: boolean }): boolean;
   /** Goes back to the view `zoomToObject` left, the same way. Does nothing if it wasn't used. */
   restoreView(): void;
   /** The color, fill and line width new drawings get. */

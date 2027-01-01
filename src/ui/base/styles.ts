@@ -59,6 +59,10 @@ export const OPENED =
 export const TRAY =
   "rounded-[calc(var(--mc-radius)+0.1875rem)] border border-solid border-(--mc-tray-edge,transparent) bg-surface-2 p-0.5";
 
+/** A key's name, as in "Shift + A": on a `<kbd>`, wherever one is shown. */
+export const KEY =
+  "shrink-0 rounded-(--mc-radius-sm) bg-surface px-1.5 py-px font-sans text-(length:--mc-text-sm) font-normal shadow-[0_0_0_1px_var(--mc-line)]";
+
 /** The icon beside or above a name, at --mc-size-icon. */
 export const ICON = "inline-flex shrink-0 items-center justify-center [&>svg]:size-(--mc-size-icon)";
 

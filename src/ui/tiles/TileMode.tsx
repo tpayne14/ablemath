@@ -969,10 +969,9 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
           }}
         >
           <div
-            className="relative mx-auto transition-opacity duration-300"
+            className="relative mx-auto w-max min-w-full transition-opacity duration-300"
             style={{
               opacity: settled ? 1 : 0,
-              width: cardW,
               // The same box the board's mat is zoomed into (see the zoom above), so the two lie one on the other.
               marginTop: MARGIN + Math.max(0, (stageSize.height - 3 * MARGIN - trayHeight - cardH) / 2),
               marginBottom: MARGIN,
@@ -981,7 +980,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             <div
               ref={cardRef}
               data-testid="tile-card"
-              className={`relative rounded-md bg-white shadow-md ${dark ? "mc-embed-dark" : ""}`}
+              className={`relative mx-auto rounded-md bg-white shadow-md ${dark ? "mc-embed-dark" : ""}`}
               style={{ width: cardW, height: cardH, color: "#1e1e1e" }}
             >
               <svg
@@ -1195,7 +1194,11 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
               role="group"
               aria-label="Tile tray"
               data-testid="tile-tray"
-              className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-2 text-fg shadow-(--mc-shadow)"
+              className="mx-auto mt-2 flex w-fit flex-wrap items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-2 text-fg shadow-(--mc-shadow)"
+              // As wide as the room, never as wide as the mat: the mat's size comes from the tray's height, so a tray
+              // that wrapped by the mat's width made the two chase each other and the whole screen flickered (the
+              // owner's report, 1 January 2027).
+              style={{ maxWidth: Math.max(0, stageSize.width - 2 * (stageSize.width > 600 ? SIDE : MARGIN)) }}
             >
               {BANK.map((tile) => {
                 const label = `${tile.sign === "negative" ? "−" : "+"}${tile.kind === "xx" ? `${variable}²` : tile.kind === "x" ? variable : "1"}`;

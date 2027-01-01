@@ -7,6 +7,7 @@ import { Button, Menu, type MenuItem } from "../base";
 import { focusField } from "../focusField";
 import { ColorMenu, Swatch } from "../shell/ColorMenu";
 import { bigKeyboardChosen, manageKeyboard, showMathKeyboard } from "./keyboardPolicy";
+import { mathPlaceholder } from "./mathPlaceholder";
 import { onVirtualReturn } from "./virtualReturn";
 import { sayWhereAmI } from "./whereAmI";
 
@@ -106,7 +107,7 @@ export function FunctionRow(props: FunctionRowProps) {
   }, [latex]);
 
   useEffect(() => {
-    if (field.current) field.current.placeholder = props.placeholder ?? "";
+    if (field.current) field.current.placeholder = mathPlaceholder(props.placeholder ?? "");
   }, [props.placeholder]);
 
   useEffect(() => {

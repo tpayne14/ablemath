@@ -1,6 +1,7 @@
 import type { MathfieldElement } from "mathlive";
 import { Check, Minus, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import type { CanvasController } from "../canvas";
 import { newId } from "../doc/factories";
 import { SYSTEM_FUNCTIONS_MAX, type SystemFunction } from "../doc/types";
 import { plainLetters } from "../math/mathlive-setup";
@@ -11,7 +12,7 @@ import { focusField } from "./focusField";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
 import { MathInsertKeys } from "./math/InsertKeys";
 import { onVirtualReturn } from "./math/virtualReturn";
-import { useKeyboardInset } from "./math/useKeyboardInset";
+import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
 import type { SystemEdit } from "./inlineEdit";
 import { rememberFocusedFunction } from "./system/functionKind";
 
@@ -28,14 +29,22 @@ export function InlineSystemEditor(props: {
   edit: SystemEdit;
   at: { x: number; y: number };
   zoom: number;
+  /** The board, so the view can move to keep the system above the keyboard. */
+  canvas?: RefObject<CanvasController | null>;
   /** Finishes with the functions as typed; `byKeyboard` hands the focus back to the board. */
   onDone(rows: readonly SystemFunction[], byKeyboard: boolean): void;
 }) {
   const { edit, at, zoom } = props;
-  const keyboardInset = useKeyboardInset();
   const [rows, setRows] = useState<readonly SystemFunction[]>(edit.rows);
   const [openedAt] = useState(() => performance.now());
   const holder = useRef<HTMLDivElement>(null);
+  const { pos, overhang } = useKeepAboveKeyboard({
+    canvas: props.canvas,
+    holder,
+    position: edit.position,
+    at,
+    objectId: edit.id,
+  });
   const fields = useRef(new Map<string, MathfieldElement>());
   const [startRow] = useState(() => edit.focusRow ?? edit.rows[0]!.id);
   const current = useRef<string>(startRow);
@@ -142,7 +151,7 @@ export function InlineSystemEditor(props: {
             finishRef.current(true);
           }
         }}
-        style={{ left: at.x, top: keyboardInset ? Math.min(at.y, window.innerHeight - keyboardInset - 160) : at.y }}
+        style={{ left: pos.x, top: pos.y }}
       >
         <div role="group" aria-label="System of equations" className="flex items-stretch gap-1">
           <span
@@ -190,7 +199,7 @@ export function InlineSystemEditor(props: {
           role="toolbar"
           aria-label="System of equations"
           className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-1 shadow-(--mc-shadow)"
-          style={{ maxWidth: Math.max(160, window.innerWidth - at.x - 8) }}
+          style={{ maxWidth: Math.max(160, window.innerWidth - pos.x - 8), marginTop: overhang || undefined }}
           onMouseDown={(e) => e.preventDefault()}
         >
           <MathInsertKeys target={() => fields.current.get(current.current) ?? null} />

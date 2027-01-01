@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { DWELL_HINT, hintFor, scanningHint, touchHintFor, type Hint, type HintContext } from "../hints";
 import { useConnectMode } from "../connectMode";
 import { useSettings, useMediaQuery } from "../../settings/settings";
+import { KEY } from "../base/styles";
 
 /**
  * A key hint (docs/design-system.md, "Key hint"): one quiet line saying how to use what's in hand. No box,
@@ -34,11 +35,7 @@ export function KeyHint({
       {parts.map((part, i) => (
         <Fragment key={i}>
           {i ? " · " : null}
-          {part.key ? (
-            <kbd className="rounded-(--mc-radius-sm) bg-surface px-1.5 py-px font-sans shadow-[0_0_0_1px_var(--mc-line)]">
-              {part.key}
-            </kbd>
-          ) : null}
+          {part.key ? <kbd className={KEY}>{part.key}</kbd> : null}
           {part.key ? " " : null}
           {part.text}
         </Fragment>

@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ICON, FOCUS_RING, POPUP, SEARCH, SEARCH_INPUT } from "./styles";
+import { ICON, FOCUS_RING, KEY, POPUP, SEARCH, SEARCH_INPUT } from "./styles";
 import { MENU_ITEM, MENU_TITLE } from "./menuStyles";
 
 export interface SearchMenuOption {
@@ -50,6 +50,8 @@ export interface SearchMenuProps<T extends SearchMenuOption = SearchMenuOption> 
    * puts scanning into its typing panel, and the options are what it should scan. The box is still a Tab or a press away.
    */
   focusSearch?: boolean;
+  /** The key that opens the menu ("Shift + A"), shown beside the search box. */
+  shortcut?: string | undefined;
   /** The id of the menu's box, which the anchor's `aria-controls` names while it is open. */
   id: string;
 }
@@ -76,6 +78,7 @@ export function SearchMenu<T extends SearchMenuOption>(props: SearchMenuProps<T>
     empty = "Nothing fits that.",
     id,
     focusSearch = true,
+    shortcut,
   } = props;
   if (!open) return null;
   return (
@@ -90,6 +93,7 @@ export function SearchMenu<T extends SearchMenuOption>(props: SearchMenuProps<T>
       empty={empty}
       id={id}
       focusSearch={focusSearch}
+      shortcut={shortcut}
     />
   );
 }
@@ -105,6 +109,7 @@ function Popup<T extends SearchMenuOption>({
   empty,
   id,
   focusSearch,
+  shortcut,
 }: Omit<SearchMenuProps<T>, "open" | "focusSearch"> & { empty: string; focusSearch: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -257,6 +262,11 @@ function Popup<T extends SearchMenuOption>({
           }}
           onKeyDown={onKeyDown}
         />
+        {shortcut ? (
+          <kbd aria-hidden="true" className={`text-muted ${KEY}`}>
+            {shortcut}
+          </kbd>
+        ) : null}
       </label>
       <div
         id={listId}

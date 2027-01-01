@@ -3011,7 +3011,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
           options?.zoom !== false,
         );
         if (to === s.view) return false;
-        animateTo(to);
+        animateTo(to, options?.atOnce);
         return true;
       },
       restoreView: () => {
