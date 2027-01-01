@@ -101,7 +101,8 @@ test.describe("Track N accessibility", () => {
         { theme, buttonSize: "largest", motion: "reduce" },
       );
       await board(page);
-      await box(page).fill("connect graph 1 function 1 to table 1 column y");
+      // The function stays free, so that its point has the table's column to offer.
+      await box(page).fill("connect equation 1 to graph 1");
       await page.keyboard.press("Enter");
       await expect(wires(page)).toHaveCount(1);
       await box(page).fill("show the equations");

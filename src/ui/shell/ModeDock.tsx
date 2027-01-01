@@ -397,6 +397,7 @@ function FlyoutButton({
             role="group"
             aria-label={item.flyout}
             data-mode-flyout=""
+            data-anim="rise"
             data-floating-bar=""
             data-testid={item.menuTestId ?? "mode-flyout"}
             onKeyDown={onKey}
