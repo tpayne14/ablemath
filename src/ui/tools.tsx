@@ -92,6 +92,13 @@ export const TOOL_INFO: Record<AppTool, ToolInfo> = {
   // The owner's request, 16 December 2026 (item 19). N is Number line's, so Note takes the K of sticky.
   note: { label: "Note", hint: "Click to place a sticky note", icon: <StickyNote size={ICON} />, key: "K" },
   formula: { label: "Formula", hint: "Click and type math", icon: <Radical size={ICON} />, key: "F" },
+  // The owner's wish from ModMath, 18 December 2026 (Track P). T, G, B, M, O and the rest are taken: X, as in boXes.
+  gridMath: {
+    label: "Grid math",
+    hint: "Write math one term to a box of the grid",
+    icon: <Grid3x3 size={ICON} />,
+    key: "X",
+  },
   graph: { label: "Graph", hint: "Draw a box, then type a function", icon: <ChartSpline size={ICON} />, key: "G" },
   // Its own tool, beside Graph (the owner's request, 1 December 2026; the prototype's Number line).
   numberLine: {
@@ -109,13 +116,6 @@ export const TOOL_INFO: Record<AppTool, ToolInfo> = {
   },
   // T is Text's, so Table takes the letter it's said with.
   table: { label: "Table", hint: "Click to place a table of values", icon: <TableIcon size={ICON} />, key: "B" },
-  // The owner's wish from ModMath, 18 December 2026 (Track P). T, G, B, M, O and the rest are taken: X, as in boXes.
-  gridMath: {
-    label: "Grid math",
-    hint: "Write math one term to a box of the grid",
-    icon: <Grid3x3 size={ICON} />,
-    key: "X",
-  },
   eraser: { label: "Eraser", hint: "Erase pen drawings you touch", icon: <Eraser size={ICON} />, key: "E" },
 };
 

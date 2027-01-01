@@ -34,11 +34,11 @@ describe("ToolDock", () => {
       "Shapes",
       "Text",
       "Formula",
+      "Grid math",
       "Graph",
       "Number line",
       "Geometry",
       "Table",
-      "Grid math",
       "Add object",
     ]);
   });
@@ -83,10 +83,10 @@ describe("ToolDock", () => {
       "Eraser",
       "Text",
       "Formula",
+      "Grid math",
       "Graph",
       "Table",
       "Number line",
-      "Grid math",
       "Add object",
     ]);
     expect(screen.getByText("Algebra")).toBeInTheDocument();
