@@ -9,6 +9,22 @@ const OFFSET = 30;
 /** Below a link button that is on the same corner (it is 32 px tall, centred on the object's top). */
 const UNDER_LINK = 24;
 const EDGE = 4;
+/** How often a place that hasn't changed is looked at again, in case a bar has come over it. */
+const LOOK_AGAIN_MS = 200;
+
+/** Whether nothing floats over the board in the square at `left`, `top` (`el` itself aside). */
+function clearOfBars(el: HTMLElement, region: HTMLElement, left: number, top: number, size: number): boolean {
+  if (typeof document.elementsFromPoint !== "function") return true;
+  // Three by three points: closer together than any bar is tall.
+  const steps = [1, size / 2, size - 1];
+  return steps.every((x) =>
+    steps.every((y) => {
+      const front = document.elementsFromPoint(left + x, top + y).find((e) => !el.contains(e));
+      // The bar over a selection is drawn in the board's own region.
+      return !front || (region.contains(front) && !front.closest("[data-floating-bar]"));
+    }),
+  );
+}
 
 /**
  * The small blue box-and-arrow beside the selected object, which opens its
@@ -17,9 +33,9 @@ const EDGE = 4;
  * aren't selected; see scripts/excalidraw-link-icon.ts), just past its
  * top-right corner, following it as it's dragged, resized or the board moves.
  * Where that is off the board (a wide object on a phone) it stays at the edge,
- * and it steps to the other corner when the contextual bar is there. The
- * context bar's More > Details and the outline are the keyboard's way to the
- * same place, so it isn't in the tab order.
+ * it steps to the other corner when a bar is there, and it isn't shown where a
+ * bar is at both. The context bar's More > Details and the outline are the
+ * keyboard's way to the same place, so it isn't in the tab order.
  */
 export function LinkIcon({
   id,
@@ -39,10 +55,13 @@ export function LinkIcon({
 
   useLayoutEffect(() => {
     let frame = 0;
+    /** The last place looked at, when, and which of the two corners was clear. */
+    let looked = { at: "", when: 0, left: null as number | null };
     const place = () => {
       const el = button.current;
       const box = canvas.current?.screenBounds(id);
-      const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+      const region = document.getElementById("canvas-region");
+      const board = region?.getBoundingClientRect();
       if (el) {
         // The button is a target (--mc-size-target: 44 px, more with larger buttons); the box drawn in it is smaller.
         const size = el.offsetWidth;
@@ -54,19 +73,22 @@ export function LinkIcon({
           box.left + box.width > board.left &&
           box.top < board.bottom &&
           box.top + box.height > board.top;
-        el.style.visibility = seen ? "visible" : "hidden";
-        if (seen) {
+        if (!seen) el.style.visibility = "hidden";
+        else {
           const panel = document.querySelector("#board-panel")?.getBoundingClientRect();
-          const right = panel && panel.width && panel.left > board.left ? panel.left : board.right;
-          const clampX = (x: number) => Math.min(Math.max(x, board.left + EDGE), right - size - EDGE);
-          const clampY = (y: number) => Math.min(Math.max(y, board.top + EDGE), board.bottom - size - EDGE);
+          const end = Math.min(board.right, window.innerWidth);
+          const right = panel && panel.width && panel.left > board.left ? Math.min(panel.left, end) : end;
+          const bottom = Math.min(board.bottom, window.innerHeight);
+          const clampX = (x: number) => Math.round(Math.min(Math.max(x, board.left + EDGE), right - size - EDGE));
+          const clampY = (y: number) => Math.round(Math.min(Math.max(y, board.top + EDGE), bottom - size - EDGE));
           const top = clampY(box.top + (belowLink ? UNDER_LINK : -size / 2));
-          let left = clampX(box.left + box.width + OFFSET);
-          const bar = document.querySelector<HTMLElement>("[data-testid=context-bar]");
-          const b = bar && bar.style.visibility !== "hidden" ? bar.getBoundingClientRect() : null;
-          if (b && left < b.right && left + size > b.left && top < b.bottom && top + size > b.top)
-            left = clampX(box.left - OFFSET - size);
-          el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+          const corners = [clampX(box.left + box.width + OFFSET), clampX(box.left - OFFSET - size)];
+          const at = `${corners.join()},${top},${size}`;
+          const now = performance.now();
+          if (at !== looked.at || now - looked.when > LOOK_AGAIN_MS)
+            looked = { at, when: now, left: corners.find((x) => clearOfBars(el, region!, x, top, size)) ?? null };
+          el.style.visibility = looked.left === null ? "hidden" : "visible";
+          if (looked.left !== null) el.style.transform = `translate(${looked.left}px, ${top}px)`;
         }
       }
       frame = requestAnimationFrame(place);

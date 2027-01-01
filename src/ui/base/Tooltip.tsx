@@ -31,7 +31,7 @@ const NEXT_DELAY_MS = 60;
 const NEXT_WITHIN_MS = 300;
 let lastLeft = -Infinity;
 function waitFor(delay: number): number {
-  const since = performance.now() - lastLeft;
+  const since = Date.now() - lastLeft;
   return since >= 0 && since < NEXT_WITHIN_MS ? Math.min(delay, NEXT_DELAY_MS) : delay;
 }
 
@@ -62,7 +62,7 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
 
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
-    if (shown.current) lastLeft = performance.now();
+    if (shown.current) lastLeft = Date.now();
     shown.current = false;
     setAnchor(null);
     setSpot(null);

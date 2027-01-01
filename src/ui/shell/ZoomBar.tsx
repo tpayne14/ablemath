@@ -125,6 +125,9 @@ export function HistoryBar(props: HistoryBarProps) {
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     watch.observe(root);
+    // The island moves without changing size when the corners go above the dock: the whole bottom bar grows then.
+    const bar = el.closest('[data-canvas-bar="bottom"]');
+    if (bar) watch.observe(bar);
     window.addEventListener("resize", measure);
     return () => {
       watch.disconnect();

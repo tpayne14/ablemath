@@ -1930,7 +1930,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const topTray = useRef<HTMLDivElement>(null);
   const cramped = useCramped(shellArea, topTray, bottomBar, {
     panel: panelOpen || classOpen ? (phone ? "drawer" : "floating") : null,
-    redo: `${textScale} ${buttonSize} ${tool} ${placement ?? ""} ${covered} ${Boolean(keeper?.paused)} ${selection.join()}`,
+    redo: `${textScale} ${buttonSize} ${tool} ${placement ?? ""} ${covered} ${Boolean(keeper?.paused)} ${selection.join()} ${beside?.marginLeft ?? ""}`,
   });
   const paused = Boolean(keeper?.paused);
   /** The bar just above the dock, for the tool in hand. */

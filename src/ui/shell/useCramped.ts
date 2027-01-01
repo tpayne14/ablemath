@@ -144,7 +144,7 @@ export function useCramped(
     const watch = () => {
       sizes.observe(el);
       for (const row of [head, foot])
-        for (const part of row.querySelectorAll("[data-canvas-bar], nav, [role=group]")) sizes.observe(part);
+        for (const part of [row, ...row.querySelectorAll("[data-canvas-bar], nav, [role=group]")]) sizes.observe(part);
     };
     watch();
     const added = new MutationObserver(() => {
