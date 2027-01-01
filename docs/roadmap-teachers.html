@@ -104,6 +104,21 @@
     background-size: 24px 24px;
     border-bottom: 1px solid var(--rule);
   }
+  .brand-mark svg {
+    display: block;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+  }
+  /* The logo's deep blues lift on a dark page, as in the app. */
+  :root[data-theme="dark"] .brand-mark {
+    filter: brightness(1.6);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .brand-mark {
+      filter: brightness(1.6);
+    }
+  }
   .eyebrow {
     font-size: 0.8rem;
     letter-spacing: 0.1em;
@@ -472,6 +487,74 @@
 
 <header class="hero">
   <div class="wrap">
+    <span class="brand-mark"
+      ><svg xmlns="http://www.w3.org/2000/svg" viewBox="90 73 842 878" aria-hidden="true">
+        <defs>
+          <linearGradient id="mark-0" gradientUnits="userSpaceOnUse" x1="136" y1="0" x2="490" y2="0">
+            <stop offset="0" stop-color="#0f2a80" />
+            <stop offset="0.41" stop-color="#11318f" />
+            <stop offset="0.7" stop-color="#153ba1" />
+            <stop offset="1" stop-color="#194ab6" />
+          </linearGradient>
+          <linearGradient id="mark-1" gradientUnits="userSpaceOnUse" x1="508" y1="0" x2="897" y2="0">
+            <stop offset="0" stop-color="#0f2f90" />
+            <stop offset="0.3" stop-color="#153fa8" />
+            <stop offset="0.58" stop-color="#1849b8" />
+            <stop offset="0.77" stop-color="#183fa7" />
+            <stop offset="1" stop-color="#163ba0" />
+          </linearGradient>
+          <linearGradient id="mark-2" gradientUnits="userSpaceOnUse" x1="529" y1="152" x2="723" y2="420">
+            <stop offset="0.0" stop-color="#102f95" />
+            <stop offset="0.33" stop-color="#143da9" />
+            <stop offset="0.67" stop-color="#1b54c8" />
+            <stop offset="1.0" stop-color="#1f67dc" />
+          </linearGradient>
+          <linearGradient id="mark-3" gradientUnits="userSpaceOnUse" x1="560" y1="105" x2="232" y2="905">
+            <stop offset="0" stop-color="#2990fd" />
+            <stop offset="0.27" stop-color="#2277ea" />
+            <stop offset="0.5" stop-color="#1a57cc" />
+            <stop offset="0.69" stop-color="#133aa4" />
+            <stop offset="0.8" stop-color="#12369b" />
+            <stop offset="1" stop-color="#0e2981" />
+          </linearGradient>
+          <linearGradient id="mark-4" gradientUnits="userSpaceOnUse" x1="699" y1="560" x2="894" y2="943">
+            <stop offset="0.0" stop-color="#1c5ace" />
+            <stop offset="0.33" stop-color="#2478eb" />
+            <stop offset="0.67" stop-color="#2a90fb" />
+            <stop offset="1.0" stop-color="#2c95fe" />
+          </linearGradient>
+          <linearGradient id="mark-5" gradientUnits="userSpaceOnUse" x1="834" y1="394" x2="183" y2="770">
+            <stop offset="0.0" stop-color="#2a91fc" />
+            <stop offset="0.33" stop-color="#247cee" />
+            <stop offset="0.67" stop-color="#1d5ed6" />
+            <stop offset="1.0" stop-color="#1849c2" />
+          </linearGradient>
+        </defs>
+        <path
+          fill="url(#mark-0)"
+          d="M130 540L138.9 498.1L137.9 497.1C181.7 447.4 222.2 437.5 282.5 437.5C320 437.5 355 444 388.7 460C424 476.5 457.1 497.5 490.5 517.5L404.3 577C389.3 568.2 372.5 561.5 357 553.5C325 538 290 531 249 535.5C210 540.4 175 567.2 175 604C175 616 180 627 190 636L160 640L122 575Z"
+        />
+        <path
+          fill="url(#mark-1)"
+          d="M592.5 587.5C625.8 609.5 659.5 628.1 696.5 641C735 652 775 646 807 627.5C830.9 615.2 846.2 590.2 846.2 566C846.2 552 841 539 831 528.5L905 560L907 610L906.1 640.4C888.8 678.1 874.9 696.3 839.5 717.5C805 739 770 744.5 732.5 743.5C645.3 736.6 580.2 695.1 508.5 647L540 600Z"
+        />
+        <path
+          fill="url(#mark-2)"
+          d="M595.1 115.6C622.1 136.4 647.5 173.2 662.5 216L740.6 440L638.5 470L566 262C558.1 239.6 535.8 202.9 508.5 202.9C491.9 202.9 478.3 214.7 471 230L500 150L560 108Z"
+        />
+        <path
+          fill="url(#mark-3)"
+          d="M106.8 938.5L361.9 212C386.4 142.2 437.6 85.6 510.9 85.6C573.3 85.6 615.1 127.5 641 168C625.3 149.5 604.7 133.1 573.6 133.1C521 133.1 489.3 184.9 471 230C468.1 234.1 459.2 255.8 457 262L255.1 852C234.4 910.9 200.3 938.5 142 938.5Z"
+        />
+        <path
+          fill="url(#mark-4)"
+          d="M672.5 569.5C698.8 556.8 737.9 538.3 775 538.3L917.2 938.5L882 938.5C825.1 938.5 790 909 770 852Z"
+        />
+        <path
+          fill="url(#mark-5)"
+          d="M761.6 418.9C850.5 418.9 918.6 487.8 918.6 576.6C918.6 620.7 903.7 649.3 884.5 681C891.8 664 895.9 647 895.9 627.8C895.9 560 834.8 513.9 766.4 513.9C676.4 513.9 606 580.2 519.1 639.6C435.4 696.8 347.7 751.4 262.6 751.4C174 751.4 102.4 688.4 102.4 599.4C102.4 544.4 130.6 498 164 470C146.5 489 136.4 514 136.4 546.4C136.4 610.9 195.8 653.9 259.9 653.9C339 653.9 430.9 589.8 515.1 529.6C594.8 472.6 675.3 418.9 761.6 418.9Z"
+        /></svg
+    ></span>
     <p class="eyebrow">For teachers</p>
     <h1>Where AbleMath is going</h1>
     <p class="lede">
@@ -479,21 +562,12 @@
       shows what it can do now, what's being built next, and how your students' privacy is protected.
     </p>
     <p class="updated">
-      <b
-        >Last updated 1 January 2027 (a new look has started, with a new logo and an easier font to read; before that:
-        one thing on the board can be wired to several others, and a wire can be chosen and disconnected, tested on a
-        computer; before that: braille: some signs that came out wrong or were left out are fixed, and there is a sheet
-        for a braille transcriber to check it, tested on a computer; before that: the screens for the three plans are
-        built and tested on a computer, not on the preview yet; card payment is being built; before that: three plans
-        with prices are decided; before that: students signing in with their school Google account is built and tested
-        on a computer, not tried on the preview yet; before that: the app is now called AbleMath; before that: old
-        accounts and boards are deleted on a schedule; before that: a school's admin can give a class a new teacher;
-        before that: your help on work shown to the class starts hidden, with a button to show it; before that: read
-        aloud uses a voice on the device by default; before that: the class download, deletion warnings and account
-        deletion are built and tested on a computer; goals and progress reports too; AbleMath opens with no internet
-        after one visit).</b
+      <b>Last updated 1 January 2027</b>
+      <span
+        >New: a fresh look has started, with a new logo and an easier font to read. One thing on the board can be wired
+        to several others, and a wire can be chosen and disconnected. Some braille signs that came out wrong are fixed.
+        What changed before is at the end of this page.</span
       >
-      <span>This page is updated with every development.</span>
     </p>
 
     <div
@@ -501,7 +575,7 @@
       role="img"
       aria-label="A number line of the seven phases, 0 to 6. Phase 1, the new design, is finished. We are in phase 2, supports for writing and movement. Phase 3, your class, is being built."
     >
-      <svg viewBox="0 0 900 150" aria-hidden="true">
+      <svg viewBox="0 0 900 160" aria-hidden="true">
         <line class="nl-axis" x1="30" y1="62" x2="872" y2="62" />
         <path class="nl-arrow" d="M888 62 L868 52 L868 72 Z" />
         <line class="nl-done" x1="70" y1="62" x2="230" y2="62" />
@@ -528,7 +602,8 @@
           <text class="nl-num" x="826" y="104">6</text>
           <text class="nl-name" x="70" y="128">Groundwork</text>
           <text class="nl-name" x="196" y="128">New design</text>
-          <text class="nl-name" x="322" y="128">Motor supports + Algebra</text>
+          <text class="nl-name" x="322" y="128">Motor supports</text>
+          <text class="nl-name" x="322" y="147">+ Algebra</text>
           <text class="nl-name" x="448" y="128">Your class</text>
           <text class="nl-name" x="574" y="128">Group boards</text>
           <text class="nl-name" x="700" y="128">Every course</text>

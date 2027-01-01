@@ -66,7 +66,7 @@ The engine is [`src/ui/base/motion.ts`](../src/ui/base/motion.ts). Put `data-ani
 2. Ask of each screen: what is the one thing to do here, can anything go, does it line up, does it move.
 3. Use the base components and the shared classes in `src/ui/base/styles.ts` (`ISLAND`, `POPUP`, `FIELD`, `TRAY`, `PRESSED`, `OPENED`). A literal color, size, radius or shadow is a bug; Tailwind's own `text-sm`, `rounded-md`, `shadow-lg` and `font-bold` are tied to the tokens, but the token classes say what is meant.
 4. What floats is `bg-raised`. What a person types in is `FIELD`. What opens has `data-anim`.
-5. Check light, dark, high contrast, 200% text, Accessible sizes and Largest, and Reduce motion. Then the batch's tests.
+5. Check light, dark, high contrast, 200% text, Accessible sizes and Largest, and Reduce motion. Then the batch's tests. A change to a base component also needs the class tests (`npm run test:e2e-class`): Lexend is wide, and the class pages at 360 wide and 200% text are where a tight fit shows first. Let words wrap, and take side padding from `--mc-pad`, which shrinks there.
 6. Add a line to section 7.
 
 ## 6. The logo
