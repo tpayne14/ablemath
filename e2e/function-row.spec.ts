@@ -129,3 +129,19 @@ test.describe("the function row", () => {
     }
   }
 });
+
+// The owner's report, 1 January 2027: the empty row's words ran together ("Typeafunction"), set as math.
+test("the graph editor's empty row says its words with spaces", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("g");
+  await page.getByTestId("placement-layer").click({ position: { x: 300, y: 300 } });
+  await expect(page.getByTestId("inline-math")).toBeFocused();
+  await page.keyboard.type("x");
+  await page.keyboard.press("Enter");
+  const box = (await page.locator(".mc-board-html > [data-object-id]").first().boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  const empty = page.getByTestId("graph-edit").locator("math-field[data-new]");
+  await expect
+    .poll(() => empty.evaluate((el) => el.shadowRoot?.querySelector('[part="placeholder"]')?.textContent ?? ""))
+    .toMatch(/^Type\sa\sfunction$/);
+});

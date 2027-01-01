@@ -365,3 +365,29 @@ test("screenshots: the bank, a mat on the board", async ({ page }) => {
   await expect(page.locator(".mc-connect-point").first()).toBeAttached();
   await page.screenshot({ path: `${SHOTS}/1-board-mat.png` });
 });
+
+// The owner's report, 1 January 2027: the screen flickered constantly (the mat's size came from the tray's height,
+// and the tray wrapped by the mat's width, so the two chased each other at some window sizes).
+for (const size of [
+  { width: 1280, height: 650 },
+  { width: 390, height: 844 },
+]) {
+  test(`the tile mode holds still once open, ${size.width} by ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openMode(page);
+    await page.waitForTimeout(600);
+    const changes = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let n = 0;
+          const watch = new MutationObserver((records) => (n += records.length));
+          watch.observe(document.body, { subtree: true, attributes: true, childList: true });
+          setTimeout(() => {
+            watch.disconnect();
+            done(n);
+          }, 2000);
+        }),
+    );
+    expect(changes).toBe(0);
+  });
+}

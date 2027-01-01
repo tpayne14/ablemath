@@ -491,6 +491,8 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
   const [linkingTable, setLinkingTable] = useState<ObjectId | null>(null);
   /** Counts requests to focus the command field (the `/` key, Ctrl or ⌘ + K, and the commands that open it). */
   const [commandRequest, setCommandRequest] = useState(0);
+  // Shift + A asks the dock to open its Add menu; each request counts up.
+  const [addRequest, setAddRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The section Settings was asked to open at (the voice picker), until it closes.
   const [settingsAt, setSettingsAt] = useState<"reading">();
@@ -888,6 +890,17 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       if (target?.closest("[data-testid=geometry-mode]")) return;
       if (!inCanvas && !target?.closest("header, [data-floating-bar]") && target !== document.body) return;
       const letters = useSettings.getState().letterShortcuts;
+      // Shift + A opens the Add menu (the owner's decision, 1 January 2027; Ctrl + A stays Select all). Caps Lock's
+      // "A" without Shift is still the Arrow tool. Not in an editor (its buttons are typing too) or a mode.
+      if (letters && e.shiftKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        e.stopPropagation();
+        const busy = document.querySelector(
+          "[data-testid=inline-math-shield], [data-graph-edit], .mc-table-editor, .mc-grid-editor, .mc-text-editor, [data-testid=tile-mode], [data-testid=interactive-graphing]",
+        );
+        if (canvasReady && !busy && !e.repeat) setAddRequest((n) => n + 1);
+        return;
+      }
       // I: the selected graph in Interactive graphing, or the selected geometry in Geometry mode.
       if (letters && inCanvas && e.key.toLowerCase() === "i") {
         const ids = store.getState().selection;
@@ -1945,6 +1958,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
       <ToolDock
         tool={shownTool}
         onTool={chooseTool}
+        openAddRequest={addRequest}
         onAdd={addFromMenu}
         addItems={keeper?.addItems}
         hideAdd={keeper?.hideAdd}
@@ -2286,6 +2300,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   <InlineSystemEditor
                     key={JSON.stringify(inlineEdit.edit.position)}
                     edit={inlineEdit.edit}
+                    canvas={canvas}
                     at={inlineEdit.at}
                     zoom={inlineEdit.zoom}
                     onDone={(rows, byKeyboard) => finishSystemEdit(inlineEdit.edit as SystemEdit, rows, byKeyboard)}
@@ -2305,6 +2320,7 @@ export function App({ workspace = defaultWorkspace, db = null, keeper }: AppProp
                   <CalculatorEditor
                     key={calcEdit.id}
                     calc={doc.objects[calcEdit.id] as Calculator}
+                    canvas={canvas}
                     at={calcEdit.at}
                     zoom={calcEdit.zoom}
                     onCalculate={(text) => calculateOnBoard(calcEdit.id, text)}

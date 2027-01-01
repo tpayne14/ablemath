@@ -22,6 +22,8 @@ export interface ToolDockProps {
   onTool(tool: AppTool): void;
   /** Something chosen from the Add menu (the + button). */
   onAdd(item: AddItem): void;
+  /** Counts up each time the Add menu is asked for by key (Shift + A). */
+  openAddRequest?: number;
   /** Rows of whoever opened the board, in the Add menu. */
   addItems?: readonly AddItem[] | undefined;
   /** Ids of Add menu rows not offered. */
@@ -37,7 +39,16 @@ export interface ToolDockProps {
  * for Rectangle, Diamond, Oval, Line and Arrow (its kinds open in the tool style bar above, and R, D, O,
  * L and A still choose each). The dock is centered when it fits; when it doesn't it wraps into rows, and on a phone it scrolls sideways instead.
  */
-export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, inert }: ToolDockProps) {
+export function ToolDock({
+  tool,
+  onTool,
+  openAddRequest = 0,
+  onAdd,
+  addItems,
+  hideAdd,
+  canvasReady,
+  inert,
+}: ToolDockProps) {
   const letters = useSettings((s) => s.letterShortcuts);
   const workspace = workspaceOf(useSettings((s) => s.workspace));
   const nav = useRef<HTMLElement>(null);
@@ -45,6 +56,11 @@ export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, 
   const addButton = useRef<HTMLButtonElement>(null);
   const [addOpen, setAddOpen] = useState(false);
   const addMenuId = useId();
+  const [seenRequest, setSeenRequest] = useState(openAddRequest);
+  if (openAddRequest !== seenRequest) {
+    setSeenRequest(openAddRequest);
+    setAddOpen(true);
+  }
   const others = workspaceTools(workspace.id);
   const writing = [...WRITING, ...others.filter((t) => WITH_WRITING.includes(t))];
   const inline = others.filter((t) => !isShapeTool(t) && !WITH_WRITING.includes(t));
@@ -132,6 +148,8 @@ export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, 
           onSelect={() => setAddOpen((was) => !was)}
           ref={addButton}
           disabled={!canvasReady}
+          shortcut={letters ? "Shift + A" : undefined}
+          aria-keyshortcuts={letters ? "Shift+A" : undefined}
           aria-haspopup="listbox"
           aria-expanded={addOpen}
           aria-controls={addOpen ? addMenuId : undefined}
@@ -146,6 +164,7 @@ export function ToolDock({ tool, onTool, onAdd, addItems, hideAdd, canvasReady, 
             if (returnFocus) addButton.current?.focus();
           }}
           onChoose={onAdd}
+          shortcut={letters ? "Shift + A" : undefined}
           extra={addItems}
           hide={hideAdd}
         />

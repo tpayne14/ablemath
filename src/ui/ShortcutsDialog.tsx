@@ -244,6 +244,11 @@ export function ShortcutsDialog({
     detail: TOOL_INFO[t].hint,
   }));
   tools.push({
+    what: "Add object",
+    keys: ["Shift + A"],
+    detail: "Opens the Add menu: everything that can go on the board. Ctrl + A still selects everything.",
+  });
+  tools.push({
     what: "Drag points, or Geometry",
     keys: ["I"],
     detail: "Interactive graphing for the selected graph, or Geometry mode for the selected geometry.",
