@@ -97,7 +97,7 @@ function serviceWorker(classes: boolean) {
     injectManifest: {
       // `.woff` is left out: every browser with service workers takes the `.woff2` beside it.
       // liblouis (braille for words): its WebAssembly, and its tables in public/liblouis, fetched when first asked.
-      globPatterns: ["**/*.{html,js,css,woff2,svg,json,wasm}", "liblouis/**"],
+      globPatterns: ["**/*.{html,js,css,woff2,svg,png,json,wasm}", "liblouis/**"],
       // The math engine is in the main file (about 10 MB before compression).
       maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
       dontCacheBustURLsMatching: /^assets\//,
