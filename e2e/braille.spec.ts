@@ -49,6 +49,23 @@ test.describe("braille for a formula", () => {
     await expect(section(page).getByTestId("braille-cells")).toHaveText("⠭⠬⠂");
   });
 
+  // The engine's layout rules run in a browser and not all in the unit tests' DOM, so these are checked here.
+  for (const [what, keys, cells] of [
+    ["an exponent is ended before what follows it", "x^2 +1", "⠭⠘⠆⠐⠬⠂"],
+    ["a numbered subscript needs no indicator", "x_1", "⠭⠂"],
+    ["infinity is infinity", "infty", "⠠⠿"],
+    ["a root of 4 is a root of 4", "sqrt4", "⠜⠲⠻"],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await openApp(page);
+      await formula(page, keys);
+      await openDetails(page);
+      await openDetailsSection(page, "Listen and read");
+      await section(page).getByRole("button", { name: "Show braille" }).click();
+      await expect(section(page).getByTestId("braille-cells")).toHaveText(cells);
+    });
+  }
+
   test("the command box and the voice both give the braille aloud", async ({ page }) => {
     await fakeRecognition(page);
     await openApp(page);

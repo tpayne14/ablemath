@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AbleMath Nemeth braille test sheet</title>
+    <style>
+      @page {
+        size: letter landscape;
+        margin: 0.4in;
+      }
+      body {
+        font:
+          13pt/1.25 Verdana,
+          Arial,
+          sans-serif;
+        color: #000;
+        background: #fff;
+        margin: 0 auto;
+        max-width: 10.2in;
+        padding: 0.1in;
+      }
+      h1 {
+        font-size: 22pt;
+        margin: 0 0 6pt;
+      }
+      h2 {
+        font-size: 18pt;
+        margin: 14pt 0 6pt;
+      }
+      section {
+        break-inside: avoid;
+      }
+      p {
+        margin: 0 0 6pt;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        border: 1.5pt solid #000;
+        padding: 3pt 5pt;
+        vertical-align: top;
+        text-align: left;
+        overflow-wrap: break-word;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr,
+      li {
+        break-inside: avoid;
+      }
+      .n {
+        width: 5%;
+      }
+      .f {
+        width: 25%;
+      }
+      .b {
+        width: 44%;
+      }
+      .y {
+        width: 9%;
+      }
+      .c {
+        width: 17%;
+      }
+      .latex {
+        font:
+          10pt/1.3 "DejaVu Sans Mono",
+          Consolas,
+          monospace;
+        margin-top: 4pt;
+        overflow-wrap: anywhere;
+      }
+      .cells {
+        font:
+          23pt/1.2 "DejaVu Sans",
+          "Segoe UI Symbol",
+          "Apple Braille",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      .dots {
+        font-size: 11pt;
+        margin-top: 4pt;
+      }
+      li {
+        margin-bottom: 8pt;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>AbleMath Nemeth braille test sheet</h1>
+    <p><strong>1 January 2027. AbleMath 0.1.0, commit 6c06a8a.</strong></p>
+    <p>
+      AbleMath is an accessible math workspace for students. It writes a formula in Nemeth braille with the Speech Rule
+      Engine, an open-source program. No braille transcriber has checked it yet.
+    </p>
+    <p>
+      Please mark each row Y or N. Where it is wrong, write the correct Nemeth (cells or dot numbers) and any notes.
+      There are questions at the end. Send it back to support@ablemath.app. Thank you!
+    </p>
+    <p>Every example is made up. In the dot numbers, each group is one cell, and “space” is a blank cell.</p>
+    <table>
+      <thead>
+        <tr>
+          <th class="n">No.</th>
+          <th class="f">Formula in print</th>
+          <th class="b">AbleMath’s Nemeth</th>
+          <th class="y">Correct? (Y/N)</th>
+          <th class="c">Correct Nemeth / notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>
+            <div>3/4 (a simple fraction)</div>
+            <div class="latex">\frac{3}{4}</div>
+          </td>
+          <td>
+            <div class="cells">⠹⠒⠌⠲⠼</div>
+            <div class="dots">1456, 25, 34, 256, 3456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>
+            <div>(x + 1)/(x − 2), a fraction with sums</div>
+            <div class="latex">\frac{x+1}{x-2}</div>
+          </td>
+          <td>
+            <div class="cells">⠹⠭⠬⠂⠌⠭⠤⠆⠼</div>
+            <div class="dots">1456, 1346, 346, 2, 34, 1346, 36, 23, 3456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>
+            <div>(1/2)/3, a fraction inside a fraction</div>
+            <div class="latex">\frac{\frac{1}{2}}{3}</div>
+          </td>
+          <td>
+            <div class="cells">⠠⠹⠹⠂⠌⠆⠼⠠⠌⠒⠠⠼</div>
+            <div class="dots">6, 1456, 1456, 2, 34, 23, 3456, 6, 34, 25, 6, 3456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>
+            <div>2 3/5, a mixed number</div>
+            <div class="latex">2\frac{3}{5}</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠆⠸⠹⠒⠌⠢⠸⠼</div>
+            <div class="dots">3456, 23, 456, 1456, 25, 34, 26, 456, 3456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>
+            <div>x² + 1</div>
+            <div class="latex">x^2+1</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠘⠆⠐⠬⠂</div>
+            <div class="dots">1346, 45, 23, 5, 346, 2</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>
+            <div>x⁻², a negative exponent</div>
+            <div class="latex">x^{-2}</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠘⠤⠆</div>
+            <div class="dots">1346, 45, 36, 23</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>
+            <div>x₁ (x sub 1)</div>
+            <div class="latex">x_1</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠂</div>
+            <div class="dots">1346, 2</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>
+            <div>x₁², a subscript and an exponent on one letter</div>
+            <div class="latex">x_1^2</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠂⠘⠆</div>
+            <div class="dots">1346, 2, 45, 23</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>
+            <div>2 to the power x + 1</div>
+            <div class="latex">2^{x+1}</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠆⠘⠭⠬⠂</div>
+            <div class="dots">3456, 23, 45, 1346, 346, 2</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>
+            <div>√4</div>
+            <div class="latex">\sqrt{4}</div>
+          </td>
+          <td>
+            <div class="cells">⠜⠲⠻</div>
+            <div class="dots">345, 256, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>
+            <div>√(x² + 9)</div>
+            <div class="latex">\sqrt{x^2+9}</div>
+          </td>
+          <td>
+            <div class="cells">⠜⠭⠘⠆⠐⠬⠔⠻</div>
+            <div class="dots">345, 1346, 45, 23, 5, 346, 35, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>
+            <div>∛8, a cube root</div>
+            <div class="latex">\sqrt[3]{8}</div>
+          </td>
+          <td>
+            <div class="cells">⠣⠒⠜⠦⠻</div>
+            <div class="dots">126, 25, 345, 236, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td>
+            <div>√(3/4), the root of a fraction</div>
+            <div class="latex">\sqrt{\frac{3}{4}}</div>
+          </td>
+          <td>
+            <div class="cells">⠜⠹⠒⠌⠲⠼⠻</div>
+            <div class="dots">345, 1456, 25, 34, 256, 3456, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td>
+            <div>−2 &lt; x ≤ 5</div>
+            <div class="latex">-2&lt;x\le5</div>
+          </td>
+          <td>
+            <div class="cells">⠤⠼⠆⠀<wbr />⠐⠅⠀<wbr />⠭⠀<wbr />⠐⠅⠱⠀<wbr />⠼⠢</div>
+            <div class="dots">36, 3456, 23, space, 5, 13, space, 1346, space, 5, 13, 156, space, 3456, 26</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td>
+            <div>y ≥ 2x − 1</div>
+            <div class="latex">y\ge2x-1</div>
+          </td>
+          <td>
+            <div class="cells">⠽⠀<wbr />⠨⠂⠱⠀<wbr />⠼⠆⠭⠤⠂</div>
+            <div class="dots">13456, space, 46, 2, 156, space, 3456, 23, 1346, 36, 2</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td>
+            <div>x ≠ 0</div>
+            <div class="latex">x\ne0</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠀<wbr />⠌⠨⠅⠀<wbr />⠼⠴</div>
+            <div class="dots">1346, space, 34, 46, 13, space, 3456, 356</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>17</td>
+          <td>
+            <div>x = 3 ± √2</div>
+            <div class="latex">x=3\pm\sqrt{2}</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠀<wbr />⠨⠅⠀<wbr />⠼⠒⠬⠤⠜⠆⠻</div>
+            <div class="dots">1346, space, 46, 13, space, 3456, 25, 346, 36, 345, 23, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>18</td>
+          <td>
+            <div>6 × 4 ÷ 2 = 12</div>
+            <div class="latex">6\times4\div2=12</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠖⠈⠡⠲⠨⠌⠆⠀<wbr />⠨⠅⠀<wbr />⠼⠂⠆</div>
+            <div class="dots">3456, 235, 4, 16, 256, 46, 34, 23, space, 46, 13, space, 3456, 2, 23</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>19</td>
+          <td>
+            <div>−3.5 + 0.25, negatives and decimals</div>
+            <div class="latex">-3.5+0.25</div>
+          </td>
+          <td>
+            <div class="cells">⠤⠼⠒⠨⠢⠬⠴⠨⠆⠢</div>
+            <div class="dots">36, 3456, 25, 46, 26, 346, 356, 46, 23, 26</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>20</td>
+          <td>
+            <div>0.333… with a bar over the last 3</div>
+            <div class="latex">0.\overline{3}</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠴⠨⠒⠱</div>
+            <div class="dots">3456, 356, 46, 25, 156</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>21</td>
+          <td>
+            <div>f(x) = 2x + 3</div>
+            <div class="latex">f(x)=2x+3</div>
+          </td>
+          <td>
+            <div class="cells">⠋⠷⠭⠾⠀<wbr />⠨⠅⠀<wbr />⠼⠆⠭⠬⠒</div>
+            <div class="dots">124, 12356, 1346, 23456, space, 46, 13, space, 3456, 23, 1346, 346, 25</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>22</td>
+          <td>
+            <div>|x − 4| ≤ 7, absolute value</div>
+            <div class="latex">\left|x-4\right|\le7</div>
+          </td>
+          <td>
+            <div class="cells">⠳⠭⠤⠲⠳⠀<wbr />⠐⠅⠱⠀<wbr />⠼⠶</div>
+            <div class="dots">1256, 1346, 36, 256, 1256, space, 5, 13, 156, space, 3456, 2356</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>23</td>
+          <td>
+            <div>2(a + b) − [c − 1], parentheses and brackets</div>
+            <div class="latex">2\left(a+b\right)-\left[c-1\right]</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠆⠷⠁⠬⠃⠾⠤⠈⠷⠉⠤⠂⠈⠾</div>
+            <div class="dots">3456, 23, 12356, 1, 346, 12, 23456, 36, 4, 12356, 14, 36, 2, 4, 23456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>24</td>
+          <td>
+            <div>A = πr²</div>
+            <div class="latex">A=\pi r^2</div>
+          </td>
+          <td>
+            <div class="cells">⠠⠁⠀<wbr />⠨⠅⠀<wbr />⠨⠏⠗⠘⠆</div>
+            <div class="dots">6, 1, space, 46, 13, space, 46, 1234, 1235, 45, 23</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>25</td>
+          <td>
+            <div>α + β = θ, Greek letters</div>
+            <div class="latex">\alpha+\beta=\theta</div>
+          </td>
+          <td>
+            <div class="cells">⠨⠁⠬⠨⠃⠀<wbr />⠨⠅⠀<wbr />⠨⠹</div>
+            <div class="dots">46, 1, 346, 46, 12, space, 46, 13, space, 46, 1456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>26</td>
+          <td>
+            <div>∠ABC = 90°</div>
+            <div class="latex">\angle ABC=90^\circ</div>
+          </td>
+          <td>
+            <div class="cells">⠫⠪⠀<wbr />⠠⠁⠠⠃⠠⠉⠀<wbr />⠨⠅⠀<wbr />⠼⠔⠴⠘⠨⠡</div>
+            <div class="dots">
+              1246, 246, space, 6, 1, 6, 12, 6, 14, space, 46, 13, space, 3456, 35, 356, 45, 46, 16
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>27</td>
+          <td>
+            <div>△ABC ≅ △DEF</div>
+            <div class="latex">\triangle ABC\cong\triangle DEF</div>
+          </td>
+          <td>
+            <div class="cells">⠫⠞⠀<wbr />⠠⠁⠠⠃⠠⠉⠀<wbr />⠈⠱⠨⠅⠫⠞⠀<wbr />⠠⠙⠠⠑⠠⠋</div>
+            <div class="dots">
+              1246, 2345, space, 6, 1, 6, 12, 6, 14, space, 4, 156, 46, 13, 1246, 2345, space, 6, 145, 6, 15, 6, 124
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>28</td>
+          <td>
+            <div>segment AB ∥ segment CD</div>
+            <div class="latex">\overline{AB}\parallel\overline{CD}</div>
+          </td>
+          <td>
+            <div class="cells">⠐⠠⠁⠠⠃⠣⠱⠻⠫⠇⠐⠠⠉⠠⠙⠣⠱⠻</div>
+            <div class="dots">5, 6, 1, 6, 12, 126, 156, 12456, 1246, 123, 5, 6, 14, 6, 145, 126, 156, 12456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>29</td>
+          <td>
+            <div>ray AB ⊥ line CD</div>
+            <div class="latex">\overrightarrow{AB}\perp\overleftrightarrow{CD}</div>
+          </td>
+          <td>
+            <div class="cells">⠐⠠⠁⠠⠃⠣⠫⠕⠻⠫⠏⠐⠠⠉⠠⠙⠣⠫⠪⠒⠒⠕⠻</div>
+            <div class="dots">
+              5, 6, 1, 6, 12, 126, 1246, 135, 12456, 1246, 1234, 5, 6, 14, 6, 145, 126, 1246, 246, 25, 25, 135, 12456
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>30</td>
+          <td>
+            <div>(−∞, 4], an interval with infinity</div>
+            <div class="latex">\left(-\infty,4\right]</div>
+          </td>
+          <td>
+            <div class="cells">⠷⠤⠠⠿⠠⠀<wbr />⠲⠈⠾</div>
+            <div class="dots">12356, 36, 6, 123456, 6, space, 256, 4, 23456</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>31</td>
+          <td>
+            <div>sin²θ + cos²θ = 1</div>
+            <div class="latex">\sin^2\theta+\cos^2\theta=1</div>
+          </td>
+          <td>
+            <div class="cells">⠎⠊⠝⠘⠆⠀<wbr />⠨⠹⠬⠉⠕⠎⠘⠆⠀<wbr />⠨⠹⠀<wbr />⠨⠅⠀<wbr />⠼⠂</div>
+            <div class="dots">
+              234, 24, 1345, 45, 23, space, 46, 1456, 346, 14, 135, 234, 45, 23, space, 46, 1456, space, 46, 13, space,
+              3456, 2
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>32</td>
+          <td>
+            <div>log₂ 8 = 3</div>
+            <div class="latex">\log_2 8=3</div>
+          </td>
+          <td>
+            <div class="cells">⠇⠕⠛⠆⠀<wbr />⠼⠦⠀<wbr />⠨⠅⠀<wbr />⠼⠒</div>
+            <div class="dots">123, 135, 1245, 23, space, 3456, 236, space, 46, 13, space, 3456, 25</div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>33</td>
+          <td>
+            <div>x = (−b ± √(b² − 4ac)) / 2a, a long expression</div>
+            <div class="latex">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</div>
+          </td>
+          <td>
+            <div class="cells">⠭⠀<wbr />⠨⠅⠀<wbr />⠹⠤⠃⠬⠤⠜⠃⠘⠆⠐⠤⠲⠁⠉⠻⠌⠆⠁⠼</div>
+            <div class="dots">
+              1346, space, 46, 13, space, 1456, 36, 12, 346, 36, 345, 12, 45, 23, 5, 36, 256, 1, 14, 12456, 34, 23, 1,
+              3456
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>34</td>
+          <td>
+            <div>a system of two equations: 2x + y = 5 and x − y = 1</div>
+            <div class="latex">\begin{cases}2x+y=5\\x-y=1\end{cases}</div>
+          </td>
+          <td>
+            <div class="cells">⠼⠆⠭⠬⠽⠀<wbr />⠨⠅⠀<wbr />⠼⠢⠀<wbr />⠭⠤⠽⠀<wbr />⠨⠅⠀<wbr />⠼⠂⠐</div>
+            <div class="dots">
+              3456, 23, 1346, 346, 13456, space, 46, 13, space, 3456, 26, space, 1346, 36, 13456, space, 46, 13, space,
+              3456, 2, 5
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+    <section>
+      <h2>Questions we are unsure about</h2>
+      <ol>
+        <li>
+          ∥ (parallel) and ⊥ (perpendicular) are written with no spaces around them, and in △ABC ≅ △DEF there is no
+          space before the second triangle. Should there be spaces?
+        </li>
+        <li>The angle sign: AbleMath puts a space after it in ∠ABC alone, but not in m∠ABC. Which is right?</li>
+        <li>
+          A bar, ray or line over two letters (segment AB, ray AB, line CD), and a repeating decimal: are these right?
+        </li>
+        <li>An arc over two letters: AbleMath says it can’t write it. What should the cells be?</li>
+        <li>
+          A number with a comma for thousands (1,000): AbleMath reads the comma as one between list items, with a space.
+        </li>
+        <li>Words inside math (“x and y”, “if x”) lose the spaces around them.</li>
+        <li>Long arrows are written as short ones (⟶ as →, ⟹ as ⇒). Is that right?</li>
+        <li>The set names ℝ, ℤ, ℕ, ℚ and the empty set ∅: are these the cells you would use?</li>
+        <li>Double and triple primes (f″, f‴): are these right?</li>
+        <li>A system of equations: is this layout acceptable, or must it be laid out on separate lines?</li>
+        <li>AbleMath says it can’t write the product sign ∏, “not” (¬) or a star (⋆). What should the cells be?</li>
+      </ol>
+    </section>
+  </body>
+</html>
