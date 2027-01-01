@@ -83,8 +83,8 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
   const timer = useRef(0);
   const hovered = useRef(false);
   const focused = useRef(false);
-  /** The control came to the pointer, which lies still here: no tooltip until it moves. */
-  const still = useRef<string | null>(null);
+  /** The control came to the pointer, which lies still: no tooltip until it moves. */
+  const still = useRef(false);
   const shown = useRef(false);
 
   const hide = useCallback(() => {
@@ -175,19 +175,19 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
       // A finger's touch isn't a hover: the name is shown by the button's own label there.
       if (e.pointerType === "touch") return;
       hovered.current = true;
-      still.current = spotOf(e) === pointerAt ? pointerAt : null;
-      if (still.current === null) show(e.currentTarget, TOOLTIP_DELAY_MS);
+      still.current = spotOf(e) === pointerAt;
+      if (!still.current) show(e.currentTarget, TOOLTIP_DELAY_MS);
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       call(child.onPointerMove, e);
-      if (still.current === null || still.current === spotOf(e)) return;
-      still.current = null;
+      if (!still.current) return;
+      still.current = false;
       if (hovered.current) show(e.currentTarget, TOOLTIP_DELAY_MS);
     },
     onPointerLeave: (e: PointerEvent<HTMLElement>) => {
       call(child.onPointerLeave, e);
       hovered.current = false;
-      still.current = null;
+      still.current = false;
       leave();
     },
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
