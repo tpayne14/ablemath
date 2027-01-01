@@ -34,6 +34,7 @@ import {
   Grid2x2Check,
   type LucideIcon,
 } from "lucide-react";
+import { GridMathIcon } from "./GridMathIcon";
 import { canLink } from "../doc/links";
 import { linkKey, portLabel, wiresOfObject } from "../doc/connections";
 import { graphWiresOf } from "../doc/wireEdits";
@@ -209,7 +210,7 @@ export function objectMenu(
     );
   }
   if (command && (one?.type === "equation" || one?.type === "system"))
-    showAs.push(make("gridBoxes", "Grid boxes", Grid3x3, () => command("put in grid boxes")));
+    showAs.push(make("gridBoxes", "Grid boxes", GridMathIcon, () => command("put in grid boxes")));
   if (command && one?.type === "gridMath")
     showAs.push(make("equation", "An equation", Pencil, () => command("make an equation from the grid")));
   if (showAs.length) groups.push({ label: "Show as", items: showAs });
