@@ -136,9 +136,9 @@ export function HistoryBar(props: HistoryBarProps) {
     <div
       ref={island}
       data-testid="history-island"
-      className={`${ISLAND} max-w-[calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem)] flex-wrap justify-end`}
+      className={`${ISLAND} max-w-[min(100%,calc(3*var(--mc-size-target)+3*var(--mc-size-gap)+9.5rem))] flex-wrap justify-end`}
     >
-      <ButtonGroup label="History" className="flex-auto flex-nowrap! [&>button]:flex-auto">
+      <ButtonGroup label="History" className="flex-auto [&>button]:flex-auto">
         <Button
           iconOnly
           icon={<Undo2 size={20} />}

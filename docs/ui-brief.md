@@ -81,6 +81,13 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 
 ## 7. Where it has got to
 
-| Batch          | State                       | What changed                                                          |
-| -------------- | --------------------------- | --------------------------------------------------------------------- |
-| 1. Foundations | In progress, 1 January 2027 | Tokens, Lexend, the logo, the motion engine, and every base component |
+| Batch          | State                | What changed                                                                                                                                                                                                                                                                                                                |
+| -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Foundations | Done, 1 January 2027 | Lexend; the logo as vectors; new colors, depth, corners, type scale and motion tokens in every theme; the motion engine; every base component. Also early from batch 2: the dock fits on one row at 1280 wide, opening Add no longer makes the bottom of the board jump, and undo, redo and the page controls share one row |
+
+**Next: batch 2, the app shell.** Seen while doing batch 1, and worth a look there:
+
+- The key hint at the top is long, and is cut off with "…" at 1280 wide and on phones. Say less, or show it only when it helps.
+- The display menu (the gear at the top right) and Settings in the main menu overlap. One place for each setting would be calmer.
+- The logo is in the main menu. The top-left button could be the mark itself.
+- In the dark theme the color button's bar doesn't show black.

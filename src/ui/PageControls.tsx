@@ -244,8 +244,8 @@ export function PageBar(props: PageControlsProps) {
     ...(only ? [] : [{ label: "Delete this page…", icon: <Trash2 size={18} />, onSelect: () => setDeleting(true) }]),
   ];
   return (
-    <div data-testid="page-bar" className="flex flex-auto items-center">
-      <ButtonGroup label="Pages" className="flex-auto flex-nowrap! [&>div]:flex-auto [&>div>button]:w-full">
+    <div data-testid="page-bar" className="flex min-w-0 flex-auto items-center">
+      <ButtonGroup label="Pages" className="flex-auto [&>div]:flex-auto [&>div>button]:w-full">
         {only ? null : (
           <Button
             iconOnly

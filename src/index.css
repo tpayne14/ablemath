@@ -396,7 +396,7 @@ input:is([type="checkbox"], [type="radio"]):disabled {
   }
   button:is([aria-pressed="true"], [aria-checked="true"]):not([role="switch"]),
   [aria-selected="true"],
-  a[aria-current="page"] {
+  [aria-current="page"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
@@ -404,7 +404,8 @@ input:is([type="checkbox"], [type="radio"]):disabled {
     outline: 3px solid CanvasText;
     outline-offset: 2px;
   }
-  input:is([type="checkbox"], [type="radio"]) {
+  input:is([type="checkbox"], [type="radio"]),
+  select:not([multiple], [size]) {
     appearance: auto;
   }
   input:is([type="checkbox"], [type="radio"])::before {

@@ -182,8 +182,8 @@ export function SettingsDialog({
                 aria-label="Settings sections"
                 className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-0 border-e border-solid border-line bg-surface p-2.5"
               >
-                <div className="mb-3.5 flex items-center justify-between ps-3">
-                  <h2 id={titleId} className="m-0 text-(length:--mc-text-lg) font-bold">
+                <div className="mt-1.5 mb-1.5 flex min-h-(--mc-size-target) shrink-0 items-center justify-between ps-3">
+                  <h2 id={titleId} className="m-0 text-(length:--mc-text-lg) leading-tight font-bold">
                     Settings
                   </h2>
                   {phone ? closeButton : null}

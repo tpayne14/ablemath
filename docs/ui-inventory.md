@@ -36,7 +36,7 @@
 
 | Batch   | Title                                                              | Items   |
 | ------- | ------------------------------------------------------------------ | ------- |
-| 1       | Foundations (tokens, type and base components)                     | 28      |
+| 1       | Foundations (tokens, type and base components), done               | 29      |
 | 2       | App shell (top corners, menus, dock, bars, panels, hints, notices) | 35      |
 | 3       | The board and objects on it                                        | 33      |
 | 4       | Writing, drawing and picture tools                                 | 19      |
@@ -57,44 +57,45 @@
 | 19      | Admin, caseload and owner pages                                    | 16      |
 | 20      | Goals, reports and exports                                         | 13      |
 | 21      | Demo, offline, public build and static pages                       | 10      |
-| **All** | **21 batches**                                                     | **378** |
+| **All** | **21 batches**                                                     | **380** |
 
 ## Batch 1: Foundations (tokens, type and base components)
 
-- [ ] **Batch 1 done** (all items ticked and its checks pass)
+- [x] **Batch 1 done** (1 January 2027; what changed is in [`ui-brief.md`](ui-brief.md), sections 3, 4 and 7)
 
 Everything else is drawn from these, so fix them first: a change here changes every screen, and a later batch should not work around a base component.
 **Shared:** `src/design/tokens.css`, `src/index.css`, `src/ui/base/*`. **Depends on:** nothing.
 **Check:** unit `src/design/tokens.test.ts`, `src/design/contrast.test.ts`, `src/ui/base/*.test.tsx`, `src/ui/noBareTitle.test.ts`; e2e `a11y`, `largest-sizes`, `eye-gaze-layout`, `color-slots`, `shell`, `floating-first-paint`; prototype republished if tokens change. Screenshot: a dialog, a menu and a form at both sizes.
 
-- [ ] **Color tokens and themes (light, dark, high contrast)** · All · Settings → Look and text, or the Aa menu → Theme (System follows the device) · `src/design/tokens.css`, `src/index.css` · board canvas has its own dark mode (colors inverted); class area uses the same tokens
-- [ ] **Forced colors (Windows high contrast)** · All · system setting · `src/index.css` (`forced-colors`) · selected, focused and pressed states must stay visible
-- [ ] **Type: sizes, line height, fonts** · All · Settings → Look and text (Text size, Font) · `src/design/tokens.css`, `src/main.tsx` (font files), `src/settings/settings.ts` · Atkinson Hyperlegible, OpenDyslexic, device font; canvas text uses its own font; 14 px minimum
-- [ ] **Sizes and spacing (Compact, Accessible, Largest)** · All · Aa menu, Settings, class Display dialog · `src/design/tokens.css`, `src/settings/settings.ts` · `--mc-size-target`; names appear under icons only in Accessible sizes
-- [ ] **Motion** · All · Settings → Motion (match device, reduce, allow) · `src/settings/settings.ts`, `src/design/tokens.css` · zoom, fade, scroll animations, the dwell ring
-- [ ] **Focus ring and focus management** · All · any Tab · `src/ui/base/styles.ts`, `src/ui/focusField.ts`, `src/ui/regions.ts` (F6 between regions) · focus returns to the opener after menus and dialogs
-- [ ] **Skip links ("Skip to outline", "Skip to canvas")** · All · first Tab on the board · `src/App.tsx` · visible only when focused
-- [ ] **Button (primary, secondary, quiet, danger, icon-only)** · All · everywhere · `src/ui/base/Button.tsx`, `ButtonContent.tsx`, `styles.ts` · hover, pressed, aria-disabled, busy, wraps at 200%
-- [ ] **ToggleButton and ToolButton** · All · dock, bars · `src/ui/base/ToggleButton.tsx`, `ToolButton.tsx` · pressed shown by fill and lift, not color alone
-- [ ] **ButtonGroup** · All · bars · `src/ui/base/ButtonGroup.tsx` · wrap behavior
-- [ ] **CloseButton** · All · dialogs, drawers · `src/ui/base/CloseButton.tsx` · size at Largest
-- [ ] **Dialog** · All · e.g. Settings, Print · `src/ui/base/Dialog.tsx` · focus trap, Esc, footer buttons, long content scrolls, phone (full height), title wraps · SW: every level ends with Back
-- [ ] **Drawer** · All · Board panel, Class panel · `src/ui/base/Drawer.tsx`, `src/ui/shell/useDrawerInset.ts`, `panelPlacement.ts` · docked, floating, cramped, phone sheet, inert while covered
-- [ ] **Menu (menu button)** · All · More, Arrange, Pages · `src/ui/base/Menu.tsx`, `menuStyles.ts`, `behaviour.ts` · check and radio items, submenu headings, keep-open, disabled, shortcut labels, scrolls when tall
-- [ ] **ContextMenu (right-click / long-press)** · All · board and objects · `src/ui/base/ContextMenu.tsx` · position near edges, separators, danger item
-- [ ] **SearchMenu** · All · Add object · `src/ui/base/SearchMenu.tsx` · typing filters, "No choices fit", grouped list · VO: names spoken
-- [ ] **SegmentedControl** · All · Aa menu, Settings, class screens · `src/ui/base/SegmentedControl.tsx` · wraps or spills at 200% on phones (see Batch 12 known issue)
-- [ ] **Switch** · All · Settings · `src/ui/base/Switch.tsx` · with description text, on/off not color-only
-- [ ] **Tabs** · All · Board panel · `src/ui/base/Tabs.tsx` · arrow keys
-- [ ] **Section (collapsible)** · All · Details panel, Settings · `src/ui/base/Section.tsx`, `src/ui/inspector/*` · open state remembered
-- [ ] **Tooltip** · All · hover or focus on icon buttons · `src/ui/base/Tooltip.tsx` · shortcut in tooltip, no tooltips on touch, long names
-- [ ] **Form fields (text, area, number, select, heading)** · All · Details, class forms · `src/ui/base/Field.tsx`, `src/ui/fields.tsx`, `src/ui/inspector/ChoiceField.tsx`, `src/class/screens/goals/fields.tsx` · hint, error, "applies on Enter or leaving" · BK for math fields
-- [ ] **Checkbox and radio rows** · T, S · class forms · `src/class/screens/ui.tsx` (`CHECK`, `CHECKBOX`) · 44 px row target
-- [ ] **Text size stepper (A− / A+)** · All · Details → Look, Aa menu · `src/ui/inspector/TextSizeControl.tsx`, `src/ui/shell/TextSizeIcon.tsx`, `textScale.ts`, `textSizes.ts` · at smallest and largest
-- [ ] **Color swatches, line width, fill choices** · All · style bars · `src/ui/shell/StyleControls.tsx`, `ColorButton.tsx`, `ColorMenu.tsx`, `colorFlyout.ts`, `styleHelpers.ts` · chosen mark, editable slots, "Reset colors", grid keyboard (arrows, Enter, Esc)
-- [ ] **Icons** · All · everywhere · lucide-react, `src/ui/objectIcon.tsx`, `src/ui/stickerIcons.ts`, `LinkIcon.tsx`, `DropFromFrameIcon.tsx`, `SwapTableIcon.tsx` · stroke weight, never color-only, `aria-hidden`
-- [ ] **Words and tone** · All · every label and message · `docs/design-system.md` section 8 · plain, short; class words in `src/class/screens/words.ts` and each `words.ts`
-- [ ] **Screen reader announcements (live regions)** · All · automatic · `src/a11y/LiveRegions.tsx`, `announcer.ts` · polite and assertive wording, no duplicates
+- [x] **Color tokens and themes (light, dark, high contrast)** · All · Settings → Look and text, or the Aa menu → Theme (System follows the device) · `src/design/tokens.css`, `src/index.css` · board canvas has its own dark mode (colors inverted); class area uses the same tokens
+- [x] **Forced colors (Windows high contrast)** · All · system setting · `src/index.css` (`forced-colors`) · selected, focused and pressed states must stay visible
+- [x] **Type: sizes, line height, fonts** · All · Settings → Look and text (Text size, Font) · `src/design/tokens.css`, `src/main.tsx` (font files), `src/settings/settings.ts` · Lexend (default), Atkinson Hyperlegible, OpenDyslexic, device font; canvas text uses its own font; 14 px minimum
+- [x] **Sizes and spacing (Compact, Accessible, Largest)** · All · Aa menu, Settings, class Display dialog · `src/design/tokens.css`, `src/settings/settings.ts` · `--mc-size-target`; names appear under icons only in Accessible sizes
+- [x] **Motion** · All · Settings → Motion (match device, reduce, allow) · `src/ui/base/motion.ts` (`data-anim`), `src/ui/base/Thumb.tsx`, `src/settings/settings.ts`, `src/design/tokens.css` · what opens, closes and slides, zoom, scroll animations, the dwell ring; `e2e/motion.spec.ts`
+- [x] **Focus ring and focus management** · All · any Tab · `src/ui/base/styles.ts`, `src/ui/focusField.ts`, `src/ui/regions.ts` (F6 between regions) · focus returns to the opener after menus and dialogs
+- [x] **Skip links ("Skip to outline", "Skip to canvas")** · All · first Tab on the board · `src/App.tsx` · visible only when focused
+- [x] **Button (primary, secondary, quiet, danger, icon-only)** · All · everywhere · `src/ui/base/Button.tsx`, `ButtonContent.tsx`, `styles.ts` · hover, pressed, aria-disabled, busy, wraps at 200%
+- [x] **ToggleButton and ToolButton** · All · dock, bars · `src/ui/base/ToggleButton.tsx`, `ToolButton.tsx` · pressed shown by fill and lift, not color alone
+- [x] **ButtonGroup** · All · bars · `src/ui/base/ButtonGroup.tsx` · wrap behavior
+- [x] **CloseButton** · All · dialogs, drawers · `src/ui/base/CloseButton.tsx` · size at Largest
+- [x] **Dialog** · All · e.g. Settings, Print · `src/ui/base/Dialog.tsx` · focus trap, Esc, footer buttons, long content scrolls, phone (full height), title wraps · SW: every level ends with Back
+- [x] **Drawer** · All · Board panel, Class panel · `src/ui/base/Drawer.tsx`, `src/ui/shell/useDrawerInset.ts`, `panelPlacement.ts` · docked, floating, cramped, phone sheet, inert while covered
+- [x] **Menu (menu button)** · All · More, Arrange, Pages · `src/ui/base/Menu.tsx`, `menuStyles.ts`, `behaviour.ts` · check and radio items, submenu headings, keep-open, disabled, shortcut labels, scrolls when tall
+- [x] **ContextMenu (right-click / long-press)** · All · board and objects · `src/ui/base/ContextMenu.tsx` · position near edges, separators, danger item
+- [x] **SearchMenu** · All · Add object · `src/ui/base/SearchMenu.tsx` · typing filters, "No choices fit", grouped list · VO: names spoken
+- [x] **SegmentedControl** · All · Aa menu, Settings, class screens · `src/ui/base/SegmentedControl.tsx` · the parts take a second row when they can't all fit
+- [x] **Switch** · All · Settings · `src/ui/base/Switch.tsx` · with description text, on/off not color-only
+- [x] **Tabs** · All · Board panel · `src/ui/base/Tabs.tsx` · arrow keys
+- [x] **Section (collapsible)** · All · Details panel, Settings · `src/ui/base/Section.tsx`, `src/ui/inspector/*` · open state remembered
+- [x] **Tooltip** · All · hover or focus on icon buttons · `src/ui/base/Tooltip.tsx` · shortcut in tooltip, no tooltips on touch, long names
+- [x] **Form fields (text, area, number, select, heading)** · All · Details, class forms · `src/ui/base/Field.tsx`, `src/ui/fields.tsx`, `src/ui/inspector/ChoiceField.tsx`, `src/class/screens/goals/fields.tsx` · hint, error, "applies on Enter or leaving" · BK for math fields
+- [x] **Checkbox and radio rows** · T, S · class forms · `src/class/screens/ui.tsx` (`CHECK`, `CHECKBOX`) · 44 px row target
+- [x] **Text size stepper (A− / A+)** · All · Details → Look, Aa menu · `src/ui/inspector/TextSizeControl.tsx`, `src/ui/shell/TextSizeIcon.tsx`, `textScale.ts`, `textSizes.ts` · at smallest and largest
+- [x] **Color swatches, line width, fill choices** · All · style bars · `src/ui/shell/StyleControls.tsx`, `ColorButton.tsx`, `ColorMenu.tsx`, `colorFlyout.ts`, `styleHelpers.ts` · chosen mark, editable slots, "Reset colors", grid keyboard (arrows, Enter, Esc)
+- [x] **Icons** · All · everywhere · lucide-react, `src/ui/objectIcon.tsx`, `src/ui/stickerIcons.ts`, `LinkIcon.tsx`, `DropFromFrameIcon.tsx`, `SwapTableIcon.tsx` · stroke weight, never color-only, `aria-hidden`
+- [x] **Words and tone** · All · every label and message · `docs/design-system.md` section 8 · plain, short; class words in `src/class/screens/words.ts` and each `words.ts`
+- [x] **Screen reader announcements (live regions)** · All · automatic · `src/a11y/LiveRegions.tsx`, `announcer.ts` · polite and assertive wording, no duplicates
+- [x] **The logo** · All · the main menu, the class area's header, the browser tab, while the app downloads · `src/ui/brand/Logo.tsx`, `artwork.ts`, `public/favicon.svg`, `public/apple-touch-icon.png`, `index.html`, `docs/brand/` · its deep blues lift in the dark and high-contrast themes
 
 ## Batch 2: App shell (top corners, menus, dock, bars, panels, hints, notices)
 
@@ -118,15 +119,15 @@ The frame that is always on screen. Do it before the board and tools so they hav
 - [ ] **Mode switch (Student / Teacher)** · All · Aa · `src/ui/shell/ModeControl.tsx` · teacher mode shows background and teacher-only add rows
 - [ ] **Profile picker** · All with profiles · Aa / Settings · `src/ui/shell/ProfileSelect.tsx` · "No profile", "Profile"
 - [ ] **Key hint line (top center)** · All · always while a tool or editor is in hand · `src/ui/shell/KeyHint.tsx`, `src/ui/hints.ts` · off in Settings; hidden while a menu, dialog or command field is open; dwell adds "Rest on a button to press it"; switch scanning shows its keys; touch-only wording; connecting and graph-label hints. **Known issue, 31 Dec 2026:** on a phone the hint is cut off with "…" on boards, the goal page and account deletion, and it mentions Click, Tab and Enter (the touch wording in `hints.ts` isn't reaching it, or the space is too small). Check the same component on the class screens (Batches 14, 18, 20)
-- [ ] **Tool dock** · All · bottom center · `src/ui/shell/ToolDock.tsx`, `src/ui/tools.tsx` · Select, Move, tools grouped in flyouts; hidden in modes; a row may wrap. **Known issue, 31 Dec 2026:** on teacher boards at 1280 wide the dock's "+" wraps alone onto a second row (also check Batches 13 to 15)
+- [ ] **Tool dock** · All · bottom center · `src/ui/shell/ToolDock.tsx`, `src/ui/tools.tsx` · Select, Move, tools grouped in flyouts; hidden in modes; a row may wrap. The "+" no longer wraps alone at 1280 wide (1 January 2027); check it on teacher boards (Batches 13 to 15)
 - [ ] **Shapes flyout** · All · dock → Shapes · `ToolDock.tsx`, `shapeTools.ts` · Rectangle, Diamond, Oval, Line, Arrow; last used is shown
 - [ ] **Add object button and search** · All · dock "+" · `src/ui/AddMenu.tsx`, `addObject.ts` · groups Math, Writing and shapes, Pictures and more, For teachers, Stickers; "Nothing fits that…" empty state
 - [ ] **Tool style bar (pen, highlighter, shapes, text)** · All · above the dock while a drawing tool is in hand · `src/ui/shell/ToolStyleBar.tsx`, `StyleControls.tsx` · color, width, fill, text size, shape chooser
 - [ ] **Sticky note flyout** · All · choose Note · `ToolStyleBar.tsx` (`NoteFlyout`) · note colors
 - [ ] **Formula "Function / System of equations" flyout** · All · choose Formula · `src/ui/shell/FunctionFlyout.tsx`
 - [ ] **Zoom island (−, %, +, Fit all, Full screen)** · All · bottom left · `src/ui/shell/ZoomBar.tsx`, `zoomLabel.ts`, `useFullscreen.ts`, `canvasZoom.ts` · percent is a reset button; "Leave full screen"; hidden while paused
-- [ ] **History island (Undo, Redo)** · All · bottom right · `ZoomBar.tsx` (`HistoryBar`) · disabled; tooltips name the action
-- [ ] **Page bar and Pages menu** · All · bottom right above history · `src/ui/PageControls.tsx` · previous/next (Alt+Page Up/Down), New page, New page from template, New pages from a worksheet, Rename, Move earlier/later, Delete; one page vs many
+- [ ] **History island (Undo, Redo)** · All · bottom right · `ZoomBar.tsx` (`HistoryBar`) · disabled; tooltips name the action · one row with the page bar; with several pages undo and redo take the row above (the owner, 1 January 2027)
+- [ ] **Page bar and Pages menu** · All · bottom right, in the history island · `src/ui/PageControls.tsx` · previous/next (Alt+Page Up/Down), New page, New page from template, New pages from a worksheet, Rename, Move earlier/later, Delete; one page vs many
 - [ ] **Name this page dialog** · All · Pages menu → Rename · `PageControls.tsx` (`NamePageDialog`) · empty returns to number
 - [ ] **Delete this page dialog** · All · Pages menu → Delete · `PageControls.tsx` · danger; can be undone
 - [ ] **New page from template dialog** · All · Pages menu · `PageControls.tsx` · template list
@@ -273,7 +274,7 @@ A large mode of its own (biggest single file), with its own dock and panels.
 
 - [ ] **Geometry placement and geometry on the board** · All · dock → Geometry, double-click · `src/ui/geometry/GeometryView.tsx` · shown with or without grid
 - [ ] **Geometry mode shell (heading, Done, Read shape/shapes, Snap and labels)** · All · double-click a geometry, Details → Open geometry · `src/ui/geometry/GeometryMode.tsx`
-- [ ] **Geometry dock: Select, Move and zoom, Triangle, Quadrilateral, Pentagon, Hexagon, Polygon, Circle, Line, Measure** · All · in the mode · `geometry/geometryTools.tsx`, `shell/ModeDock.tsx` · flyouts
+- [ ] **Geometry dock: Select, Move and zoom, Triangle, Quadrilateral, Pentagon, Hexagon, Polygon, Circle, Line, Measure** · All · in the mode · `geometry/geometryTools.tsx`, `shell/ModeDock.tsx` · flyouts. **Known issue, 1 Jan 2027:** on a phone the zoom buttons at the bottom left cover the dock's first tools
 - [ ] **Constructions flyout (midpoint, perpendicular, parallel, angle bisector, center, foot, square)** · All · dock → Construct · `geometryTools.tsx`, `ModeDock.tsx`
 - [ ] **More shapes panel (Triangles, Quadrilaterals, Polygons)** · All · dock → More shapes · `src/ui/geometry/MoreShapes.tsx`
 - [ ] **Figure actions bar (Show, Style, Reset, Exact…, Duplicate, Delete)** · All · select a shape · `src/ui/geometry/FigureMenu.tsx` · reset angles/sides/snap, free shape
@@ -351,7 +352,7 @@ Dialogs about the app itself and what leaves it. Do after 9, because Settings de
 - [ ] **Settings: Profiles (make, rename, use, delete, bring back ready-made)** · All · · `src/ui/ProfilesSettings.tsx` · none yet, none in use
 - [ ] **Settings: Privacy** · All · · `SettingsDialog.tsx` · link "What is stored and who can see it" (new tab)
 - [ ] **Settings: About and source code** · All · · `SettingsDialog.tsx` · AGPL, source, license; "Plans and prices for classes" (preview only)
-- [ ] **Keyboard shortcuts help** · All · `?`, menu · `src/ui/ShortcutsDialog.tsx` · search, Keys/Voice, Tools, Everywhere, Outline, With selection, In modes, "letters are off" notes, no-match
+- [ ] **Keyboard shortcuts help** · All · `?`, menu · `src/ui/ShortcutsDialog.tsx` · search, Keys/Voice, Tools, Everywhere, Outline, With selection, In modes, "letters are off" notes, no-match. **Known issue, 1 Jan 2027:** at 1280 wide "Next or previous page" runs under its own keys
 - [ ] **Print dialog (this page / all, blank worksheet)** · All; worksheet for T · menu → Print · `src/ui/PrintDialog.tsx`, `printRequest.ts`
 - [ ] **Printed page output (footer, name/date line)** · All · browser print · `src/ui/print.ts`, `canvas/svg/BoardStill.tsx`, `boardPicture.ts`, `src/index.css` (`@media print`) · blank worksheet, dark theme prints light
 - [ ] **Open file (file picker, result messages)** · All · menu → Open file · `src/App.tsx`, `src/persistence/file.ts` · invalid file, same as board
@@ -366,7 +367,7 @@ The frame every class screen shares, and the few building blocks (Screen, Confir
 **Shared:** `src/class/screens/ui.tsx`, `words.ts`, `notice.ts`, `Display.tsx`, `ClassApp.tsx`; the base components of Batch 1. **Depends on:** 1, 2.
 **Check:** e2e-class `classes`, `access`, `device`, `class-panel`, `class-chunk`, `no-license`, `tiers`; unit `src/class/logic/router.test.ts`, `logic/leave.test.ts`, `src/freeApp.test.ts`; `e2e/public-site`. Screenshot: header with a long school name, a Screen with a list, a Confirm.
 
-- [ ] **Class header (Back to the board, Classes, Assignments, My boards, Caseload, Admin, school name(s), Invitations, Licenses, Display, Your account)** · T, Adm, CM, O; less for S · every `/class` page · `src/class/screens/ClassApp.tsx` (`Header`) · signed-out, student-only, demo, "Back to my classes". **Known issue, 31 Dec 2026:** a long school name wraps the header links onto two rows
+- [ ] **Class header (Back to the board, Classes, Assignments, My boards, Caseload, Admin, school name(s), Invitations, Licenses, Display, Your account)** · T, Adm, CM, O; less for S · every `/class` page · `src/class/screens/ClassApp.tsx` (`Header`) · signed-out, student-only, demo, "Back to my classes". **Known issue, 31 Dec 2026:** a long school name wraps the header links onto two rows. **Known issue, 1 Jan 2027:** on a phone it takes three rows
 - [ ] **Current-page marking in the header** · signed in · · `ui.tsx` (`Go`, `aria-current`) · not color alone
 - [ ] **"Test site: made-up students only" line** · preview · top of class pages · `ClassApp.tsx`
 - [ ] **Display settings dialog (theme, text size, button size, font)** · all class visitors and S · header → Display settings · `src/class/screens/Display.tsx` · same settings as the board
@@ -815,6 +816,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Live tab wall (work picker, stuck, away, boards grid) — 16
 - Loading states: "Loading the canvas…" and "The board isn't ready yet." — 2
 - Locked background and "Edit the background" — 4
+- Logo — 1
 - Looking at a class as an admin (read-only) — 19
 - Main menu (☰) — 2
 - Make a free account (year of birth) — 18
@@ -1011,7 +1013,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 
 ## Items per batch
 
-- Batch 1 (Foundations (tokens, type and base components)): 28
+- Batch 1 (Foundations (tokens, type and base components)): 29
 - Batch 2 (App shell (top corners, menus, dock, bars, panels, hints, notices)): 35
 - Batch 3 (The board and objects on it): 33
 - Batch 4 (Writing, drawing and picture tools): 19
@@ -1032,4 +1034,4 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Batch 19 (Admin, caseload and owner pages): 16
 - Batch 20 (Goals, reports and exports): 13
 - Batch 21 (Demo, offline, public build and static pages): 10
-- **Total: 379 items in 21 batches**
+- **Total: 380 items in 21 batches**

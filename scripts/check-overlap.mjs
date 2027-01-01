@@ -199,7 +199,14 @@ function inPage() {
     .map((i) => {
       const label = i.el.matches("input[type=checkbox], input[type=radio]") ? i.el.closest("label") : null;
       const el = label ?? i.el;
-      return { el, rect: el.getBoundingClientRect(), what: name(el) };
+      // How big it is counts whole; how near it is to another, only the part on show. What is scrolled out of its tray
+      // can't be pressed there, whatever it would lie beside.
+      return {
+        el,
+        rect: el.getBoundingClientRect(),
+        shown: label ? px(label.getBoundingClientRect()) : i.rect,
+        what: name(el),
+      };
     });
   const least = (t) => (t.el.closest("[data-not-product]") ? Math.min(target, 37) : target);
   for (const t of targets)
@@ -213,8 +220,8 @@ function inPage() {
       if (group && group === b.el.closest(".seg")) continue;
       if (world(a.el) !== world(b.el) || a.el.closest("[data-not-product]") || b.el.closest("[data-not-product]"))
         continue;
-      const dx = Math.max(a.rect.left, b.rect.left) - Math.min(a.rect.right, b.rect.right);
-      const dy = Math.max(a.rect.top, b.rect.top) - Math.min(a.rect.bottom, b.rect.bottom);
+      const dx = Math.max(a.shown.left, b.shown.left) - Math.min(a.shown.right, b.shown.right);
+      const dy = Math.max(a.shown.top, b.shown.top) - Math.min(a.shown.bottom, b.shown.bottom);
       const apart = Math.max(dx, dy);
       if (apart < gap - 0.5 && apart >= -1)
         problems.push(`too close (${apart.toFixed(1)} < ${gap}px): ${a.what} and ${b.what}`);
