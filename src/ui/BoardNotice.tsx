@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { CircleCheck, Hourglass, TriangleAlert } from "lucide-react";
 import { CloseButton } from "./base";
 import { NOTICE, NOTICE_DANGER } from "./base/styles";
@@ -6,6 +7,8 @@ import { closeNotice, useBoardNotice } from "./boardNotice";
 /** The message over the board (boardNotice.ts), under the top row. */
 export function BoardNotice() {
   const notice = useBoardNotice((s) => s.notice);
+  // It is about this board: it doesn't wait for the next one.
+  useEffect(() => closeNotice, []);
   if (!notice) return null;
   const { text, tone, progress } = notice;
   if (tone === "problem")

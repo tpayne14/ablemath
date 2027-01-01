@@ -1533,7 +1533,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
     });
     actions.select([added.id]);
     // A card is wider than a phone's board: whole, rather than off its edge.
-    showWhole([added]);
+    showWhole([added], { selected: true });
     announce(`Added a glossary card: ${word}`);
     requestAnimationFrame(() => canvas.current?.focus());
   };
