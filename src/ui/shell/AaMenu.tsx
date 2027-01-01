@@ -148,7 +148,7 @@ export function AaMenu({
           aria-label="Text, buttons and view"
           data-aa-panel=""
           data-anim="pop"
-          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-4 p-4 *:shrink-0 mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised shadow-(--mc-shadow)"
+          className="absolute end-0 top-full z-40 mt-2 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto gap-4 p-[min(1rem,4vw)] *:shrink-0 mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised shadow-(--mc-shadow)"
         >
           <ProfileSelect className="flex-wrap justify-between" />
           <SegmentedControl<ThemeSetting>

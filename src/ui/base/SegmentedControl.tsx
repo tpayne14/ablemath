@@ -56,7 +56,7 @@ const KEY_STEPS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLe
  * Looks (sections 5 and 7): the parts sit in one `surface-2` tray, each at least --mc-size-target. The chosen part is a
  * raised marker on the page's background with a thin `accent` ring, its words heavier, so not color alone; the marker
  * slides to the next choice (Thumb). The parts share the row, and take a second one when they can't all fit in it (big
- * text on a phone) rather than spilling out.
+ * text on a phone) rather than spilling out; a part wider than the row by itself wraps its own words.
  */
 export function SegmentedControl<T extends string>(props: SegmentedControlProps<T>) {
   const { options, value, onValueChange, disabled = false, label, className = "", ...rest } = props;
@@ -116,7 +116,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
             onClick={() => choose(index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={[
-              "relative isolate z-[1] inline-flex min-w-0 flex-auto items-center justify-center gap-2 border-0 bg-transparent px-3 text-center font-sans leading-tight whitespace-nowrap text-(length:--mc-text-sm) text-muted",
+              "relative isolate z-[1] inline-flex max-w-full min-w-0 flex-auto items-center justify-center gap-2 border-0 bg-transparent px-3 py-1.5 text-center font-sans leading-tight text-(length:--mc-text-sm) text-muted [overflow-wrap:anywhere]",
               // Each part is a whole target; the tray's padding and edge go round them.
               "min-h-(--mc-size-target) rounded-(--mc-radius)",
               "transition-[color] duration-(--mc-duration-fast) ease-(--mc-ease)",

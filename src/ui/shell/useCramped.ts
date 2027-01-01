@@ -152,6 +152,8 @@ export function useCramped(
       later();
     });
     for (const row of [head, foot]) added.observe(row, { childList: true, subtree: true });
+    // The class panel is fetched when it is first opened, so it comes later than the setting that opens it.
+    added.observe(el, { childList: true });
     return () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();

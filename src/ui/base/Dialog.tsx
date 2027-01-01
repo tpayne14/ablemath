@@ -246,7 +246,7 @@ function OpenDialog(props: DialogProps) {
         <>
           <div
             data-testid="dialog-header"
-            className={`flex flex-col gap-2 ${size === "md" ? "ps-6 pe-3 pt-3" : "border-0 border-b border-solid border-line ps-6 pe-3 py-3"}`}
+            className={`flex flex-col gap-2 ${size === "md" ? "ps-(--mc-pad) pe-3 pt-3" : "border-0 border-b border-solid border-line ps-(--mc-pad) pe-3 py-3"}`}
           >
             {/* The title and the Close X are one row, the X pinned at the top right of the dialog (the owner, 17
                 December 2026: in the glossary it sat below the title and the search). Anything else the header
@@ -275,7 +275,7 @@ function OpenDialog(props: DialogProps) {
             {headerExtras}
           </div>
           {cannotClose ? (
-            <p id={reasonId} role="status" className="m-0 px-6 font-bold text-(length:--mc-text-base) text-fg">
+            <p id={reasonId} role="status" className="m-0 px-(--mc-pad) font-bold text-(length:--mc-text-base) text-fg">
               {refused ? cannotClose : ""}
             </p>
           ) : null}
@@ -283,7 +283,7 @@ function OpenDialog(props: DialogProps) {
               squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-6 pt-3 pb-6" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-(--mc-pad) pt-3 pb-6" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>
@@ -292,7 +292,7 @@ function OpenDialog(props: DialogProps) {
       {footer ? (
         <div
           ref={footerEl}
-          className={`flex flex-wrap items-center justify-end gap-[max(0.5rem,var(--mc-size-gap))] border-0 border-t border-solid border-line bg-surface ${size === "md" ? "px-6 py-3.5" : "px-6 py-3"}`}
+          className={`flex flex-wrap items-center justify-end gap-[max(0.5rem,var(--mc-size-gap))] border-0 border-t border-solid border-line bg-surface px-(--mc-pad) ${size === "md" ? "py-3.5" : "py-3"}`}
         >
           {footer}
         </div>

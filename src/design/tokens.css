@@ -110,6 +110,7 @@
   --mc-radius-xl: 1.25rem; /* dialogs */
   --mc-radius-full: 999px; /* chips and switches */
   --mc-inset: 0.375rem; /* the padding of a bar or menu, round its buttons */
+  --mc-pad: min(1.5rem, 5vw); /* the space down the sides of a dialog: less on a phone with large text */
   --mc-border-width: 1px; /* the edge of a control */
   --mc-focus-width: 3px;
   --mc-focus-offset: 2px;

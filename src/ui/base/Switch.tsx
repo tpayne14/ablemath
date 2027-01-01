@@ -76,7 +76,7 @@ export function Switch(props: SwitchProps) {
       <span
         aria-hidden="true"
         data-testid="switch-track"
-        className="relative box-border h-7 w-12 shrink-0 rounded-(--mc-radius-full) bg-border transition-[background-color] duration-(--mc-duration) ease-(--mc-ease) group-aria-checked:bg-accent"
+        className="relative box-border h-7 w-12 shrink-0 overflow-clip rounded-(--mc-radius-full) bg-border transition-[background-color] duration-(--mc-duration) ease-(--mc-ease) group-aria-checked:bg-accent"
       >
         <span
           data-testid="switch-thumb"

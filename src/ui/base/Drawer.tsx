@@ -154,7 +154,7 @@ function OpenDrawer(props: DrawerProps) {
     >
       {/* The title with a quiet note after it, a quiet X, and a hairline under them. */}
       <div
-        className={`flex items-center gap-2 border-0 border-b border-solid border-line py-2 pe-2 ${floating ? "flex-wrap ps-4" : "ps-5"}`}
+        className={`flex items-center gap-2 border-0 border-b border-solid border-line pe-2 ${floating ? "flex-wrap py-2 ps-4" : "py-3 ps-5"}`}
       >
         <h2
           ref={heading}
