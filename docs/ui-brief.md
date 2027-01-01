@@ -140,8 +140,8 @@ The owner's artwork is in [`docs/brand/`](brand/) as four PNGs. Everything the a
 
 On the board itself: the selection's outline stands a little outside the object instead of on its edge, each kind of handle has its own shape, and objects rise into place when added, pasted or brought back, and fade when deleted (not what was just drawn or typed by hand, which is already there).
 
-**Asked of the owner:** ··· and Delete could stand still at the end of a phone's bar while the rest scrolls, as the + does in the dock. Not done, because the owner asked for ··· in the scrolling row, right before Delete (7 December 2026).
+**Decided by the owner (1 January 2027):** a phone's bar scrolls whole, ··· and Delete with it, as they first asked on 7 December 2026. Don't pin them.
 
-**Next: batch 4, writing, drawing and picture tools.**
+**In progress: batch 4, writing, drawing and picture tools.**
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.
