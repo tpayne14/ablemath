@@ -1,9 +1,7 @@
-import { Check } from "lucide-react";
 import {
   Fragment,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
@@ -12,8 +10,8 @@ import {
 } from "react";
 import { ToolButton, Tooltip } from "../base";
 import { setRef } from "../base/behaviour";
-import { MENU_ITEM, MENU_PANEL, MENU_TITLE } from "../base/menuStyles";
-import { ICON, ISLAND } from "../base/styles";
+import { BUTTON_BASE, HOVER, ICON, ISLAND, PRESSED, UNAVAILABLE } from "../base/styles";
+import { useShortWindow } from "./useShortWindow";
 
 /** Extra attributes a tool's button takes: handlers (a drag onto the board) and `data-*` hooks for specs. */
 export type ModeButtonProps = Omit<
@@ -50,16 +48,14 @@ export interface ModeTool {
 export interface ModeFlyout {
   /** The flyout's name ("Constructions"); its button reads "Constructions: angle bisector". */
   flyout: string;
-  /** A title over the members (optional). */
-  title?: string;
   members: readonly ModeTool[];
   /** `data-*` attributes for the flyout's button (`construct-button`), and its test id. A function gets the member it stands for now. */
   buttonProps?: ModeButtonProps | ((chosen: ModeTool) => ModeButtonProps);
-  /** Raised by the mode (a key) to open the flyout's menu: it opens each time this number changes. */
+  /** Raised by the mode (a key) to open the flyout: it opens, with focus in it, each time this number changes. */
   openSignal?: number;
   /** Asked before the button acts on a click: true skips it (a press that was a drag of the chosen member). */
   skipPress?: () => boolean;
-  /** The menu's `data-testid` (`construct-menu`). */
+  /** The flyout's `data-testid` (`construct-menu`). */
   menuTestId?: string;
   /** Shown instead of the last member's own icon (rarely needed). */
   icon?: ReactNode;
@@ -79,6 +75,10 @@ export interface ModeDockProps {
   /** Shown over the dock's own `data-testid`. */
   testId?: string;
   className?: string;
+  /** Raised by the mode (the Select or Move key) to put away a flyout opened without choosing its tool. */
+  resetSignal?: number;
+  /** Told whether a flyout is showing, for the mode's key hint. */
+  onFlyoutChange?(open: boolean): void;
   /** The dock's own props, such as a ref for the sidebar's drop target. */
   navProps?: ModeButtonProps;
   navRef?: React.Ref<HTMLElement>;
@@ -87,18 +87,58 @@ export interface ModeDockProps {
 /**
  * The mode dock (docs/modes-plan.md, Step 1): a mode's own tools as one island at the bottom center, the same
  * look and behavior as the board's tool dock. Icons with a tooltip, or with Accessible sizes the name under each.
- * Similar tools share a flyout: the button shows the member last used; pressed again it opens a menu of the
- * members above the dock (arrow keys move, Enter chooses, Esc closes and returns focus). Arrow Up on it opens it
- * too. It is centered when it fits and scrolls sideways when it doesn't.
+ * Similar tools share a flyout: the button shows the member last used, and choosing it opens the flyout in a row
+ * of its own above the dock, which stays until a different kind of tool is chosen (Escape closes it too). The row's
+ * room is always kept, so the graph or figure above never moves or is covered. On a short window (large text) it
+ * shows in the dock itself instead, beside its button, and the dock scrolls. Arrow Up on the button opens it,
+ * Tab goes on into it (it follows the button in order) and the arrow keys move in it. The dock is centered when it
+ * fits and scrolls sideways when it doesn't.
  */
-export function ModeDock({ label, groups, active, onSelect, testId, className = "", navProps, navRef }: ModeDockProps) {
+export function ModeDock({
+  label,
+  groups,
+  active,
+  onSelect,
+  testId,
+  className = "",
+  resetSignal = 0,
+  onFlyoutChange,
+  navProps,
+  navRef,
+}: ModeDockProps) {
   // The member each flyout stands for: the last one used, the first to start.
   const [last, setLast] = useState<Record<string, string>>({});
+  // A flyout opened without its tool being in hand (a key placed a piece at once), and one closed with Escape.
+  const [peek, setPeek] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  // Which flyout takes the focus once it shows.
+  const [focusIn, setFocusIn] = useState<string | null>(null);
+  const [seen, setSeen] = useState({ active, reset: resetSignal });
   const nav = useRef<HTMLElement | null>(null);
-  for (const group of groups)
-    for (const item of group)
-      if (isFlyout(item) && item.members.some((m) => m.id === active) && last[item.flyout] !== active)
-        setLast((prev) => ({ ...prev, [item.flyout]: active }));
+  const short = useShortWindow();
+  const flyouts = groups.flat().filter(isFlyout);
+  for (const item of flyouts)
+    if (item.members.some((m) => m.id === active) && last[item.flyout] !== active)
+      setLast((prev) => ({ ...prev, [item.flyout]: active }));
+  // The tool or the mode's signal changed: what was opened or closed by hand no longer holds.
+  if (seen.active !== active || seen.reset !== resetSignal) {
+    setSeen({ active, reset: resetSignal });
+    setPeek(null);
+    setDismissed(false);
+  }
+  const shown =
+    peek ?? (dismissed ? null : (flyouts.find((f) => f.members.some((m) => m.id === active))?.flyout ?? null));
+  const open = (name: string, focus: boolean) => {
+    setPeek(name);
+    setDismissed(false);
+    if (focus) setFocusIn(name);
+  };
+  const close = () => {
+    setPeek(null);
+    setDismissed(true);
+  };
+  const isOpen = shown !== null;
+  useEffect(() => onFlyoutChange?.(isOpen), [isOpen, onFlyoutChange]);
 
   useEffect(() => {
     nav.current
@@ -108,42 +148,99 @@ export function ModeDock({ label, groups, active, onSelect, testId, className = 
 
   const divider = <span aria-hidden="true" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />;
   return (
-    <nav
-      {...navProps}
-      ref={(el) => {
-        nav.current = el;
-        setRef(navRef, el);
-      }}
-      aria-label={label}
-      data-floating-bar=""
-      data-testid={testId}
-      className={`${ISLAND} relative z-(--mc-z-dock) max-w-full overflow-x-auto ${className}`}
-    >
-      <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
-        {groups.map((group, g) => (
-          <Fragment key={g}>
-            {g ? divider : null}
-            {group.map((item) =>
-              isFlyout(item) ? (
-                <FlyoutButton
-                  key={item.flyout}
-                  item={item}
-                  active={active}
-                  chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
-                  onSelect={onSelect}
-                />
-              ) : (
-                <ToolItem key={item.id} tool={item} active={active} onSelect={onSelect} />
-              ),
-            )}
-          </Fragment>
-        ))}
-      </div>
-    </nav>
+    <div className="relative z-(--mc-z-dock) flex w-full min-w-0 flex-col items-center gap-(--mc-size-gap)">
+      {/* Keeps the flyouts' room, the tallest of them, whether one shows or not, so nothing above moves. */}
+      {flyouts.length && !short ? (
+        <div aria-hidden="true" data-testid="mode-flyout-room" className="invisible grid w-full justify-items-center">
+          {flyouts.map((f) => (
+            <div key={f.flyout} className={`${TRAY} [grid-area:1/1]`}>
+              {f.members.map((m) => (
+                <span key={m.id} className={TRAY_ITEM}>
+                  <span className={ICON}>{m.icon}</span>
+                  <span className="max-md:sr-only">{m.label}</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <nav
+        {...navProps}
+        ref={(el) => {
+          nav.current = el;
+          setRef(navRef, el);
+        }}
+        aria-label={label}
+        data-floating-bar=""
+        data-testid={testId}
+        className={`${ISLAND} max-w-full overflow-x-auto ${className}`}
+      >
+        <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
+          {groups.map((group, g) => (
+            <Fragment key={g}>
+              {g ? divider : null}
+              {group.map((item) =>
+                isFlyout(item) ? (
+                  <FlyoutButton
+                    key={item.flyout}
+                    item={item}
+                    active={active}
+                    chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
+                    onSelect={onSelect}
+                    shown={shown === item.flyout}
+                    beside={short}
+                    takeFocus={focusIn === item.flyout}
+                    onFocused={() => setFocusIn(null)}
+                    onOpen={(focus) => open(item.flyout, focus)}
+                    onClose={close}
+                  />
+                ) : (
+                  <ToolItem
+                    key={item.id}
+                    tool={item}
+                    active={active}
+                    onSelect={onSelect}
+                    // A toggle (Sliders) is not another kind of tool.
+                    onChoose={item.pressed === undefined ? () => setPeek(null) : undefined}
+                  />
+                ),
+              )}
+            </Fragment>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }
 
-function ToolItem({ tool, active, onSelect }: { tool: ModeTool; active: string; onSelect: ModeDockProps["onSelect"] }) {
+// The dock's island with less padding: its row costs the graph or figure as little height as it can.
+const TRAY = `${ISLAND.replace("p-1.5", "p-1")} max-w-full overflow-x-auto`;
+const TRAY_ITEM = [
+  BUTTON_BASE,
+  "min-h-(--mc-size-target-key) min-w-(--mc-size-target-key) shrink-0 gap-2 px-2 whitespace-nowrap",
+  "border-transparent bg-transparent text-(length:--mc-text-sm) text-fg touch-none select-none",
+].join(" ");
+
+/** Where a flyout goes: in the room above the dock, or in the dock; either way after its button in the order. */
+function Place({ beside, children }: { beside: boolean; children: ReactNode }) {
+  return beside ? (
+    children
+  ) : (
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">{children}</div>
+  );
+}
+
+function ToolItem({
+  tool,
+  active,
+  onSelect,
+  onChoose,
+}: {
+  tool: ModeTool;
+  active: string;
+  onSelect: ModeDockProps["onSelect"];
+  onChoose?: () => void;
+}) {
   // How it was pressed: a keyboard press arrives as a click with no pointer (detail 0).
   const detail = useRef(1);
   return (
@@ -162,6 +259,7 @@ function ToolItem({ tool, active, onSelect }: { tool: ModeTool; active: string; 
         detail.current = e.detail;
       }}
       onSelect={() => {
+        onChoose?.();
         if (tool.onPress) tool.onPress({ detail: detail.current });
         else onSelect(tool.id, detail.current === 0);
       }}
@@ -174,76 +272,76 @@ function FlyoutButton({
   active,
   chosen,
   onSelect,
+  shown,
+  beside,
+  takeFocus,
+  onFocused,
+  onOpen,
+  onClose,
 }: {
   item: ModeFlyout;
   active: string;
   chosen: ModeTool;
   onSelect: ModeDockProps["onSelect"];
+  shown: boolean;
+  /** The flyout shows in the dock, after its button, not in a row above. */
+  beside: boolean;
+  takeFocus: boolean;
+  onFocused(): void;
+  onOpen(focus: boolean): void;
+  onClose(): void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState(0);
   // How it was pressed: a keyboard press arrives as a click with no pointer (detail 0).
   const detail = useRef(1);
-  const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const rows = useRef<(HTMLButtonElement | null)[]>([]);
+  const tray = useRef<HTMLDivElement>(null);
   const id = useId();
   const inside = item.members.some((m) => m.id === active);
 
-  const show = () => {
-    const at = item.members.findIndex((m) => m.id === chosen.id);
-    setIndex(Math.max(0, at));
-    setPlace(null);
-    setOpen(true);
-  };
-  const close = (returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) trigger.current?.focus();
-  };
-
-  useLayoutEffect(() => {
-    if (!open || !menu.current || !trigger.current) return;
-    const from = trigger.current.getBoundingClientRect();
-    const box = menu.current.getBoundingClientRect();
-    const left = Math.max(8, Math.min(from.left + from.width / 2 - box.width / 2, window.innerWidth - box.width - 8));
-    setPlace({ left, bottom: window.innerHeight - from.top + 8 });
-  }, [open]);
   useEffect(() => {
-    if (open) rows.current[index]?.focus();
-  }, [open, index]);
+    if (!shown || !takeFocus) return;
+    tray.current?.querySelector<HTMLElement>(`[data-member="${chosen.id}"]`)?.focus();
+    onFocused();
+  });
+  // In the dock, which scrolls: what was opened is brought into view.
+  useEffect(() => {
+    if (shown && beside) tray.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [shown, beside]);
   // Opens when the mode raises its signal (a key): the state is adjusted while rendering, as React advises.
   const [seen, setSeen] = useState(item.openSignal ?? 0);
   if (item.openSignal !== undefined && item.openSignal !== seen) {
     setSeen(item.openSignal);
-    show();
+    onOpen(true);
   }
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (menu.current?.contains(t) || trigger.current?.contains(t)) return;
-      setOpen(false);
-    };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
 
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const n = item.members.length;
-    if (e.key === "ArrowDown") setIndex((i) => (i + 1) % n);
-    else if (e.key === "ArrowUp") setIndex((i) => (i + n - 1) % n);
-    else if (e.key === "Home") setIndex(0);
-    else if (e.key === "End") setIndex(n - 1);
-    else if (e.key === "Escape" || e.key === "Tab") {
-      e.stopPropagation();
-      close(true);
-    } else return;
+  const escape = (e: KeyboardEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    onClose();
+    trigger.current?.focus();
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") return escape(e);
+    const options = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-member]")];
+    const at = options.indexOf(e.target as HTMLElement);
+    const n = options.length;
+    const to = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at + n - 1,
+      ArrowUp: at + n - 1,
+      Home: 0,
+      End: n - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    options[to % n]?.focus();
   };
 
   const choose = (m: ModeTool, byKeyboard: boolean) => {
-    close(true);
+    // Already in hand: nothing to do (choosing it again would put it down).
+    if (active === m.id) return;
     if (m.onPress) m.onPress({ detail: byKeyboard ? 0 : 1 });
     else onSelect(m.id, byKeyboard);
   };
@@ -266,66 +364,66 @@ function FlyoutButton({
         }
         pressed={inside}
         shortcut={chosen.key}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
+        aria-expanded={shown}
+        aria-controls={shown ? id : undefined}
         className="shrink-0"
         {...(typeof item.buttonProps === "function" ? item.buttonProps(chosen) : item.buttonProps)}
+        // Open without its tool in hand: Escape closes the flyout, not the mode.
+        data-mode-flyout={shown && !inside ? "" : undefined}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp") {
             e.preventDefault();
-            show();
-          }
+            onOpen(true);
+          } else if (e.key === "Escape" && shown && !inside) escape(e);
         }}
         onClick={(e) => {
           detail.current = e.detail;
         }}
         onSelect={() => {
           if (item.skipPress?.()) return;
-          // Not in use: the member last used is chosen. In use: its members open.
-          if (!inside) onSelect(chosen.id, detail.current === 0);
-          else if (open) close(false);
-          else show();
+          const byKeyboard = detail.current === 0;
+          // Not in use: the member last used is chosen. In use: from the keyboard, on into its flyout.
+          onOpen(inside && byKeyboard);
+          if (!inside) onSelect(chosen.id, byKeyboard);
         }}
       />
-      {open ? (
-        <div
-          ref={menu}
-          id={id}
-          role="menu"
-          tabIndex={-1}
-          aria-label={item.flyout}
-          data-testid={item.menuTestId}
-          onKeyDown={onKey}
-          style={place ? { left: place.left, bottom: place.bottom } : { left: 0, bottom: 0, visibility: "hidden" }}
-          className={`fixed z-(--mc-z-drawer) ${MENU_PANEL}`}
-        >
-          {item.title ? <p className={MENU_TITLE}>{item.title}</p> : null}
-          {item.members.map((m, i) => (
-            <Tooltip key={m.id} label={m.buttonProps?.title} placement="bottom">
-              <button
-                ref={(el) => {
-                  rows.current[i] = el;
-                }}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active === m.id}
-                tabIndex={i === index ? 0 : -1}
-                disabled={m.disabled}
-                data-testid={m.buttonProps?.["data-testid"]}
-                {...withoutTitle(m.buttonProps)}
-                onClick={(e) => choose(m, e.detail === 0)}
-                className={MENU_ITEM}
-              >
-                <span aria-hidden="true" className={ICON}>
-                  {m.icon}
-                </span>
-                {m.label}
-                {active === m.id ? <Check aria-hidden="true" className="ms-auto" /> : null}
-              </button>
-            </Tooltip>
-          ))}
-        </div>
+      {shown ? (
+        <Place beside={beside}>
+          {/* Arrow keys and Escape are caught here as they bubble from its buttons. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+          <div
+            ref={tray}
+            id={id}
+            role="group"
+            aria-label={item.flyout}
+            data-mode-flyout=""
+            data-floating-bar=""
+            data-testid={item.menuTestId ?? "mode-flyout"}
+            onKeyDown={onKey}
+            className={beside ? "flex shrink-0 gap-(--mc-size-gap) rounded-(--mc-radius) border border-line" : TRAY}
+          >
+            {item.members.map((m) => (
+              <Tooltip key={m.id} label={m.buttonProps?.title}>
+                <button
+                  type="button"
+                  data-member={m.id}
+                  aria-pressed={active === m.id}
+                  aria-keyshortcuts={m.key}
+                  aria-disabled={m.disabled || undefined}
+                  data-testid={m.buttonProps?.["data-testid"]}
+                  {...withoutTitle(m.buttonProps)}
+                  onClick={(e) => (m.disabled ? undefined : choose(m, e.detail === 0))}
+                  className={`${TRAY_ITEM} ${PRESSED} ${HOVER} ${UNAVAILABLE}`}
+                >
+                  <span aria-hidden="true" className={ICON}>
+                    {m.icon}
+                  </span>
+                  <span className="max-md:sr-only">{m.label}</span>
+                </button>
+              </Tooltip>
+            ))}
+          </div>
+        </Place>
       ) : null}
     </>
   );

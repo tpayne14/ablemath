@@ -248,6 +248,9 @@ rect.mc-handle-dot {
 
 [data-tile-mode] .mc-handles,
 [data-object-mode] .mc-handles,
+[data-object-mode] .mc-selection-outline,
+[data-object-mode] .mc-select-box,
+[data-object-mode] .mc-focus-ring,
 .mc-board:not([data-tool="select"]) .mc-handles,
 .mc-board[data-moving] .mc-handles {
   visibility: hidden;
@@ -420,7 +423,8 @@ rect.mc-handle-dot {
 }
 
 /* A graph edited in place (step 14) takes the pointer, so its points drag and its plane moves and zooms; the
-   board leaves its pointer and wheel alone. It gets an accent border and a faint tint, as on the Excalidraw board. */
+   board leaves its pointer and wheel alone. It gets a faint tint, but no box round it (the owner's request: no
+   focus box or handles while something is being edited; its editor panel says which graph it is). */
 .mc-board-math.mc-embed-live,
 .mc-board-math.mc-embed-live .mc-board-plot,
 .mc-board-math.mc-embed-live .mc-board-plot * {
@@ -435,15 +439,6 @@ rect.mc-handle-dot {
 .mc-board-math.mc-embed-editing {
   background-color: color-mix(in srgb, var(--mc-accent) 6%, transparent);
   border-radius: 8px;
-}
-
-.mc-board-math.mc-embed-editing::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: var(--mc-focus-width) solid var(--mc-accent);
-  border-radius: 8px;
-  pointer-events: none;
 }
 
 .mc-board-math.invisible {

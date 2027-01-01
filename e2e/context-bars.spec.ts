@@ -13,7 +13,7 @@ import {
 /** The context bars (owner list S4): menus, layout, nudging, text options and panels that appear in place. */
 
 const mode = (page: Page) => page.getByTestId("geometry-mode");
-const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]`);
+const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]:not([data-member])`);
 
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((value) => {

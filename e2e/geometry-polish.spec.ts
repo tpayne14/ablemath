@@ -397,7 +397,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await openApp(page);
     await newGeometry(page);
     await addTriangle(page);
-    await (await openFlyout(page, "Constructions")).getByRole("menuitemradio", { name: /^Angle bisector/ }).click();
+    await (await openFlyout(page, "Constructions")).getByRole("button", { name: /^Angle bisector/ }).click();
     await handle(page, /^Vertex B/).click();
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^Added the bisector of angle ABC/);
     // B is 36.87 degrees: two halves of 18.43 (to 2 places).
@@ -417,7 +417,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await openApp(page);
     await newGeometry(page);
     await addTriangle(page);
-    await (await openFlyout(page, "Constructions")).getByRole("menuitemradio", { name: /^Parallel line/ }).click();
+    await (await openFlyout(page, "Constructions")).getByRole("button", { name: /^Parallel line/ }).click();
     await handle(page, /^Side AB/).click();
     // Somewhere with nothing there: (-4, 3), a gridline crossing.
     const spot = await at(page, -4, 3);
@@ -429,7 +429,7 @@ test.describe("Geometry: shortcuts, locks, menus, Measure, bisectors and lines t
     await expect(handle(page, /^Vertex D /)).toHaveCount(1);
 
     // The other way round: the spot first, then the side.
-    await (await openFlyout(page, "Constructions")).getByRole("menuitemradio", { name: /^Perpendicular line/ }).click();
+    await (await openFlyout(page, "Constructions")).getByRole("button", { name: /^Perpendicular line/ }).click();
     const other = await at(page, 4, -3);
     await page.mouse.click(other.x, other.y);
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^A new point at \(4, -3\) picked/);

@@ -193,6 +193,9 @@ test.describe("Geometry mode: circles, triangle centers, dilations and comparing
   });
 
   test("a triangle's centers, medians and squares on its sides are toggled on and off", async ({ page }, testInfo) => {
+    // Tall enough that the figure, zoomed out for the squares, keeps its labels apart (the dock's flyout row
+    // takes 62 pixels of the figure's room).
+    await page.setViewportSize({ width: 1400, height: 1000 });
     await newGeometry(page);
     await addTriangle(page);
     await handle(page, /^Triangle ABC, the whole shape/).focus();

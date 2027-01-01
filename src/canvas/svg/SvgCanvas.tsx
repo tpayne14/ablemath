@@ -137,6 +137,7 @@ import {
   unlockedIds,
   type BoardAction,
 } from "./boardActions";
+import { useCanvasEditing } from "../../ui/canvasEditing";
 import { MathLayer } from "./MathLayer";
 import { TextEditor, type TextEdit } from "./TextEditor";
 import { TableEditor } from "./TableEditor";
@@ -1128,6 +1129,10 @@ export default function SvgCanvas(props: CanvasViewProps) {
    * design system's: `--mc-focus-width` wide in `focus`, `--mc-focus-offset` outside the object, at
    * every zoom, turned with the object.
    */
+  // What is being typed in (text, a table, a grid, a function or a graph): it shows no focus box, outline or
+  // handles until the editing ends (the field, cell or panel shows where the focus is).
+  const mathEditing = useCanvasEditing((e) => e.id);
+  const edited = useRef<ReadonlySet<ObjectId | null>>(new Set());
   const drawRing = useRef(() => {
     const el = ring.current;
     const s = state.current;
@@ -1136,7 +1141,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
       ? (shownDoc.current.objects[s.focused] ?? latest.current.document.objects[s.focused])
       : undefined;
     if (!el) return;
-    if (!obj || !board.current || editing.current) {
+    if (!obj || !board.current || editing.current || edited.current.has(obj.id)) {
       el.setAttribute("visibility", "hidden");
       return;
     }
@@ -1159,7 +1164,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
     const doc = shownDoc.current;
     const view = state.current.view;
     // While text is typed in place only the editor's own outline shows its box.
-    const ids = editing.current ? [] : selection.filter((id) => objectOf(doc, id));
+    const ids = editing.current ? [] : selection.filter((id) => objectOf(doc, id) && !edited.current.has(id));
     while (group.childElementCount > ids.length) group.lastElementChild!.remove();
     ids.forEach((id, i) => {
       let el = group.children[i] as SVGPolygonElement | undefined;
@@ -2845,12 +2850,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
     preview.current.clear();
   }, [props.document]);
 
-  // The selection's outline follows the selection and the objects in it.
+  // The selection's outline follows the selection and the objects in it, and gives way to an editor.
   useEffect(() => {
+    edited.current = new Set([mathEditing, tableEdit, gridEdit?.id ?? null]);
     shownDoc.current = shown;
     drawSelection.current();
     if (state.current.focused) drawRing.current();
-  }, [shown, props.selection, textEdit]);
+  }, [shown, props.selection, textEdit, mathEditing, tableEdit, gridEdit?.id]);
 
   // The handles are as big as the Button size's target: redrawn when that setting (data-targets) changes.
   useEffect(() => {

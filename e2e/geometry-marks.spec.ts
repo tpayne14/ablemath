@@ -14,7 +14,7 @@ import {
 } from "./helpers";
 
 const mode = (page: Page) => page.getByTestId("geometry-mode");
-const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]`);
+const tool = (page: Page, name: string) => page.locator(`[data-geometry-tool="${name}"]:not([data-member])`);
 const marksToggle = (page: Page, kind: "lengths" | "angles") => page.locator(`[data-geometry-marks="${kind}"]`);
 /** A grab spot, by what it's called: "Vertex B …", "Side AB …". */
 const handle = (page: Page, label: RegExp) =>

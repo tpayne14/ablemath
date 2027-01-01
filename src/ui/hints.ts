@@ -253,6 +253,9 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   ],
 };
 
+/** Added to Geometry's and Interactive graphing's line while a tool's flyout of options shows above the dock. */
+export const FLYOUT_HINT: Hint = [key("↑", "for its options"), key("Esc", "closes them")];
+
 const SELECTION: Hint = [key("Enter", "to edit"), key("Del", "to delete"), key("Arrows", "to nudge, Shift for more")];
 
 /** An object with wires: how to step to them from it. */

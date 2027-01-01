@@ -778,11 +778,11 @@ export async function chooseShape(page: Page, name: "Rectangle" | "Oval" | "Diam
   await kind.click();
 }
 
-/** Opens a Geometry dock flyout ("Shapes", "Constructions") from the keyboard and gives its menu. */
+/** Opens a mode dock's flyout ("Shapes", "Constructions", "Lines") from the keyboard and gives it. */
 export async function openFlyout(page: Page, name: string) {
   await page.getByRole("button", { name: new RegExp(`^${name}: `) }).focus();
   await page.keyboard.press("ArrowUp");
-  return page.getByRole("menu", { name });
+  return page.getByRole("group", { name, exact: true });
 }
 
 /** Opens the More shapes dialog, which is the last choice in the Shapes flyout. */
@@ -798,6 +798,8 @@ export async function openMoreShapes(page: Page) {
 export async function pickShape(page: Page, shape: string) {
   const menu = await openFlyout(page, "Shapes");
   await menu.locator(`[data-geometry-tool="${shape}"]`).click();
+  // Escape closes the flyout, and again puts the tool back to Select.
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 }
 
