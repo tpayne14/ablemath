@@ -4,6 +4,7 @@ import { CloudCheck, CloudOff } from "lucide-react";
 import { Button, Dialog } from "../../../ui/base";
 import { downloadDocument } from "../../../persistence/file";
 import type { OpenBoard } from "../../logic/boards/open";
+import { LINK } from "../ui";
 import { useStatus } from "./status";
 import { also, where } from "./words";
 
@@ -40,7 +41,7 @@ export function SaveNote({ board }: { board: OpenBoard }) {
         <Button onClick={() => board.sync.wake()}>Try again</Button>
       ) : null}
       {status.server === "signed_out" ? (
-        <a href="/class" className="underline">
+        <a href="/class" className={LINK}>
           Sign in
         </a>
       ) : null}

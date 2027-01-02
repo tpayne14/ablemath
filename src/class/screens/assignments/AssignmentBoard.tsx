@@ -4,7 +4,6 @@ import { useStore } from "zustand";
 import { ClipboardList, FileText, ListChecks, Send, Users } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
 import { announce } from "../../../a11y/announcer";
-import { LiveRegions } from "../../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { setQuestionSlot } from "../../../doc/questionSlot";
 import type { ObjectId, Point } from "../../../doc/types";
@@ -18,6 +17,7 @@ import { useStatus } from "../boards/status";
 import { Editor } from "../questions/Editor";
 import { createQuestionSlot } from "../questions/slot";
 import { TYPE_NAMES } from "../questions/words";
+import { BoardDoor } from "../BoardDoor";
 import { Problem, LINK } from "../ui";
 import { Problems } from "./Problems";
 import { useAssignment, useAssignmentState } from "./useAssignment";
@@ -171,19 +171,16 @@ export function AssignmentBoard({ userId, assignmentId }: { userId: string; assi
   }, []);
   if (open) return <Kept open={open} assignmentId={assignmentId} />;
   return (
-    <main className="flex min-h-dvh flex-col items-start gap-(--mc-size-gap) bg-bg p-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg">
-      <h1 className="m-0 text-(length:--mc-text-xl) leading-tight">
-        {failure ? "This assignment couldn't be opened" : "Opening your assignment…"}
-      </h1>
-      {failure ? (
-        <>
-          <Problem failure={failure} onRetry={retry} />
-          <a href="/class/assignments" className={LINK}>
-            All assignments
-          </a>
-        </>
-      ) : null}
-      <LiveRegions />
-    </main>
+    <BoardDoor
+      heading={failure ? "This assignment couldn't be opened" : "Opening your assignment…"}
+      failed={Boolean(failure)}
+      back={
+        <a href="/class/assignments" className={LINK}>
+          All assignments
+        </a>
+      }
+    >
+      {failure ? <Problem failure={failure} onRetry={retry} /> : null}
+    </BoardDoor>
   );
 }

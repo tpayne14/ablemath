@@ -4,7 +4,6 @@ import { useStore } from "zustand";
 import { ArrowLeft, ArrowRight, ClipboardList, Clock, Eye, EyeOff, MonitorPlay, Pause, Send } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
 import { announce } from "../../../a11y/announcer";
-import { LiveRegions } from "../../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { setQuestionSlot } from "../../../doc/questionSlot";
 import { Button, Dialog, ToggleButton } from "../../../ui/base";
@@ -17,7 +16,8 @@ import { allowedTools } from "../../logic/live/tools";
 import { watchSignedIn } from "../../logic/student";
 import { teacherMarkWords } from "../marking/words";
 import { createQuestionSlot } from "../questions/slot";
-import { Go, Problem, Screen, WRAP } from "../ui";
+import { BoardDoor } from "../BoardDoor";
+import { Go, Problem, WRAP } from "../ui";
 import { pathOf } from "../../logic/router";
 import { useTimeLeft, useWork, useWorkState } from "./useWork";
 import { QuestionButton } from "./QuickQuestion";
@@ -338,12 +338,12 @@ export function WorkBoard({
   }, [ready, classId, onClass]);
   if (open) return <Kept open={open} studentId={studentId} />;
   return (
-    <main className="flex min-h-dvh flex-col items-start gap-(--mc-size-gap) bg-bg p-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg">
-      <Screen heading={failure ? "This work couldn't be opened" : "Opening your work…"}>
-        <Problem failure={failure} onRetry={failure ? retry : undefined} />
-        <Go to={{ name: "join" }}>My work</Go>
-      </Screen>
-      <LiveRegions />
-    </main>
+    <BoardDoor
+      heading={failure ? "This work couldn't be opened" : "Opening your work…"}
+      failed={Boolean(failure)}
+      back={<Go to={{ name: "join" }}>My work</Go>}
+    >
+      {failure ? <Problem failure={failure} onRetry={retry} /> : null}
+    </BoardDoor>
   );
 }

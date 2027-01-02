@@ -5,7 +5,19 @@ import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "@playwright/test";
 import { chooseFromMenu, expectAccessible } from "../e2e/helpers";
 import { findLayoutProblems } from "../scripts/check-overlap.mjs";
-import { button, checkScreen, expect, heading, LONG_NAME, otherBrowser, signedIn, signIn, test } from "./helpers";
+import {
+  button,
+  checkMenu,
+  checkScreen,
+  choose,
+  expect,
+  heading,
+  LONG_NAME,
+  otherBrowser,
+  signedIn,
+  signIn,
+  test,
+} from "./helpers";
 import type { BenchSet } from "../server/test/bench/types";
 
 const LONG_BOARD = "Slope and intercept practice for the second semester, period seven (make-up work)";
@@ -239,8 +251,7 @@ test("a board deleted elsewhere stays on the device and can be saved to a file o
   await says(page, "Saved online.");
   const { other, close } = await elsewhere(browser, page, people);
   await other.goto("/class/boards");
-  await button(other, "Options for Doomed").click();
-  await other.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await choose(other, button(other, "Actions for Doomed"), "Delete");
   await other.getByRole("dialog", { name: "Delete this board?" }).getByRole("button", { name: "Delete board" }).click();
   await expect(other.getByText("No boards online yet.")).toBeVisible();
   await close();
@@ -277,39 +288,40 @@ test("My boards: rename, someone else first, duplicate with what is on it, delet
 
   const { other, close } = await elsewhere(browser, page, people);
   await other.goto("/class/boards");
-  await expect(button(other, "Options for First name")).toBeVisible();
+  await expect(button(other, "Actions for First name")).toBeVisible();
   const rename = async (who: Page, from: string, to: string) => {
-    await button(who, `Options for ${from}`).click();
-    await who.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+    await choose(who, button(who, `Actions for ${from}`), "Rename");
     const dialog = who.getByRole("dialog", { name: "Rename board" });
     await dialog.getByRole("textbox", { name: "Board name" }).fill(to);
     await dialog.getByRole("button", { name: "Rename" }).click();
     return dialog;
   };
   await rename(page, "First name", "Second name");
-  await expect(button(page, "Options for Second name")).toBeVisible();
+  await expect(button(page, "Actions for Second name")).toBeVisible();
   // The other browser still has the old version: told, and may try again from the newest.
   const dialog = await rename(other, "First name", "Third name");
   await expect(dialog.getByRole("alert")).toContainText("Someone else changed this first");
   // Once the newest has arrived behind the dialog.
   await expect(other.locator("li a", { hasText: "Second name" })).toHaveCount(1);
   await dialog.getByRole("button", { name: "Rename" }).click();
-  await expect(button(other, "Options for Third name")).toBeVisible();
+  await expect(button(other, "Actions for Third name")).toBeVisible();
   await close();
 
   await page.reload();
-  await button(page, "Options for Third name").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Duplicate" }).click();
-  await expect(button(page, "Options for Copy of Third name")).toBeVisible();
+  await choose(page, button(page, "Actions for Third name"), "Duplicate");
+  await expect(button(page, "Actions for Copy of Third name")).toBeVisible();
   await page.getByRole("link", { name: "Copy of Third name" }).click();
   await opened(page);
   await sees(page, ["copy this"]);
   await chooseFromMenu(page, "My boards");
-  await button(page, "Options for Copy of Third name").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  // Each card shows what is on its board, drawn from the copy on this device.
+  const card = (name: string) =>
+    page.getByRole("list", { name: "Boards" }).getByRole("listitem").filter({ hasText: name });
+  await expect(card("Copy of Third name").locator("[data-still]")).toContainText("copy this");
+  await choose(page, button(page, "Actions for Copy of Third name"), "Delete");
   await page.getByRole("dialog").getByRole("button", { name: "Delete board" }).click();
   await expect(page.getByRole("link", { name: "Copy of Third name" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Third name", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Third name/ })).toBeVisible();
 });
 
 test("the board already on the device is never uploaded unless the teacher asks, and stays as it is", async ({
@@ -361,14 +373,14 @@ test("My boards and its dialogs fit at every width and text size, and pass axe i
   await makeBoard(page, LONG_BOARD);
   await makeBoard(page, LONG_NAME);
   await page.goto("/class/boards");
-  await expect(button(page, `Options for ${LONG_NAME}`)).toBeVisible();
+  await expect(button(page, `Actions for ${LONG_NAME}`)).toBeVisible();
   await checkScreen(page, testInfo, "boards");
   await button(page, "New board").click();
   await checkScreen(page, testInfo, "boards-new");
   await page.keyboard.press("Escape");
-  await button(page, `Options for ${LONG_BOARD}`).click();
-  await checkScreen(page, testInfo, "boards-options");
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await checkMenu(page, "boards-options", button(page, `Actions for ${LONG_BOARD}`), page.getByRole("menu"));
+  await choose(page, button(page, `Actions for ${LONG_BOARD}`), "Delete");
+  await expect(page.getByRole("dialog", { name: "Delete this board?" })).toHaveCSS("opacity", "1");
   await checkScreen(page, testInfo, "boards-delete");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: LONG_NAME }).click();

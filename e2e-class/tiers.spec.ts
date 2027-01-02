@@ -285,26 +285,25 @@ test("folders in My boards: make, move a board in by menu, rename and delete", a
   await page.keyboard.press("Enter");
   await expect(page.getByRole("list", { name: "Folders" })).toContainText("Unit 1");
 
-  await press(page, button(page, "Options for Fractions"));
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Move to folder" }));
+  await choose(page, button(page, "Actions for Fractions"), "Move to folder");
   await page.getByRole("dialog").getByLabel("Move to").selectOption({ label: "Unit 1" });
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Move", exact: true }));
-  await expect(page.getByRole("list", { name: "Boards" })).not.toContainText("Fractions");
+  await expect(link(page, /^Fractions/)).toHaveCount(0);
   await press(page, button(page, "Folder: Unit 1"));
   await expect(page.getByRole("list", { name: "Boards" })).toContainText("Fractions");
   await expect(page.getByRole("navigation", { name: "Folder path" })).toContainText("Unit 1");
   await checkEverywhere(page, testInfo, "folder-open");
   await press(page, button(page, "All boards"));
 
-  await press(page, button(page, "Options for folder Unit 1"));
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Rename" }));
+  await choose(page, button(page, "Actions for folder Unit 1"), "Rename");
   await type(page, page.getByRole("dialog").getByLabel("Folder name"), "Unit one");
   await page.keyboard.press("Enter");
   await expect(button(page, "Folder: Unit one")).toBeVisible();
+  // Off the menu's button, whose tooltip shows while it has the focus.
+  await heading(page, "My boards").focus();
   await checkEverywhere(page, testInfo, "folders");
 
-  await press(page, button(page, "Options for folder Unit one"));
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Delete" }));
+  await choose(page, button(page, "Actions for folder Unit one"), "Delete");
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Delete folder" }));
   await expect(page.getByRole("list", { name: "Boards" })).toContainText("Fractions");
   await expect(page.getByRole("list", { name: "Folders" })).toHaveCount(0);

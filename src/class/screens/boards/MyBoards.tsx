@@ -1,10 +1,24 @@
 /** My boards: the teacher's boards saved online, and the one on this device if they want a copy of it there. */
+import {
+  Cloud,
+  CloudUpload,
+  Copy,
+  FolderInput,
+  FolderPlus,
+  LayoutGrid,
+  MonitorUp,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { MeBody } from "../../../../shared/auth";
 import type { FolderBody } from "../../../../shared/boards";
 import { announce } from "../../../a11y/announcer";
 import { downloadDocument } from "../../../persistence/file";
-import { Button, Dialog } from "../../../ui/base";
+import { Button, Dialog, Menu, type MenuItem } from "../../../ui/base";
+import { useResolvedSettings } from "../../../settings/settings";
 import {
   copyOnDevice,
   deleteBoard,
@@ -24,32 +38,22 @@ import { childrenOf, folderOfBoard } from "../../logic/folders";
 import { api } from "../../logic/endpoints";
 import { focusHeading } from "../focus";
 import { Hint } from "../goals/fields";
-import { FolderList, FolderName, FolderPath, MoveDialog } from "./Folders";
+import { BoardPicture } from "./BoardPicture";
+import { FolderCard, FolderName, FolderPath, HOVER_CARD, MoveDialog } from "./Folders";
 import { useAction, useLoad } from "../hooks";
-import { Confirm, Go, LIST, NameField, Problem, ROW, Screen, Select, WRAP } from "../ui";
+import { Banner, Card, CARD_LOOK, Confirm, Empty, Go, Loading, NameField, Problem, Screen, Select, WRAP } from "../ui";
 import { roomWords, size } from "./words";
 
 type Open =
   | { what: "new" }
   | { what: "new-folder" }
-  | { what: "folder-menu" | "folder-rename" | "folder-move" | "folder-delete"; folder: FolderBody }
-  | { what: "move"; board: Listed }
-  | { what: "menu" | "rename" | "delete" | "remove"; board: Listed; gone?: boolean }
-  | { what: "local" };
+  | { what: "folder-rename" | "folder-move" | "folder-delete"; folder: FolderBody }
+  | { what: "move" | "rename" | "delete" | "remove"; board: Listed };
+
+const GRID = "m-0 grid list-none grid-cols-1 tgap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";
 
 const day = (at: number) =>
   new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-
-function about(board: Listed): string {
-  return [
-    `Changed ${day(board.updatedAt)}`,
-    size(board.used),
-    board.waiting ? "Has changes waiting to send" : "",
-    board.onDevice ? "Opens without internet" : "Needs internet the first time",
-  ]
-    .filter(Boolean)
-    .join(". ");
-}
 
 /** A name to type, for a new board or a new name. */
 function Naming({
@@ -88,14 +92,16 @@ function Naming({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={busy} onClick={() => done()}>
             {confirm}
           </Button>
         </>
       }
     >
-      <form className="flex flex-col gap-(--mc-size-gap)" onSubmit={done} noValidate>
+      <form className="flex flex-col tgap-4" onSubmit={done} noValidate>
         <NameField
           label="Board name"
           value={name}
@@ -135,24 +141,114 @@ function LocalBoard({ userId, onAdd }: { userId: string; onAdd(content: Uint8Arr
     if (add) onAdd(content);
   };
   return (
-    <section aria-label="The board on this device" className="flex flex-col items-start gap-(--mc-size-gap)">
+    <section aria-label="The board on this device">
       {told ? (
-        <Button onClick={() => onAdd(content)}>Copy the board on this device to My boards</Button>
+        <Button
+          variant="quiet"
+          icon={<MonitorUp size={18} />}
+          className="-ms-[min(1rem,4vw)]"
+          onClick={() => onAdd(content)}
+        >
+          Copy the board on this device to My boards
+        </Button>
       ) : (
-        <div className="flex flex-col items-start gap-(--mc-size-gap) rounded-(--mc-radius) bg-surface p-3">
-          <p className="m-0">
+        <div data-anim="collapse">
+          <Banner
+            tone="info"
+            actions={
+              <>
+                <Button variant="quiet" onClick={() => answer(false)}>
+                  Not now
+                </Button>
+                <Button variant="primary" onClick={() => answer(true)}>
+                  Add a copy
+                </Button>
+              </>
+            }
+          >
             There is a board saved on this device, made without an account. It stays here and isn't uploaded. If it is
             yours, you can add a copy of it to My boards.
-          </p>
-          <div className="flex flex-wrap gap-(--mc-size-gap)">
-            <Button variant="primary" onClick={() => answer(true)}>
-              Add a copy
-            </Button>
-            <Button onClick={() => answer(false)}>Not now</Button>
-          </div>
+          </Banner>
         </div>
       )}
     </section>
+  );
+}
+
+/** How much of the room online is taken: a line that fills, and the words. */
+function Room({ used, limit }: { used: number; limit: number }) {
+  return (
+    <div className="flex items-center gap-3 text-(length:--mc-text-sm) text-muted">
+      <span aria-hidden="true" className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-surface-3">
+        <span
+          className="block h-full min-w-1 rounded-full bg-accent"
+          style={{ width: `${Math.min(100, (used / limit) * 100)}%` }}
+        />
+      </span>
+      <p className="m-0 tabular-nums">
+        {size(used)} of {size(limit)} used
+      </p>
+    </div>
+  );
+}
+
+const BOARD_LINK = `flex min-w-0 flex-1 flex-col gap-0.5 py-3 ps-4 leading-snug text-fg no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-(--mc-radius-lg) focus-visible:outline-none focus-visible:after:outline-(length:--mc-focus-width) focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus focus-visible:after:outline-solid`;
+
+/** One board: a picture of its first page if it is on this device, its name, and what there is to know about it. */
+function BoardCard({
+  board,
+  userId,
+  theme,
+  items,
+}: {
+  board: Listed;
+  userId: string;
+  theme: "light" | "dark";
+  items: readonly MenuItem[];
+}) {
+  return (
+    <li className={`group relative flex flex-col overflow-hidden ${HOVER_CARD} ${CARD_LOOK}`}>
+      <BoardPicture
+        userId={userId}
+        boardId={board.id}
+        onDevice={board.onDevice}
+        changed={board.updatedAt}
+        theme={theme}
+      />
+      <div className="flex flex-1 items-start tgap-1 pe-2">
+        {/* Its name and what is under it; a press anywhere on the card, the picture too, lands on it. */}
+        <Go to={{ name: "board", boardId: board.id }} className={BOARD_LINK}>
+          <span className="font-semibold group-hover:text-accent">{board.name}</span>
+          <span className="text-(length:--mc-text-sm) text-muted">
+            Changed {day(board.updatedAt)} · {size(board.used)}
+          </span>
+          {board.waiting ? (
+            <span className="flex items-center gap-1.5 text-(length:--mc-text-sm) font-medium text-warn">
+              <CloudUpload size={16} aria-hidden="true" className="shrink-0" />
+              Has changes waiting to send
+            </span>
+          ) : null}
+          {board.onDevice ? (
+            <span className="sr-only">Opens without internet</span>
+          ) : (
+            <span className="flex items-center gap-1.5 text-(length:--mc-text-sm) text-muted">
+              <Cloud size={16} aria-hidden="true" className="shrink-0" />
+              Needs internet the first time
+            </span>
+          )}
+        </Go>
+        <span className="relative z-1 mt-2">
+          <Menu
+            variant="quiet"
+            align="end"
+            iconOnly
+            icon={<MoreHorizontal size={20} />}
+            aria-label={`Actions for ${board.name}`}
+            items={items}
+          />
+        </span>
+      </div>
+    </li>
   );
 }
 
@@ -215,77 +311,121 @@ export function MyBoards({ me }: { me: MeBody }) {
   const chosen = open && "board" in open ? open.board : null;
   const folder = open && "folder" in open ? open.folder : null;
   const shown = data?.boards.filter((b) => (tree.failure ? true : folderOfBoard(folders, b.folderId) === here)) ?? [];
+  const inside = childrenOf(folders, here);
+  const { canvasTheme } = useResolvedSettings();
+  const actionsFor = (board: Listed): MenuItem[] => [
+    { label: "Rename", icon: <Pencil />, onSelect: () => setOpen({ what: "rename", board }) },
+    ...(tree.failure
+      ? []
+      : [{ label: "Move to folder", icon: <FolderInput />, onSelect: () => setOpen({ what: "move", board }) }]),
+    {
+      label: "Duplicate",
+      icon: <Copy />,
+      onSelect: () =>
+        act(async () => {
+          const made = await duplicateBoard(userId, board, `Copy of ${board.name}`.slice(0, 200));
+          if (board.folderId) await api.moveBoard(userId, made.id, board.folderId);
+        }, `Copied ${board.name}`),
+    },
+    { label: "Delete", icon: <Trash2 />, onSelect: () => setOpen({ what: "delete", board }) },
+  ];
+  const folderActions = (f: FolderBody): MenuItem[] => [
+    { label: "Rename", icon: <Pencil />, onSelect: () => setOpen({ what: "folder-rename", folder: f }) },
+    { label: "Move", icon: <FolderInput />, onSelect: () => setOpen({ what: "folder-move", folder: f }) },
+    { label: "Delete", icon: <Trash2 />, onSelect: () => setOpen({ what: "folder-delete", folder: f }) },
+  ];
   return (
-    <Screen heading="My boards" notice={notice}>
+    <Screen
+      heading="My boards"
+      notice={notice}
+      actions={
+        <span className="flex flex-wrap tgap-2">
+          <Button
+            icon={<FolderPlus size={18} />}
+            aria-haspopup="dialog"
+            onClick={() => setOpen({ what: "new-folder" })}
+          >
+            New folder
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Plus size={20} />}
+            aria-haspopup="dialog"
+            onClick={() => setOpen({ what: "new" })}
+          >
+            New board
+          </Button>
+        </span>
+      }
+    >
       {data?.failure ? (
-        <p role="status" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+        <Banner tone="problem" role="status">
           {data.failure === "offline"
             ? "No internet. This is the list as it was last seen. Boards on this device open and save here."
             : "The list couldn't be fetched. This is what is on this device."}
-        </p>
+        </Banner>
       ) : null}
       <Problem failure={failure ?? (open ? null : action.failure)} onRetry={() => void reload()} />
-      {room ? (
-        <p className={nearlyFull(room) ? "m-0 rounded-(--mc-radius) bg-warn-bg p-3 font-bold" : "m-0 text-muted"}>
-          {nearlyFull(room)
-            ? `${roomWords(room.used, room.limit)} Delete boards you don't need.`
-            : `${size(room.used)} of ${size(room.limit)} used.`}
-        </p>
+      {room && nearlyFull(room) ? (
+        <Banner tone="problem">{roomWords(room.used, room.limit)} Delete boards you don't need.</Banner>
       ) : null}
-      <Hint context={{ kind: "mode", mode: "folders" }} />
-      <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
-        <Button variant="primary" onClick={() => setOpen({ what: "new" })}>
-          New board
-        </Button>
-        <Button aria-haspopup="dialog" onClick={() => setOpen({ what: "new-folder" })}>
-          New folder
-        </Button>
-      </p>
       <FolderPath folders={folders} current={here} onOpen={goto} />
-      <FolderList
-        folders={folders}
-        current={here}
-        onOpen={goto}
-        onOptions={(f) => setOpen({ what: "folder-menu", folder: f })}
-      />
-      <LocalBoard userId={userId} onAdd={(content) => add("From this device", me.organizations[0]!.id, content)} />
-      {data && data.boards.length === 0 ? <p>No boards online yet.</p> : null}
-      {data && data.boards.length > 0 && !shown.length && !childrenOf(folders, here).length ? (
-        <p>Nothing in here yet.</p>
+      {here ? null : (
+        <LocalBoard userId={userId} onAdd={(content) => add("From this device", me.organizations[0]!.id, content)} />
+      )}
+      {!data && !failure ? <Loading rows={2} /> : null}
+      {inside.length ? (
+        <ul className={GRID} aria-label="Folders">
+          {inside.map((f) => (
+            <FolderCard key={f.id} folder={f} onOpen={() => goto(f.id)} items={folderActions(f)} />
+          ))}
+        </ul>
       ) : null}
-      <ul className={LIST} aria-label="Boards">
+      {data && !shown.length && !inside.length ? (
+        <Empty icon={<LayoutGrid />}>
+          <p className="m-0 font-semibold">{data.boards.length ? "Nothing in here yet." : "No boards online yet."}</p>
+          <p className="m-0 mt-1 text-muted">
+            {data.boards.length
+              ? "Make a board here, or move one in from its menu."
+              : "A board you make here is saved online, and opens on any device you sign in to."}
+          </p>
+        </Empty>
+      ) : null}
+      <ul className={`${GRID} ${shown.length ? "" : "hidden"}`} aria-label="Boards">
         {shown.map((board) => (
-          <li key={board.id} className={ROW}>
-            <Go to={{ name: "board", boardId: board.id }}>{board.name}</Go>
-            <span className={`text-muted ${WRAP}`}>{about(board)}</span>
-            <Button aria-haspopup="dialog" onClick={() => setOpen({ what: "menu", board })}>
-              Options<span className="sr-only"> for {board.name}</span>
-            </Button>
-          </li>
+          <BoardCard key={board.id} board={board} userId={userId} theme={canvasTheme} items={actionsFor(board)} />
         ))}
       </ul>
       {data?.gone.length ? (
-        <>
-          <h2 className="m-0 text-(length:--mc-text-lg)">Not online any more</h2>
-          <p className="m-0">These were deleted online. Each is still on this device.</p>
-          <ul className={LIST} aria-label="Not online any more">
+        <Card
+          heading="Not online any more"
+          about="These were deleted online. Each is still on this device."
+          className="mt-3"
+        >
+          <ul className="mc-rows m-0 w-full list-none p-0" aria-label="Not online any more">
             {data.gone.map((board) => (
-              <li key={board.id} className={ROW}>
-                <span className={WRAP}>
-                  <b>{board.name}</b>
-                  {board.waiting ? ". Has changes that were never sent" : ""}
+              <li key={board.id} className="flex flex-wrap items-center justify-between tgap-x-4 tgap-y-2 py-2.5">
+                <span className={`flex-[1_1_12rem] leading-snug ${WRAP}`}>
+                  <b className="font-semibold">{board.name}</b>
+                  {board.waiting ? (
+                    <span className="block text-(length:--mc-text-sm) text-warn">Has changes that were never sent</span>
+                  ) : null}
                 </span>
-                <Button onClick={() => save(board)}>
-                  Save a copy<span className="sr-only"> of {board.name}</span>
-                </Button>
-                <Button onClick={() => setOpen({ what: "remove", board })}>
-                  Remove<span className="sr-only"> {board.name} from this device</span>
-                </Button>
+                <span className="flex flex-wrap tgap-2">
+                  <Button onClick={() => save(board)}>
+                    Save a copy<span className="sr-only"> of {board.name}</span>
+                  </Button>
+                  <Button variant="quiet" onClick={() => setOpen({ what: "remove", board })}>
+                    Remove<span className="sr-only"> {board.name} from this device</span>
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>
-        </>
+        </Card>
       ) : null}
+      {room && !nearlyFull(room) ? <Room used={room.used} limit={room.limit} /> : null}
+      <Hint context={{ kind: "mode", mode: "folders" }} />
 
       {open?.what === "new" ? (
         <Naming
@@ -315,18 +455,6 @@ export function MyBoards({ me }: { me: MeBody }) {
           busy={action.busy}
           failure={action.failure}
         />
-      ) : null}
-      {open?.what === "folder-menu" && folder ? (
-        <Dialog open title="Folder options" onClose={close}>
-          <div className="flex flex-col items-start gap-(--mc-size-gap)">
-            <p className={`m-0 font-bold ${WRAP}`}>{folder.name}</p>
-            <Button onClick={() => setOpen({ what: "folder-rename", folder })}>Rename</Button>
-            <Button onClick={() => setOpen({ what: "folder-move", folder })}>Move</Button>
-            <Button variant="danger" onClick={() => setOpen({ what: "folder-delete", folder })}>
-              Delete
-            </Button>
-          </div>
-        </Dialog>
       ) : null}
       {open?.what === "folder-rename" && folder ? (
         <FolderName
@@ -384,33 +512,6 @@ export function MyBoards({ me }: { me: MeBody }) {
           busy={action.busy}
           failure={action.failure}
         />
-      ) : null}
-      {open?.what === "menu" && chosen ? (
-        <Dialog open title="Board options" onClose={close}>
-          <div className="flex flex-col items-start gap-(--mc-size-gap)">
-            {/* A name can be long: it is in the part that scrolls, not in the title. */}
-            <p className={`m-0 font-bold ${WRAP}`}>{chosen.name}</p>
-            <Button onClick={() => setOpen({ what: "rename", board: chosen })}>Rename</Button>
-            {tree.failure ? null : (
-              <Button onClick={() => setOpen({ what: "move", board: chosen })}>Move to folder</Button>
-            )}
-            <Button
-              aria-disabled={action.busy}
-              onClick={() =>
-                act(async () => {
-                  const made = await duplicateBoard(userId, chosen, `Copy of ${chosen.name}`.slice(0, 200));
-                  if (chosen.folderId) await api.moveBoard(userId, made.id, chosen.folderId);
-                }, `Copied ${chosen.name}`)
-              }
-            >
-              Duplicate
-            </Button>
-            <Button variant="danger" onClick={() => setOpen({ what: "delete", board: chosen })}>
-              Delete
-            </Button>
-            <Problem failure={action.failure} />
-          </div>
-        </Dialog>
       ) : null}
       {open?.what === "rename" && chosen ? (
         <Naming

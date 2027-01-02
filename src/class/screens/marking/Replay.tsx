@@ -7,7 +7,6 @@ import { useStore } from "zustand";
 import { ClipboardCheck, PenLine, Play, Pause, StepBack, StepForward } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
 import { announce } from "../../../a11y/announcer";
-import { LiveRegions } from "../../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { setQuestionSlot } from "../../../doc/questionSlot";
 import { deepEqual } from "../../../doc/equality";
@@ -21,7 +20,8 @@ import { showOn, SPEEDS, type Speed } from "../../logic/marking/replay";
 import { pathOf } from "../../logic/router";
 import { useLoad } from "../hooks";
 import { createQuestionSlot } from "../questions/slot";
-import { Go, Problem, Screen, WRAP } from "../ui";
+import { BoardDoor } from "../BoardDoor";
+import { Go, Problem, WRAP } from "../ui";
 import { stepWords } from "./replayWords";
 import { teacherMarkWords } from "./words";
 
@@ -180,12 +180,12 @@ export function ReplayBoard({ userId, classId, workId }: { userId: string; class
   }, []);
   if (data) return <Watched key={data.work.id} opened={data} classId={classId} />;
   return (
-    <main className="flex min-h-dvh flex-col items-start gap-(--mc-size-gap) bg-bg p-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg">
-      <Screen heading={failure ? "This work couldn't be replayed" : "Opening the replay…"}>
-        <Problem failure={failure} onRetry={() => void reload()} />
-        <Go to={{ name: "marking", classId, workId }}>Back to marking</Go>
-      </Screen>
-      <LiveRegions />
-    </main>
+    <BoardDoor
+      heading={failure ? "This work couldn't be replayed" : "Opening the replay…"}
+      failed={Boolean(failure)}
+      back={<Go to={{ name: "marking", classId, workId }}>Back to marking</Go>}
+    >
+      {failure ? <Problem failure={failure} onRetry={() => void reload()} /> : null}
+    </BoardDoor>
   );
 }

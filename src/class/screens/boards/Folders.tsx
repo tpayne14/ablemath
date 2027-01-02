@@ -2,13 +2,16 @@
  * Folders in My boards: the path to the open one, its folders, and the dialogs that make, rename, move and delete them
  * or move a board. Everything moves by menu, never by dragging alone.
  */
+import { ChevronRight, Folder, FolderOpen, MoreHorizontal } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { FolderBody } from "../../../../shared/boards";
-import { Button, Dialog } from "../../../ui/base";
-import { childrenOf, destinations, pathTo } from "../../logic/folders";
+import { Button, Dialog, Menu, type MenuItem } from "../../../ui/base";
+import { FOCUS_RING, ICON } from "../../../ui/base/styles";
+import { destinations, pathTo } from "../../logic/folders";
 import type { Failure } from "../../logic/api";
-import { LIST, NameField, Problem, ROW, Select, STACK, WRAP } from "../ui";
+import { CARD_LOOK, NameField, Problem, Select, STACK, WRAP } from "../ui";
 
+/** Where one is among the folders: each step above leads back to it. */
 export function FolderPath({
   folders,
   current,
@@ -20,49 +23,69 @@ export function FolderPath({
 }) {
   if (current === null) return null;
   const path = pathTo(folders, current);
+  const steps = [{ id: null, name: "All boards" }, ...path.slice(0, -1)];
   return (
-    <nav aria-label="Folder path" className="flex flex-wrap items-center gap-(--mc-size-gap)">
-      <Button onClick={() => onOpen(null)}>All boards</Button>
-      {path.slice(0, -1).map((f) => (
-        <Button key={f.id} onClick={() => onOpen(f.id)} className={WRAP}>
-          {f.name}
-        </Button>
+    <nav
+      aria-label="Folder path"
+      data-anim="collapse"
+      className="-ms-[min(1rem,4vw)] flex flex-wrap items-center tgap-1"
+    >
+      {steps.map((f) => (
+        <span key={f.id ?? ""} className="flex min-w-0 items-center gap-1">
+          <Button variant="quiet" onClick={() => onOpen(f.id)} className={WRAP}>
+            {f.name}
+          </Button>
+          <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" />
+        </span>
       ))}
-      <span aria-current="location" className={`font-bold ${WRAP}`}>
-        In folder: {path.at(-1)?.name}
+      <span aria-current="location" className={`flex items-center gap-2 px-2 font-semibold ${WRAP}`}>
+        <FolderOpen size={20} aria-hidden="true" className="shrink-0 text-accent" />
+        {path.at(-1)?.name}
       </span>
     </nav>
   );
 }
 
-export function FolderList({
-  folders,
-  current,
+/** One folder among the cards: the whole of it opens, and its menu is at its end. */
+export function FolderCard({
+  folder,
   onOpen,
-  onOptions,
+  items,
 }: {
-  folders: readonly FolderBody[];
-  current: string | null;
-  onOpen(id: string): void;
-  onOptions(folder: FolderBody): void;
+  folder: FolderBody;
+  onOpen(): void;
+  items: readonly MenuItem[];
 }) {
-  const here = childrenOf(folders, current);
-  if (!here.length) return null;
   return (
-    <ul className={LIST} aria-label="Folders">
-      {here.map((folder) => (
-        <li key={folder.id} className={ROW}>
-          <Button onClick={() => onOpen(folder.id)} className={WRAP}>
-            Folder: {folder.name}
-          </Button>
-          <Button aria-haspopup="dialog" onClick={() => onOptions(folder)}>
-            Options<span className="sr-only"> for folder {folder.name}</span>
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <li className={`group flex items-center tgap-1 pe-2 ${HOVER_CARD} ${CARD_LOOK}`}>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={`flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-(--mc-radius-lg) border-0 bg-transparent py-3 ps-3 pe-1 text-start font-sans text-(length:--mc-text-base) text-fg ${FOCUS_RING}`}
+      >
+        <span aria-hidden="true" className={`${ICON} size-10 rounded-(--mc-radius) bg-selected text-accent`}>
+          <Folder />
+        </span>
+        <span className={`flex-1 leading-snug font-semibold group-hover:text-accent ${WRAP}`}>
+          <span className="sr-only">Folder: </span>
+          {folder.name}
+        </span>
+      </button>
+      <Menu
+        variant="quiet"
+        align="end"
+        iconOnly
+        icon={<MoreHorizontal size={20} />}
+        aria-label={`Actions for folder ${folder.name}`}
+        items={items}
+      />
+    </li>
   );
 }
+
+/** A card that answers the pointer: its edge takes the accent and it lifts a little. */
+export const HOVER_CARD =
+  "transition-[border-color,box-shadow] duration-(--mc-duration-fast) ease-(--mc-ease) hover:border-accent hover:shadow-(--mc-shadow)";
 
 /** Choosing where a folder or a board goes. */
 export function MoveDialog({
@@ -95,7 +118,9 @@ export function MoveDialog({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={busy} onClick={() => !busy && onMove(to || null)}>
             Move
           </Button>
@@ -155,14 +180,16 @@ export function FolderName({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={busy} onClick={() => done()}>
             {confirm}
           </Button>
         </>
       }
     >
-      <form className="flex flex-col gap-(--mc-size-gap)" onSubmit={done} noValidate>
+      <form className="flex flex-col tgap-4" onSubmit={done} noValidate>
         <NameField
           label="Folder name"
           value={name}

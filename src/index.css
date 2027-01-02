@@ -1036,6 +1036,23 @@ math-field::part(menu-toggle) {
   animation: none;
 }
 
+/* While a board opens (BoardDoor): it shows after a moment, and the logo breathes. */
+.mc-door {
+  animation: mc-loading-in var(--mc-duration) var(--mc-ease-out) 250ms backwards;
+}
+@keyframes mc-breathe {
+  50% {
+    opacity: 0.55;
+    scale: 0.94;
+  }
+}
+.mc-breathe {
+  animation: mc-breathe 1.8s ease-in-out infinite;
+}
+:root[data-motion="reduce"] .mc-breathe {
+  animation: none;
+}
+
 /* Room between things that are pressed: `tgap-2` is gap-2, and never less than the Button size asks for (16px with Largest). */
 @utility tgap-* {
   gap: max(calc(var(--spacing) * --value(number)), var(--mc-size-gap));

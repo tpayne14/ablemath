@@ -1,7 +1,7 @@
 // Pictures on a board saved online (handoff step F3): they are inside the board, so a large one goes with it: saved
 // online, kept through a reload without internet, shown in another browser and in a duplicate.
 import { addWithFile, chooseFromMenu } from "../e2e/helpers";
-import { button, expect, heading, otherBrowser, signedIn, test } from "./helpers";
+import { button, choose, expect, heading, otherBrowser, signedIn, test } from "./helpers";
 
 test("a large picture is saved online, stays without internet, loads elsewhere and survives a copy", async ({
   page,
@@ -51,9 +51,8 @@ test("a large picture is saved online, stays without internet, loads elsewhere a
   await other.goto(at);
   await expect(picture(other)).toHaveCount(1, { timeout: 30_000 });
   await other.goto("/class/boards");
-  await button(other, "Options for Pictures").click();
-  await other.getByRole("dialog").getByRole("button", { name: "Duplicate" }).click();
-  await expect(button(other, "Options for Copy of Pictures")).toBeVisible({ timeout: 60_000 });
+  await choose(other, button(other, "Actions for Pictures"), "Duplicate");
+  await expect(button(other, "Actions for Copy of Pictures")).toBeVisible({ timeout: 60_000 });
   await other.getByRole("link", { name: "Copy of Pictures" }).click();
   await expect(picture(other)).toHaveCount(1, { timeout: 30_000 });
   await saved(other);

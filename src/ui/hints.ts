@@ -225,7 +225,7 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   caseloadStudent: [key("Tab", "through their classes"), key("Enter", "opens one")],
   admin: [key("Tab", "through the lists"), key("Enter", "opens one")],
   inviteAdmin: [key("Enter", "invites"), key("Esc", "cancels")],
-  folders: [key("Enter", "opens a folder"), words("Options has Move and Rename")],
+  folders: [key("Enter", "opens a folder"), words("The ⋯ menu has Move and Rename")],
   moveClass: [key("Tab", "to Move"), key("Enter", "asks before moving")],
   // A teacher has unlocked the page's background (Track D, step D2): it is selected and changed like anything else.
   background: [words("Select and change the background like anything else")],
@@ -332,7 +332,7 @@ const TOUCH_OVERRIDES: Partial<Record<string, Hint>> = {
   "mode:caseloadStudent": [words("Tap Work or Goals to open them")],
   "mode:admin": [words("Tap a school, a class or a student")],
   "mode:inviteAdmin": [words("Type an email address, then tap Invite")],
-  "mode:folders": [words("Tap a folder to open it"), words("Options has Move and Rename")],
+  "mode:folders": [words("Tap a folder to open it"), words("The ⋯ menu has Move and Rename")],
   "mode:moveClass": [words("Tap Move, and you are asked first")],
   selection: [words("Tap to select"), words("Drag to move"), words("Tap again for more")],
   list: [words("Tap a row to select it"), words("tap it again for its details")],

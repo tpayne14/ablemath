@@ -6,7 +6,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ClipboardCheck, CloudOff, History } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
 import { announce } from "../../../a11y/announcer";
-import { LiveRegions } from "../../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { setQuestionSlot } from "../../../doc/questionSlot";
 import { openMarkingBoard, type MarkingBoard } from "../../logic/marking/board";
@@ -18,7 +17,8 @@ import { useStatus } from "../boards/status";
 import { where } from "../boards/words";
 import type { OpenBoard } from "../../logic/boards/open";
 import { createQuestionSlot } from "../questions/slot";
-import { Go, Problem, Screen, WRAP } from "../ui";
+import { BoardDoor } from "../BoardDoor";
+import { Go, Problem, WRAP } from "../ui";
 import { SaveMark } from "./SaveMark";
 import { boardSaveMark, teacherMarkWords } from "./words";
 
@@ -126,12 +126,12 @@ export function ReviewBoard({ userId, classId, workId }: { userId: string; class
 
   if (opened && "board" in opened) return <Kept board={opened.board} classId={classId} />;
   return (
-    <main className="flex min-h-dvh flex-col items-start gap-(--mc-size-gap) bg-bg p-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg">
-      <Screen heading={opened ? "This board couldn't be opened" : "Opening their board…"}>
-        {opened ? <Problem failure={opened.failure} onRetry={() => setTries((n) => n + 1)} /> : null}
-        <Go to={{ name: "marking", classId, workId }}>Back to marking</Go>
-      </Screen>
-      <LiveRegions />
-    </main>
+    <BoardDoor
+      heading={opened ? "This board couldn't be opened" : "Opening their board…"}
+      failed={Boolean(opened)}
+      back={<Go to={{ name: "marking", classId, workId }}>Back to marking</Go>}
+    >
+      {opened ? <Problem failure={opened.failure} onRetry={() => setTries((n) => n + 1)} /> : null}
+    </BoardDoor>
   );
 }

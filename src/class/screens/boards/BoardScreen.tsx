@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Cloud } from "lucide-react";
 import { App, type BoardKeeper } from "../../../App";
 import { announce } from "../../../a11y/announcer";
-import { LiveRegions } from "../../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../../settings/settings";
 import { Button } from "../../../ui/base";
 import { openBoard, type OpenBoard } from "../../logic/boards/open";
+import { BoardDoor } from "../BoardDoor";
 import { LINK } from "../ui";
 import { SaveNote, SaveWarning } from "./SaveNote";
 import { useStatus } from "./status";
@@ -54,25 +54,26 @@ export function BoardScreen({ userId, boardId }: { userId: string; boardId: stri
 
   if (board && arrived) return <Kept board={board} />;
   return (
-    <main className="flex min-h-dvh flex-col items-start gap-(--mc-size-gap) bg-bg p-4 font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg">
+    <BoardDoor
+      heading={arrived === false ? "This board couldn't be opened" : "Opening your board…"}
+      failed={arrived === false}
+      back={
+        <a href="/class/boards" className={LINK}>
+          My boards
+        </a>
+      }
+    >
       {arrived === false ? (
         <>
-          <h1 className="m-0 text-(length:--mc-text-xl) leading-tight">This board couldn't be opened</h1>
-          <p className="m-0">
+          <p className="m-0 leading-snug text-muted">
             It isn't on this device yet, and it couldn't be fetched. Check the internet connection, and that it hasn't
             been deleted.
           </p>
           <Button variant="primary" onClick={() => setTries((n) => n + 1)}>
             Try again
           </Button>
-          <a href="/class/boards" className={LINK}>
-            My boards
-          </a>
         </>
-      ) : (
-        <h1 className="m-0 text-(length:--mc-text-xl)">Opening your board…</h1>
-      )}
-      <LiveRegions />
-    </main>
+      ) : null}
+    </BoardDoor>
   );
 }

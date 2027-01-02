@@ -459,20 +459,20 @@ Making an assignment, its board, its form, giving it to a class. They share the 
 
 ## Batch 14: Saved boards (My boards and folders)
 
-- [ ] **Batch 14 done** (all items ticked and its checks pass)
+- [x] **Batch 14 done** (all items ticked and its checks pass)
 
 The teacher's online boards, a file-manager-like area with its own save states.
 **Shared:** Batch 11; the board (2, 3). **Depends on:** 3, 11.
 **Check:** e2e-class `boards`, `boards-pictures`, `offline-open`; unit `class/logic/boards/library.test.ts`, `logic/sync/*.test.ts`, `shareLink.test.ts`.
 
-- [ ] **My boards page (folder path, folder list, boards list)** · T with a license · `/class/boards` · `boards/MyBoards.tsx`, `Folders.tsx` · none, empty folder, offline "last seen", list unfetched, "N of M used", over limit, loading
-- [ ] **Copy the board on this device to My boards offer** · T · first time · `MyBoards.tsx` (`LocalBoard`) · Add a copy / Not now
-- [ ] **New board / New folder dialogs** · T · · `MyBoards.tsx`, `Folders.tsx` (`FolderName`)
-- [ ] **Board options dialog (rename, move, duplicate, delete)** · T · Options · `MyBoards.tsx` · confirm delete
-- [ ] **Folder options dialog (rename, move, delete)** · T · Options · `Folders.tsx`
-- [ ] **Move to folder dialog** · T · · `Folders.tsx` (`MoveDialog`)
-- [ ] **"Not online any more" list (save a copy, remove from device)** · T · deleted elsewhere · `MyBoards.tsx` · confirm
-- [ ] **Saved board screen (board with save state)** · T · `/class/board/:id` · `boards/BoardScreen.tsx`, `SaveNote.tsx`, `status.ts` · opening, not on device, try again, Saved online / on device / waiting to send, offline. Check the **dock wrap** known issue (Batch 2)
+- [x] **My boards page (folder path, folder list, boards list)** · T with a license · `/class/boards` · `boards/MyBoards.tsx`, `Folders.tsx`, `BoardPicture.tsx` · none, empty folder, offline "last seen", list unfetched, "N of M used", over limit, loading
+- [x] **Copy the board on this device to My boards offer** · T · first time · `MyBoards.tsx` (`LocalBoard`) · Add a copy / Not now
+- [x] **New board / New folder dialogs** · T · · `MyBoards.tsx`, `Folders.tsx` (`FolderName`)
+- [x] **A board's menu (rename, move, duplicate, delete)** · T · the ⋯ on its card · `MyBoards.tsx` · confirm delete
+- [x] **A folder's menu (rename, move, delete)** · T · the ⋯ on its card · `Folders.tsx`
+- [x] **Move to folder dialog** · T · · `Folders.tsx` (`MoveDialog`)
+- [x] **"Not online any more" list (save a copy, remove from device)** · T · deleted elsewhere · `MyBoards.tsx` · confirm
+- [x] **Saved board screen (board with save state)** · T · `/class/board/:id` · `boards/BoardScreen.tsx`, `SaveNote.tsx`, `status.ts`, `BoardDoor.tsx` · opening, not on device, try again, Saved online / on device / waiting to send, offline. Check the **dock wrap** known issue (Batch 2)
 
 ## Batch 15: Marking, review and replay
 
@@ -663,7 +663,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Blank or unsupported browser (no storage, no speech, no JavaScript) — 21
 - Board canvas and grid — 3
 - Board failed screen ("The board stopped") — 2
-- Board options dialog (rename, move, duplicate, delete) — 14
+- A board's menu (rename, move, duplicate, delete) — 14
 - Board panel (drawer with List and Details tabs) — 2
 - Board tile (thumbnail, state, "I'm stuck", options) — 16
 - Board toast ("board notice") — 3
@@ -752,7 +752,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - File error banner — 2
 - Focus mode banner (previous, next, exit) — 2
 - Focus ring and focus management — 1
-- Folder options dialog (rename, move, delete) — 14
+- A folder's menu (rename, move, delete) — 14
 - For school administrators ("Information for school review", print) — 18
 - Forced colors (Windows high contrast) — 1
 - Form fields (text, area, number, select, heading) — 1
