@@ -485,8 +485,10 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
       const area = visibleBoardArea();
       const sides = boardSides();
       // The card is no wider than the board that can be seen, so the solved and hint text wraps rather than running
-      // under a drawer. Its bar floats, so it has the board's whole width, which is what it measures itself by.
-      el.style.maxWidth = `${Math.max(240, sides.right - sides.left - 16)}px`;
+      // under a drawer. Its bar floats, so it has the board's whole width, but for a phone, where the lines soon reach
+      // the zoom buttons: there it stays beside them too.
+      const room = area && window.matchMedia("(width < 48rem)").matches ? area : sides;
+      el.style.maxWidth = `${Math.max(240, room.right - room.left - 16)}px`;
       const cardBox = card.current;
       if (area && cardBox) cardBox.style.maxWidth = `${Math.max(240, area.right - area.left - 16)}px`;
       const all = el.getBoundingClientRect();

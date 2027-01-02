@@ -158,6 +158,25 @@ test.describe("solving on a phone", () => {
     for (const part of ["solve-card", "solve-bar"])
       await expect.poll(async () => onScreen(await box(page.getByTestId(part)), PHONE), { message: part }).toBe(true);
     await expect(solving.getByRole("button", { name: "Check" })).toBeVisible();
+    // Two lines on, the bar is down beside the zoom buttons: neither covers the other, and every button is whole.
+    for (const [l, r] of [
+      ["2x", "4"],
+      ["x", "2"],
+    ] as const) {
+      await page.keyboard.type(l);
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(r);
+      await page.keyboard.press("Enter");
+      // The line is checked a frame after Enter, and the boxes are emptied for the next one.
+      await expect(page.getByTestId("solve-left")).toHaveJSProperty("value", "");
+    }
+    await expect(solving.locator("[data-mark]")).toHaveCount(2);
+    const zoom = page.getByRole("button", { name: "Zoom in" });
+    const buttons = page.getByTestId("solve-bar").getByRole("button");
+    await expect.poll(async () => overlap(await box(page.getByTestId("solve-bar")), await box(zoom))).toBe(false);
+    expect(await buttons.count()).toBeGreaterThan(8);
+    const boxes = await Promise.all((await buttons.all()).map(box));
+    expect(boxes.some((a, i) => boxes.some((b, j) => j > i && overlap(a, b)))).toBe(false);
   });
 });
 

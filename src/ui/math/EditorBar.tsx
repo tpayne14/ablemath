@@ -98,8 +98,11 @@ export function EditorBar({
   useLayoutEffect(() => {
     const measure = () => {
       const sides = boardSides();
-      // What the buttons can have: the screen, less the margins, the bar's own padding and its edge.
-      const room = sides.right - sides.left - 2 * EDGE - 16;
+      // What the buttons can have: the screen, less the margins, or less where what holds the bar keeps it narrower
+      // (while solving on a phone); then the bar's own padding and its edge.
+      const held = bar.current?.parentElement ? getComputedStyle(bar.current.parentElement).maxWidth : "";
+      const room =
+        Math.min(sides.right - sides.left - 2 * EDGE, held.endsWith("px") ? parseFloat(held) : Infinity) - 16;
       const between = end.current ?? first.current;
       const gap = between?.parentElement ? parseFloat(getComputedStyle(between.parentElement).columnGap) || 0 : 0;
       const keys = naturalWidth(first.current, gap);
