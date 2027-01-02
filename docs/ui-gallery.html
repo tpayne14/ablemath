@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AbleMath new look</title>
+    <meta
+      name="claude:search"
+      content="A before and after gallery of the new look of AbleMath, a math whiteboard, one batch of screens at a time. Each batch has a short video of it moving, pictures of the same screen before and now with a slider between them, and a few lines on what changed. Newest first. Also called a redesign log, changelog or progress gallery."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #0d1117);
+        --band: light-dark(#eef2fb, #141a25);
+        --raised: light-dark(#ffffff, #1b212d);
+        --ink: light-dark(#111827, #eef2f8);
+        --muted: light-dark(#48536a, #aeb8ca);
+        --line: light-dark(#d5ddec, #2b3445);
+        --accent: light-dark(#1b56dc, #86b2ff);
+        --on-accent: light-dark(#ffffff, #0b1220);
+        --shade: light-dark(rgb(17 34 84 / 0.16), rgb(0 0 0 / 0.55));
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 84px;
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 Lexend,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: auto;
+        padding-inline: clamp(16px, 4vw, 40px);
+      }
+      header {
+        background: var(--band);
+        padding-block: clamp(28px, 5vw, 56px) 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.05;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 0;
+        max-width: 62ch;
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--band);
+        border-bottom: 1px solid var(--line);
+      }
+      nav ol {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        margin: 0;
+        padding: 10px 0;
+        list-style: none;
+      }
+      nav li {
+        flex: none;
+      }
+      nav a,
+      nav span {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        height: 44px;
+        padding-inline: 10px;
+        border-radius: 10px;
+        font-weight: 500;
+        text-decoration: none;
+      }
+      nav a {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      nav span {
+        border: 1px dashed var(--line);
+        color: var(--muted);
+      }
+      main section {
+        padding-block: clamp(32px, 5vw, 64px);
+        border-bottom: 1px solid var(--line);
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: clamp(24px, 3vw, 32px);
+        line-height: 1.15;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .date {
+        margin: 0 0 20px;
+        color: var(--muted);
+      }
+      .top {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 28px;
+        align-items: start;
+      }
+      ul {
+        margin: 0;
+        padding-inline-start: 1.2em;
+      }
+      li + li {
+        margin-top: 8px;
+      }
+      nav li + li {
+        margin-top: 0;
+      }
+      video,
+      .compare,
+      .sheet {
+        display: block;
+        width: 100%;
+        border-radius: 14px;
+        box-shadow: 0 14px 40px var(--shade);
+        background: var(--raised);
+      }
+      h3 {
+        margin: 36px 0 10px;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      h3 small {
+        display: block;
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 400;
+      }
+      .compare {
+        position: relative;
+        overflow: hidden;
+        --x: 50%;
+      }
+      .compare img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .compare .before {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 calc(100% - var(--x)) 0 0);
+      }
+      .compare i {
+        position: absolute;
+        inset-block: 0;
+        left: var(--x);
+        width: 3px;
+        margin-left: -1.5px;
+        background: #1b56dc;
+        pointer-events: none;
+      }
+      .compare i::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 36px;
+        height: 36px;
+        translate: -50% -50%;
+        border-radius: 50%;
+        background: #1b56dc
+          url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>')
+          center/22px no-repeat;
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+      }
+      .compare input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      .compare:focus-within {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .ends {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      button {
+        min-height: 44px;
+        padding: 6px 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--raised);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .phones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px;
+      }
+      .phones figure {
+        flex: 0 1 300px;
+      }
+      figure {
+        margin: 0;
+      }
+      .sheet {
+        overflow: auto;
+        max-height: 88vh;
+      }
+      .sheet img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .sheet.big img {
+        width: 1840px;
+        max-width: none;
+      }
+      @media (max-width: 800px) {
+        .top {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>AbleMath's new look</h1>
+        <p id="count"></p>
+        <p>
+          Drag the line across a picture to see before and now. Try it all at
+          <a href="https://redesign.ablemath.pages.dev">redesign.ablemath.pages.dev</a>.
+        </p>
+      </div>
+    </header>
+    <nav aria-label="Batches">
+      <div class="wrap"><ol id="nav"></ol></div>
+    </nav>
+    <main id="main"></main>
+    <script>
+      {
+        /**
+         * One entry for each finished batch, newest first. To add one: its files go in a folder `b7/` of the artifact
+         * (motion.mp4, poster.webp, and for each pair NAME-before.webp and NAME-now.webp), and its entry goes at the top here.
+         * `pairs`: [NAME, title, what to look at, "phone" for a phone's screen]. Batches 1 to 5 have one picture, `sheet.webp`.
+         */
+        const batches = [
+          {
+            n: 6,
+            name: "Graphs and interactive graphing",
+            date: "2 January 2027",
+            did: [
+              "A new graph draws itself as you type its function.",
+              "Interactive graphing is calmer, with a larger graph, and nothing covers it.",
+              "One wide row for each function; sliders stay on the graph while you edit it.",
+              "On a phone the graph fills the top while you edit it below.",
+              "Details is a little over half as long.",
+              "Fixed: a piecewise function's pieces were joined by a line where they don't meet.",
+            ],
+            pairs: [
+              ["point", "A point's options", "They were over the graph. Now they open beside it."],
+              ["place", "Placing a new graph", "It was an empty box. Now it is the graph, as you type."],
+              ["edit", "Editing functions", "Wider rows, and the graph keeps its sliders."],
+              ["details", "Details: points and lines", "One or two short rows for each."],
+              ["line", "A number line, dark theme", "Each end is named, and the numbers stay clear."],
+              ["phone-edit", "Editing on a phone", "The graph was hidden.", "phone"],
+              ["phone-point", "Options on a phone", "They were over the graph.", "phone"],
+            ],
+          },
+          {
+            n: 5,
+            name: "Math editors",
+            date: "1 January 2027",
+            did: [
+              "One bar under everything math is typed in, always whole, with Done in one place.",
+              "Both math keyboards in the app's colors; the big one fits a phone.",
+              "The calculator works with a mouse or a finger alone.",
+            ],
+          },
+          {
+            n: 4,
+            name: "Writing, drawing and pictures",
+            date: "1 January 2027",
+            did: [
+              "What a tool will put is shown under the pointer.",
+              "Templates and worksheets open whole and centered.",
+              "Notes, cards, stickers and frames redrawn; the glossary laid out again.",
+            ],
+          },
+          {
+            n: 3,
+            name: "The board and its objects",
+            date: "1 January 2027",
+            did: [
+              "The selection and its handles redrawn.",
+              "Objects rise into place and fade when deleted.",
+              "Shorter menus, and a whole bar on a phone.",
+            ],
+          },
+          {
+            n: 2,
+            name: "The frame around the board",
+            date: "1 January 2027",
+            did: [
+              "One Settings, behind the gear; the main menu is only about the board.",
+              "Hints that are never cut off, and tool bars that glide in.",
+              "On a phone, the + and the Board panel are always in reach.",
+            ],
+          },
+          {
+            n: 1,
+            name: "Foundations",
+            date: "1 January 2027",
+            did: [
+              "Lexend, the AbleMath logo, and new colors and depth in every theme.",
+              "Everything that appears or leaves does it smoothly.",
+              "Every button, menu, field and dialog restyled.",
+            ],
+          },
+        ];
+        const total = 21;
+        const $ = (id) => document.getElementById(id);
+        const done = new Set(batches.map((b) => b.n));
+        $("count").textContent = `${batches.length} of ${total} batches done. Newest first.`;
+        $("nav").innerHTML = Array.from({ length: total }, (_, i) => i + 1)
+          .map((n) =>
+            done.has(n)
+              ? `<li><a href="#batch-${n}" aria-label="Batch ${n}">${n}</a></li>`
+              : `<li><span aria-label="Batch ${n}, not done yet">${n}</span></li>`,
+          )
+          .join("");
+
+        const pair = (b, [file, title, look, phone]) => `
+          <figure>
+            <h3>${title}<small>${look}</small></h3>
+            <div class="compare">
+              <img src="b${b.n}/${file}-now.webp" alt="${title}, now" loading="lazy" />
+              <img class="before" src="b${b.n}/${file}-before.webp" alt="${title}, before" loading="lazy" />
+              <i></i>
+              <input type="range" min="0" max="100" value="50" aria-label="${title}: how much of the old screen shows" />
+            </div>
+            <div class="ends"><button type="button" data-x="100">Before</button><button type="button" data-x="0">Now</button></div>
+          </figure>`;
+        const pictures = (b) =>
+          b.pairs
+            ? b.pairs
+                .filter((p) => !p[3])
+                .map((p) => pair(b, p))
+                .join("") +
+              (b.pairs.some((p) => p[3])
+                ? `<div class="phones">${b.pairs
+                    .filter((p) => p[3])
+                    .map((p) => pair(b, p))
+                    .join("")}</div>`
+                : "")
+            : `<h3>Before and after</h3><div class="sheet" tabindex="0" role="group" aria-label="Before and after pictures"><img src="b${b.n}/sheet.webp" alt="Screens of batch ${b.n}, before on the left and after on the right" loading="lazy" /></div><div class="ends"><button type="button" data-big>Make it larger</button></div>`;
+
+        $("main").innerHTML = batches
+          .map(
+            (b) => `<section id="batch-${b.n}"><div class="wrap">
+              <h2>${b.n}. ${b.name}</h2><p class="date">${b.date}</p>
+              <div class="top">
+                <video src="b${b.n}/motion.mp4" poster="b${b.n}/poster.webp" controls playsinline muted loop preload="metadata" aria-label="Batch ${b.n} in motion"></video>
+                <ul>${b.did.map((d) => `<li>${d}</li>`).join("")}</ul>
+              </div>
+              ${pictures(b)}
+            </div></section>`,
+          )
+          .join("");
+
+        const show = (box, x) => box.style.setProperty("--x", `${x}%`);
+        $("main").addEventListener("input", (e) => {
+          if (e.target.type === "range") show(e.target.parentElement, e.target.value);
+        });
+        $("main").addEventListener("click", (e) => {
+          const button = e.target.closest("button");
+          if (!button) return;
+          if (button.dataset.x) {
+            const box = button.closest("figure").querySelector(".compare");
+            box.querySelector("input").value = button.dataset.x;
+            show(box, button.dataset.x);
+          } else {
+            const big = button.parentElement.previousElementSibling.classList.toggle("big");
+            button.textContent = big ? "Fit it to the page" : "Make it larger";
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

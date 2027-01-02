@@ -37,7 +37,7 @@ The owner's decisions are logged in the Decisions section of `docs/roadmap.md` (
 
 ## Design
 
-**The UI overhaul (the owner, 1 January 2027):** the whole interface is being redone, one batch of `docs/ui-inventory.md` at a time, over many sessions. Before any UI work read `docs/ui-brief.md`: the owner's words, the look and motion every batch follows, and where the work has got to. Keep it current.
+**The UI overhaul (the owner, 1 January 2027):** the whole interface is being redone, one batch of `docs/ui-inventory.md` at a time, over many sessions. Before any UI work read `docs/ui-brief.md`: the owner's words, the look and motion every batch follows, and where the work has got to. Keep it current. Batches follow one after the other without waiting for the owner, and each one's before and after pictures and clip go in the gallery (rule 9 there).
 
 UI work follows the design system: the rules in `docs/design-system.md` and the values in `src/design/tokens.css` (targets at least 44 px and 8 px apart, color never the only cue, nothing under 14 px). Use the tokens, not literal colors or sizes. When a value changes, change the prototype's to match: `src/design/tokens.test.ts` checks contrast in every theme and that the prototype's colors match.
 

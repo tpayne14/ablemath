@@ -35,7 +35,7 @@ Nothing at the moment. The prototype is approved (A2, 24 December 2026). The Pha
 
 ## In progress
 
-Nothing.
+- **The UI overhaul, batch 7: Geometry mode** (claimed 2 January 2027; session https://claude.ai/code/session_013MW9u524CJwTrqR6phEqjQ): the mode's dock (at the side on a laptop, in Interactive graphing too, the owner's decision of 2 January), shapes, constructions, the figure's bar, exact sizes, labels, panels and marks, to the brief in [`ui-brief.md`](../ui-brief.md). The next batches follow one after the other without waiting (the owner, 2 January 2027); each one's before and after is in the gallery, https://claude.ai/artifact/3mYEqL3awhQD4mq3Zs4qoh.
 
 ---
 

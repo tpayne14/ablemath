@@ -25,11 +25,17 @@ On 2 January 2027, after batch 5's pictures were mostly of a phone:
 
 > I do want to see that but the app will mostly be used on laptop
 
+Later the same day, after batch 6, and then about where a mode's tools go on a laptop:
+
+> Continue to do each batch, one after the other. When you finish just begin the next until all are complete. But make sure that even if i check in later i can see the before/after and videos from each batch
+
+> Go with the side tools
+
 The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `mark.png`, `app-icon.png`, `logo-horizontal.png` and `logo-stacked.png`.
 
 ## 2. What they asked for, as rules
 
-1. **One batch at a time,** in the order of [`ui-inventory.md`](ui-inventory.md). Say what changed, tick the items, and stop for the owner's look between batches unless they say to carry on.
+1. **One batch at a time,** in the order of [`ui-inventory.md`](ui-inventory.md). Say what changed, tick the items, and **go straight on to the next** without waiting for the owner, until all 21 are done (2 January 2027).
 2. **Modern, sleek, quiet, efficient.** Every screen should impress, by being calm and exact rather than by decoration.
 3. **Everything that appears, disappears or moves does it smoothly.** No exceptions except Reduce motion.
 4. **One system.** Every text size and every space comes from the scale, and fits the screen without wrapping badly, clipping or leaving a hole.
@@ -38,6 +44,9 @@ The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `ma
 7. **Reorganize freely.** Every batch, page and menu is checked for whether it is organized in the most efficient way, not only for how it looks. Moving, merging, renaming, regrouping and taking away duplicates are all part of the work (section 5, step 2).
 
 8. **Laptop first.** The app will mostly be used on a laptop, so every screen is designed, judged and shown to the owner at a laptop's size first (1366×650, a small school laptop less the browser's own bars, and 1440×780). Phone and tablet are still checked and shown, after it and smaller.
+
+9. **Every batch goes in the gallery,** so the owner can look whenever they check in: https://claude.ai/artifact/3mYEqL3awhQD4mq3Zs4qoh (private to them). Its page is [`ui-gallery.html`](ui-gallery.html). For each batch: record the screens as they are **before** changing anything, and the same screens after, at a laptop's size first (1366×650, two pixels to one), as `NAME-before.webp` and `NAME-now.webp`; a clip of it moving (`motion.mp4`, under 30 seconds, with `window.__realMotion`) and its cover `poster.webp`. Add the batch at the top of the list in the page's script, and update the artifact with the page and that batch's files only (the others stay).
+10. **On a laptop a mode's tools stand at the side,** not along the bottom (Geometry and Interactive graphing), so the figure or graph has the height. On a phone they stay along the bottom.
 
 Accessibility does not bend for looks. The design system's rules still hold: target sizes, 4.5:1 text, 3:1 edges and focus, never color alone, keyboard, switch, dwell, voice and screen reader, 200% text, high contrast.
 
@@ -218,10 +227,10 @@ On the board itself: the selection's outline stands a little outside the object 
 
 **Found on the way:** a piecewise function's pieces were joined by a line where they don't meet (the graph was wrong); in the dark theme color buttons showed a different color from the line they made; the Details button lay over a graph's equations; a tooltip lay over the graph each time a mode opened; a tapped graph could run off a phone's edge.
 
-**Left as it is, because the owner asked for it:** the modes' tools along the bottom (8 December 2026), with a tool's options in a row above them that never covers the graph (1 January 2027); the numbers beside a dragged point with no box behind them, so the grid shows through.
+**Left as it is, because the owner asked for it:** a tool's options never cover the graph (1 January 2027); the numbers beside a dragged point with no box behind them, so the grid shows through.
 
 **Still to do:** a new number line is 560 px wide at 100%, so a whole number fits at each tick; on a phone its right end is off the screen until the board is zoomed out.
 
-**Next: batch 7, Geometry mode.** Its hints still run to two lines, and its panels and shape bar are as they were; the veil, the card, the hint's place and "Drop here to delete" came with this batch.
+**In progress: batch 7, Geometry mode,** with the tools at the side on a laptop in both modes. Its hints still run to two lines, and its panels and shape bar are as they were; the veil, the card, the hint's place and "Drop here to delete" came with this batch.
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.
