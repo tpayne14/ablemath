@@ -44,7 +44,7 @@ export async function giveWithBoxes(
   }
   await expect(page.getByRole("region", { name: /^Question \d$/ })).toHaveCount(questions.length);
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toContainText("Questions saved online. Board: Saved online.", {
+  await expect(page.getByTestId("save-status")).toContainText(/^Saved online\./, {
     timeout: 20_000,
   });
   await page.keyboard.press("Escape");

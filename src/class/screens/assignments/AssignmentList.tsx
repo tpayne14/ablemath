@@ -1,8 +1,21 @@
 /** A teacher's assignments: make, open, copy, rename and delete them. */
+import {
+  ClipboardList,
+  Copy,
+  Library,
+  ListChecks,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Send,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { MeBody } from "../../../../shared/auth";
 import { announce } from "../../../a11y/announcer";
-import { Button, Dialog } from "../../../ui/base";
+import { Button, Dialog, Menu, type MenuItem } from "../../../ui/base";
+import { FOCUS_RING, ICON } from "../../../ui/base/styles";
 import {
   deleteAssignment,
   duplicateAssignment,
@@ -15,14 +28,28 @@ import {
 } from "../../logic/assignments/manage";
 import { ApiFailure } from "../../logic/api";
 import { navigate } from "../../logic/router";
+import { focusHeading } from "../focus";
 import { useAction, useLoad } from "../hooks";
-import { CHECK, CHECKBOX, Go, LIST, NameField, Problem, ROW, Screen, Select, WRAP } from "../ui";
+import {
+  Banner,
+  CARD_LOOK,
+  CHECK,
+  CHECKBOX,
+  Empty,
+  Go,
+  Loading,
+  NameField,
+  Problem,
+  Screen,
+  Select,
+  WRAP,
+} from "../ui";
 import { ReadyMade } from "./ReadyMade";
 
 type Open =
   | { what: "new" }
   | { what: "ready" }
-  | { what: "menu" | "rename"; assignment: Listed }
+  | { what: "rename"; assignment: Listed }
   | { what: "delete"; assignment: Listed; classes: number };
 
 const day = (at: number) =>
@@ -63,14 +90,16 @@ function Naming({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={busy} onClick={() => done()}>
             {confirm}
           </Button>
         </>
       }
     >
-      <form className="flex flex-col gap-(--mc-size-gap)" onSubmit={done} noValidate>
+      <form className="flex flex-col tgap-4" onSubmit={done} noValidate>
         <NameField
           label="Title"
           value={title}
@@ -125,7 +154,7 @@ function Deleting({
         </>
       }
     >
-      <div className={`flex flex-col gap-(--mc-size-gap) ${WRAP}`}>
+      <div className={`flex flex-col tgap-3 leading-snug ${WRAP}`}>
         <p className="m-0">
           <b>{assignment.title}</b> is deleted, with its board. It can't be brought back.
           {assignment.waiting ? " It has changes on this device that were never sent: they go too." : ""}
@@ -163,37 +192,108 @@ export function AssignmentList({ me }: { me: MeBody }) {
     announce(said);
     void reload();
   };
-  const current = open && "assignment" in open ? open.assignment : null;
+  const actionsFor = (assignment: Listed): MenuItem[] => {
+    const assignmentId = assignment.id;
+    return [
+      {
+        label: "Questions",
+        icon: <ListChecks />,
+        onSelect: () => navigate({ name: "assignment-form", assignmentId }),
+      },
+      {
+        label: "Settings",
+        icon: <SlidersHorizontal />,
+        onSelect: () => navigate({ name: "assignment-settings", assignmentId }),
+      },
+      { label: "Give to a class", icon: <Send />, onSelect: () => navigate({ name: "assignment-give", assignmentId }) },
+      { label: "Rename", icon: <Pencil />, onSelect: () => setOpen({ what: "rename", assignment }) },
+      {
+        label: "Duplicate",
+        icon: <Copy />,
+        onSelect: () =>
+          void action.run(async () => {
+            await duplicateAssignment(userId, assignmentId);
+            done(`Copied ${assignment.title}`);
+          }),
+      },
+      {
+        label: "Delete",
+        icon: <Trash2 />,
+        onSelect: () =>
+          void action.run(async () =>
+            setOpen({ what: "delete", assignment, classes: await givenTo(userId, assignmentId) }),
+          ),
+      },
+    ];
+  };
+  const count = data?.assignments.length ?? 0;
   return (
-    <Screen heading="Assignments" notice={notice}>
+    <Screen
+      heading="Assignments"
+      notice={notice}
+      actions={
+        <span className="flex flex-wrap tgap-2">
+          <Button icon={<Library size={18} />} aria-haspopup="dialog" onClick={() => setOpen({ what: "ready" })}>
+            Ready-made sets
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Plus size={20} />}
+            aria-haspopup="dialog"
+            onClick={() => setOpen({ what: "new" })}
+          >
+            New assignment
+          </Button>
+        </span>
+      }
+    >
       {data?.failure ? (
-        <p role="status" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+        <Banner tone="problem" role="status">
           {data.failure === "offline" ? "No internet." : "The list couldn't be fetched."} These are the assignments on
           this device.
-        </p>
+        </Banner>
       ) : null}
       <Problem failure={failure ?? (open ? null : action.failure)} onRetry={() => void reload()} />
-      <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
-        <Button variant="primary" onClick={() => setOpen({ what: "new" })}>
-          New assignment
-        </Button>
-        <Button aria-haspopup="dialog" onClick={() => setOpen({ what: "ready" })}>
-          Start from a ready-made set
-        </Button>
-      </p>
-      {data && data.assignments.length === 0 ? <p>No assignments yet.</p> : null}
-      <ul className={LIST} aria-label="Assignments">
+      {!data && !failure ? <Loading /> : null}
+      {data && count === 0 ? (
+        <Empty icon={<ClipboardList />}>
+          <p className="m-0 font-semibold">No assignments yet.</p>
+          <p className="m-0 mt-1 text-muted">Make one of your own, or start from a ready-made set.</p>
+        </Empty>
+      ) : null}
+      <ul
+        className={`m-0 grid list-none grid-cols-1 tgap-3 p-0 md:grid-cols-2 ${count ? "" : "hidden"}`}
+        aria-label="Assignments"
+      >
         {data?.assignments.map((a) => (
-          <li key={a.id} className={ROW}>
-            <Go to={{ name: "assignment", assignmentId: a.id }}>{a.title}</Go>
-            <span className={`text-muted ${WRAP}`}>
-              {[a.updatedAt === null ? "" : `Changed ${day(a.updatedAt)}`, a.waiting ? "has changes waiting" : ""]
-                .filter(Boolean)
-                .join(". ")}
-            </span>
-            <Button aria-haspopup="dialog" onClick={() => setOpen({ what: "menu", assignment: a })}>
-              Options<span className="sr-only"> for {a.title}</span>
-            </Button>
+          <li
+            key={a.id}
+            className={`group flex items-center gap-1 pe-2 transition-[border-color,box-shadow] duration-(--mc-duration-fast) ease-(--mc-ease) hover:border-accent hover:shadow-(--mc-shadow) ${CARD_LOOK}`}
+          >
+            <Go
+              to={{ name: "assignment", assignmentId: a.id }}
+              className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-(--mc-radius-lg) py-3 ps-3 pe-1 text-fg no-underline ${FOCUS_RING}`}
+            >
+              <span aria-hidden="true" className={`${ICON} size-10 rounded-(--mc-radius) bg-selected text-accent`}>
+                <ClipboardList />
+              </span>
+              <span className={`flex flex-1 flex-col gap-0.5 leading-snug ${WRAP}`}>
+                <span className="font-semibold group-hover:text-accent">{a.title}</span>
+                <span className="text-(length:--mc-text-sm) text-muted">
+                  {[a.updatedAt === null ? "" : `Changed ${day(a.updatedAt)}`, a.waiting ? "Has changes waiting" : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+            </Go>
+            <Menu
+              variant="quiet"
+              align="end"
+              iconOnly
+              icon={<MoreHorizontal size={20} />}
+              aria-label={`Actions for ${a.title}`}
+              items={actionsFor(a)}
+            />
           </li>
         ))}
       </ul>
@@ -218,48 +318,14 @@ export function AssignmentList({ me }: { me: MeBody }) {
       {open?.what === "ready" ? (
         <ReadyMade me={me} onAdded={(title) => done(`Added ${title}`)} onClose={close} />
       ) : null}
-      {open?.what === "menu" && current ? (
-        <Dialog open title="Assignment options" onClose={close}>
-          <div className="flex flex-col items-start gap-(--mc-size-gap)">
-            <p className={`m-0 font-bold ${WRAP}`}>{current.title}</p>
-            <Button onClick={() => navigate({ name: "assignment-form", assignmentId: current.id })}>
-              Open as a form
-            </Button>
-            <Button onClick={() => setOpen({ what: "rename", assignment: current })}>Rename</Button>
-            <Button
-              aria-disabled={action.busy}
-              onClick={() =>
-                void action.run(async () => {
-                  await duplicateAssignment(userId, current.id);
-                  done(`Copied ${current.title}`);
-                })
-              }
-            >
-              Duplicate
-            </Button>
-            <Button
-              variant="danger"
-              aria-disabled={action.busy}
-              onClick={() =>
-                void action.run(async () =>
-                  setOpen({ what: "delete", assignment: current, classes: await givenTo(userId, current.id) }),
-                )
-              }
-            >
-              Delete
-            </Button>
-            <Problem failure={action.failure} />
-          </div>
-        </Dialog>
-      ) : null}
-      {open?.what === "rename" && current ? (
+      {open?.what === "rename" ? (
         <Naming
           heading="Rename assignment"
           confirm="Rename"
-          start={current.title}
+          start={open.assignment.title}
           onDone={(title) =>
             void action.run(async () => {
-              const outcome = await renameAssignment(userId, current.id, title);
+              const outcome = await renameAssignment(userId, open.assignment.id, title);
               if (outcome === "clash") return done("Changed in two places. Open it to choose which to keep.");
               if (outcome !== "saved") throw new ApiFailure(outcome);
               done(`Renamed to ${title}`);
@@ -270,14 +336,15 @@ export function AssignmentList({ me }: { me: MeBody }) {
           failure={action.failure}
         />
       ) : null}
-      {open?.what === "delete" && current ? (
+      {open?.what === "delete" ? (
         <Deleting
-          assignment={current}
+          assignment={open.assignment}
           classes={open.classes}
           onConfirm={(withGiven) =>
             void action.run(async () => {
-              await deleteAssignment(userId, current.id, withGiven);
-              done(`Deleted ${current.title}`);
+              await deleteAssignment(userId, open.assignment.id, withGiven);
+              done(`Deleted ${open.assignment.title}`);
+              focusHeading();
             })
           }
           onClose={close}

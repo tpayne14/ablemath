@@ -1,4 +1,5 @@
 /** /class/copy: where a share link leads. Signed in by now; "Make my copy" copies the assignment and opens it. */
+import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { MeBody } from "../../../../shared/auth";
 import { Button } from "../../../ui/base";
@@ -7,7 +8,7 @@ import { failureOf } from "../../logic/api";
 import { navigate } from "../../logic/router";
 import { forgetShareLink, sharedToken, takeShareLink } from "../../logic/shareLink";
 import { useAction } from "../hooks";
-import { Go, Problem, Screen, Select, STACK, WRAP } from "../ui";
+import { Banner, CARD, Go, Problem, Screen, Select, WRAP } from "../ui";
 
 export function SharedCopy({ me }: { me: MeBody }) {
   const [token, setToken] = useState(sharedToken);
@@ -43,40 +44,44 @@ export function SharedCopy({ me }: { me: MeBody }) {
   const usable = token !== null && token !== "unreadable" && !dead;
   return (
     <Screen heading="Copy a shared assignment">
-      <div className={`${STACK} ${WRAP}`}>
-        {dead ? (
-          <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
-            This link doesn't work. Its owner may have stopped sharing it. Ask them for a new one.
+      {dead ? (
+        <Banner tone="problem" role="alert">
+          This link doesn't work. Its owner may have stopped sharing it. Ask them for a new one.
+        </Banner>
+      ) : token === "unreadable" ? (
+        <Banner tone="problem" role="alert">
+          That link isn't complete. Copy the whole link and open it again.
+        </Banner>
+      ) : token === null ? (
+        <Banner tone="info">Open the share link you were sent to get your copy.</Banner>
+      ) : null}
+      {usable ? (
+        <div className={`flex flex-col items-start tgap-4 ${CARD}`}>
+          <p className={`m-0 leading-snug ${WRAP}`}>
+            You get your own copy of the questions, answers and board. Changing it doesn't change theirs.
           </p>
-        ) : token === "unreadable" ? (
-          <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
-            That link isn't complete. Copy the whole link and open it again.
-          </p>
-        ) : token === null ? (
-          <p className="m-0">Open the share link you were sent to get your copy.</p>
-        ) : null}
-        {usable ? (
-          <>
-            <p className="m-0">
-              You get your own copy of the questions, answers and board. Changing it doesn't change theirs.
-            </p>
-            {me.organizations.length > 1 ? (
-              <Select
-                label="Where it belongs"
-                value={place}
-                onChange={setPlace}
-                options={me.organizations.map((o) => ({ value: o.id, label: o.name }))}
-              />
-            ) : null}
-            <Button variant="primary" aria-disabled={action.busy} onClick={make}>
+          {me.organizations.length > 1 ? (
+            <Select
+              label="Where it belongs"
+              value={place}
+              onChange={setPlace}
+              options={me.organizations.map((o) => ({ value: o.id, label: o.name }))}
+            />
+          ) : null}
+          <span className="flex flex-wrap items-center tgap-x-4 tgap-y-2">
+            <Button variant="primary" icon={<Copy size={18} />} aria-disabled={action.busy} onClick={make}>
               Make my copy
             </Button>
-            {action.busy ? <p role="status">Making your copy…</p> : null}
-          </>
-        ) : null}
-        <Problem failure={action.failure} />
+            <span role="status" className="text-muted">
+              {action.busy ? "Making your copy…" : ""}
+            </span>
+          </span>
+        </div>
+      ) : null}
+      <Problem failure={action.failure} />
+      <span>
         <Go to={{ name: "assignments" }}>All assignments</Go>
-      </div>
+      </span>
     </Screen>
   );
 }

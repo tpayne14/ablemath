@@ -101,9 +101,9 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
       }));
   const count = data?.students.length ?? 0;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col tgap-3">
       <div
-        className={`flex min-h-(--mc-size-target) flex-wrap items-center justify-between gap-x-4 gap-y-2 ${count || allowed.change ? "" : "hidden"}`}
+        className={`flex min-h-(--mc-size-target) flex-wrap items-center justify-between tgap-x-4 tgap-y-2 ${count || allowed.change ? "" : "hidden"}`}
       >
         <p className="m-0 font-medium text-muted">{count ? (count === 1 ? "1 student" : `${count} students`) : ""}</p>
         {allowed.change ? (
@@ -131,7 +131,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
         </Empty>
       ) : null}
       <ul
-        className={`m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 ${count ? "" : "hidden"}`}
+        className={`m-0 grid list-none tgap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 ${count ? "" : "hidden"}`}
         aria-label="Students"
       >
         {data?.students.map((student) => (
@@ -153,7 +153,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
         ))}
       </ul>
       {own && allowed.change && count ? (
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-(length:--mc-text-sm)">
+        <div className="mt-1 flex flex-wrap items-center tgap-x-2 text-(length:--mc-text-sm)">
           <p className={`m-0 text-muted ${WRAP}`}>{NEEDS_SCHOOL}</p>
           <Go to={{ name: "plans" }}>See plans</Go>
         </div>
@@ -382,7 +382,7 @@ export function CaseManagers({
 
   return (
     <Dialog open title={`Case managers for ${student.name}`} returnFocus={returnFocus} onClose={onClose}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col tgap-4">
         <p className="m-0">A case manager sees the students on their caseload, in every class of theirs.</p>
         <Problem failure={failure} onRetry={() => void reload()} />
         {data && data.caseManagers.length === 0 ? <p className="m-0 text-muted">None yet.</p> : null}
@@ -410,7 +410,7 @@ export function CaseManagers({
           ))}
         </ul>
         <Said>{said}</Said>
-        <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)}>
+        <form noValidate className="flex flex-wrap items-end tgap-2" onSubmit={(e) => void add(e)}>
           <div className="min-w-0 flex-[1_1_14rem]">
             <NameField
               label="Their email address"

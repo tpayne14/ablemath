@@ -22,7 +22,7 @@ export const ROW =
 export const CARD_LOOK =
   "min-w-0 rounded-(--mc-radius-lg) border border-solid border-line bg-raised shadow-(--mc-shadow-card)";
 export const CARD = `${CARD_LOOK} p-[min(1.25rem,5vw)]`;
-export const STACK = "flex flex-col items-start gap-4";
+export const STACK = "flex flex-col items-start tgap-4";
 export const WRAP = "min-w-0 [overflow-wrap:anywhere]";
 export const CHECK = "flex items-center gap-3 " + TARGET;
 export const CHECKBOX = "size-6 shrink-0";
@@ -105,7 +105,7 @@ export function Screen({
   }, [said]);
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between tgap-x-4 tgap-y-3">
         <h1
           ref={heading}
           tabIndex={-1}
@@ -124,7 +124,7 @@ export function Screen({
           </Banner>
         </div>
       ) : null}
-      <div className="flex flex-col gap-3">{children}</div>
+      <div className="flex flex-col tgap-3">{children}</div>
     </>
   );
 }
@@ -135,7 +135,7 @@ export function Screen({
  */
 export function Loading({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-hidden="true" className="mc-loading flex flex-col gap-3">
+    <div aria-hidden="true" className="mc-loading flex flex-col tgap-3">
       <span className="h-8 w-56 max-w-full" />
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className="h-16 w-full rounded-(--mc-radius-lg)!" />
@@ -182,7 +182,7 @@ export function Banner({
   return (
     <div
       role={role}
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-(--mc-radius-lg) border border-solid px-4 py-2.5 text-fg ${look}`}
+      className={`flex flex-wrap items-center tgap-x-4 tgap-y-2 rounded-(--mc-radius-lg) border border-solid px-4 py-2.5 text-fg ${look}`}
     >
       <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3 py-1">
         <span aria-hidden="true" className={`${ICON} mt-[0.1em] ${ink}`}>
@@ -192,7 +192,7 @@ export function Banner({
           {children}
         </div>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center tgap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -203,7 +203,8 @@ export function Banner({
  */
 export function Said({ children }: { children: string }) {
   return (
-    <div role="status">
+    // No box of its own, so that an empty one leaves no gap in a column.
+    <div role="status" className="contents">
       {children ? (
         <div data-anim="collapse">
           <Banner tone="done">{children}</Banner>
@@ -234,8 +235,8 @@ export function Card({
   const own = useId();
   const id = headingId ?? own;
   return (
-    <section aria-labelledby={id} className={`flex flex-col gap-3 ${CARD} ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+    <section aria-labelledby={id} className={`flex flex-col tgap-3 ${CARD} ${className}`}>
+      <div className="flex flex-wrap items-start justify-between tgap-x-4 tgap-y-2">
         <div className={WRAP}>
           {/* Focused when what had the focus in the card is gone (focus.ts). */}
           <h2
@@ -247,7 +248,7 @@ export function Card({
           </h2>
           {about ? <p className="m-0 mt-0.5 leading-snug text-muted">{about}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap items-center tgap-2">{actions}</div> : null}
       </div>
       {children}
     </section>
@@ -257,7 +258,7 @@ export function Card({
 /** Where a list would be when there is nothing in it: what it is for, and how to begin. */
 export function Empty({ icon, children, action }: { icon: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-(--mc-radius-lg) border-2 border-dashed border-line px-5 py-10 text-center">
+    <div className="flex flex-col items-center tgap-3 rounded-(--mc-radius-lg) border-2 border-dashed border-line px-5 py-10 text-center">
       <span
         aria-hidden="true"
         className="inline-flex size-12 items-center justify-center rounded-full bg-selected text-accent [&>svg]:size-6"
@@ -374,6 +375,8 @@ export function NameField({
   maxLength,
   inputMode,
   onChange,
+  inline = false,
+  after,
 }: {
   label: string;
   hint?: string;
@@ -383,42 +386,51 @@ export function NameField({
   /** "email" for an address: it wraps the same way, with the right keys on a phone. */
   inputMode?: "email";
   onChange(value: string): void;
+  /** One of a list: its name beside it, rather than over it. */
+  inline?: boolean;
+  /** What goes with it, at the end of its line ("Remove"). */
+  after?: ReactNode;
 }) {
   const id = useId();
+  const box = (
+    <textarea
+      id={id}
+      data-text-entry=""
+      rows={1}
+      value={value}
+      maxLength={maxLength}
+      inputMode={inputMode}
+      {...(inputMode === "email" && { autoCapitalize: "off", spellCheck: false, autoComplete: "off" })}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={[error ? `${id}-error` : "", hint ? `${id}-hint` : ""].join(" ").trim() || undefined}
+      onChange={(e) =>
+        onChange(e.target.value.replace(inputMode === "email" ? /\s+/g : /[\r\n]+/g, inputMode === "email" ? "" : " "))
+      }
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        e.currentTarget.form?.requestSubmit();
+      }}
+      className={`field-sizing-content min-h-(--mc-size-target) resize-none px-3 py-2 leading-(--mc-leading) aria-invalid:border-danger ${inline ? "min-w-0 flex-[1_1_6rem]" : "w-full"} ${FIELD}`}
+    />
+  );
   return (
-    <div className="flex w-full flex-col gap-1.5">
-      <label htmlFor={id} className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
+    <div className={`flex w-full ${inline ? "flex-wrap items-center tgap-x-3 tgap-y-1.5" : "flex-col gap-1.5"}`}>
+      <label
+        htmlFor={id}
+        className={`text-(length:--mc-text-sm) leading-tight font-medium text-fg ${inline ? "min-w-16 shrink-0" : ""}`}
+      >
         {label}
       </label>
       {hint ? (
-        <span id={`${id}-hint`} className="text-(length:--mc-text-sm) text-muted">
+        <span id={`${id}-hint`} className="text-(length:--mc-text-sm) leading-snug text-muted">
           {hint}
         </span>
       ) : null}
-      <textarea
-        id={id}
-        data-text-entry=""
-        rows={1}
-        value={value}
-        maxLength={maxLength}
-        inputMode={inputMode}
-        {...(inputMode === "email" && { autoCapitalize: "off", spellCheck: false, autoComplete: "off" })}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={[error ? `${id}-error` : "", hint ? `${id}-hint` : ""].join(" ").trim() || undefined}
-        onChange={(e) =>
-          onChange(
-            e.target.value.replace(inputMode === "email" ? /\s+/g : /[\r\n]+/g, inputMode === "email" ? "" : " "),
-          )
-        }
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          e.currentTarget.form?.requestSubmit();
-        }}
-        className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none px-3 py-2 leading-(--mc-leading) aria-invalid:border-danger ${FIELD}`}
-      />
+      {box}
+      {after}
       {error ? (
-        <span id={`${id}-error`} className="text-danger">
+        <span id={`${id}-error`} className={`leading-snug text-danger ${inline ? "basis-full" : ""}`}>
           {error}
         </span>
       ) : null}

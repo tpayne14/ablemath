@@ -52,7 +52,7 @@ function Fields({
     });
   const times = TIMES.includes(profile.extraTime) ? TIMES : [...TIMES, profile.extraTime].sort();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col tgap-3">
       <Person name={student.name} />
       {readOnly ? <Banner tone="info">You can look at these, not change them.</Banner> : null}
       <fieldset disabled={readOnly} className="mc-rows m-0 min-w-0 border-0 p-0">
@@ -77,7 +77,7 @@ function Fields({
         ))}
       </fieldset>
       <Problem failure={action.failure} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end tgap-2">
         <Button variant={readOnly ? "default" : "quiet"} onClick={onClose}>
           {readOnly ? "Close" : "Cancel"}
         </Button>

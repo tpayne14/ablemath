@@ -1,11 +1,12 @@
 /** "Share a copy": makes the link, shows it once to be copied, and stops it. */
+import { Copy, Link } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { announce } from "../../../a11y/announcer";
 import { Button, Dialog } from "../../../ui/base";
 import { FIELD } from "../../../ui/base/styles";
 import { isShared, makeShareLink, stopSharing } from "../../logic/assignments/share";
 import { useAction } from "../hooks";
-import { Problem, WRAP } from "../ui";
+import { Banner, Problem, WRAP } from "../ui";
 
 const SHARE_WARNING =
   "Anyone with this link who has an AbleMath teacher account gets their own copy of the questions, answers and " +
@@ -60,15 +61,15 @@ function Sharing({
   };
   return (
     <Dialog open title="Share a copy" onClose={onClose}>
-      <div className={`flex flex-col items-start gap-(--mc-size-gap) ${WRAP}`}>
+      <div className={`flex flex-col items-start tgap-3 leading-snug ${WRAP}`}>
         <p className="m-0">{SHARE_WARNING}</p>
         <p className="m-0">They get the assignment as it is when they open the link.</p>
         {link ? (
-          <>
-            <div className="flex w-full flex-col gap-1">
-              <label htmlFor={id} className="text-(length:--mc-text-sm) text-muted">
-                Share link
-              </label>
+          <div data-anim="collapse" className="flex w-full flex-col gap-1.5">
+            <label htmlFor={id} className="text-(length:--mc-text-sm) font-medium">
+              Share link
+            </label>
+            <div className="flex flex-wrap items-start tgap-2">
               <textarea
                 id={id}
                 ref={field}
@@ -76,30 +77,36 @@ function Sharing({
                 rows={2}
                 value={link}
                 onFocus={(e) => e.currentTarget.select()}
-                className={`field-sizing-content w-full min-h-(--mc-size-target) resize-none break-all px-3 py-2 leading-(--mc-leading) ${FIELD}`}
+                className={`field-sizing-content min-h-(--mc-size-target) min-w-0 flex-[1_1_14rem] resize-none break-all px-3 py-2 leading-(--mc-leading) ${FIELD}`}
               />
+              <Button variant="primary" icon={<Copy size={18} />} onClick={() => void copy()}>
+                Copy link
+              </Button>
             </div>
-            <p className="m-0">Copy it now: it can't be shown again.</p>
-            <Button variant="primary" onClick={() => void copy()}>
-              Copy link
-            </Button>
-          </>
+            <p className="m-0 text-(length:--mc-text-sm) text-muted">Copy it now: it can't be shown again.</p>
+          </div>
         ) : live ? (
-          <p className="m-0">
+          <p className="m-0 text-muted">
             A link is working. It can't be shown again; a new link takes its place, and the old one stops working.
           </p>
         ) : null}
-        {live !== null && !link ? (
-          <Button variant="primary" aria-disabled={action.busy} onClick={make}>
-            {live ? "Make a new link" : "Make a link"}
-          </Button>
+        <span className="flex flex-wrap tgap-2">
+          {live !== null && !link ? (
+            <Button variant="primary" icon={<Link size={18} />} aria-disabled={action.busy} onClick={make}>
+              {live ? "Make a new link" : "Make a link"}
+            </Button>
+          ) : null}
+          {live ? (
+            <Button aria-disabled={action.busy} onClick={stop}>
+              Stop sharing
+            </Button>
+          ) : null}
+        </span>
+        {said ? (
+          <div className="w-full" data-anim="collapse">
+            <Banner tone="done">{said}</Banner>
+          </div>
         ) : null}
-        {live ? (
-          <Button aria-disabled={action.busy} onClick={stop}>
-            Stop sharing
-          </Button>
-        ) : null}
-        {said ? <p className="m-0 font-bold">{said}</p> : null}
         <Problem failure={action.failure} />
       </div>
     </Dialog>
@@ -109,11 +116,11 @@ function Sharing({
 export function ShareCopy(props: { userId: string; assignmentId: string; flush(): Promise<unknown> }) {
   const [open, setOpen] = useState(false);
   return (
-    <div>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+    <>
+      <Button icon={<Link size={18} />} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Share a copy
       </Button>
       {open ? <Sharing {...props} onClose={() => setOpen(false)} /> : null}
-    </div>
+    </>
   );
 }

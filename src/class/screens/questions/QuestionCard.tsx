@@ -2,6 +2,7 @@
  * What fills a question box: its name, its words and, by the set's mode, the teacher's view, the answering controls or
  * the verdicts. On the board it scrolls inside the box, and opens larger in a dialog, which follows the text size.
  */
+import { Maximize2, Pencil } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "zustand";
@@ -13,6 +14,7 @@ import { AnswerBody } from "./AnswerBody";
 import { Editor } from "./Editor";
 import { MakeBody } from "./MakeBody";
 import { Verdict, Words } from "./parts";
+import { TypeIcon } from "./TypeIcon";
 import { NOT_HERE, pointsWords, TYPE_NAMES, VERDICTS } from "./words";
 
 /** The question's words and what goes with them, without the box round it. */
@@ -42,8 +44,8 @@ export function QuestionContent({
       if (made) announce(`${name}: ${VERDICTS[made.verdict].words}`);
     });
   return (
-    <div className="flex flex-col items-start gap-(--mc-size-gap)">
-      <p className="m-0 font-bold">
+    <div className="flex flex-col items-start tgap-3">
+      <p className="m-0 font-semibold">
         <Words text={question.prompt} />
       </p>
       {state.mode === "make" ? (
@@ -123,16 +125,24 @@ export function QuestionCard({
   return (
     <section
       aria-label={name}
-      className={`mc-question-card flex h-full w-full flex-col overflow-hidden rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg ${mode === "make" ? "" : "mc-question-live"}`}
+      className={`mc-question-card flex h-full w-full flex-col overflow-hidden rounded-(--mc-radius) border border-solid border-border bg-bg font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg ${mode === "make" ? "" : "mc-question-live"}`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-(--mc-size-gap) border-b-(length:--mc-border-width) border-solid border-line p-2">
-        <div className="min-w-0">
-          <h2 className="m-0 text-(length:--mc-text-base)">{name}</h2>
-          {head}
+      <header className="flex flex-wrap items-center justify-between tgap-2 border-0 border-b border-solid border-line bg-surface py-2 ps-3 pe-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {question ? (
+            <span className="text-accent">
+              <TypeIcon type={question.type} />
+            </span>
+          ) : null}
+          <div className="min-w-0 leading-snug">
+            <h2 className="m-0 text-(length:--mc-text-base) font-semibold">{name}</h2>
+            {head}
+          </div>
         </div>
         {question ? (
           <Button
             data-question-open=""
+            icon={mode === "make" ? <Pencil size={18} /> : <Maximize2 size={18} />}
             aria-label={mode === "make" ? `Edit ${name}` : `Open larger: ${name}`}
             onClick={() => setOpen(mode === "make" ? "edit" : "larger")}
           >
@@ -141,7 +151,7 @@ export function QuestionCard({
         ) : null}
       </header>
       <div
-        className="mc-question-scroll min-h-0 flex-1 overflow-auto p-3"
+        className="mc-question-scroll min-h-0 flex-1 overflow-auto p-3 pt-2.5"
         // It scrolls, so the keyboard must be able to reach it (axe: scrollable-region-focusable).
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}

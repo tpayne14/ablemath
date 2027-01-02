@@ -81,7 +81,7 @@ function Progress({
       onClose={onClose}
       footer={<Button onClick={onClose}>{state.at === "working" ? "Cancel" : "Close"}</Button>}
     >
-      <div className={`flex flex-col gap-2 ${WRAP}`}>
+      <div className={`flex flex-col tgap-2 ${WRAP}`}>
         <p role="status" className="m-0">
           {state.at === "working"
             ? state.step

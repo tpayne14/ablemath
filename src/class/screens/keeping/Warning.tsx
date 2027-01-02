@@ -40,14 +40,14 @@ export function YearEndWarning({ me, c }: { me: MeBody; c?: ClassBody }) {
       <span aria-hidden="true" className={`${ICON} mt-1 self-start text-warn`}>
         <TriangleAlert />
       </span>
-      <div className={`flex flex-1 flex-col items-start gap-2 ${WRAP}`}>
+      <div className={`flex flex-1 flex-col items-start tgap-2 ${WRAP}`}>
         <h2 className="m-0 text-(length:--mc-text-lg) leading-snug font-semibold">{heading}</h2>
         <p className={`m-0 leading-snug ${warning.lastWeek ? "font-semibold" : ""}`}>
           {c ? "This class is" : "These classes are"} deleted on {day(warning.deleteOn)}, {daysLeft(warning.daysLeft)},
           with their work, goals and reports. Download what you need to keep.
         </p>
         {c ? null : (
-          <ul className="m-0 -ms-2.5 flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
+          <ul className="m-0 -ms-2.5 flex list-none flex-wrap tgap-x-2 tgap-y-1 p-0">
             {warning.classes.map((d) => (
               <li key={d.classId}>
                 <Go to={{ name: "class-settings", classId: d.classId }}>Download {d.name}</Go>
@@ -55,7 +55,7 @@ export function YearEndWarning({ me, c }: { me: MeBody; c?: ClassBody }) {
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap tgap-2">
           {c ? <DownloadClass c={c} userId={me.user.id} /> : null}
           {hide}
         </div>

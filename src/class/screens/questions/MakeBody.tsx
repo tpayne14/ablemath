@@ -1,4 +1,5 @@
 /** A question as the teacher sees it on the board while making it: what students will get, and what is right. */
+import { Check, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Key, Question } from "../../../../shared/questions";
 import { MathText, Words } from "./parts";
@@ -8,8 +9,9 @@ const LIST = "m-0 flex list-none flex-col gap-1 p-0";
 
 function Right({ children }: { children: ReactNode }) {
   return (
-    <p className="m-0">
-      <span aria-hidden="true">✓ </span>Right answer: {children}
+    <p className="m-0 flex items-baseline gap-2">
+      <Check size={16} aria-hidden="true" className="shrink-0 translate-y-0.5 text-ok" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">Right answer: {children}</span>
     </p>
   );
 }
@@ -18,10 +20,16 @@ function Picks({ choices, correct }: { choices: { id: string; text: string }[]; 
   return (
     <ul className={LIST}>
       {choices.map((c) => (
-        <li key={c.id}>
-          <span aria-hidden="true">{correct.includes(c.id) ? "✓ " : "○ "}</span>
-          <Words text={c.text} />
-          {correct.includes(c.id) ? <span> (right)</span> : null}
+        <li key={c.id} className={`flex items-baseline gap-2 ${correct.includes(c.id) ? "font-medium" : ""}`}>
+          {correct.includes(c.id) ? (
+            <Check size={16} aria-hidden="true" className="shrink-0 translate-y-0.5 text-ok" />
+          ) : (
+            <Circle size={16} aria-hidden="true" className="shrink-0 translate-y-0.5 text-muted" />
+          )}
+          <span className="min-w-0">
+            <Words text={c.text} />
+            {correct.includes(c.id) ? <span className="text-muted"> (right)</span> : null}
+          </span>
         </li>
       ))}
     </ul>
@@ -39,7 +47,7 @@ export function MakeBody({ question, answerKey: key }: { question: Question; ans
     case "number":
       return math();
     case "open":
-      return <p className="m-0">Students write an answer. You look at it.</p>;
+      return <p className="m-0 text-muted">Students write an answer. You look at it.</p>;
     case "choice":
       return <Picks choices={question.choices} correct={key?.correct ?? []} />;
     case "geometry":
@@ -72,7 +80,11 @@ export function MakeBody({ question, answerKey: key }: { question: Question; ans
             <thead>
               <tr>
                 {question.columns.map((c, i) => (
-                  <th key={i} scope="col" className="border border-border p-2 text-start">
+                  <th
+                    key={i}
+                    scope="col"
+                    className="border border-solid border-line bg-surface-2 px-3 py-1.5 text-start font-semibold"
+                  >
                     <Words text={c} />
                   </th>
                 ))}
@@ -82,12 +94,12 @@ export function MakeBody({ question, answerKey: key }: { question: Question; ans
               {question.rows.map((row, r) => (
                 <tr key={r}>
                   {row.map((cell, c) => (
-                    <td key={c} className="border border-border p-2">
+                    <td key={c} className="border border-solid border-line px-3 py-1.5">
                       {cell !== null ? (
                         <Words text={cell} />
                       ) : (
-                        <span>
-                          <span aria-hidden="true">✓ </span>
+                        <span className="inline-flex items-baseline gap-1.5 font-medium">
+                          <Check size={16} aria-hidden="true" className="shrink-0 translate-y-0.5 text-ok" />
                           {key?.cells?.[`${r},${c}`]}
                           <span className="sr-only"> (the student fills this)</span>
                         </span>

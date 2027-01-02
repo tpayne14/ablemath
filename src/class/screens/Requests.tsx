@@ -30,14 +30,14 @@ export function Requests({
       focusHeading();
     });
   return (
-    <div className="flex w-full flex-col gap-3 empty:hidden">
+    <div className="flex w-full flex-col tgap-3 empty:hidden">
       <Said>{said}</Said>
       <Problem failure={action.failure} />
       {requests.length ? (
         <Card heading="Case manager requests" headingId="requests-heading">
           <ul className="mc-rows m-0 w-full list-none p-0" aria-labelledby="requests-heading">
             {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between tgap-x-6 tgap-y-3 py-3">
                 <span className="min-w-0 flex-[1_1_18rem]">
                   <Person name={r.userName}>
                     <span className={UNDER_NAME}>{r.userEmail}</span>

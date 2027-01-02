@@ -3,7 +3,7 @@ import type { Settings } from "../../../../shared/questions";
 import type { Status } from "../../logic/sync/sync";
 import type { AssignmentState } from "../../logic/assignments/open";
 import type { Clash } from "../../logic/assignments/content";
-import { FAILURES } from "../words";
+import { dayOf, FAILURES } from "../words";
 import { where } from "../boards/words";
 
 /** Where the assignment's questions and settings are. */
@@ -26,10 +26,22 @@ export function questionsWhere({ outcome, notKept, saved }: AssignmentState): { 
   }
 }
 
+const SAVED = "Saved online.";
+
 /** Both the questions and the board, in one line. */
 export function bothWhere(state: AssignmentState, board: Status): { words: string; warn: boolean } {
   const questions = questionsWhere(state);
   const drawing = where(board);
+  // One word for both when there is nothing to tell apart.
+  if (state.outcome === "saved" && !questions.warn && board.bad === 0 && drawing.words === SAVED) return drawing;
+  // On its way: a word, so that nothing round it moves while it changes.
+  if (
+    !questions.warn &&
+    !drawing.warn &&
+    board.bad === 0 &&
+    (state.outcome === null || board.server === "waiting" || board.server === "checking")
+  )
+    return { words: "Saving…", warn: false };
   return {
     words: `${questions.words} Board: ${drawing.words}`,
     warn: questions.warn || drawing.warn || board.bad > 0,
@@ -47,6 +59,14 @@ export const SETTING_NAMES: Record<keyof Settings, string> = {
   oneAtATime: "One question at a time",
   test: "Test",
 };
+
+/** A setting's value in words, where two are set side by side. */
+export function settingWords(field: keyof Settings, value: unknown): string {
+  if (field === "check") return value === "now" ? "Right away" : "After handing in";
+  if (field === "due") return typeof value === "number" ? dayOf(value) : "None";
+  if (field === "tries") return typeof value === "number" ? String(value) : "As many as they like";
+  return value ? "On" : "Off";
+}
 
 export const clashName = (clash: Clash) =>
   clash.kind === "title" ? "The title" : clash.kind === "setting" ? SETTING_NAMES[clash.field] : "A question";

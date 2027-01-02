@@ -123,7 +123,7 @@ function ClassLog({ c }: { c: ClassBody }) {
 /** One thing that can be done to the class: what it does, and its button at the end of the line. */
 function Act({ about, children }: { about: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+    <div className="flex flex-wrap items-center justify-between tgap-x-6 tgap-y-2 py-3">
       <span className="min-w-0 flex-[1_1_18rem] leading-snug">{about}</span>
       {children}
     </div>
@@ -168,10 +168,10 @@ function Settings({ me, loaded, c }: { me: MeBody; loaded: Loaded<ClassBody>; c:
 
   if (!allowed.manage) return <Banner tone="info">Only teachers and co-teachers can change the class.</Banner>;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col tgap-4">
       {allowed.change ? (
         <Card heading="Name and dates">
-          <form noValidate className="flex flex-col items-start gap-4" onSubmit={(e) => void submit(e)}>
+          <form noValidate className="flex flex-col items-start tgap-4" onSubmit={(e) => void submit(e)}>
             <fieldset disabled={ro} aria-describedby={describedBy} className="m-0 w-full min-w-0 border-0 p-0">
               <ClassFields form={form} onChange={setForm} problem={problem} />
             </fieldset>

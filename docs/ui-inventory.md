@@ -425,37 +425,37 @@ The day-to-day roster work, all reached from the class tabs, sharing lists, dial
 
 ## Batch 13: Assignments and questions (teacher authoring)
 
-- [ ] **Batch 13 done** (all items ticked and its checks pass)
+- [x] **Batch 13 done** (all items ticked and its checks pass)
 
 Making an assignment, its board, its form, giving it to a class. They share the question editor and card.
 **Shared:** Batches 3, 5, 11; `questions/*`. **Depends on:** 1 to 6, 11.
 **Check:** e2e-class `assignments`, `questions`, `share`; unit `class/logic/assignments/*.test.ts`, `questions/questions.test.ts`, `screens/questions/QuestionCard.test.tsx`; `e2e-class/page/questions.tsx`.
 
-- [ ] **Assignments list (New, ready-made, options)** · T · `/class/assignments` · `assignments/AssignmentList.tsx` · none yet, offline, device-only list, loading
-- [ ] **New / Rename assignment dialog (title, folder)** · T · list · `AssignmentList.tsx` (`Naming`)
-- [ ] **Assignment options dialog (form, rename, duplicate, delete)** · T · Options · `AssignmentList.tsx`
-- [ ] **Delete assignment dialog ("and the students' work")** · T · · `AssignmentList.tsx` (`Deleting`)
-- [ ] **Ready-made sets dialog (Algebra 1 drafts)** · T · Start from a ready-made set · `assignments/ReadyMade.tsx` · "These are drafts" warning
-- [ ] **Assignment page tabs (Board, Form, Settings, Give to a class)** · T · `/class/assignment/:id` · `assignments/AssignmentScreen.tsx` · could not open
-- [ ] **Assignment board (teacher mode, New question)** · T · · `assignments/AssignmentBoard.tsx` · menu: settings, form, give, all; warning; per-object "Students can move and change this"
-- [ ] **About this assignment dialog** · T · · `AssignmentBoard.tsx`
-- [ ] **Save warnings and notes (Not saved, Not sent, Sign in, Save a copy)** · T · offline or full · `boards/SaveNote.tsx`, `assignments/words.ts`
-- [ ] **Changed in two places (keep this / other / both)** · T · conflict · `assignments/Problems.tsx`
-- [ ] **Not on the board / empty boxes fix-up** · T · · `Problems.tsx`
-- [ ] **Form view of an assignment (order, edit, remove, add)** · T · `/form` · `assignments/Form.tsx` · no questions, remove confirm
-- [ ] **Assignment settings form (when checked, tries, points, due date, lock, test, shuffle, numbers, time limit)** · T · `/settings` · `assignments/SettingsForm.tsx`, `DateField.tsx`
-- [ ] **Give to a class (class, who, due date, fewer questions)** · T · `/give` · `assignments/Give.tsx` · no class yet, not given
-- [ ] **"What a student will see" example dialog** · T · Give · `Give.tsx` (`Example`)
-- [ ] **Question editor dialog (kind, question, points, right answer, parts)** · T · New question, Edit · `questions/Editor.tsx` · problems list "to fix before saving", Cancel/Save · BK
-- [ ] **Editor: answer kinds (Number or equation, Multiple choice, Graph, Step by step, Table, Match or sort, Geometry, Open answer)** · T · · `Editor.tsx` (`TypeFields`, `TableFields`, `RightToggle`, `Items`)
-- [ ] **Editor: made-up numbers ([[a]])** · T · · `Editor.tsx` (`Numbers`)
-- [ ] **Editor: "What a student gets" try-it and Check** · T · · `Editor.tsx` (`TryIt`)
-- [ ] **Question card (teacher view: right answer, Edit, Open larger)** · T · board and form · `questions/QuestionCard.tsx`, `MakeBody.tsx`, `parts.tsx`, `slot.tsx` · scrolls, verdict chips
-- [ ] **Printed assignment / worksheet** · T · print · `questions/Printed.tsx`, `print.ts`
-- [ ] **Share a copy dialog (make, copy, new link, stop)** · T · assignment · `assignments/ShareCopy.tsx`
-- [ ] **Open a shared copy page** · T · `/class/copy#…` · `assignments/SharedCopy.tsx` · bad, incomplete, stopped link; sign-in first; "Making your copy…"
-- [ ] **Work tab: list of what was given** · T · class → Work · `assignments/Work.tsx` · nothing given
-- [ ] **Given work dialog (due date/lock, release answers, correct a question, add students, take back)** · T · Options · `Work.tsx` (`DueDialog`, `AddDialog`, confirms)
+- [x] **Assignments list (New, ready-made, options)** · T · `/class/assignments` · `assignments/AssignmentList.tsx` · none yet, offline, device-only list, loading
+- [x] **New / Rename assignment dialog (title, folder)** · T · list · `AssignmentList.tsx` (`Naming`)
+- [x] **An assignment's menu (questions, settings, give, rename, duplicate, delete)** · T · the ⋯ on its card · `AssignmentList.tsx`
+- [x] **Delete assignment dialog ("and the students' work")** · T · · `AssignmentList.tsx` (`Deleting`)
+- [x] **Ready-made sets dialog (Algebra 1 drafts)** · T · Ready-made sets · `assignments/ReadyMade.tsx` · "These are drafts" warning
+- [x] **Assignment page tabs (Questions, Settings, Give to a class) and Open the board** · T · `/class/assignment/:id` · `assignments/AssignmentScreen.tsx` · could not open
+- [x] **Assignment board (teacher mode, New question)** · T · · `assignments/AssignmentBoard.tsx` · menu: settings, form, give, all; warning; per-object "Students can move and change this"
+- [x] **About this assignment dialog** · T · · `AssignmentBoard.tsx`
+- [x] **Save warnings and notes (Not saved, Not sent, Sign in, Save a copy)** · T · offline or full · `boards/SaveNote.tsx`, `assignments/words.ts`
+- [x] **Changed in two places (keep this / other / both)** · T · conflict · `assignments/Problems.tsx`
+- [x] **Not on the board / empty boxes fix-up** · T · · `Problems.tsx`
+- [x] **Questions of an assignment in a list (order, edit, remove, add)** · T · `/form` · `assignments/Form.tsx` · no questions, remove confirm
+- [x] **Assignment settings form (when checked, tries, points, due date, lock, test, shuffle, numbers, time limit)** · T · `/settings` · `assignments/SettingsForm.tsx`, `DateField.tsx`
+- [x] **Give to a class (class, who, due date, fewer questions)** · T · `/give` · `assignments/Give.tsx` · no class yet, not given
+- [x] **"What a student will see" example dialog** · T · Give · `Give.tsx` (`Example`)
+- [x] **Question editor dialog (kind, question, points, right answer, parts)** · T · New question, Edit · `questions/Editor.tsx` · problems list "to fix before saving", Cancel/Save · BK
+- [x] **Editor: answer kinds (Number or equation, Multiple choice, Graph, Step by step, Table, Match or sort, Geometry, Open answer)** · T · · `Editor.tsx` (`TypeFields`, `TableFields`, `RightToggle`, `Items`)
+- [x] **Editor: made-up numbers ([[a]])** · T · · `Editor.tsx` (`Numbers`)
+- [x] **Editor: "What a student gets" try-it and Check** · T · · `Editor.tsx` (`TryIt`)
+- [x] **Question card (teacher view: right answer, Edit, Open larger)** · T · board and form · `questions/QuestionCard.tsx`, `MakeBody.tsx`, `parts.tsx`, `slot.tsx` · scrolls, verdict chips
+- [x] **Printed assignment / worksheet** · T · print · `questions/Printed.tsx`, `print.ts`
+- [x] **Share a copy dialog (make, copy, new link, stop)** · T · assignment · `assignments/ShareCopy.tsx`
+- [x] **Open a shared copy page** · T · `/class/copy#…` · `assignments/SharedCopy.tsx` · bad, incomplete, stopped link; sign-in first; "Making your copy…"
+- [x] **Work tab: what was given, at the head of its column of marks** · T · class → Work · `assignments/Work.tsx` · nothing given
+- [x] **Given work's menu (due date/lock, release answers, correct a question, add students, take back)** · T · the ⋯ at the head of its column · `Work.tsx` (`DueDialog`, `AddDialog`, confirms)
 
 ## Batch 14: Saved boards (My boards and folders)
 
@@ -651,8 +651,8 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - App failed screen ("AbleMath stopped") — 2
 - "Ask about a school license" email link — 18
 - Assignment board (teacher mode, New question) — 13
-- Assignment options dialog (form, rename, duplicate, delete) — 13
-- Assignment page tabs (Board, Form, Settings, Give to a class) — 13
+- An assignment's menu (questions, settings, give, rename, duplicate, delete) — 13
+- Assignment page tabs (Questions, Settings, Give to a class) and Open the board — 13
 - Assignment settings form (when checked, tries, points, due date, lock, test, shuffle, numbers, time limit) — 13
 - Assignments list (New, ready-made, options) — 13
 - Attach points (arrows onto shapes) — 3
@@ -756,7 +756,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - For school administrators ("Information for school review", print) — 18
 - Forced colors (Windows high contrast) — 1
 - Form fields (text, area, number, select, heading) — 1
-- Form view of an assignment (order, edit, remove, add) — 13
+- Questions of an assignment in a list (order, edit, remove, add) — 13
 - Formula "Function / System of equations" flyout — 2
 - Formula placement and inline math editor — 5
 - Frame object — 4
@@ -767,7 +767,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Geometry mode shell (heading, Done, Read shape/shapes, Snap and labels) — 7
 - Geometry placement and geometry on the board — 7
 - Give to a class (class, who, due date, fewer questions) — 13
-- Given work dialog (due date/lock, release answers, correct a question, add students, take back) — 13
+- Given work's menu (due date/lock, release answers, correct a question, add students, take back) — 13
 - Glossary card on the board — 4
 - Glossary card picker — 4
 - Glossary dialog — 4
@@ -1002,7 +1002,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Whole-work mark and comment box — 15
 - Word document report — 20
 - Words and tone — 1
-- Work tab: list of what was given — 13
+- Work tab: what was given, at the head of its column of marks — 13
 - Worksheet import (PDF pages) — 4
 - Workspace picker (All tools, Elementary, Middle school, Algebra, Geometry, Precalculus and calculus, Statistics) — 2
 - X-box object and Details (boxes, +1/−1, Hint, Write factored form, Clear) — 8

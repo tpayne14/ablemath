@@ -85,7 +85,7 @@ function Kept({ open, assignmentId }: { open: OpenAssignment; assignmentId: stri
         onSelect: () => leave({ name: "assignment-settings", assignmentId }),
       },
       {
-        label: "Use a form",
+        label: "Questions in a list",
         icon: <FileText size={20} />,
         onSelect: () => leave({ name: "assignment-form", assignmentId }),
       },
@@ -144,9 +144,11 @@ function Kept({ open, assignmentId }: { open: OpenAssignment; assignmentId: stri
         />
       ) : null}
       <Dialog open={showing} title="About this assignment" onClose={() => setShowing(false)}>
-        <div className="flex flex-col gap-4">
-          <p className="m-0 font-bold [overflow-wrap:anywhere]">{state.saved.mine.title}</p>
-          <p className="m-0">{said.words}</p>
+        <div className="flex flex-col items-start tgap-3 leading-snug">
+          <div className="[overflow-wrap:anywhere]">
+            <p className="m-0 font-semibold">{state.saved.mine.title}</p>
+            <p className="m-0 mt-0.5 text-muted">{said.words}</p>
+          </div>
           <Problems open={open} />
           <p className="m-0">{SEEN_BY_STUDENTS}</p>
           <p className="m-0">{NUMBERS_ONLY_IN_BOXES}</p>

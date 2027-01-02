@@ -1,4 +1,5 @@
 /** Small pieces the question screens share. */
+import { Check, Circle, Contrast, EqualApproximately, Eye, RotateCcw, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Checked, Part } from "../../../../shared/checking";
 import { splitInlineMath } from "../../../doc/inlineMath";
@@ -46,10 +47,23 @@ const TONE = {
   form: "bg-warn-bg text-warn",
 } as const;
 
+/** Each verdict has a shape of its own as well as its color. The signs themselves are for where only text can go. */
+const SHAPES: Record<string, LucideIcon> = {
+  "✓": Check,
+  "↻": RotateCcw,
+  "◐": Contrast,
+  "👁": Eye,
+  "○": Circle,
+  "≈": EqualApproximately,
+};
+
 function Chip({ tone, sign, children }: { tone: keyof typeof TONE; sign: string; children: ReactNode }) {
+  const Shape = SHAPES[sign] ?? Circle;
   return (
-    <span className={`inline-flex items-center gap-2 self-start rounded-(--mc-radius) px-2 py-1 ${TONE[tone]}`}>
-      <span aria-hidden="true">{sign}</span>
+    <span
+      className={`inline-flex items-center gap-1.5 self-start rounded-(--mc-radius-full) px-3 py-1 text-(length:--mc-text-sm) leading-snug font-medium ${TONE[tone]}`}
+    >
+      <Shape size={16} aria-hidden="true" className="shrink-0" />
       <span>{children}</span>
     </span>
   );

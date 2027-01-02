@@ -39,7 +39,7 @@ export function JoinWays({
 
   return (
     <Dialog open title="Ways to join" onClose={onClose}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col tgap-4">
         <Person name={student.name} />
         <p className="m-0 text-muted">All three work the same. Making a new one stops the old one of that kind.</p>
         <div className="mc-rows">
@@ -72,7 +72,7 @@ export function JoinWays({
             {code ? (
               <div
                 data-anim="collapse"
-                className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 rounded-(--mc-radius) bg-selected px-4 py-3"
+                className="flex basis-full flex-wrap items-center tgap-x-4 tgap-y-1 rounded-(--mc-radius) bg-selected px-4 py-3"
               >
                 <b className="font-mono text-(length:--mc-text-xl) tracking-wider" data-testid="personal-code">
                   {inHalves(code)}
@@ -111,7 +111,7 @@ function Way({
   children?: ReactNode;
 }) {
   return (
-    <section aria-label={words} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+    <section aria-label={words} className="flex flex-wrap items-center justify-between tgap-x-4 tgap-y-2 py-3">
       <div className="min-w-0 flex-[1_1_13rem] leading-snug">
         <h3 className="m-0 text-(length:--mc-text-base) font-medium">{words}</h3>
         <p className="m-0 text-(length:--mc-text-sm) text-muted">{about}</p>

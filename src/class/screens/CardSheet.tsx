@@ -19,9 +19,9 @@ export function CardSheet({ cards, className, onDone }: { cards: PrintedCard[]; 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
-    <section data-card-sheet aria-labelledby="sheet-heading" className="flex flex-col gap-3">
-      <div data-print="hide" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <section data-card-sheet aria-labelledby="sheet-heading" className="flex flex-col tgap-3">
+      <div data-print="hide" className="flex flex-col tgap-3">
+        <div className="flex flex-wrap items-center justify-between tgap-x-4 tgap-y-2">
           <h2
             id="sheet-heading"
             ref={heading}
@@ -30,7 +30,7 @@ export function CardSheet({ cards, className, onDone }: { cards: PrintedCard[]; 
           >
             Cards to print
           </h2>
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-wrap tgap-2">
             <Button variant="quiet" onClick={onDone}>
               Done
             </Button>
@@ -46,12 +46,12 @@ export function CardSheet({ cards, className, onDone }: { cards: PrintedCard[]; 
       {cards.length === 0 ? <p className="m-0">There are no students in this class yet.</p> : null}
       <ul
         aria-label="Cards"
-        className={`mc-cards m-0 list-none ${cards.length ? "grid" : "hidden"} grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-0 rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-5 shadow-(--mc-shadow-card)`}
+        className={`mc-cards m-0 list-none ${cards.length ? "grid" : "hidden"} grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tgap-0 rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-5 shadow-(--mc-shadow-card)`}
       >
         {cards.map((card) => (
           <li
             key={card.studentId}
-            className={`flex break-inside-avoid flex-col items-center gap-2 border border-dashed border-border p-5 text-center leading-snug ${WRAP}`}
+            className={`flex break-inside-avoid flex-col items-center tgap-2 border border-dashed border-border p-5 text-center leading-snug ${WRAP}`}
           >
             <b className="text-(length:--mc-text-lg)">{card.name}</b>
             <span>{className}</span>

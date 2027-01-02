@@ -72,7 +72,7 @@ export function Classes({ me }: { me: MeBody }) {
       <TierNotice me={me} />
       <Problem failure={failure} onRetry={() => void reload()} />
       {student ? null : (
-        <section aria-labelledby="teach-heading" className="flex flex-col gap-3">
+        <section aria-labelledby="teach-heading" className="flex flex-col tgap-3">
           {/* Alone on the page it says no more than the page's own heading. */}
           <h2 id="teach-heading" className={sections > 1 ? HEADING : "sr-only"}>
             Classes I teach
@@ -110,7 +110,7 @@ export function Classes({ me }: { me: MeBody }) {
         </section>
       )}
       {imIn.length ? (
-        <section aria-labelledby="in-heading" className="flex flex-col gap-3">
+        <section aria-labelledby="in-heading" className="flex flex-col tgap-3">
           <h2 id="in-heading" className={HEADING}>
             Classes I'm in
           </h2>
@@ -150,7 +150,7 @@ export function Classes({ me }: { me: MeBody }) {
         />
       ) : null}
       {none ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2">
+        <div className="mt-2 flex flex-wrap items-center tgap-x-2">
           <p className="m-0 text-muted">To join a class, get a class code from your teacher.</p>
           <a href="/join" className={LINK}>
             Join your class
@@ -163,7 +163,7 @@ export function Classes({ me }: { me: MeBody }) {
 }
 
 const HEADING = "m-0 text-(length:--mc-text-lg) leading-snug font-semibold";
-const GRID = "m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";
+const GRID = "m-0 grid list-none tgap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";
 /** One class to open. The whole card is the link, so it is what a press, a switch or the keyboard's ring lands on. */
 function ClassCard({
   name,
@@ -230,7 +230,7 @@ export function ClassFields({
     problem && FORM_PROBLEMS[problem].field === field ? FORM_PROBLEMS[problem].words : "";
   return (
     <div className="@container w-full">
-      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] @max-4xl:[&>:first-child]:col-span-full">
+      <div className="grid grid-cols-1 tgap-4 @md:grid-cols-2 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] @max-4xl:[&>:first-child]:col-span-full">
         <NameField
           label="Class name"
           value={form.name}
@@ -317,7 +317,7 @@ export function NewClass({ me }: { me: MeBody }) {
   return (
     <Screen heading="New class">
       {/* The page's policy blocks form submission; this is handled here. */}
-      <form noValidate className={`flex flex-col items-start gap-5 ${CARD}`} onSubmit={(e) => void submit(e)}>
+      <form noValidate className={`flex flex-col items-start tgap-5 ${CARD}`} onSubmit={(e) => void submit(e)}>
         {places.length > 1 ? (
           <Select
             label="School"
@@ -352,7 +352,7 @@ export function NewClass({ me }: { me: MeBody }) {
         ) : null}
         <p className="m-0 text-muted">The class and everything in it is deleted on the August 31 that ends its year.</p>
         <Problem failure={failure} />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center tgap-2">
           <Button type="submit" variant="primary" aria-disabled={busy}>
             Make the class
           </Button>

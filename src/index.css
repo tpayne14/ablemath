@@ -1036,6 +1036,17 @@ math-field::part(menu-toggle) {
   animation: none;
 }
 
+/* Room between things that are pressed: `tgap-2` is gap-2, and never less than the Button size asks for (16px with Largest). */
+@utility tgap-* {
+  gap: max(calc(var(--spacing) * --value(number)), var(--mc-size-gap));
+}
+@utility tgap-x-* {
+  column-gap: max(calc(var(--spacing) * --value(number)), var(--mc-size-gap));
+}
+@utility tgap-y-* {
+  row-gap: max(calc(var(--spacing) * --value(number)), var(--mc-size-gap));
+}
+
 /* Rows of settings: a hairline between them, none round them (src/ui/settings/parts.tsx). */
 .mc-rows > * + * {
   border-top: 1px solid var(--mc-line);

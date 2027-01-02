@@ -299,7 +299,7 @@ function OpenDialog(props: DialogProps) {
       {footer ? (
         <div
           ref={footerEl}
-          className={`flex flex-wrap items-center justify-end gap-[max(0.5rem,var(--mc-size-gap))] border-0 border-t border-solid border-line bg-surface px-(--mc-pad) ${size === "md" ? "py-3.5" : "py-3"}`}
+          className={`flex flex-wrap items-center justify-end gap-[max(0.5rem,var(--mc-size-gap))] border-0 border-t border-solid border-line bg-surface px-(--mc-pad) ${size === "md" ? "py-[max(0.875rem,var(--mc-size-gap))]" : "py-[max(0.75rem,var(--mc-size-gap))]"}`}
         >
           {footer}
         </div>

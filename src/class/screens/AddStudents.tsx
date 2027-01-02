@@ -70,11 +70,11 @@ export function AddStudents({ c }: { c: ClassBody }) {
     const set = (index: number, sameAs: string | null) =>
       setCandidates(candidates.map((x, i) => (i === index ? { ...x, sameAs } : x)));
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col tgap-4">
         <p className="m-0">
           Some of these names are students you already teach. Choose the same student to keep them as one person.
         </p>
-        <ul className="m-0 grid w-full list-none gap-3 p-0 md:grid-cols-2" aria-label="Possible matches">
+        <ul className="m-0 grid w-full list-none tgap-3 p-0 md:grid-cols-2" aria-label="Possible matches">
           {candidates.map((candidate, index) =>
             candidate.matches.length ? (
               <li key={index} className={ROW}>
@@ -104,7 +104,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
           )}
         </ul>
         <Refused failure={action.failure} emails={candidates.some((x) => x.email !== undefined)} />
-        <p className="m-0 flex flex-wrap gap-2">
+        <p className="m-0 flex flex-wrap tgap-2">
           <Button
             variant="primary"
             aria-disabled={action.busy}
@@ -124,8 +124,8 @@ export function AddStudents({ c }: { c: ClassBody }) {
   const count = roster.rows.length;
   const emails = roster.rows.filter((r) => r.email !== undefined).length;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className={`flex flex-col gap-4 ${CARD}`}>
+    <div className="grid items-start tgap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className={`flex flex-col tgap-4 ${CARD}`}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="names" className="font-semibold">
             Names, one on each line
@@ -146,7 +146,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
             className={`field-sizing-content mt-1 min-h-36 lg:max-h-[60dvh] w-full p-3 ${FIELD}`}
           />
         </div>
-        <div role="status" className="flex flex-col gap-2">
+        <div role="status" className="flex flex-col tgap-2">
           {count ? (
             <p className="m-0 leading-snug">
               <b className="font-semibold">{count === 1 ? "1 name." : `${count} names.`}</b>
@@ -161,7 +161,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
           ) : null}
           {roster.problems.length ? (
             <Banner tone="problem">
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              <ul className="m-0 flex list-none flex-col tgap-1 p-0">
                 {roster.problems.slice(0, 5).map((p) => (
                   <li key={`${p.line}-${p.problem}`}>
                     Line {p.line} {NAME_PROBLEMS[p.problem]}.
@@ -172,7 +172,7 @@ export function AddStudents({ c }: { c: ClassBody }) {
           ) : null}
         </div>
         <Refused failure={action.failure} emails={emails > 0} />
-        <p className="m-0 flex flex-wrap items-center gap-2">
+        <p className="m-0 flex flex-wrap items-center tgap-2">
           <Button
             variant="primary"
             icon={<Plus size={20} />}
@@ -187,9 +187,9 @@ export function AddStudents({ c }: { c: ClassBody }) {
           </Go>
         </p>
       </div>
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col tgap-4">
         {count ? <ReadAs rows={roster.rows} /> : null}
-        <div className={`flex flex-col gap-2 ${CARD}`}>
+        <div className={`flex flex-col tgap-2 ${CARD}`}>
           <label htmlFor="csv" className="font-semibold">
             Or choose a CSV file
           </label>
@@ -238,7 +238,7 @@ function ReadAs({ rows }: { rows: readonly RosterRow[] }) {
         // A long list scrolls, so the keyboard has to reach it.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={`m-0 flex max-h-[38dvh] list-none flex-col gap-1 overflow-y-auto rounded-b-(--mc-radius-lg) px-5 pt-1 pb-4 ${FOCUS_RING}`}
+        className={`m-0 flex max-h-[38dvh] list-none flex-col tgap-1 overflow-y-auto rounded-b-(--mc-radius-lg) px-5 pt-1 pb-4 ${FOCUS_RING}`}
       >
         {rows.map((row) => (
           <li key={row.line} className="mc-arrive py-0.5">

@@ -35,8 +35,8 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
   if (!allowed.see)
     return <Banner tone="info">Only teachers, co-teachers and admins see who else is in the class.</Banner>;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="flex flex-col tgap-3">
+      <div className="flex flex-wrap items-center justify-between tgap-x-6 tgap-y-3">
         <p className={`m-0 flex-[1_1_20rem] leading-snug text-muted ${WRAP}`}>
           {own
             ? NEEDS_SCHOOL
@@ -59,7 +59,7 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
       <Problem failure={failure} onRetry={() => void reload()} />
       {requests.data ? <Requests requests={requests.data} onAnswered={requests.reload} /> : null}
       {!data && !failure ? <Loading rows={2} /> : null}
-      <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-2" aria-label="Teachers and helpers">
+      <ul className="m-0 grid list-none tgap-2 p-0 md:grid-cols-2" aria-label="Teachers and helpers">
         {data?.staff.map((person) => (
           <li key={person.userId} className={`${PERSON_ROW} flex-wrap`}>
             <span className="min-w-0 flex-[1_1_11rem]">

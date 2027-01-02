@@ -44,9 +44,9 @@ export function JoiningTab({ c }: { c: ClassBody }) {
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col tgap-4">
       <p className="m-0 text-muted">All three ways work the same. Use whichever suits each student.</p>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid tgap-4 md:grid-cols-2 lg:grid-cols-3">
         <ClassCards c={c} onCards={setSheet} />
         <WayCard
           icon={<KeyRound />}
@@ -82,7 +82,7 @@ function WayCard({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={`flex flex-col gap-3 ${CARD}`}>
+    <section aria-labelledby={id} className={`flex flex-col tgap-3 ${CARD}`}>
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className={`${ICON} size-10 rounded-(--mc-radius) bg-selected text-accent`}>
           {icon}
@@ -94,7 +94,7 @@ function WayCard({
           <p className="m-0 mt-0.5 text-muted">{about}</p>
         </div>
       </div>
-      <div className="mt-auto flex flex-col gap-3">{children}</div>
+      <div className="mt-auto flex flex-col tgap-3">{children}</div>
     </section>
   );
 }
@@ -168,7 +168,7 @@ function ClassCode({ classId }: { classId: string }) {
           <p className="m-0 text-muted">No class code is running.</p>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2 *:flex-auto">
+      <div className="flex flex-wrap tgap-2 *:flex-auto">
         {open ? (
           <>
             <Button
@@ -285,7 +285,7 @@ function Waiting({ classId }: { classId: string }) {
           <li
             key={person.id}
             data-anim="collapse"
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3"
+            className="flex flex-wrap items-center justify-between tgap-x-6 tgap-y-3 py-3"
           >
             <span className="min-w-0 flex-[1_1_12rem]">
               <Person name={person.name}>
@@ -361,7 +361,7 @@ function LastJoined({ classId }: { classId: string }) {
         {data?.joins.map((student) => (
           <li
             key={student.studentId}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5 leading-snug"
+            className="flex flex-wrap items-center justify-between tgap-x-4 tgap-y-1 py-1.5 leading-snug"
           >
             <b className={`flex-[1_1_10rem] font-semibold ${WRAP}`}>{student.name}</b>
             <span className={`flex-[2_1_14rem] text-muted ${WRAP}`}>

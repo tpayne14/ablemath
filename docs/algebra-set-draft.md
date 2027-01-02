@@ -2,7 +2,7 @@
 
 **This is a draft written by Claude. Every question and answer must be checked before use with students.**
 
-A teacher adds any of these from Assignments, "Start from a ready-made set". Each arrives as their own assignment,
+A teacher adds any of these from Assignments, "Ready-made sets". Each arrives as their own assignment,
 titled "Draft: …", to change as they like. To correct the set itself, say what to change; it is in
 `src/class/logic/assignments/algebraSet.ts`, and a test keeps this list the same as it.
 

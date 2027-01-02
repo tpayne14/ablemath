@@ -249,13 +249,7 @@ function Content({
           key={`${route.name}:${route.assignmentId}`}
           userId={me.user.id}
           assignmentId={route.assignmentId}
-          heading={
-            route.name === "assignment-form"
-              ? "The form"
-              : route.name === "assignment-settings"
-                ? "Assignment settings"
-                : "Give the assignment"
-          }
+          page={route.name}
         >
           {(open) =>
             route.name === "assignment-form" ? (

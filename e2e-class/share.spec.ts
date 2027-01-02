@@ -23,9 +23,9 @@ const SET = "Draft: Two-step equations";
 async function addReady(page: Page, title = SET) {
   await page.goto("/class/assignments");
   await expect(heading(page, "Assignments")).toBeFocused();
-  await press(page, button(page, "Start from a ready-made set"));
-  const dialog = page.getByRole("dialog", { name: "Start from a ready-made set" });
-  await press(page, dialog.getByRole("button", { name: `Add to my assignments for ${title}`, exact: true }));
+  await press(page, button(page, "Ready-made sets"));
+  const dialog = page.getByRole("dialog", { name: "Ready-made sets" });
+  await press(page, dialog.getByRole("button", { name: `Add ${title}`, exact: true }));
   await expect(dialog).toBeHidden();
   await press(page, link(page, title));
   await expect(page).toHaveURL(/\/class\/assignment\/[^/]+$/);
@@ -53,7 +53,7 @@ async function boardOf(page: Page, boardId: string) {
 /** Makes the link from the assignment's settings, and answers it. */
 async function makeLink(page: Page, assignmentId: string) {
   await page.goto(`/class/assignment/${assignmentId}/settings`);
-  await expect(heading(page, /Assignment settings/)).toBeFocused();
+  await expect(heading(page, /: Settings$/)).toBeFocused();
   await press(page, button(page, "Share a copy"));
   const dialog = page.getByRole("dialog", { name: "Share a copy" });
   await expect(dialog).toContainText("Nothing about your students goes with it.");
@@ -79,7 +79,7 @@ test("a ready-made assignment has its questions, each with a box on its board", 
   await expect(button(page, "Check the questions")).toBeHidden();
 
   await page.goto("/class/assignments");
-  await press(page, button(page, "Start from a ready-made set"));
+  await press(page, button(page, "Ready-made sets"));
   await checkScreen(page, testInfo, "ready-made-set");
 });
 

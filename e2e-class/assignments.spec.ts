@@ -6,6 +6,7 @@ import { chooseFromMenu, openAddMenu } from "../e2e/helpers";
 import {
   api,
   button,
+  checkMenu,
   checkScreen,
   choose,
   confirmNotice,
@@ -73,7 +74,7 @@ async function addOnBoard(page: Page, prompt: string, answer: string) {
 /** Waits until the menu says both are saved online. */
 async function saved(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toContainText("Questions saved online. Board: Saved online.", {
+  await expect(page.getByTestId("save-status")).toContainText(/^Saved online\./, {
     timeout: 20_000,
   });
   await page.keyboard.press("Escape");
@@ -97,14 +98,22 @@ test("an assignment is made on the board and given, and its key stays with the t
   await saved(page);
   // The + menu offers questions only here.
   await chooseFromMenu(page, "Assignment settings");
-  await expect(heading(page, "Assignment settings: Lines")).toBeFocused();
-  await press(page, page.getByRole("switch", { name: "Test" }), "Space");
-  await expect(page.getByText("Answers stay off the student's device until you release them.")).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Questions saved online." })).toBeVisible();
+  await expect(heading(page, "Lines: Settings")).toBeFocused();
+  // A test is checked after handing in; without it, what was chosen before comes back.
+  const check = page.getByRole("radio", { name: "Right away" });
+  await expect(check).toBeChecked();
+  const asTest = page.getByRole("switch", { name: "Give it as a test" });
+  await press(page, asTest, "Space");
+  await expect(check).toHaveCount(0);
+  await press(page, asTest, "Space");
+  await expect(check).toBeChecked();
+  await press(page, asTest, "Space");
+  await expect(page.getByRole("switch", { name: "Shuffle the questions and choices" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved online\.$/ })).toBeVisible();
 
   await press(page, link(page, "Give to a class"));
-  await expect(heading(page, "Give the assignment: Lines")).toBeVisible();
-  await press(page, button(page, "See what a student will see"));
+  await expect(heading(page, "Lines: Give to a class")).toBeVisible();
+  await press(page, button(page, "See a student's view"));
   const preview = page.getByRole("dialog", { name: "What a student will see" });
   await expect(preview).toContainText("What is two and three?");
   await expect(preview).not.toContainText(SECRET);
@@ -112,7 +121,7 @@ test("an assignment is made on the board and given, and its key stays with the t
   await press(page, button(page, "Give assignment"));
   await expect(page).toHaveURL(new RegExp(`/class/${made.id}/work`));
   await expect(page.getByRole("note")).toContainText("Given to 2 students");
-  await expect(page.getByRole("list", { name: "Given to this class" })).toContainText("Lines");
+  await expect(page.getByRole("columnheader", { name: /^Lines/ })).toBeVisible();
 
   // Nothing with the answer in it went into a board.
   expect(sent.length).toBeGreaterThan(0);
@@ -141,21 +150,19 @@ test("the form and the board are one assignment: added, moved and removed in the
   const at = await makeAssignment(page, "Forms");
   await addOnBoard(page, "First asked", "1");
   await saved(page);
-  await chooseFromMenu(page, "Use a form");
-  await expect(heading(page, "The form: Forms")).toBeVisible();
-  await press(page, button(page, "Add a question"));
+  await chooseFromMenu(page, "Questions in a list");
+  await expect(heading(page, "Forms: Questions")).toBeVisible();
+  await press(page, button(page, "Number or equation"));
   await fillQuestion(page, "Second asked", "2");
   const items = page.getByRole("list", { name: "Questions" }).getByRole("listitem");
   await expect(items).toHaveCount(2);
   await expect(items.first()).toContainText("First asked");
   await press(page, button(page, /^Move up.*Question 2$/));
   await expect(items.first()).toContainText("Second asked");
-  await press(page, button(page, "Number them in the order they read"));
+  await press(page, button(page, "Number them in this order"));
   await expect(items.first().getByRole("heading")).toHaveText("Question 1 · Number or equation");
   await expect(items.first()).toContainText("Second asked");
-  await expect(
-    page.getByRole("status").filter({ hasText: "Questions saved online. Board: Saved online." }),
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved online\.$/ })).toBeVisible();
 
   // Both boxes are on the board, neither over the other.
   await page.goto(at);
@@ -166,7 +173,7 @@ test("the form and the board are one assignment: added, moved and removed in the
   );
   expect(a!.bottom <= b!.top || b!.bottom <= a!.top || a!.right <= b!.left || b!.right <= a!.left).toBe(true);
 
-  await chooseFromMenu(page, "Use a form");
+  await chooseFromMenu(page, "Questions in a list");
   await press(page, button(page, "Remove Question 1"));
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Remove it" }));
   await expect(items).toHaveCount(1);
@@ -214,8 +221,8 @@ test("without internet nothing is given, and what was changed is kept and saved 
     if (route.request().url().includes("/give?")) given++;
     return route.abort("internetdisconnected");
   });
-  await press(page, link(page, "Form"));
-  // The form opens from what is on this device, and keeps what is changed there.
+  await press(page, link(page, "Settings"));
+  // They open from what is on this device, and keep what is changed there.
   await type(page, page.getByRole("textbox", { name: "Title" }), "Offline, renamed");
   await expect(page.getByRole("status").filter({ hasText: "No internet." })).toBeVisible();
   // The give screen has what it loaded before the connection went.
@@ -232,9 +239,9 @@ test("without internet nothing is given, and what was changed is kept and saved 
   expect(given).toBe(0);
   await page.unroute("**/api/assignments/**");
   await page.reload();
-  await press(page, link(page, "Form"));
+  await press(page, link(page, "Settings"));
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Offline, renamed");
-  await expect(page.getByRole("status").filter({ hasText: "Questions saved online." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved online\.$/ })).toBeVisible();
   await page.goto("/class/assignments");
   await expect(link(page, "Offline, renamed")).toBeVisible();
 });
@@ -340,30 +347,29 @@ test("every screen of an assignment fits at every width and text size, and passe
   await checkScreen(page, testInfo, "assignment-about");
   await page.goto("/class/assignments");
   await checkScreen(page, testInfo, "assignments");
-  await press(page, button(page, `Options for ${LONG_TITLE}`));
-  await checkScreen(page, testInfo, "assignments-options");
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Delete" }));
+  await checkMenu(page, "assignments-options", button(page, `Actions for ${LONG_TITLE}`), page.getByRole("menu"));
+  await choose(page, button(page, `Actions for ${LONG_TITLE}`), "Delete");
+  await expect(page.getByRole("dialog", { name: "Delete this assignment?" })).toHaveCSS("opacity", "1");
   await checkScreen(page, testInfo, "assignments-delete");
   await page.keyboard.press("Escape");
   await page.goto(`${at}/form`);
   await expect(button(page, "Edit Question 1")).toBeVisible();
   await checkScreen(page, testInfo, "assignment-form");
   await page.goto(`${at}/settings`);
-  await press(page, page.getByRole("switch", { name: "Test" }), "Space");
+  await press(page, page.getByRole("switch", { name: "Give it as a test" }), "Space");
   await checkScreen(page, testInfo, "assignment-settings");
   await page.goto(`${at}/give`);
   await expect(button(page, "Give assignment")).toBeEnabled();
   await checkScreen(page, testInfo, "assignment-give");
-  await press(page, button(page, "See what a student will see"));
+  await press(page, button(page, "See a student's view"));
   await checkScreen(page, testInfo, "assignment-preview");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await press(page, button(page, "Give assignment"));
   await expect(page.getByRole("note")).toContainText("Given to 1 student");
   await checkScreen(page, testInfo, "work");
-  await press(page, button(page, `Options for ${LONG_TITLE}`));
-  await checkScreen(page, testInfo, "work-options");
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Release the answers" }));
+  await checkMenu(page, "work-options", button(page, `Actions for ${LONG_TITLE}`), page.getByRole("menu"));
+  await choose(page, button(page, `Actions for ${LONG_TITLE}`), "Release the answers");
   // Opens once the class's answer is here, and fades in.
   await expect(page.getByRole("dialog", { name: "Release the answers?" })).toHaveCSS("opacity", "1");
   await checkScreen(page, testInfo, "work-release");
@@ -390,23 +396,20 @@ test("what was given: due date, a correction, a student added later, the answers
   const given = (await api<{ given: { id: string }[] }>(page, "GET", `classes/${made.id}/given`)).given[0]!.id;
   const read = () =>
     api<{ due: number | null; releasedAt: number | null; students: unknown[] }>(page, "GET", `given/${given}`);
-  const list = page.getByRole("list", { name: "Given to this class" });
-  const option = async (name: string) => {
-    await press(page, button(page, "Options for Given out"));
-    await press(page, page.getByRole("dialog").getByRole("button", { name, exact: true }));
-  };
+  const head = page.getByRole("columnheader", { name: /^Given out/ });
+  const option = (name: string) => choose(page, button(page, "Actions for Given out"), name);
 
   await option("Change due date or lock");
   await page.getByRole("dialog").locator('input[type="date"]').fill("2027-03-05");
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Save" }));
-  await expect(list).toContainText("Due March 5, 2027");
+  await expect(head).toContainText("Due March 5, 2027");
 
   await option("Correct a question");
-  await press(page, button(page, "Correct question 1: What is two and three?"));
+  await press(page, button(page, "Question 1: What is two and three?"));
   const editor = page.getByRole("dialog", { name: "Correction" });
   await type(page, editor.getByRole("textbox", { name: "Right answer" }), "5");
   await press(page, editor.getByRole("button", { name: "Save", exact: true }));
-  await expect(page.getByRole("note").filter({ hasText: "Correction sent" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Correction sent" })).toBeVisible();
   const key = await api<{ keys: Record<string, { answer: string }> }>(page, "GET", `given/${given}/key`);
   expect(Object.values(key.keys)[0]!.answer).toBe("5");
 
@@ -415,14 +418,14 @@ test("what was given: due date, a correction, a student added later, the answers
   await option("Add students");
   await press(page, page.getByRole("dialog").getByRole("checkbox", { name: "Cy L." }), "Space");
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Give it to them" }));
-  await expect(page.getByRole("note").filter({ hasText: "Given to 1 more" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Given to 1 more" })).toBeVisible();
   expect((await read()).students).toHaveLength(2);
 
   await option("Release the answers");
   const release = page.getByRole("dialog", { name: "Release the answers?" });
   await expect(release).toContainText("0 of 2 have handed in now.");
   await press(page, release.getByRole("button", { name: "Release", exact: true }));
-  await expect(list).toContainText("Answers released");
+  await expect(head).toContainText("Answers released");
 
   await option("Take it back");
   const back = page.getByRole("dialog", { name: "Take it back?" });
@@ -444,10 +447,7 @@ test("an assignment is copied, renamed and deleted, and what was given stays unl
   await press(page, button(page, "Give assignment"));
   await expect(page.getByRole("note")).toContainText("Given to 1 student");
   await page.goto("/class/assignments");
-  const option = async (title: string, name: string) => {
-    await press(page, button(page, `Options for ${title}`));
-    await press(page, page.getByRole("dialog").getByRole("button", { name, exact: true }));
-  };
+  const option = (title: string, name: string) => choose(page, button(page, `Actions for ${title}`), name);
   await option("Original", "Duplicate");
   await expect(link(page, "Copy of Original")).toBeVisible();
   await option("Copy of Original", "Rename");

@@ -29,7 +29,7 @@ export function MoveClass({ me, c, loaded }: { me: MeBody; c: ClassBody; loaded:
       headingId="move-heading"
       about="This class is your own. You can move it into a school you belong to."
     >
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end tgap-3">
         {schools.length > 1 ? (
           <Select
             label="School"
