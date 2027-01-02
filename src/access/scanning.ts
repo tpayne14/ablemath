@@ -178,6 +178,35 @@ const itemNode = (el: HTMLElement): ScanNode => ({
   },
 });
 
+/** The longest name said whole in a group's own name. */
+const LONG = 28;
+const short = (name: string) =>
+  name.length <= LONG
+    ? name
+    : `${name
+        .slice(0, LONG)
+        .replace(/\s+\S*$/, "")
+        .replace(/[,:;.]$/, "")}…`;
+/** A group said by what is in it: "Pen, Highlighter, Eraser", or its first two and how many more. */
+const listOf = (items: readonly Element[]) => {
+  const names = items.map((el) => short(nameOf(el) || "Button"));
+  return names.length <= 3 ? names.join(", ") : `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+};
+
+/**
+ * What the groups of a region are called: by their own name where no other group there has it ("Zoom", "Suggestions"),
+ * else by what is in them, so a person knows without going in. Two alike are numbered.
+ */
+function groupNames(groups: readonly Group[], region: string): string[] {
+  const names = groups.map((g) =>
+    g.label && g.label !== region && groups.every((o) => o === g || o.label !== g.label) ? g.label : listOf(g.items),
+  );
+  return names.map((n, i) => {
+    const before = names.slice(0, i).filter((o) => o === n).length;
+    return before ? `${n}, ${before + 1}` : n;
+  });
+}
+
 function regionNode(label: string, containers: Element[], extra: HTMLElement[], root: ParentNode): ScanNode {
   return {
     label,
@@ -194,12 +223,17 @@ function regionNode(label: string, containers: Element[], extra: HTMLElement[], 
       const items = groups.flatMap((g) => g.items);
       // One group needs no level of its own.
       if (groups.length <= 1) return items.map(itemNode);
-      return groups.map((g, i): ScanNode => ({
-        label: `${g.label || label}, part ${i + 1}`,
-        kind: "group",
-        box: () => unionBox(g.items.map(boxOf)),
-        children: () => g.items.filter((el) => el.isConnected).map(itemNode),
-      }));
+      const names = groupNames(groups, label);
+      return groups.map((g, i): ScanNode => {
+        // A group of one is the thing itself: no press just to go into it.
+        if (g.items.length === 1) return itemNode(g.items[0]!);
+        return {
+          label: names[i]!,
+          kind: "group",
+          box: () => unionBox(g.items.map(boxOf)),
+          children: () => g.items.filter((el) => el.isConnected).map(itemNode),
+        };
+      });
     },
   };
 }
@@ -279,6 +313,8 @@ export interface ScanState {
   active: boolean;
   /** Where it is: "Dock", then "Dock, Tools"; the current node's name. */
   label: string;
+  /** What it is on: a whole part of the screen, a group in it, one thing to press, or one of the panel's two. */
+  kind: ScanNode["kind"] | null;
   /** How many levels down from the top. */
   depth: number;
   /** A field is being typed in: the ring is on the typing panel. */
@@ -319,6 +355,12 @@ export interface Scanner {
   destroy(): void;
 }
 
+const BAR_DONE = "[data-typing-done]";
+const BAR_KEYBOARD = "[data-math-keyboard]";
+/** The editor's own bar on screen (`EditorBar`), when it has a Done: the typing panel isn't needed beside it. */
+export const typingBar = (root: ParentNode = document): Element | null =>
+  [...root.querySelectorAll("[data-typing-island]")].find((bar) => visible(bar) && bar.querySelector(BAR_DONE)) ?? null;
+
 const BACK: ScanNode = { label: "Back", kind: "back", box: () => backBox() };
 const EXIT: ScanNode = { label: "Exit scanning", kind: "exit", box: () => exitBox() };
 
@@ -352,6 +394,7 @@ export function createScanner(options: ScannerOptions): Scanner {
   const state = (): ScanState => ({
     active,
     label: current()?.label ?? "",
+    kind: active ? (current()?.kind ?? null) : null,
     depth: Math.max(0, stack.length - 1),
     typing: typingMode,
   });
@@ -359,15 +402,34 @@ export function createScanner(options: ScannerOptions): Scanner {
   const rootNodes = () => withEnds(buildScanTree(root, options.board), 0);
   const rootLevel = () => ({ nodes: rootNodes(), index: 0, rebuild: rootNodes });
   /**
-   * The on-screen keyboard once it is open (first: it is what is used most, so choosing it again starts at its keys),
-   * then the typing panel's buttons, then Exit scanning.
+   * While a box is typed in. The on-screen keyboard once it is open (first: it is what is used most, so choosing it again
+   * starts at its keys); then Done typing and Keyboard, which are in the editor's own bar where it has one and in the
+   * typing panel where it hasn't; then the rest of that bar (a fraction, a hint), which can only be reached from here,
+   * since leaving the box closes the editor; then Exit scanning.
    */
   const typingNodes = () => {
-    const panel = root.querySelector("[data-scan-typing]");
     const keyboard = [...root.querySelectorAll("[data-scan-keyboard]")].filter(visible);
+    const panel = root.querySelector("[data-scan-typing]");
+    const bar = typingBar(root);
+    const own = bar ? pressablesIn([bar]) : [];
+    const named = (selector: string, label: string) =>
+      own.filter((el) => el.matches(selector)).map((el): ScanNode => ({ ...itemNode(el), label }));
+    const rest = own.filter((el) => !el.matches(`${BAR_DONE}, ${BAR_KEYBOARD}`));
     return [
       ...(keyboard.length ? [regionNode("On-screen keyboard", keyboard, [], root)] : []),
       ...(panel ? pressablesIn([panel]).map(itemNode) : []),
+      ...named(BAR_DONE, "Done typing"),
+      ...named(BAR_KEYBOARD, "Keyboard"),
+      ...(rest.length
+        ? [
+            {
+              label: bar!.getAttribute("aria-label") || "Tools",
+              kind: "group" as const,
+              box: () => unionBox(rest.map(boxOf)),
+              children: () => rest.filter((el) => el.isConnected && !unavailable(el)).map(itemNode),
+            },
+          ]
+        : []),
       EXIT,
     ];
   };
@@ -393,12 +455,19 @@ export function createScanner(options: ScannerOptions): Scanner {
     }, options.intervalMs());
   };
 
-  /** Reads the level again: a menu may have opened or closed since. The ring keeps its place if it can. */
-  const refresh = () => {
+  /**
+   * Reads the level again: a menu may have opened or closed since. Once it has been moved on, the ring stays on the thing
+   * it is on, wherever that is now (the on-screen keyboard comes in before Done typing); on the first one it stays first,
+   * unless it is about to move on (`keep`).
+   */
+  const refresh = (keep = false) => {
     const level = top();
     if (level?.rebuild && stack.length === 1) {
+      const on = level.nodes[level.index]?.label;
       level.nodes = level.rebuild();
-      level.index = Math.min(level.index, level.nodes.length - 1);
+      const moved = (keep || level.index > 0) && level.nodes[level.index]?.label !== on;
+      const same = moved ? level.nodes.findIndex((n) => n.label === on) : -1;
+      level.index = same >= 0 ? same : Math.min(level.index, level.nodes.length - 1);
     }
   };
 
@@ -406,7 +475,7 @@ export function createScanner(options: ScannerOptions): Scanner {
     if (!active) return select();
     if (paused) return;
     acts += 1;
-    refresh();
+    refresh(true);
     const level = top()!;
     level.index = (level.index + 1) % level.nodes.length;
     show(true);
@@ -423,7 +492,7 @@ export function createScanner(options: ScannerOptions): Scanner {
       startTimer();
       return;
     }
-    refresh();
+    refresh(true);
     const node = current();
     if (!node) return;
     if (node.kind === "back") return back();

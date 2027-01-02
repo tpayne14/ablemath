@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { expectAccessible, fakeRecognition, focusBoard, openApp, say, selectedIds, openDetails } from "./helpers";
+import { kindOf } from "./scan";
 import { chooseKeyByName } from "./bigKeyboardKeys";
 
 /**
@@ -140,7 +141,7 @@ test.describe("Track M: 2x + 3 = 11 with one kind of input", () => {
           return true;
         }
         if (text === "Back" || text === "Exit scanning") return false;
-        if (/, part \d+$|^Equation tools/.test(text) && !visited.has(`${depth}:${text}`)) {
+        if (/^(?:group|region)$/.test((await kindOf(page)) ?? "") && !visited.has(`${depth}:${text}`)) {
           visited.add(`${depth}:${text}`);
           await press("Enter");
           if (await find(name, depth + 1)) return true;
@@ -176,10 +177,9 @@ test.describe("Track M: 2x + 3 = 11 with one kind of input", () => {
     // Start scanning, then Add object, Equation and the keyboard.
     await press("Enter");
     await choose("Dock");
-    await choose(/^Tools, part 5/);
     await choose("Add object");
     await choose("Add");
-    await choose(/^Math, part 1/);
+    await choose("Math");
     await choose("Equation");
     const field = page.getByTestId("inline-math");
     await expect(field).toBeFocused();

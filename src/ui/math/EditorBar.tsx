@@ -183,6 +183,7 @@ export function EditorBar({
               <Button
                 variant="primary"
                 icon={<Check size={18} />}
+                data-typing-done=""
                 // A phone's bar keeps the word and leaves out the check mark beside it.
                 className="max-[30rem]:[&>span]:hidden"
                 onClick={onDone}

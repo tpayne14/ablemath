@@ -248,7 +248,7 @@ test.describe("switches and dwell", () => {
     // The box's bar is scanned next, Open question first; then the dialog, which holds everything in the box.
     await choose(/^Open question$/);
     await choose(/^Question 2$/);
-    await choose(/^Question 2, part 2$/);
+    await choose(/^(?:Question 2 )?choices|^3, /i);
     await choose(/^3$/);
     await expect.poll(() => answers(page)).toMatchObject({ "example-choice": { chosen: ["p1"] } });
   });

@@ -12,6 +12,7 @@ import {
   say,
   typeMath,
 } from "./helpers";
+import { chooseInParts } from "./scan";
 import { chooseKeyByName } from "./bigKeyboardKeys";
 
 /**
@@ -157,7 +158,7 @@ test.describe("Track G with two switches only", () => {
     await focusBoard(page);
     // The first Enter starts the ring; from here on only Space and Enter are pressed.
     await page.keyboard.press("Enter");
-    await choose(page, "Dock", "Tools, part 5", "Add object", "Add", "Math, part 1", "Equation");
+    await choose(page, "Dock", "Add object", "Add", "Math", "Equation");
     // The formula's field opens on the board; the typing panel's Keyboard is the big one.
     await expect(page.getByTestId("inline-math")).toBeFocused();
     await choose(page, "Keyboard");
@@ -175,7 +176,7 @@ test.describe("Track G with two switches only", () => {
     // The equation is on the board and selected: its Details has the field and the Where am I button.
     await page.waitForTimeout(600);
     await choose(page, "Board panel");
-    await choose(page, "Board panel, part 1", /^Read out where the cursor is in /);
+    await chooseInParts(page, /^Read out where the cursor is in /);
     await expect.poll(() => ask(page)).toMatch(/^The whole formula: .*three quarter/);
     expect(await presses(page)).toBe(0);
   });

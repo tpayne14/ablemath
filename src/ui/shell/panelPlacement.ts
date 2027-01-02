@@ -14,9 +14,9 @@ const overlap = (a: Box, b: Box) => {
 
 /**
  * Where a small panel goes beside a box being typed in so it covers no floating bar (the owner, 17 December 2026, T48:
- * the Keyboard button covered the formula's edit menu). It tries below the box, above it, to its right and to its
- * left, each kept on screen and above `bottomLimit` (the top of the keyboard); the first that touches no bar wins,
- * else the one that covers the least.
+ * the Keyboard button covered the formula's edit menu). It tries below the box, above it, to its right, to its left,
+ * and under the bar that is under it, each kept on screen and above `bottomLimit` (the top of the keyboard); the first
+ * that touches no bar wins, else the one that covers the least.
  */
 export function placeClear(
   size: { width: number; height: number },
@@ -32,6 +32,10 @@ export function placeClear(
     { left: clampLeft(field.left), top: field.top - gap - size.height },
     { left: clampLeft(field.left + field.width + gap), top: field.top },
     { left: clampLeft(field.left - gap - size.width), top: field.top },
+    // Under a bar that is itself under the box (a math editor's).
+    ...avoid
+      .filter((a) => a.top >= field.top + field.height - gap && a.top < field.top + field.height + size.height + gap)
+      .map((a) => ({ left: clampLeft(a.left), top: a.top + a.height + gap })),
   ];
   let best = candidates[0]!;
   let bestCost = Infinity;

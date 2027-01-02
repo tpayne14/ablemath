@@ -183,7 +183,7 @@ const TEXT_NEWLINE: BigKey = { label: "Enter", name: "Enter", action: { edit: "n
 /**
  * The tabs of the math keyboard, in a real keyboard's layout: ABC (QWERTY), 123 (a number pad in phone order with the
  * operations beside it) and Math (the templates, comparisons and symbols, in headed rows). The solving step keys are
- * not here: they sit above whichever tab is open (`SOLVING_ROW`).
+ * not here: they sit beside the tabs, whichever is open (`SOLVING_ROW`).
  */
 export function mathTabs(capitals: boolean): KeyTab[] {
   const letter = (l: string) =>
@@ -341,8 +341,15 @@ export function textTabs(capitals: boolean): KeyTab[] {
 export const keyboardTabs = (kind: "math" | "text", capitals: boolean): KeyTab[] =>
   kind === "math" ? mathTabs(capitals) : textTabs(capitals);
 
-/** Solving's steps as one row, above whichever tab is open: four steps and Check the line, in two-unit keys. */
-export const SOLVING_ROW: KeyRow = row("Step by step keys", cells(STEP_KEYS, 2), "Step by step keys");
+/**
+ * Solving's steps, in sight whichever tab is open: four steps and Check the line. They stand in the row of the tabs, so
+ * the keyboard is no taller while solving: each a unit wide, and Subtract, the longest to say, two. The tabs and Hide
+ * are a unit each beside them. (On a phone they have a row of their own.)
+ */
+export const SOLVING_ROW: KeyRow = row(
+  "Step by step keys",
+  STEP_KEYS.map((k) => cell(k, k.name.startsWith("Subtract") ? 2 : 1)),
+);
 
 const sum = (list: readonly KeyCell[]) => list.reduce((n, c) => n + c.width, 0);
 

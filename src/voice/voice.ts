@@ -43,7 +43,8 @@ import {
   type SpeechRecognizer,
 } from "./recognition";
 import { isCloseRequest, isHintRequest, isWholeStep, SOLVE_CLOSE_EVENT, SOLVE_HINT_EVENT } from "./solvingCommands";
-import { bestSpokenMath, spokenToLatex } from "./spokenMath";
+import { pressInMode } from "./pressCommands";
+import { bestSpokenMath, spokenContinuation, spokenToLatex } from "./spokenMath";
 import { runGridVoice } from "./gridVoice";
 
 export type VoiceStatus = "idle" | "starting" | "listening" | "finishing";
@@ -450,6 +451,16 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
         if (command.command.kind !== "done" && command.command.kind !== "read") announce(done.message);
         return;
       }
+      // After something already written, "plus 3" or "equals 7" goes on from it. (While solving, each side has a box of
+      // its own, and "equals" is between them.)
+      const on = target.el.position > 0 && target.el.selectionIsCollapsed ? spokenContinuation(alternatives) : null;
+      if (on && !(target.el.closest("[data-solve-steps]") && /^(?:=|<|>|\\[lgn]e)/.test(on.insert))) {
+        typeMath(target.el, on.insert);
+        const message = `Typed ${on.heard}`;
+        show({ kind: "math", heard: on.heard, latex: on.shown, message });
+        announce(message);
+        return;
+      }
       let math = bestSpokenMath(alternatives);
       // "plot y equals x squared" in a math field: the math is what's wanted.
       let plotted = false;
@@ -513,6 +524,12 @@ function deliver(target: Target, phrases: readonly (readonly string[])[]) {
         if (!commands)
           return fail(words, "Voice commands are turned off in Settings, so there's nowhere to put words.");
         const outcome = modeOutcome;
+        const pressed = outcome ? null : pressInMode(alternatives);
+        if (pressed) {
+          show({ kind: "command", heard: pressed.heard, message: pressed.name });
+          announce(pressed.name);
+          return;
+        }
         if (!outcome)
           return fail(
             words,

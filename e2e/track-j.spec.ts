@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { addWithKeyboard, boardObjects, focusBoard, openApp } from "./helpers";
+import { chooseInParts } from "./scan";
 
 /**
  * Track J, the check (roadmap 2.19, Step J3): turning on color-coded terms with only two switches, and with dwell only,
@@ -84,20 +85,13 @@ test.describe("Track J with two switches only", () => {
     await focusBoard(page);
     await page.keyboard.press("Enter");
     // The ring goes into the top corners to the gear; once its panel is open it lists what is in it.
-    await choose(page, "Top corners", "Top corners, part 3", "Settings");
-    await choose(page, "Settings", "Settings, part 6", "All settings");
-    // Settings opens on Look and text; its controls are read in parts, so each is tried, going Back out of the wrong ones.
+    await choose(page, "Top corners");
+    await chooseInParts(page, "Settings");
     await choose(page, "Settings");
-    for (let part = 2; part <= 8; part++) {
-      await choose(page, `Settings, part ${part}`);
-      try {
-        await scanTo(page, /^Color-coded terms/, 30);
-        await page.keyboard.press("Enter");
-        break;
-      } catch {
-        await choose(page, "Back");
-      }
-    }
+    await chooseInParts(page, "All settings");
+    // Settings opens on Look and text; its controls are read in parts, and Color-coded terms is in one of them.
+    await choose(page, "Settings");
+    await chooseInParts(page, /^Color-coded terms/);
     await expect.poll(() => colored(page)).toBeGreaterThan(0);
     expect(await presses(page)).toBe(0);
   });

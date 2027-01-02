@@ -214,9 +214,9 @@ test.describe("Track D with two switches only", () => {
     await page.keyboard.press("Enter");
 
     // The menu opens as a level of its own: once it is placed, choose it, then the item.
-    await choose(page, "Bottom corners", /^Pages, part \d+$/, "New page");
+    await choose(page, "Bottom corners", "Pages", "New page");
     await expect(pageMenu(page)).toHaveAccessibleName("Pages, Page 2 of 2");
-    await choose(page, "Bottom corners", /^Pages, part \d+$/, /^Pages, Page /);
+    await choose(page, "Bottom corners", "Pages", /^Pages, Page /);
     await chooseInMenu(page, "New page from template…");
     await choose(page, "New page from template", /^Graph paper/);
     await expect(pageMenu(page)).toHaveAccessibleName("Pages, Page 3 of 3");

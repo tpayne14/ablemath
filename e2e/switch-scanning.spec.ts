@@ -26,6 +26,7 @@ test.describe("switch scanning", () => {
     await expect(page.getByTestId("key-hint")).toContainText("Space to move");
     await expect(page.getByTestId("key-hint")).toContainText("Enter to choose");
     await expect(label(page)).toHaveText("Scanning is stopped");
+    await expect(page.getByTestId("scan-panel")).toContainText("Press Space to start");
     await focusBoard(page);
 
     // The first press starts it, on the first region.
@@ -46,7 +47,7 @@ test.describe("switch scanning", () => {
     await page.keyboard.press("Space");
     await expect(label(page)).toHaveText("Dock");
     await page.keyboard.press("Enter");
-    await expect(label(page)).toHaveText("Tools, part 1");
+    await expect(label(page)).toHaveText("Select, Move");
     await page.keyboard.press("Enter");
     await expect(label(page)).toHaveText("Select");
     await page.keyboard.press("Space");
@@ -70,7 +71,7 @@ test.describe("switch scanning", () => {
     // By itself, after the interval.
     await expect(label(page)).toHaveText("Dock", { timeout: 9000 });
     await page.keyboard.press("Enter");
-    await expect(label(page)).toHaveText("Tools, part 1");
+    await expect(label(page)).toHaveText("Select, Move");
     await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(label(page)).toHaveText("Select");
@@ -96,7 +97,7 @@ test.describe("switch scanning", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Space");
     await page.keyboard.press("Enter");
-    await expect(label(page)).toHaveText("Tools, part 1");
+    await expect(label(page)).toHaveText("Select, Move");
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(label(page)).toHaveText("Dock");
 

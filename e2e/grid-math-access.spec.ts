@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { addWithKeyboard, boardObjects, fakeRecognition, focusBoard, lastAnnouncement, openApp, say } from "./helpers";
+import { chooseInParts, kindOf } from "./scan";
 import type { Equation, GridMath } from "../src/doc/types";
 
 /**
@@ -84,30 +85,6 @@ async function choose(page: Page, ...names: (RegExp | string)[]) {
     await page.keyboard.press("Enter");
   }
 }
-async function scanWithin(page: Page, name: RegExp | string) {
-  const first = await labelText(page);
-  for (let i = 0; i < 90; i++) {
-    const text = await labelText(page);
-    if (typeof name === "string" ? text === name : name.test(text)) return true;
-    if (text === "Back" || (i > 0 && text === first)) return false;
-    await page.keyboard.press("Space");
-    await expect.poll(() => labelText(page)).not.toBe(text);
-  }
-  return false;
-}
-async function chooseInParts(page: Page, item: RegExp | string) {
-  for (let part = 1; part <= 12; part++) {
-    if (!(await scanWithin(page, new RegExp(`, part ${part}$`)))) break;
-    await page.keyboard.press("Enter");
-    if (await scanWithin(page, item)) {
-      await page.keyboard.press("Enter");
-      return;
-    }
-    await scanTo(page, "Back");
-    await page.keyboard.press("Enter");
-  }
-  throw new Error(`No part held ${String(item)}; the ring is on ${await labelText(page)}`);
-}
 
 test.describe("only the keyboard", () => {
   test("a block is made, a term moved and the box writing goes on; no pointer press", async ({ page }) => {
@@ -168,7 +145,7 @@ test.describe("only two switches", () => {
     await page.keyboard.press("Enter");
     await choose(page, "Board", "Grid math 1");
     // The bar is placed a moment after the block is chosen.
-    await expect.poll(() => labelText(page)).toMatch(/, part 1$/);
+    await expect.poll(() => kindOf(page)).not.toBe("region");
     await chooseInParts(page, "Move a term");
     await expect(page.getByTestId("grid-pick-up")).toBeVisible();
     // The ring is back at the top after each press, and the bar is read again a moment later.
@@ -290,10 +267,10 @@ test.describe("only two switches: the links", () => {
     await focusBoard(page);
     await page.keyboard.press("Enter");
     await choose(page, "Board", "Grid math 1");
-    await expect.poll(() => labelText(page)).toMatch(/, part 1$/);
+    await expect.poll(() => kindOf(page)).not.toBe("region");
     await chooseInParts(page, "More");
     await expect.poll(() => labelText(page)).toBe("Menu");
-    await choose(page, "Menu", /^Links/, "Connect to…");
+    await choose(page, "Menu", "Connect to…");
     await expect(page.getByRole("dialog", { name: "Connect to…" })).toBeVisible();
     await choose(page, /Connect to…/, /^Graph/);
     await expect(curves(page)).toHaveCount(1);
@@ -302,7 +279,7 @@ test.describe("only two switches: the links", () => {
     await choose(page, "Grid math tools");
     await chooseInParts(page, "More");
     await expect.poll(() => labelText(page)).toBe("Menu");
-    await choose(page, "Menu", /^Show as/, "An equation");
+    await choose(page, "Menu", "An equation");
     await expect.poll(async () => (await equations(page)).map((e) => e.latex)).toEqual(["y=2x+1"]);
     expect(await presses(page)).toBe(0);
   });

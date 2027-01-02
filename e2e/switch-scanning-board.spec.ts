@@ -34,11 +34,9 @@ async function editTextWithSwitches(page: Page) {
   await page.keyboard.press("Enter");
   await expect(label(page)).toHaveText(/Hello|Hi|Text/);
   await page.keyboard.press("Enter");
-  // Chosen: the text is selected and the ring goes into its bar, first to its main action. Edit is the first item of
-  // the bar's first "Text tools" group.
+  // Chosen: the text is selected and the ring goes into its bar, first to its main actions.
   await expect.poll(() => selectedIds(page)).toHaveLength(1);
-  await expect(label(page)).toHaveText("Text tools, part 1");
-  await scanTo(page, /^Text tools/);
+  await expect(label(page)).toHaveText("Edit, Read aloud");
   await page.keyboard.press("Enter");
   await expect(label(page)).toHaveText("Edit");
   await page.keyboard.press("Enter");
@@ -65,11 +63,9 @@ test.describe("switch scanning, the board and the contextual bar", () => {
     await page.keyboard.press("Enter");
     // Chosen: the object is selected, and its bar is scanned next.
     await expect.poll(() => selectedIds(page)).toEqual([before!.id]);
-    await expect(label(page)).toContainText(/tools|Style|Color|Edit|Delete|More|Move/);
-    // On the bar's colors: a group, then a color that isn't the one it has.
-    await scanTo(page, /^Style of/);
-    await page.keyboard.press("Enter");
-    // The one Color button: chosen, it opens the flyout of colors, and only that is scanned.
+    await expect(label(page)).toContainText(/tools|Style|Color|Edit|Read aloud|Delete|More|Move/);
+    // The one Color button, a part of the bar by itself: chosen, it opens the flyout of colors, and only that is
+    // scanned. Then a color that isn't the one it has.
     await scanTo(page, /^Color: /);
     await page.keyboard.press("Enter");
     await scanTo(page, "Color choices");

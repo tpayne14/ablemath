@@ -1,5 +1,6 @@
 import type { MathfieldElement } from "mathlive";
 import { Keyboard } from "lucide-react";
+import { useSettings } from "../../settings/settings";
 import { Button } from "../base";
 import { showMathKeyboard } from "./keyboardPolicy";
 
@@ -24,6 +25,18 @@ const INSERTS = [
  * the focus from the field.
  */
 export function MathInsertKeys({ target, graph = false }: { target(): MathfieldElement | null; graph?: boolean }) {
+  const dwell = useSettings((s) => s.dwell);
+  const keyboard = {
+    variant: "quiet",
+    icon: <Keyboard size={20} />,
+    "aria-label": "Math keyboard",
+    "data-math-keyboard": "",
+    onMouseDown: (e: { preventDefault(): void }) => e.preventDefault(),
+    onClick: () => {
+      showMathKeyboard(true);
+      target()?.focus();
+    },
+  } as const;
   return (
     <>
       {INSERTS.filter((item) => graph || !("graphOnly" in item)).map((item) => (
@@ -46,17 +59,12 @@ export function MathInsertKeys({ target, graph = false }: { target(): MathfieldE
           <span aria-hidden="true">{item.shown}</span>
         </Button>
       ))}
-      <Button
-        variant="quiet"
-        iconOnly
-        icon={<Keyboard size={20} />}
-        aria-label="Math keyboard"
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          showMathKeyboard(true);
-          target()?.focus();
-        }}
-      />
+      {dwell ? (
+        // Its name too: more to rest the pointer on, and no second Keyboard button beside the box.
+        <Button {...keyboard}>Keyboard</Button>
+      ) : (
+        <Button {...keyboard} iconOnly />
+      )}
     </>
   );
 }

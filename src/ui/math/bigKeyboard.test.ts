@@ -150,7 +150,8 @@ describe("what each math key puts in the box", () => {
           ).toBe(ROW_UNITS);
           for (const c of r.cells) expect(Number.isInteger(c.width) && c.width >= 1).toBe(true);
         }
-    expect(SOLVING_ROW.cells.reduce((sum, c) => sum + c.width, 0)).toBe(ROW_UNITS);
+    // Solving's keys share the tabs' row: the three tabs and Hide are a unit each there.
+    expect(mathTabs(false).length + SOLVING_ROW.cells.reduce((sum, c) => sum + c.width, 0) + 1).toBe(ROW_UNITS);
   });
 
   it("has the same keys on a phone, every row as wide as the others and the number pad in phone order", () => {

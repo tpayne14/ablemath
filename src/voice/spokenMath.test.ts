@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFunction } from "../math/functions";
-import { bestSpokenMath, spokenToLatex } from "./spokenMath";
+import { bestSpokenMath, spokenContinuation, spokenToLatex } from "./spokenMath";
 
 const latex = (heard: string) => {
   const result = spokenToLatex(heard);
@@ -183,5 +183,32 @@ describe("spoken math", () => {
     }
     const vertex = parseFunction(latex("y equals a the quantity x minus h squared plus k"));
     if (vertex.ok && vertex.kind === "y") expect(vertex.evaluate(3, { a: 2, h: 1, k: 1 })).toBe(9);
+  });
+});
+
+describe("math said to go on from what is written", () => {
+  it.each([
+    ["plus 3", "+3"],
+    ["minus x squared", "-x^2"],
+    ["plus two x minus 1", "+2x-1"],
+    ["equals 7", "=7"],
+    ["is less than 4", "<4"],
+    ["is at least 2", "\\ge 2"],
+    ["times 2", "\\cdot 2"],
+    ["over 2", "\\frac{#@}{2}"],
+    ["over 2 plus 1", "\\frac{#@}{2}+1"],
+    ["squared", "#@^2"],
+    ["cubed plus 1", "#@^3+1"],
+  ])("“%s” is put in as %s", (heard, insert) => {
+    expect(spokenContinuation([heard])?.insert).toBe(insert);
+  });
+
+  it("is not a whole piece of math, or anything else", () => {
+    for (const heard of ["x plus 3", "7", "done", "x squared", "the quantity x plus 1"])
+      expect(spokenContinuation([heard]), heard).toBeNull();
+  });
+
+  it("takes the first of the recognizer's guesses that makes sense", () => {
+    expect(spokenContinuation(["plus", "plus 3"])).toMatchObject({ insert: "+3", heard: "plus 3" });
   });
 });

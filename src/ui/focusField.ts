@@ -27,9 +27,15 @@ export function focusField(el: HTMLElement, done: () => boolean = () => false): 
  * Focuses a math field now. MathLive puts focus in the hidden input that takes
  * its typing a moment later, on a timer, but an iPad only lets focus move while
  * a tap is being handled: from the timer it stayed where it was, and what was
- * typed next went to the board. So that input is focused here and now too.
+ * typed next went to the board. So that input is focused here and now.
+ *
+ * It is focused first, not the field: asked through the field, MathLive notes
+ * the box that had focus until then, and if a quick hand is back in that box
+ * when the timer runs out, it takes it for one that hasn't moved yet and pulls
+ * the focus away from it ("4", Enter, "x" put the x beside the 4).
  */
 function focusNow(el: HTMLElement) {
-  el.focus();
-  el.shadowRoot?.querySelector<HTMLElement>(".ML__keyboard-sink")?.focus({ preventScroll: true });
+  const input = el.shadowRoot?.querySelector<HTMLElement>(".ML__keyboard-sink");
+  input?.focus({ preventScroll: true });
+  if (!input || document.activeElement !== el) el.focus();
 }

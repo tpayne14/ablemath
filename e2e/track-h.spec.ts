@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { addWithKeyboard, boardObjects, focusBoard, selectedIds, openApp } from "./helpers";
+import { chooseInParts } from "./scan";
 
 /**
  * Track H, the check (roadmap 2.17, Step H3): asking for Nemeth braille with only two switches, and with dwell only,
@@ -84,17 +85,8 @@ test.describe("Track H with two switches only", () => {
     await expect.poll(async () => (await selectedIds(page)).length).toBe(1);
     await page.keyboard.press("Enter");
     if (!/^Board panel/.test(await labelText(page))) await choose(page, "Board panel");
-    // Details is read in parts; Show braille is in one of them, so each is tried, going Back out of the wrong ones.
-    for (const part of [1, 2, 3, 4, 5, 6]) {
-      await choose(page, new RegExp(`, part ${part}$`));
-      try {
-        await scanTo(page, /^Show braille/, 14);
-        await page.keyboard.press("Enter");
-        break;
-      } catch {
-        await choose(page, "Back");
-      }
-    }
+    // Details is read in parts; Show braille is in one of them.
+    await chooseInParts(page, /^Show braille/);
     await expect(cells(page)).toHaveText("⠭⠬⠂");
     expect(await presses(page)).toBe(0);
   });

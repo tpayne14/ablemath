@@ -76,7 +76,7 @@ async function chooseInRow(page: Page, group: RegExp, name: string) {
 const chooseKey = (page: Page, name: string) =>
   chooseKeyByName(page, (group, key) => chooseInRow(page, group, key), name);
 
-/** One switch: chooses something at the top of the typing panel (Done typing, Keyboard). */
+/** One switch: chooses something beside the box being typed in (Done typing, Keyboard). */
 async function choosePanel(page: Page, name: string) {
   await tickTo(page, name);
   await page.keyboard.press("Enter");
@@ -162,10 +162,11 @@ test.describe("the big-key math keyboard", () => {
     await page.keyboard.press("Enter");
     // (Setup by pointer: the Formula tool and where it goes.)
     const field = await startFormula(page);
-    await expect(page.getByTestId("typing-panel")).toBeVisible();
+    // The editor's own bar has Done and Keyboard, so there is no typing panel beside it.
     await expect(label(page)).toHaveText("Done typing");
+    await expect(page.getByTestId("typing-panel")).toBeHidden();
 
-    // Keyboard, in the typing panel, opens it; its keys come first in the ring.
+    // Keyboard, in that bar, opens it; its keys come first in the ring.
     await choosePanel(page, "Keyboard");
     await expect(keyboard(page)).toBeVisible();
     await expect.poll(() => labelText(page)).toBe("On-screen keyboard");
@@ -188,7 +189,7 @@ test.describe("the big-key math keyboard", () => {
     await expect.poll(() => selectedCount(page)).toBe(1);
     await tickTo(page, "Equation tools");
     await page.keyboard.press("Enter");
-    await tickTo(page, /^Equation tools, part/);
+    await tickTo(page, /^Edit, Step by step/);
     await page.keyboard.press("Enter");
     await tickTo(page, "Step by step");
     await page.keyboard.press("Enter");
@@ -223,9 +224,7 @@ test.describe("the big-key math keyboard", () => {
     expect(await value(field)).toBe(String.raw`\frac{7}{\placeholder{}}`);
   });
 
-  test("a dwell-only user reaches the keyboard from a panel beside the box, in a math box and a text box", async ({
-    page,
-  }) => {
+  test("a dwell-only user reaches the keyboard beside the box, in a math box and a text box", async ({ page }) => {
     await seed(page, { mathKeyboard: "big", dwell: true, dwellMs: 400, scanning: "off" });
     await openApp(page);
     const dwellOn = async (locator: Locator) => {
@@ -235,10 +234,13 @@ test.describe("the big-key math keyboard", () => {
     };
     const panel = page.getByTestId("dwell-typing-panel");
 
-    // A math box: the panel's Keyboard button, rested on, opens ours.
+    // A math box: its bar's Keyboard button, which has its word while dwell is on, opens ours. No panel is needed.
     const field = await startFormula(page);
-    await expect(panel).toBeVisible();
-    await dwellOn(panel.getByRole("button", { name: "Keyboard" }));
+    const own = page.locator("[data-typing-island]").getByRole("button", { name: "Math keyboard" });
+    await expect(own).toHaveText("Keyboard");
+    expect((await own.boundingBox())!.width).toBeGreaterThan(80);
+    await expect(panel).toBeHidden();
+    await dwellOn(own);
     await expect(keyboard(page)).toBeVisible();
     await expect(page.locator(".ML__keyboard")).toHaveCount(0);
     await expect(field).toBeFocused();
@@ -246,7 +248,7 @@ test.describe("the big-key math keyboard", () => {
     await expect(keyboard(page)).toBeHidden();
     await page.mouse.move(1000, 300);
 
-    // A text box: the same panel, and the letters keyboard.
+    // A text box has no such bar: a panel beside it, and the letters keyboard.
     await page.keyboard.press("Escape");
     await expect(field).toBeHidden();
     await expect(panel).toBeHidden();

@@ -8,6 +8,9 @@ import { ModeDock, type ModeDockItem } from "./ModeDock";
 import { ModePanel } from "./ModePanel";
 import { ModeTop } from "./ModeTop";
 
+// MathLive's custom element can't be set up in jsdom (a mode's top row shows what the mic heard, math and all).
+vi.mock("../../math/mathlive-setup", () => ({ plainLetters: () => {} }));
+
 beforeEach(() => useSettings.setState({ ...DEFAULT_SETTINGS }));
 
 const icon = <svg aria-hidden="true" />;

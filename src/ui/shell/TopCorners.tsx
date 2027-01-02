@@ -58,6 +58,7 @@ export function TopCorners(props: TopCornersProps) {
     <div className="flex w-full flex-wrap items-start justify-between gap-2" data-testid="top-corners">
       <header
         data-canvas-bar="top"
+        data-scan-clear=""
         inert={props.inert}
         className={`${ISLAND} items-start ${phone ? "z-(--mc-z-top) has-[[role=combobox]]:z-[calc(var(--mc-z-top)+1)]" : "z-(--mc-z-top)"}`}
       >
@@ -82,10 +83,16 @@ export function TopCorners(props: TopCornersProps) {
           onReturnFocus={props.onReturnFocus}
         />
       </header>
-      <div data-hint-slot="" className={`min-w-0 self-center ${props.hintBelow ? "order-last basis-full" : "flex-1"}`}>
+      <div
+        data-hint-slot=""
+        className={`min-w-0 self-center ${
+          // Clear of the scanning panel at the row's end, while there is one.
+          props.hintBelow ? "order-last basis-full" : "flex-1 pe-[var(--mc-scan-room,0px)]"
+        }`}
+      >
         {props.hint}
       </div>
-      <div data-canvas-bar="top" inert={props.inert} className={`${ISLAND} z-(--mc-z-top) ms-auto`}>
+      <div data-canvas-bar="top" data-scan-anchor="" inert={props.inert} className={`${ISLAND} z-(--mc-z-top) ms-auto`}>
         <ToolButton
           nameBySize
           tooltipPlacement="bottom"

@@ -289,10 +289,13 @@ export const DWELL_HINT: Hint = [words("Rest on a button to press it")];
 
 /**
  * While switch scanning is on, from the keys it really reads: "Switch scanning · Space to move · Enter to choose" (one
- * switch: only the key that chooses). `keyName` turns " " into "Space".
+ * switch: only the key that chooses). `keyName` turns " " into "Space". `alt`: in a box where the plain keys type, they
+ * are held with Alt.
  */
-export function scanningHint(mode: "one" | "two", next: string, select: string): Hint {
-  const name = (k: string) => (k === " " ? "Space" : k.length === 1 ? k.toUpperCase() : k.replace(/^Arrow/, "Arrow "));
+export function scanningHint(mode: "one" | "two", next: string, select: string, alt = false): Hint {
+  const held = alt ? (ON_MAC ? "⌥ " : "Alt ") : "";
+  const name = (k: string) =>
+    held + (k === " " ? "Space" : k.length === 1 ? k.toUpperCase() : k.replace(/^Arrow/, "Arrow "));
   return mode === "two"
     ? [words("Switch scanning"), key(name(next), "to move"), key(name(select), "to choose")]
     : [words("Switch scanning"), key(name(select), "to choose")];

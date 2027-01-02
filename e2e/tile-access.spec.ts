@@ -10,6 +10,7 @@ import {
   openApp,
   say,
 } from "./helpers";
+import { chooseInParts } from "./scan";
 
 /**
  * Track O step O6 (roadmap 2.26): the tile mode's link and layout gestures, each done with only one kind of input.
@@ -151,30 +152,6 @@ async function choose(page: Page, ...names: (RegExp | string)[]) {
     await page.keyboard.press("Enter");
   }
 }
-async function scanWithin(page: Page, name: RegExp | string) {
-  const first = await labelText(page);
-  for (let i = 0; i < 90; i++) {
-    const text = await labelText(page);
-    if (typeof name === "string" ? text === name : name.test(text)) return true;
-    if (text === "Back" || (i > 0 && text === first)) return false;
-    await page.keyboard.press("Space");
-    await expect.poll(() => labelText(page)).not.toBe(text);
-  }
-  return false;
-}
-async function chooseInParts(page: Page, item: RegExp | string) {
-  for (let part = 1; part <= 12; part++) {
-    if (!(await scanWithin(page, new RegExp(`, part ${part}$`)))) break;
-    await page.keyboard.press("Enter");
-    if (await scanWithin(page, item)) {
-      await page.keyboard.press("Enter");
-      return;
-    }
-    await scanTo(page, "Back");
-    await page.keyboard.press("Enter");
-  }
-  throw new Error(`No part held ${String(item)}; the ring is on ${await labelText(page)}`);
-}
 
 test.describe("only two switches", () => {
   test("a mat is added, opened and made an area frame; no pointer press", async ({ page }) => {
@@ -184,7 +161,7 @@ test.describe("only two switches", () => {
     await openApp(page);
     await focusBoard(page);
     await page.keyboard.press("Enter");
-    await choose(page, "Dock", "Tools, part 5", "Add object", "Add", "Math, part 1", "Algebra tiles");
+    await choose(page, "Dock", "Add object", "Add", "Math", "Algebra tiles");
     await expect.poll(async () => (await mats(page)).length).toBe(1);
     await choose(page, "Algebra tiles tools");
     await chooseInParts(page, "Edit tiles");

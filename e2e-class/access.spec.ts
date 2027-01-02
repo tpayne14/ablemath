@@ -13,6 +13,7 @@ import {
   test,
 } from "./helpers";
 import type { BenchSet } from "../server/test/bench/types";
+import { choose } from "../e2e/scan";
 
 async function student(page: Page, people: BenchSet, browser: import("@playwright/test").Browser, settings: object) {
   await signedIn(page, people, "staff");
@@ -40,32 +41,25 @@ test("two switches reach every control, type into a box and sign in", async ({ p
     scanKeySelect: "Enter",
     typingKeys: "scan",
   });
-  const label = s.getByTestId("scan-label");
-  /** Moves the ring on until it is on `name`, then chooses it. */
-  const choose = async (name: string) => {
-    for (let i = 0; i < 40 && (await label.innerText()) !== name; i++) await s.keyboard.press(" ");
-    await expect(label).toHaveText(name);
-    await s.keyboard.press("Enter");
-  };
   await s.keyboard.press("Enter");
-  await choose("Page");
-  await choose("Page, part 2");
-  await choose("Your personal code");
+  await choose(s, "Page");
+  await choose(s, /Your personal code and/);
+  await choose(s, "Your personal code");
   const box = s.getByLabel("Your personal code");
   await expect(box).toBeFocused();
-  await choose("Keyboard");
+  await choose(s, "Keyboard");
   await expect(s.getByTestId("big-keyboard")).toBeVisible();
-  await choose("On-screen keyboard");
-  await choose("Letters, first row, part 2");
-  await choose("q");
+  await choose(s, "On-screen keyboard");
+  await choose(s, "Letters, first row");
+  await choose(s, "q");
   await expect(box).toHaveValue("q");
 
   // The rest typed by the device, then the button chosen by switch.
   await box.fill(code);
   await s.evaluate(() => (document.activeElement as HTMLElement).blur());
-  await choose("Page");
-  await choose("Page, part 2");
-  await choose("Join with my code");
+  await choose(s, "Page");
+  await choose(s, /Your personal code and/);
+  await choose(s, "Join with my code");
   await expect(heading(s, "Before you start")).toBeVisible();
   await context.close();
 });

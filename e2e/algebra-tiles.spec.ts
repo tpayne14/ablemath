@@ -301,10 +301,10 @@ test.describe("algebra tiles", () => {
     await expect(label).toHaveText(/Algebra tiles/);
     await page.keyboard.press("Enter");
     await expect.poll(() => selectedIds(page)).toHaveLength(1);
-    await expect(label).toHaveText("Algebra tiles tools, part 1");
-    await scanTo(/^Algebra tiles tools/);
+    // The ring goes into its bar, on the part that starts with Edit tiles.
+    await expect(label).toHaveText("Edit tiles, Read aloud");
     await page.keyboard.press("Enter");
-    await scanTo("Edit tiles");
+    await expect(label).toHaveText("Edit tiles");
     await page.keyboard.press("Enter");
     await expect(tileMode(page)).toBeVisible();
   });

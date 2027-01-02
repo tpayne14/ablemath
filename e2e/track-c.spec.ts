@@ -188,7 +188,7 @@ async function chooseKey(page: Page, name: string) {
 }
 /** Adds a graph from the Add menu, types its function with the big keyboard (a key is its name) and finishes. */
 async function addGraphWithSwitches(page: Page, keys: string[], expected: string) {
-  await choose(page, "Dock", "Tools, part 5", "Add object", "Add", "Math, part 1", "Graph");
+  await choose(page, "Dock", "Add object", "Add", "Math", "Graph");
   // The function's field opens on the board, where the graph goes: the typing panel's Keyboard is the big one.
   await expect(page.getByTestId("inline-math")).toBeFocused();
   // It stays open from the last graph: Keyboard would shut it.

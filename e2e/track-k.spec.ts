@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { expectAccessible, focusBoard, openApp } from "./helpers";
+import { chooseInParts } from "./scan";
 
 /**
  * Track K, the check (roadmap 2.20, Step K4): the hint count and the glossary with only the keyboard, only two
@@ -178,27 +179,13 @@ test.describe("Track K with two switches only", () => {
     await page.evaluate(() => ((window as unknown as { __presses: number }).__presses = 0));
     await focusBoard(page);
     await page.keyboard.press("Enter");
-    await choose(page, "Top corners", /^Top corners, part 1/, "Menu");
-    await choose(page, "Top corners", /^Top corners, part 1/, "Glossary");
+    await choose(page, "Top corners", "Menu");
+    await choose(page, "Top corners");
+    await chooseInParts(page, "Glossary");
     await expect(dialog(page)).toBeVisible();
-    // The dialog's words are read in parts; each part is tried until the ring reaches "vertex".
+    // The dialog's words are read in parts: "vertex" is in one of them.
     await choose(page, "Glossary");
-    let found = false;
-    for (let part = 1; part <= 8 && !found; part++) {
-      try {
-        await choose(page, new RegExp(`^Glossary, part ${part}$`));
-        try {
-          await scanTo(page, /^vertex/, 30);
-          await page.keyboard.press("Enter");
-          found = true;
-        } catch {
-          await choose(page, "Back");
-        }
-      } catch {
-        break;
-      }
-    }
-    expect(found).toBe(true);
+    await chooseInParts(page, /^vertex/);
     await expect(page.getByTestId("glossary-entry").getByRole("heading", { level: 3 })).toHaveText("vertex");
     expect(await presses(page)).toBe(0);
   });

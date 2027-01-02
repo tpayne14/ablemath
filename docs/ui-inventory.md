@@ -311,25 +311,25 @@ The three "work through it" tools; each takes over the screen or the object and 
 
 ## Batch 9: Accessibility input surfaces
 
-- [ ] **Batch 9 done** (all items ticked and its checks pass)
+- [x] **Batch 9 done** (all items ticked and its checks pass)
 
 Voice, switch scanning, dwell, the big keyboard, read aloud and braille. They sit over every screen, so do them after the screens have settled and re-check them on every earlier batch.
 **Shared:** `src/access/*`, `src/voice/*`, `src/audio/*`, `src/ui/math/bigKeyboard*`. **Depends on:** 1 to 3 (and re-check 4 to 8).
-**Check:** e2e `switch-scanning`, `switch-scanning-board`, `dwell`, `voice`, `voice-color`, `command-box`, `big-keyboard`, `big-keyboard-layout`, `eye-gaze-layout`, `read-aloud`, `read-parts`, `braille`, `a11y`; unit `src/access/*.test.ts`, `src/voice/*.test.ts`, `src/audio/*.test.ts`; manual `docs/screen-reader-checklist.md`.
+**Check:** e2e `switch-scanning`, `switch-scanning-board`, `dwell`, `voice`, `voice-color`, `command-box`, `big-keyboard`, `big-keyboard-layout`, `eye-gaze-layout`, `access-laptop`, `read-aloud`, `read-parts`, `braille`, `a11y`; unit `src/access/*.test.ts`, `src/voice/*.test.ts`, `src/audio/*.test.ts`; manual `docs/screen-reader-checklist.md`.
 
-- [ ] **Voice input mic button** · All · top left or `Shift+Space` (hold, or tap to toggle) · `src/ui/VoiceControls.tsx` (`VoiceButton`) · off, listening, unsupported, permission denied
-- [ ] **Voice strip / pill ("Speak now", "Heard …", Dismiss)** · All · while listening · `VoiceControls.tsx` (`VoiceStrip`), `MicMeter.tsx` · floats above the dock on phones
-- [ ] **Command field as the voice readout** · All · wide screens · `CommandField.tsx`
-- [ ] **Voice command help** · All · "what can I say" or Keyboard shortcuts → Voice commands · `src/ui/ShortcutsDialog.tsx`, `src/voice/commands.ts` · off notice, search, no-match
-- [ ] **Switch scanning ring, levels and panel (Back, Exit scanning)** · All · Settings → Switch scanning · `src/ui/shell/ScanPanel.tsx`, `src/access/scanning.ts`, `useScanning.ts`, `scanState.ts` · stopped state, one and two switches
-- [ ] **Switch typing panel (Done typing, Keyboard)** · All · switch scanning in a text box · `ScanPanel.tsx` (`TypingPanel`), `access/typing.ts`
-- [ ] **Dwell ring and dwell keyboard panel** · All · Settings → Dwell to click · `src/access/dwell.ts`, `useDwell.ts`, `ScanPanel.tsx` (`DwellKeyboardPanel`)
-- [ ] **Big math keyboard (ABC, 123, Math tabs, suggestions row)** · All · automatic with scanning or dwell, or Settings → On-screen math keyboard · `src/ui/math/BigKeyboard.tsx`, `bigKeyboardKeys.ts`, `keyboardPolicy.ts` · phone, landscape, very short screens
-- [ ] **Standard math keyboard (MathLive)** · All · keyboard button on a math box · `MathField.tsx`, `math/mathlive-setup.ts`, `src/index.css` · theming; Graph tool stays chosen after Return (known weak spot)
-- [ ] **Reading strip (part N of M, previous, repeat, next, stop)** · All · Read aloud · `src/ui/ReadingStrip.tsx`, `src/audio/parts.ts`
-- [ ] **Voice notices (no voice, online voice unreachable, Choose a voice)** · All · Read aloud on a device with no voice · `ReadingStrip.tsx` (`VoiceNotice`)
-- [ ] **Single-letter tool shortcuts and keyboard navigation** · All · keys · `src/ui/keys.ts`, `regions.ts`, `App.tsx` · can be turned off
-- [ ] **Screen reader reading of every screen** · All · NVDA/VoiceOver · `docs/screen-reader-checklist.md`
+- [x] **Voice input mic button** · All · top left or `Shift+Space` (hold, or tap to toggle) · `src/ui/VoiceControls.tsx` (`VoiceButton`) · off, listening, unsupported, permission denied
+- [x] **Voice strip / pill ("Speak now", "Heard …", Dismiss)** · All · while listening · `VoiceControls.tsx` (`VoiceStrip`), `MicMeter.tsx` · floats above the dock on phones
+- [x] **Command field as the voice readout** · All · wide screens · `CommandField.tsx`
+- [x] **Voice command help** · All · "what can I say" or Keyboard shortcuts → Voice commands · `src/ui/ShortcutsDialog.tsx`, `src/voice/commands.ts` · off notice, search, no-match
+- [x] **Switch scanning ring, levels and panel (Back, Exit scanning)** · All · Settings → Switch scanning · `src/ui/shell/ScanPanel.tsx`, `src/access/scanning.ts`, `useScanning.ts`, `scanState.ts` · stopped state, one and two switches
+- [x] **Switch typing panel (Done typing, Keyboard)** · All · switch scanning in a text box · `ScanPanel.tsx` (`TypingPanel`), `access/typing.ts`
+- [x] **Dwell ring and dwell keyboard panel** · All · Settings → Dwell to click · `src/access/dwell.ts`, `useDwell.ts`, `ScanPanel.tsx` (`DwellKeyboardPanel`)
+- [x] **Big math keyboard (ABC, 123, Math tabs, suggestions row)** · All · automatic with scanning or dwell, or Settings → On-screen math keyboard · `src/ui/math/BigKeyboard.tsx`, `bigKeyboardKeys.ts`, `keyboardPolicy.ts` · phone, landscape, very short screens
+- [x] **Standard math keyboard (MathLive)** · All · keyboard button on a math box · `MathField.tsx`, `math/mathlive-setup.ts`, `src/index.css` · theming; Graph tool stays chosen after Return (known weak spot)
+- [x] **Reading strip (part N of M, previous, repeat, next, stop)** · All · Read aloud · `src/ui/ReadingStrip.tsx`, `src/audio/parts.ts`
+- [x] **Voice notices (no voice, online voice unreachable, Choose a voice)** · All · Read aloud on a device with no voice · `ReadingStrip.tsx` (`VoiceNotice`)
+- [x] **Single-letter tool shortcuts and keyboard navigation** · All · keys · `src/ui/keys.ts`, `regions.ts`, `App.tsx` · can be turned off
+- [x] **Screen reader reading of every screen** · All · NVDA/VoiceOver · `docs/screen-reader-checklist.md`
 
 ## Batch 10: Settings, help, printing and files
 

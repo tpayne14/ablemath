@@ -11,6 +11,7 @@ import {
   openApp,
   say,
 } from "./helpers";
+import { chooseInParts, kindOf } from "./scan";
 import { chooseKeyByName } from "./bigKeyboardKeys";
 
 /**
@@ -200,23 +201,6 @@ async function scanWithin(page: Page, name: RegExp | string) {
   }
   return false;
 }
-/**
- * Chooses one item of a group whose items are split into parts ("Add object, part 2"): the ring is on the group's
- * first part. Each part is entered in turn, and left again by its Back, until the item is found and chosen.
- */
-async function chooseInParts(page: Page, item: RegExp | string) {
-  for (let part = 1; part <= 8; part++) {
-    if (!(await scanWithin(page, new RegExp(`, part ${part}$`)))) break;
-    await page.keyboard.press("Enter");
-    if (await scanWithin(page, item)) {
-      await page.keyboard.press("Enter");
-      return;
-    }
-    await scanTo(page, "Back");
-    await page.keyboard.press("Enter");
-  }
-  throw new Error(`No part held ${String(item)}; the ring is on ${await labelText(page)}`);
-}
 /** Takes the ring back to the top of the screen: out of whatever group it is in, until it reaches the Dock. */
 async function toTop(page: Page) {
   for (let i = 0; i < 8; i++) {
@@ -231,7 +215,7 @@ async function toTop(page: Page) {
  * first part), so it is taken in if it is not in yet. `then` is an item of the menu the button opens.
  */
 async function chooseFromBar(page: Page, bar: string, button: string, then?: string) {
-  if (!/, part \d+$/.test(await labelText(page))) await choose(page, bar);
+  if ((await kindOf(page)) === "region") await choose(page, bar);
   await chooseInParts(page, button);
   // The object menu is scanned as its parts: the tile row, then each labeled group; Algebra tiles and An X-box are in Show as.
   if (then) await choose(page, "Menu", ...(then === "Algebra tiles" || then === "An X-box" ? [/^Show as/] : []), then);
@@ -247,7 +231,7 @@ const keyboardOpen = (page: Page) => page.getByTestId("big-keyboard");
  */
 async function addEquationWithSwitches(page: Page, keys: string[], expected: string) {
   await toTop(page);
-  await choose(page, "Dock", "Tools, part 5", "Add object", "Add", "Math, part 1", "Equation");
+  await choose(page, "Dock", "Add object", "Add", "Math", "Equation");
   await expect(page.getByTestId("inline-math")).toBeFocused();
   await page.waitForTimeout(300);
   if (!(await keyboardOpen(page).isVisible())) await choose(page, "Keyboard");
@@ -279,7 +263,7 @@ test.describe("Track B with two switches only", () => {
     await page.keyboard.press("Enter");
 
     // Make a mat: Add object, Algebra tiles. Its bar has Edit tiles, which opens the tile mode; Done goes back.
-    await choose(page, "Dock", "Tools, part 5", "Add object", "Add", "Math, part 1", "Algebra tiles");
+    await choose(page, "Dock", "Add object", "Add", "Math", "Algebra tiles");
     await expect.poll(async () => (await sets(page)).length).toBe(1);
     const tilesBar = "Algebra tiles tools";
     await chooseFromBar(page, tilesBar, "Edit tiles");

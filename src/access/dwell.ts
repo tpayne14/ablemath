@@ -6,6 +6,8 @@
  * with the Select tool only: dwell never draws.
  */
 
+import { raise } from "../ui/topLayer";
+
 /** How long a press holds off the next one, so what appears under the pointer (a menu) isn't pressed at once. */
 export const DWELL_COOLDOWN_MS = 600;
 
@@ -131,7 +133,7 @@ export function startDwell(options: DwellOptions): Dwell {
     const box = target.rect();
     if (box && box.width > 0 && box.height > 0) {
       ring = document.createElement("div");
-      ring.className = "mc-dwell-ring";
+      ring.className = "mc-dwell-ring mc-raised";
       ring.setAttribute("aria-hidden", "true");
       ring.dataset.testid = "dwell-ring";
       ring.style.setProperty("--mc-dwell-ms", `${delay}ms`);
@@ -145,6 +147,8 @@ export function startDwell(options: DwellOptions): Dwell {
       fill.className = "mc-dwell-fill";
       ring.append(fill);
       document.body.append(ring);
+      // Over an open dialog too, whose buttons are pressed the same way.
+      raise(ring);
     }
     timer = setTimeout(() => {
       timer = undefined;

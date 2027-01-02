@@ -946,6 +946,54 @@ export function spokenToLatex(heard: string): SpokenMath {
   }
 }
 
+/** Math said to go on from what is written already: what to put in, and how it reads on its own ("+3"). */
+export interface Continuation {
+  /** To insert: `#@` is what stands just before the cursor ("over 2" puts that over 2). */
+  readonly insert: string;
+  readonly shown: string;
+  readonly heard: string;
+}
+
+/** What goes on from something: an operation, a comparison, a fraction bar or a power with nothing before it. */
+const JOINS: ReadonlySet<Tok["t"]> = new Set([
+  "plus",
+  "minus",
+  "pm",
+  "times",
+  "div",
+  "over",
+  "rel",
+  "squared",
+  "cubed",
+]);
+/** Stands for what is written already, while the words after it are read. */
+const WRITTEN = "\u25a1";
+
+/**
+ * "plus 3", "times x", "equals 7", "is less than 4", "over 2" or "squared", said after something is already written: it
+ * joins on to that, sign and all. Alone each is half a piece of math, which `spokenToLatex` refuses (or, for "plus 3",
+ * reads as 3). Null for anything else.
+ */
+export function spokenContinuation(alternatives: readonly string[]): Continuation | null {
+  for (const heard of alternatives) {
+    try {
+      const toks = tokenize(heard);
+      if (!toks[0] || !JOINS.has(toks[0].t)) continue;
+      const latex = toLatex(new Parser([{ t: "var", v: WRITTEN }, ...toks]).parse());
+      if (latex.split(WRITTEN).length !== 2) continue;
+      // A sign just goes after what is written; a fraction or a power takes it in.
+      const after = latex.slice(WRITTEN.length);
+      const joined = latex.startsWith(WRITTEN) && /^(?:[-+=<>]|\\(?:cdot|times|div|pm|le|ge|ne)\b)/.test(after);
+      return joined
+        ? { insert: after, shown: after, heard }
+        : { insert: latex.replace(WRITTEN, "#@"), shown: latex.replace(WRITTEN, "\\square "), heard };
+    } catch (error) {
+      if (!(error instanceof SpokenMathError)) throw error;
+    }
+  }
+  return null;
+}
+
 /**
  * Reads the first of a recognizer's guesses that makes sense as math (they come
  * best first), so a near miss like "x squared plus tree x" can still land.

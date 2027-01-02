@@ -6,12 +6,15 @@ interface ScanStore {
   state: ScanState;
   /** Where the box being typed in is, for the panel beside it (null: no field has the focus). */
   field: Box | null;
+  /** The editor being typed in has a bar with Done of its own, so the typing panel stays away. */
+  ownBar: boolean;
   controls: { back?(): void; exit?(): void };
 }
 
 export const useScan = create<ScanStore>()(() => ({
-  state: { active: false, label: "", depth: 0, typing: false },
+  state: { active: false, label: "", kind: null, depth: 0, typing: false },
   field: null,
+  ownBar: false,
   controls: {},
 }));
 

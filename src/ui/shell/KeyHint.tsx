@@ -3,6 +3,7 @@ import { DWELL_HINT, hintFor, scanningHint, shortHint, touchHintFor, type Hint, 
 import { useConnectMode } from "../connectMode";
 import { useSettings, useMediaQuery } from "../../settings/settings";
 import { KEY } from "../base/styles";
+import { useScan } from "../../access/scanState";
 
 /**
  * A key hint (docs/design-system.md, "Key hint"): one quiet line saying how to use what's in hand. No box,
@@ -98,9 +99,13 @@ export function ShellKeyHint({ context }: { context: HintContext | null }) {
   const scanning = useSettings((s) => s.scanning);
   const nextKey = useSettings((s) => s.scanKeyNext);
   const selectKey = useSettings((s) => s.scanKeySelect);
-  const scan = scanning === "off" ? [] : scanningHint(scanning, nextKey, selectKey);
+  const typingKeys = useSettings((s) => s.typingKeys);
+  const typing = useScan((s) => s.state.typing);
+  const phone = useMediaQuery("(width < 48rem)");
+  const scan = scanning === "off" ? [] : scanningHint(scanning, nextKey, selectKey, typing && typingKeys === "type");
   const tips = own && shortHint(own);
   const hint = dwell || scan.length ? [...scan, ...(dwell ? DWELL_HINT : []), ...(tips ?? [])] : tips;
-  if (!on || !hint) return null;
+  // On a phone the scanning panel stands where the hint would.
+  if (!on || !hint || (scan.length && phone)) return null;
   return <KeyHint hint={hint} oneLine className="relative z-(--mc-z-hint) -my-1 mx-auto" testId="key-hint" />;
 }

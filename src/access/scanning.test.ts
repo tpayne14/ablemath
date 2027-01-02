@@ -52,19 +52,38 @@ describe("the scan tree", () => {
 
   it("splits a region into groups: the islands, and the dock at its dividers", () => {
     const [top, dock, bottom] = buildScanTree();
-    expect(labels(top!.children!())).toEqual(["Top corners, part 1", "Top corners, part 2"]);
-    expect(labels(dock!.children!())).toEqual(["Tools, part 1", "Tools, part 2"]);
-    expect(labels(bottom!.children!())).toEqual(["Zoom, part 1", "History, part 2"]);
+    expect(labels(top!.children!())).toEqual(["Menu, Search", "Read, Aa"]);
+    expect(labels(dock!.children!())).toEqual(["Select, Hand", "Pen, Text"]);
+    // A group with one thing to press (Redo is unavailable) is that thing.
+    expect(labels(bottom!.children!())).toEqual(["Zoom", "Undo"]);
     expect(labels(dock!.children!()[1]!.children!())).toEqual(["Pen", "Text"]);
+  });
+
+  it("names a group by its own name, where no other there has it, else by what is in it", () => {
+    document.body.innerHTML = `<div role="dialog" aria-label="Page">
+      <div role="group" aria-label="Rows"><button>Add</button><button>Remove</button></div>
+      <div role="group" aria-label="Rows"><button>Copy</button><button>Paste</button><button>Cut</button><button>Find</button></div>
+      <div role="group" aria-label="Size"><button>Smaller</button><button>Larger</button></div>
+      <div role="group"><button>Add</button><button>Remove</button></div>
+      <div role="group"><button>Ask a grown-up to look at this page</button><button>Close</button></div>
+    </div>`;
+    expect(labels(buildScanTree()[0]!.children!())).toEqual([
+      "Add, Remove",
+      "Copy, Paste and 2 more",
+      "Size",
+      "Add, Remove, 2",
+      "Ask a grown-up to look at…, Close",
+    ]);
   });
 
   it("leaves out what is hidden, disabled or marked to skip, and names icon buttons by their label", () => {
     const [, dock, bottom] = buildScanTree();
     expect(labels(dock!.children!().flatMap((g) => g.children!()))).not.toContain("Hidden");
-    const history = bottom!.children!()[1]!.children!();
-    expect(labels(history)).toEqual(["Undo"]);
+    expect(labels(bottom!.children!())).not.toContain("Redo");
     expect(labels(bottom!.children!()[0]!.children!())).toEqual(["Zoom out", "Zoom in"]);
-    expect(labels(buildScanTree().flatMap((r) => r.children!().flatMap((g) => g.children!())))).not.toContain("Back");
+    expect(labels(buildScanTree().flatMap((r) => r.children!().flatMap((g) => g.children?.() ?? [g])))).not.toContain(
+      "Back",
+    );
   });
 
   it("names a button as a screen reader does, without what it only shows", () => {
@@ -93,7 +112,7 @@ describe("the scan tree", () => {
     );
     const tree = buildScanTree();
     expect(labels(tree)).toEqual(["Settings"]);
-    expect(labels(tree[0]!.children!())).toEqual(["Settings, part 1", "Settings, part 2"]);
+    expect(labels(tree[0]!.children!())).toEqual(["Look", "Close"]);
   });
 });
 
@@ -151,8 +170,8 @@ describe("the scanner", () => {
     scanner.select(); // starts: Top corners
     vi.advanceTimersByTime(1000); // Dock
     scanner.select(); // into the dock
-    expect(here()).toBe("Tools, part 1");
-    vi.advanceTimersByTime(1000); // Tools, part 2
+    expect(here()).toBe("Select, Hand");
+    vi.advanceTimersByTime(1000); // Pen, Text
     scanner.select();
     expect(here()).toBe("Pen");
     expect(scanner.state().depth).toBe(2);
@@ -197,7 +216,7 @@ describe("the scanner", () => {
     scanner.next();
     expect(here()).toBe("Exit scanning");
     scanner.next();
-    expect(here()).toBe("Tools, part 1");
+    expect(here()).toBe("Select, Hand");
     // Back goes up a level.
     scanner.back();
     expect(scanner.state()).toMatchObject({ depth: 0, label: "Dock" });
@@ -253,7 +272,7 @@ describe("the scanner", () => {
     });
     // The first region's first group's first item is "Menu".
     scanner.select();
-    expect(here()).toBe("Top corners, part 1");
+    expect(here()).toBe("Menu, Search");
     scanner.select();
     expect(here()).toBe("Menu");
     scanner.select();
@@ -397,7 +416,7 @@ describe("the board, the contextual bar, the drawers and typing", () => {
     scanner.select();
     expect(selected).toHaveBeenCalledWith("b");
     vi.advanceTimersByTime(100);
-    expect(here()).toBe("Color, part 1");
+    expect(here()).toBe("Color");
     expect(scanner.state().depth).toBe(1);
     scanner.select();
     expect(here()).toBe("Red");
@@ -523,9 +542,9 @@ describe("the board, the contextual bar, the drawers and typing", () => {
       scanner.typing(true);
       expect(here()).toBe("On-screen keyboard");
       scanner.select();
-      expect(here()).toBe("Templates, part 1");
+      expect(here()).toBe("Templates");
       scanner.next();
-      expect(here()).toBe("Numbers, part 2");
+      expect(here()).toBe("Numbers");
       scanner.select();
       scanner.next();
       expect(here()).toBe("2");
@@ -535,6 +554,45 @@ describe("the board, the contextual bar, the drawers and typing", () => {
       expect(here()).toBe("On-screen keyboard");
       scanner.next();
       expect(here()).toBe("Done typing");
+    });
+
+    it("uses the editor's own bar where there is one: Done typing, Keyboard, then the rest of it", () => {
+      const pressed = vi.fn();
+      scanner.select();
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div role="toolbar" aria-label="Formula tools" data-typing-island="">
+          <button>Fraction</button><button>Power</button><button data-math-keyboard="">Math keyboard</button>
+          <button>Hint</button><button data-typing-done="">Done</button>
+        </div>`,
+      );
+      document.querySelectorAll("[data-typing-island] button").forEach((b) => {
+        b.addEventListener("click", () => pressed(b.textContent));
+      });
+      scanner.typing(true);
+      const seen = [here()];
+      for (let i = 0; i < 3; i++) {
+        scanner.next();
+        seen.push(here());
+      }
+      expect(seen).toEqual(["Done typing", "Keyboard", "Formula tools", "Exit scanning"]);
+      // The rest of the bar is a part of its own: what is hard to type, and a hint.
+      scanner.next();
+      scanner.next();
+      scanner.next();
+      scanner.select();
+      const rest = [here()];
+      for (let i = 0; i < 3; i++) {
+        scanner.next();
+        rest.push(here());
+      }
+      expect(rest).toEqual(["Fraction", "Power", "Hint", "Back"]);
+      scanner.back();
+      expect(here()).toBe("Formula tools");
+      scanner.next();
+      scanner.next();
+      scanner.select();
+      expect(pressed).toHaveBeenCalledWith("Done");
     });
 
     it("leaves the keyboard out until it is on the page", () => {
@@ -548,6 +606,29 @@ describe("the board, the contextual bar, the drawers and typing", () => {
       );
       scanner.refresh();
       expect(here()).toBe("On-screen keyboard");
+    });
+
+    it("stays on what it is on when the keyboard comes in before it", () => {
+      const keyboard = () =>
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          `<div role="group" data-scan-keyboard=""><div role="group" aria-label="Numbers"><button>1</button></div></div>`,
+        );
+      scanner.select();
+      panel();
+      scanner.typing(true);
+      scanner.next();
+      expect(here()).toBe("Keyboard");
+      keyboard();
+      scanner.refresh();
+      expect(here()).toBe("Keyboard");
+      // Moved on, or chosen, before the level was read again: from the thing that was seen, not from its place.
+      document.querySelector("[data-scan-keyboard]")!.remove();
+      scanner.refresh();
+      while (here() !== "Done typing") scanner.next();
+      keyboard();
+      scanner.next();
+      expect(here()).toBe("Keyboard");
     });
   });
 });

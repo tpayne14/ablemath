@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../base";
 import { ISLAND } from "../base/styles";
+import { VoiceStrip } from "../VoiceControls";
 import { useShortWindow } from "./useShortWindow";
 
 /** The room the hint needs between the two ends, in rem, to sit between them; less, and it has a row of its own. */
@@ -19,6 +20,8 @@ function useHintPlace(inset: number) {
   const start = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<number | null>(null);
+  // The room at the right of the hint that the buttons there leave: the scanning panel stands in it.
+  const [spare, setSpare] = useState(0);
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
@@ -26,6 +29,7 @@ function useHintPlace(inset: number) {
       const s = Math.max(start.current?.scrollWidth ?? 0, end.current?.offsetWidth ?? 0) + BESIDE;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       setSide(el.clientWidth - PADDING - inset - 2 * s >= BETWEEN_REM * rem ? s : null);
+      setSpare(Math.round(s + inset - (end.current?.offsetWidth ?? 0) - BESIDE));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -33,7 +37,7 @@ function useHintPlace(inset: number) {
     for (const part of [el, start.current, end.current]) if (part) observer.observe(part);
     return () => observer.disconnect();
   }, [inset]);
-  return { row, start, end, side };
+  return { row, start, end, side, spare };
 }
 
 /**
@@ -68,8 +72,9 @@ export function ModeTop({
   /** Room at the right that a panel takes: the hint is centered over what is left. */
   hintInset?: number;
 }) {
-  const { row, start, end, side } = useHintPlace(hintInset);
+  const { row, start, end, side, spare } = useHintPlace(hintInset);
   const short = useShortWindow();
+  const [voice, setVoice] = useState(false);
   // A hint that has to scroll is a stop for the keyboard, so its arrows scroll it.
   const strip = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
@@ -98,6 +103,7 @@ export function ModeTop({
       </h2>
       <div
         ref={start}
+        data-scan-clear=""
         className="pointer-events-auto flex min-w-0 items-center gap-3 justify-self-start max-md:min-w-min max-md:flex-[1_1_0]"
       >
         <Button
@@ -121,8 +127,12 @@ export function ModeTop({
       {/* The hint's room is kept, two lines on a row of its own, so a longer one never moves what's below. */}
       <div
         data-testid="mode-hint-area"
-        style={side === null ? { paddingRight: hintInset } : undefined}
-        className={`flex min-w-0 items-center justify-center text-(length:--mc-text-sm) leading-snug ${
+        // Between the ends, what the scanning panel needs beyond the room there is for it comes off the hint's.
+        style={{
+          paddingRight:
+            side === null ? hintInset : `max(0px, calc(var(--mc-scan-room, 0px) - ${Math.max(0, spare)}px))`,
+        }}
+        className={`relative flex min-w-0 items-center justify-center text-(length:--mc-text-sm) leading-snug ${
           side === null ? "order-last min-h-[calc(2lh+0.5rem)] basis-full" : "min-h-[calc(2lh+0.5rem)]"
         }`}
       >
@@ -134,14 +144,17 @@ export function ModeTop({
           {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "How to use it" } : {})}
           className={`w-fit max-w-full rounded-(--mc-radius) bg-raised px-3 py-1 leading-snug ${
             short ? "pointer-events-auto max-h-[calc(3lh+0.5rem)] overflow-y-auto" : ""
-          }`}
+          } ${voice ? "invisible" : ""}`}
         >
           {hint}
         </div>
+        {/* What the mic hears, and what it did, in the hint's place: never over the graph or figure. */}
+        <VoiceStrip onShown={setVoice} className="absolute inset-0 z-10 items-center" />
       </div>
       {actions ? (
         <div
           ref={end}
+          data-scan-anchor=""
           role="group"
           aria-label={actionsLabel ?? "Tools"}
           className={`${ISLAND} ms-auto justify-self-end`}

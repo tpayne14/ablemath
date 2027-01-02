@@ -10,6 +10,7 @@ import {
   openDetails,
   openDetailsSection,
 } from "./helpers";
+import { chooseInParts, kindOf } from "./scan";
 
 /**
  * Track L, the check (roadmap 2.21, Step L5): the sound explorer's jumps to special points and the number line sound with only the keyboard, only two
@@ -171,22 +172,8 @@ test.describe("Track L with two switches only", () => {
     // Choosing Details opens the panel and, if it was not open yet, the ring comes back to the top: choose it again
     // so the ring reads it in parts, each tried until the jump button.
     await expect.poll(() => labelText(page)).not.toBe("Board panel");
-    if (!/, part \d+$/.test(await labelText(page))) await choose(page, "Board panel");
-    const jump = async () => {
-      for (let part = 1; part <= 12; part++) {
-        await scanTo(page, new RegExp(`^.*, part ${part}$`));
-        await page.keyboard.press("Enter");
-        try {
-          await scanTo(page, /^Next special point/, 24);
-          await page.keyboard.press("Enter");
-          return;
-        } catch {
-          await choose(page, "Back");
-        }
-      }
-      throw new Error("The ring never reached Next special point");
-    };
-    await jump();
+    if ((await kindOf(page)) === "region") await choose(page, "Board panel");
+    await chooseInParts(page, /^Next special point/);
     await expect(explorer(page)).toHaveAttribute("aria-valuetext", "y-intercept at (0, 3)");
     expect(await presses(page)).toBe(0);
   });

@@ -35,8 +35,8 @@ import { GraphView } from "../math/GraphView";
 import { gridSpacing } from "../math/gridSteps";
 import { numberLineGeometry, numberLineRowsFor, numberLineSteps } from "../math/numberLineGeometry";
 import { NumberLineView } from "../math/NumberLineView";
-import { ReadingStrip } from "../ReadingStrip";
-import { VoiceButton, VoiceStrip } from "../VoiceControls";
+import { ModeReading } from "../ReadingStrip";
+import { VoiceButton } from "../VoiceControls";
 import { placeHeldReadout, placeReadout, readoutText, type Held, type ReadoutPlace } from "./dragReadout";
 import { graphingTools, isPieceTool } from "./graphingTools";
 import {
@@ -1088,10 +1088,6 @@ export function InteractiveGraphing({
           </>
         }
       />
-      <div className="flex flex-col gap-1 empty:hidden">
-        <ReadingStrip />
-      </div>
-
       <div
         data-mode-area=""
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
@@ -1100,8 +1096,7 @@ export function InteractiveGraphing({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        {/* Voice input's pill floats at the bottom of the graph's area, so the graph never moves for it. */}
-        <VoiceStrip className="absolute inset-x-0 bottom-0 z-10 pb-2" />
+        <ModeReading />
         {sliders ? (
           <div
             // Beside the graph, or over it on a phone, in a row of its own: never on the graph.

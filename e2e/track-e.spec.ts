@@ -12,6 +12,7 @@ import {
   openApp,
   say,
 } from "./helpers";
+import { chooseInParts } from "./scan";
 
 /**
  * Track E, the whole track (roadmap 2.14, Step E4): a two-sheet worksheet brought in, written on and printed, with
@@ -180,18 +181,18 @@ test.describe("Track E with two switches only", () => {
     await focusBoard(page);
     await page.keyboard.press("Enter");
     const chooser = page.waitForEvent("filechooser");
-    await choose(page, "Bottom corners", /^Pages, part \d+$/, /^Pages, Page /);
+    await choose(page, "Bottom corners", "Pages", /^Pages, Page /);
     await chooseInMenu(page, "New pages from a worksheet…");
     await (await chooser).setFiles(FIXTURE);
     await expectImported(page);
     // The ring goes into the top corners to the menu button; once the menu is open it lists the menu's items.
-    await choose(page, "Top corners", "Top corners, part 1", "Menu");
-    await choose(page, "Top corners", /^Top corners, part 1/, "Print or save as PDF");
-    await choose(page, "Print", "Print, part 2");
-    await choose(page, /^All pages/);
-    await choose(page, "Print", "Print, part 3");
-    await scanTo(page, "Print");
-    await page.keyboard.press("Enter");
+    await choose(page, "Top corners", "Menu");
+    await choose(page, "Top corners");
+    await chooseInParts(page, "Print or save as PDF");
+    await choose(page, "Print");
+    await chooseInParts(page, /^All pages/);
+    await choose(page, "Print");
+    await chooseInParts(page, "Print");
     await expectPrintedAll(page);
     expect(await presses(page)).toBe(0);
   });

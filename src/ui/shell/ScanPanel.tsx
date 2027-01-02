@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Check, Keyboard, X } from "lucide-react";
 import { useScan } from "../../access/scanState";
 import { isTypingTarget, keyName } from "../../access/scanning";
@@ -6,8 +7,11 @@ import { doneTyping, showKeyboard } from "../../access/typing";
 import { useSettings } from "../../settings/settings";
 import { keyboardTarget, useBigKeyboard } from "../math/bigKeyboard";
 import { Button } from "../base";
-import { ISLAND } from "../base/styles";
-import { placeClear } from "./panelPlacement";
+import { ISLAND, KEY } from "../base/styles";
+import { ON_MAC } from "../hints";
+import { raise } from "../topLayer";
+import { placeClear, type Box } from "./panelPlacement";
+import { placeScanPanel } from "./scanPlace";
 
 /**
  * The scanning panel (roadmap 2.2): shown while switch scanning is on. It says where the ring is, and holds the
@@ -25,34 +29,203 @@ export function ScanPanel() {
   );
 }
 
-/** Where the ring is, with Back and Exit scanning. */
+const spotOf = (el: Element) => el.getBoundingClientRect();
+/** On screen and able to be pressed: not under an open mode or dialog, and not put away. */
+const inUse = (el: Element) => !el.closest("[inert]") && el.getBoundingClientRect().width > 0;
+/** The menu that is open, in the browser's top layer as this panel is. */
+function openMenu(panel: Element) {
+  try {
+    const open = [...document.querySelectorAll(":popover-open:not(.mc-raised)")].filter(
+      (el) => el !== panel && el.getBoundingClientRect().width > 0,
+    );
+    const last = open.at(-1);
+    return last ? spotOf(last) : null;
+  } catch {
+    return null;
+  }
+}
+const lastInUse = (selector: string) => [...document.querySelectorAll(selector)].filter(inUse).at(-1) ?? null;
+
+/**
+ * Where the ring is, with Back and Exit scanning. It stands at the end of the top row, in one place on the board, in a
+ * mode and over a dialog (`placeScanPanel`), and it is always the same width, so nothing in it jumps as the ring moves:
+ * the name has room for two lines, and Back keeps its room at the top level, where there is nowhere to go back to.
+ */
 function TopPanel() {
   const { state, controls } = useScan();
-  return (
+  const scanning = useSettings((s) => s.scanning);
+  const next = useSettings((s) => s.scanKeyNext);
+  const select = useSettings((s) => s.scanKeySelect);
+  const panel = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const place = () => {
+      raise(el);
+      const dialog = document.querySelector("dialog[open]");
+      const anchor = dialog ? null : lastInUse("[data-scan-anchor]");
+      const to = placeScanPanel({
+        size: { width: el.offsetWidth, height: el.offsetHeight },
+        anchor: anchor && spotOf(anchor),
+        row: [...document.querySelectorAll("[data-scan-clear]")].filter(inUse).map(spotOf),
+        window: { width: window.innerWidth, height: window.innerHeight },
+        foot: useBigKeyboard.getState().height,
+        popup: openMenu(el),
+      });
+      setAt((was) => (was && was.left === to.left && was.top === to.top ? was : to));
+      // In the top row, the hint beside it keeps clear of it (TopCorners, ModeTop); over a dialog, the dialog ends above
+      // it (index.css).
+      const inRow = anchor !== null && to.top < spotOf(anchor).bottom;
+      const root = document.documentElement.style;
+      root.setProperty("--mc-scan-room", inRow ? `${el.offsetWidth + 8}px` : "0px");
+      if (dialog) root.setProperty("--mc-scan-foot", `${el.offsetHeight + 16}px`);
+      else root.removeProperty("--mc-scan-foot");
+    };
+    place();
+    // A mode, a dialog or a wider command field comes and goes without a word to this panel.
+    const timer = setInterval(place, 120);
+    window.addEventListener("resize", place);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("resize", place);
+    };
+  }, [state]);
+  useEffect(
+    () => () => {
+      for (const name of ["--mc-scan-room", "--mc-scan-foot"]) document.documentElement.style.removeProperty(name);
+    },
+    [],
+  );
+  // On the page itself: under a mode the board and what is drawn with it can't be pressed.
+  return createPortal(
     <div
+      ref={panel}
       role="group"
       aria-label="Switch scanning"
       data-scan-skip=""
       data-testid="scan-panel"
-      className={`${ISLAND} pointer-events-auto fixed top-20 left-1/2 z-(--mc-z-top) -translate-x-1/2 items-center`}
+      data-anim="drop"
+      className={`${ISLAND} mc-raised pointer-events-auto fixed z-(--mc-z-toast) items-center ps-3!`}
+      style={at ? { left: at.left, top: at.top } : { visibility: "hidden", left: 0, top: 0 }}
     >
-      <span className="px-2 font-semibold" data-testid="scan-label">
-        {state.active ? state.label : "Scanning is stopped"}
+      <span className="flex w-36 flex-col justify-center leading-tight">
+        <span
+          className="line-clamp-2 text-(length:--mc-text-sm) font-semibold"
+          data-testid="scan-label"
+          data-kind={state.kind ?? undefined}
+        >
+          {state.active ? state.label : "Scanning is stopped"}
+        </span>
+        {state.active ? null : (
+          <span className="text-(length:--mc-text-sm) text-muted">
+            Press {keyName(scanning === "two" ? next : select)} to start
+          </span>
+        )}
       </span>
-      {state.depth > 0 ? (
-        <Button data-scan-back="" icon={<ArrowLeft size={20} />} onClick={() => controls.back?.()}>
-          Back
-        </Button>
-      ) : null}
-      <Button data-scan-exit="" icon={<X size={20} />} onClick={() => controls.exit?.()}>
-        Exit scanning
+      <Button
+        data-scan-back=""
+        variant="quiet"
+        icon={<ArrowLeft size={20} />}
+        className={state.depth > 0 ? "" : "invisible"}
+        onClick={() => controls.back?.()}
+      >
+        Back
       </Button>
-    </div>
+      <Button
+        data-scan-exit=""
+        variant="quiet"
+        icon={<X size={20} />}
+        aria-label="Exit scanning"
+        disabled={!state.active}
+        onClick={() => controls.exit?.()}
+      >
+        Exit
+      </Button>
+    </div>,
+    document.body,
   );
 }
 
 /** A press on the panel leaves the focus in the box. */
 const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
+
+const plain = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
+/** Every bar a panel beside a box keeps clear of: the editor's own, the dock, the context bar, a mode's panels. */
+const BARS = "[data-floating-bar], [data-typing-island], [data-canvas-bar=top]";
+
+/** The box being typed in, as a whole (its math field or text editor), and the solving card around it, if any. */
+function boxOf(el: Element | null) {
+  const box = el?.closest("math-field,.mc-text-editor,textarea,input") ?? el;
+  const r = box?.getBoundingClientRect();
+  if (!r || r.width <= 0) return null;
+  // While solving step by step the lines stand over the box: the panel goes around the whole card.
+  const card = el?.closest("[data-solving]")?.getBoundingClientRect();
+  return card && card.width > 0 ? plain(card) : plain(r);
+}
+
+/**
+ * Places a panel beside the box being typed in, clear of every floating bar (the editor's bar, the dock, the context
+ * bar) and of the on-screen keyboard: measured once it is drawn, and again while it is up, since the bars come and go
+ * and the editor may lift above the keyboard.
+ */
+function useBesideField(on: boolean) {
+  const panel = useRef<HTMLDivElement>(null);
+  const keyboardHeight = useBigKeyboard((s) => s.height);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!on || !el) return;
+    const place = () => {
+      const active = document.activeElement;
+      const field = active && isTypingTarget(active) ? boxOf(active) : null;
+      if (!field) return;
+      const avoid = [...document.querySelectorAll<HTMLElement>(BARS)]
+        .filter(
+          (bar) =>
+            bar !== el && !el.contains(bar) && !bar.contains(el) && getComputedStyle(bar).visibility !== "hidden",
+        )
+        .map((bar) => bar.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0)
+        .map(plain);
+      // The object being edited (its equation hides under the field) is not covered either (T48).
+      for (const object of document.querySelectorAll(
+        ".mc-objects > [data-editing], .mc-board-html > .mc-text-math[data-editing]",
+      )) {
+        const r = object.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) avoid.push(plain(r));
+      }
+      const next = placeClear(
+        { width: el.offsetWidth, height: el.offsetHeight },
+        field,
+        avoid,
+        { width: window.innerWidth, height: window.innerHeight },
+        window.innerHeight - keyboardHeight - 8,
+      );
+      setAt((was) => (was && was.left === next.left && was.top === next.top ? was : next));
+    };
+    place();
+    const timer = setInterval(place, 250);
+    window.addEventListener("resize", place);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("resize", place);
+    };
+  }, [on, keyboardHeight]);
+  return { panel, style: at ? { left: at.left, top: at.top } : ({ visibility: "hidden", left: 0, top: 0 } as const) };
+}
+
+/** A panel for what is typed in a dialog is inside it: the page behind a dialog can't be pressed or seen over it. */
+const hostOf = () => document.activeElement?.closest("dialog") ?? document.body;
+
+/** A key shown on a button that has one. */
+const Cap = ({ children }: { children: string }) => (
+  <kbd aria-hidden="true" className={`${KEY} text-muted`}>
+    {children}
+  </kbd>
+);
+
+const TYPING = `${ISLAND} pointer-events-auto fixed z-(--mc-z-top) items-center`;
 
 /**
  * The panel beside a text or math box being typed in (Step M5), so a switch user is never stuck in it: Done typing
@@ -60,155 +233,99 @@ const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
  * keys type; the panel says which keys. Clicking it doesn't take the focus out of the box.
  */
 function TypingPanel() {
-  const { state, field } = useScan();
+  const { state, field, ownBar } = useScan();
+  const on = state.typing && field !== null && !ownBar;
+  return on ? <TypingIsland /> : null;
+}
+
+function TypingIsland() {
   const scanning = useSettings((s) => s.scanning);
   const next = useSettings((s) => s.scanKeyNext);
   const select = useSettings((s) => s.scanKeySelect);
   const typingKeys = useSettings((s) => s.typingKeys);
-  const keyboardHeight = useBigKeyboard((s) => s.height);
-  if (!state.typing || !field) return null;
-  const below = field.top + field.height + 8 + 140 < window.innerHeight - keyboardHeight;
+  const { panel, style } = useBesideField(true);
+  const [host] = useState(hostOf);
   const alt = typingKeys === "type" ? "Hold Alt and press " : "Press ";
   const how =
     scanning === "two"
       ? `${alt}${keyName(next)} to move, ${keyName(select)} to choose.`
       : `${alt}${keyName(select)} to choose.`;
-  return (
+  return createPortal(
     <div
+      ref={panel}
       role="group"
       aria-label="Typing"
-
       data-scan-typing=""
       data-testid="typing-panel"
-      className={`${ISLAND} pointer-events-auto fixed z-(--mc-z-top) max-w-[min(26rem,calc(100vw-1rem))] flex-wrap items-center`}
-      style={{
-        left: Math.max(8, Math.min(field.left, window.innerWidth - 8 - 416)),
-        ...(below ? { top: field.top + field.height + 8 } : { bottom: window.innerHeight - field.top + 8 }),
-      }}
+      data-anim="rise"
+      className={`${TYPING} max-w-[calc(100vw-1rem)] flex-col items-stretch!`}
+      style={style}
     >
-      <Button icon={<Check size={20} />} onMouseDown={keepFocus} onClick={doneTyping}>
-        Done typing
-      </Button>
-      <Button icon={<Keyboard size={20} />} onMouseDown={keepFocus} onClick={showKeyboard}>
-        Keyboard
-      </Button>
-      <p className="m-0 basis-full px-1 text-(length:--mc-text-sm) text-muted">
-        {how} Typed: Esc is Done typing, Alt + K is Keyboard.
-      </p>
-    </div>
+      <div className="flex flex-wrap gap-(--mc-size-gap)">
+        <Button variant="quiet" icon={<Check size={20} />} onMouseDown={keepFocus} onClick={doneTyping}>
+          Done typing <Cap>Esc</Cap>
+        </Button>
+        <Button variant="quiet" icon={<Keyboard size={20} />} onMouseDown={keepFocus} onClick={showKeyboard}>
+          Keyboard <Cap>{ON_MAC ? "⌥ K" : "Alt K"}</Cap>
+        </Button>
+      </div>
+      <p className="m-0 px-2 pb-0.5 text-(length:--mc-text-sm) text-muted">{how}</p>
+    </div>,
+    host,
   );
 }
 
-/** The box being typed in, as a whole (its math field or text editor), as a place for a panel to sit beside. */
-function boxOf(el: Element | null) {
-  const box = el?.closest("math-field,.mc-text-editor,textarea,input") ?? el;
-  const r = box?.getBoundingClientRect();
-  if (!r || r.width <= 0) return null;
-  // While solving step by step, the bar of Check and Hint sits right under the box: the panel goes around it.
-  const s = el?.closest("[data-solving]")?.getBoundingClientRect();
-  const around = s && s.width > 0 ? { left: s.left, top: s.top, width: s.width, height: s.height } : null;
-  return { left: r.left, top: r.top, width: r.width, height: r.height, around };
-}
-
 /**
- * The same small panel for someone who uses dwell and not scanning: while a text or math box is being typed in, a
- * Keyboard button beside it opens the big-key keyboard (or MathLive's), pressed by resting the pointer on it. With
- * scanning on, the typing panel is shown instead.
+ * The same small panel for someone who uses dwell and not scanning: while a box is being typed in, a Keyboard button
+ * beside it opens the big-key keyboard (or MathLive's), pressed by resting the pointer on it. A math editor's own bar has
+ * a Keyboard button already (with its name while dwell is on, so there is more of it to rest on), so there is no panel
+ * beside that. With scanning on, the typing panel is shown instead.
  */
 export function DwellKeyboardPanel() {
   const dwell = useSettings((s) => s.dwell);
   const scanning = useSettings((s) => s.scanning);
-  const keyboardHeight = useBigKeyboard((s) => s.height);
-  const [field, setField] = useState<ReturnType<typeof boxOf>>(null);
   const on = dwell && scanning === "off";
+  const [typing, setTyping] = useState(false);
   useEffect(() => {
     if (!on) return;
     const read = () => {
       const el = document.activeElement;
-      setField(el && isTypingTarget(el) && keyboardTarget(el) ? boxOf(el) : null);
+      const bar = [...document.querySelectorAll("[data-typing-island] [data-math-keyboard]")].some(
+        (b) => b.getBoundingClientRect().width > 0,
+      );
+      setTyping(Boolean(el && isTypingTarget(el) && keyboardTarget(el) && !bar));
     };
-    const later = () => setTimeout(read);
-    read();
-    document.addEventListener("focusin", read);
+    // An editor's bar is drawn a moment after its box takes the focus, and goes a moment after it loses it.
+    const later = () => setTimeout(read, 50);
+    later();
+    document.addEventListener("focusin", later);
     document.addEventListener("focusout", later);
-    window.addEventListener("resize", read);
     return () => {
-      document.removeEventListener("focusin", read);
+      document.removeEventListener("focusin", later);
       document.removeEventListener("focusout", later);
-      window.removeEventListener("resize", read);
-      setField(null);
+      setTyping(false);
     };
   }, [on]);
-  const panel = useRef<HTMLDivElement>(null);
-  const [clear, setClear] = useState<{ left: number; top: number } | null>(null);
-  // Clear of every floating bar (the formula's edit menu, the dock, the context bar) and of the keyboard: measured
-  // after it is drawn, and again while it is up, since the bars come and go.
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!on || !field || !el) return;
-    const place = () => {
-      const size = { width: el.offsetWidth, height: el.offsetHeight };
-      const avoid = [...document.querySelectorAll<HTMLElement>("[data-floating-bar], [data-typing-island]")]
-        .filter(
-          (bar) =>
-            bar !== el && !el.contains(bar) && !bar.contains(el) && getComputedStyle(bar).visibility !== "hidden",
-        )
-        .map((bar) => bar.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0)
-        .map((r) => ({ left: r.left, top: r.top, width: r.width, height: r.height }));
-      // The object being edited (its equation hides under the field) is not covered either (T48).
-      for (const object of document.querySelectorAll(
-        ".mc-objects > [data-editing], .mc-board-html > .mc-text-math[data-editing]",
-      )) {
-        const r = object.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) avoid.push({ left: r.left, top: r.top, width: r.width, height: r.height });
-      }
-      // The box may have moved since it took the focus (the editor lifts above the keyboard): read it again.
-      const active = document.activeElement;
-      const now = active && isTypingTarget(active) && keyboardTarget(active) ? (boxOf(active) ?? field) : field;
-      const next = placeClear(
-        size,
-        now.around ? { ...now.around } : now,
-        avoid,
-        { width: window.innerWidth, height: window.innerHeight },
-        window.innerHeight - keyboardHeight - 8,
-      );
-      setClear((was) => (was && was.left === next.left && was.top === next.top ? was : next));
-    };
-    place();
-    const timer = setInterval(place, 300);
-    return () => clearInterval(timer);
-  }, [on, field, keyboardHeight]);
-  if (!on || !field) return null;
-  const below = !field.around && field.top + field.height + 8 + 72 < window.innerHeight - keyboardHeight;
-  // Beside the solving card when it is too near the top to go above it.
-  const beside = field.around !== null && field.around.top < 72;
-  const place = field.around
-    ? beside
-      ? { left: Math.min(field.around.left + field.around.width + 8, window.innerWidth - 8 - 200), top: field.top }
-      : {
-          left: Math.max(8, Math.min(field.around.left, window.innerWidth - 8 - 200)),
-          bottom: window.innerHeight - field.around.top + 8,
-        }
-    : null;
-  return (
+  return on && typing ? <DwellIsland /> : null;
+}
+
+function DwellIsland() {
+  const { panel, style } = useBesideField(true);
+  const [host] = useState(hostOf);
+  return createPortal(
     <div
+      ref={panel}
       role="group"
       aria-label="Typing"
       data-testid="dwell-typing-panel"
-      ref={panel}
-      className={`${ISLAND} pointer-events-auto fixed z-(--mc-z-top) items-center`}
-      style={
-        clear ??
-        place ?? {
-          left: Math.max(8, Math.min(field.left, window.innerWidth - 8 - 200)),
-          ...(below ? { top: field.top + field.height + 8 } : { bottom: window.innerHeight - field.top + 8 }),
-        }
-      }
+      data-anim="rise"
+      className={TYPING}
+      style={style}
     >
-      <Button icon={<Keyboard size={20} />} onMouseDown={keepFocus} onClick={showKeyboard}>
+      <Button variant="quiet" icon={<Keyboard size={20} />} onMouseDown={keepFocus} onClick={showKeyboard}>
         Keyboard
       </Button>
-    </div>
+    </div>,
+    host,
   );
 }

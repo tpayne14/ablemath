@@ -131,7 +131,10 @@ test.describe("the big keyboard is laid out like a keyboard", () => {
         await key(page, tab).click();
         const geometry = await keyboard(page).evaluate((root) => {
           const box = (el: Element) => el.getBoundingClientRect();
-          const rows = [...root.querySelectorAll<HTMLElement>(".grid")];
+          // A row; the tabs and Hide are parts of one, each a grid on the row's own columns.
+          const rows = [...root.querySelectorAll<HTMLElement>(".grid")].filter(
+            (g) => !g.parentElement!.closest(".grid"),
+          );
           const rootBox = box(root);
           const keys = rows.map((r) =>
             [...r.querySelectorAll("button")].map((b) => {

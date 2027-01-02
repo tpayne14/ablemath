@@ -196,8 +196,8 @@ test.describe("the X-box", () => {
     await page.keyboard.press("Enter");
     await scanTo(/^X-box/);
     await page.keyboard.press("Enter");
-    await expect(label).toHaveText("X-box tools, part 1");
-    await scanTo(/^X-box tools/);
+    await expect(label).toHaveAttribute("data-kind", "group");
+    await scanTo(/^Fill in the boxes/);
     await page.keyboard.press("Enter");
     await scanTo("Write factored form");
     await page.keyboard.press("Enter");

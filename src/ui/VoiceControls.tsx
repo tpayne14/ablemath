@@ -199,6 +199,7 @@ function VoicePill({
   const panel = field && kind === "error";
   return (
     <div
+      data-anim={field ? undefined : "fade"}
       className={`pointer-events-none flex ${field ? "" : "justify-center px-2"} ${
         panel ? "absolute start-0 top-full z-(--mc-z-top) mt-2 w-full" : className
       }`}
@@ -219,8 +220,8 @@ function VoicePill({
                     ? "shadow-[inset_0_0_0_2px_var(--mc-danger)]"
                     : "shadow-[inset_0_0_0_2px_var(--mc-accent)]"
                 } [&_p]:truncate`
-              : `mc-voice-pill pointer-events-auto flex max-w-xl min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border bg-bg/90 px-3 py-1 text-sm text-fg shadow-md backdrop-blur-sm ${
-                  kind === "error" ? "border-danger/60" : "border-border/40"
+              : `mc-voice-pill pointer-events-auto flex min-h-(--mc-size-target) max-w-xl min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-(--mc-radius-lg) border border-solid bg-raised ps-3.5 pe-2 py-1 text-(length:--mc-text-base) leading-snug text-fg shadow-(--mc-shadow) ${
+                  kind === "error" ? "border-danger" : "border-accent"
                 }`
         }
         style={{ opacity: fading ? 0 : 1, transition: `opacity ${FADE_MS}ms ease-in` }}
@@ -308,7 +309,7 @@ export function VoiceStrip({
         </p>
         {listening && metered ? <MicMeter level={micLevel} compact /> : null}
         {listening ? (
-          <span className={`shrink-0 text-xs text-muted ${field ? "sr-only" : ""}`}>
+          <span className={`shrink-0 pe-1.5 text-(length:--mc-text-sm) text-muted ${field ? "sr-only" : ""}`}>
             {tap ? "Press the mic again to finish" : "Let go to finish"}
           </span>
         ) : null}
@@ -325,7 +326,14 @@ export function VoiceStrip({
           <p className="min-w-[min(8rem,100%)] flex-1 text-danger">{r.message}</p>
         </>
       ) : (
-        <p className="flex min-w-[min(8rem,100%)] flex-1 flex-wrap items-center gap-x-1.5">
+        <p
+          className={`flex min-w-[min(8rem,100%)] flex-1 items-center gap-x-1.5 ${
+            // In the field it is one line: what was heard gives way first, and what was done is always whole.
+            field
+              ? "*:shrink-0 [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:truncate"
+              : "flex-wrap"
+          }`}
+        >
           <span className="text-muted">
             Heard “
             <span data-testid="voice-heard" className="text-fg">

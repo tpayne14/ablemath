@@ -58,3 +58,29 @@ export function pressButton(words: string, root: ParentNode = document): PressRe
   fits[0]!.button.click();
   return { ok: true, name: names[0]! };
 }
+
+/**
+ * In a mode (Interactive graphing, Geometry, Tile mode), the name of one of its buttons, said on its own, presses it:
+ * "zoom in", "full screen", "redo". Only the whole name, or its start when one button has it ("reset zoom" is "Reset
+ * zoom, currently 100%"), so nothing is pressed by a guess. Null: no mode is open, or nothing there is called that.
+ */
+export function pressInMode(alternatives: readonly string[]): { heard: string; name: string } | null {
+  const mode = document.querySelector("[data-mode-area]")?.parentElement;
+  if (!mode) return null;
+  const buttons = [...mode.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (b) =>
+      !b.disabled && b.getAttribute("aria-disabled") !== "true" && !b.closest("[hidden],[inert],[aria-hidden=true]"),
+  );
+  for (const heard of alternatives) {
+    const wanted = spokenButtonName(heard);
+    if (!wanted) continue;
+    const named = buttons.map((button) => ({ button, name: accessibleName(button) }));
+    const exact = named.filter((n) => spokenButtonName(n.name) === wanted);
+    const begins = named.filter((n) => spokenButtonName(n.name).startsWith(`${wanted} `));
+    const fit = exact[0] ?? (begins.length === 1 ? begins[0] : undefined);
+    if (!fit) continue;
+    fit.button.click();
+    return { heard, name: fit.name.replace(/,.*$/, "") };
+  }
+  return null;
+}

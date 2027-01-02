@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accessibleName, pressButton, pressableButtons, spokenButtonName } from "./pressCommands";
+import { accessibleName, pressButton, pressableButtons, pressInMode, spokenButtonName } from "./pressCommands";
 
 /** A dock and a contextual bar, as the app draws them. */
 function draw(extra = "") {
@@ -94,5 +94,31 @@ describe("press a button by its name", () => {
   it("leaves out what is hidden or inert", () => {
     draw('<div role="toolbar" data-floating-bar hidden><button>Secret</button></div>');
     expect(pressButton("secret").ok).toBe(false);
+  });
+});
+
+describe("a mode's buttons, by their names alone", () => {
+  const open = () => {
+    document.body.innerHTML = `<div><div data-mode-area=""><button>Zoom in</button><button>Zoom out</button>
+      <button aria-label="Reset zoom, currently 150%">150</button><button aria-label="Add a tile: x">x</button>
+      <button aria-label="Add a tile: 1">1</button><button disabled>Redo</button></div></div>`;
+    const clicked = vi.fn();
+    document.body.onclick = (e) => clicked(accessibleName(e.target as Element));
+    return clicked;
+  };
+
+  it("presses the one that is called that, whole or by its start", () => {
+    const clicked = open();
+    expect(pressInMode(["soon in", "zoom in"])).toEqual({ heard: "zoom in", name: "Zoom in" });
+    expect(pressInMode(["reset zoom"])).toEqual({ heard: "reset zoom", name: "Reset zoom" });
+    expect(clicked.mock.calls.flat()).toEqual(["Zoom in", "Reset zoom, currently 150%"]);
+  });
+
+  it("presses nothing by a guess, nothing unavailable, and nothing outside a mode", () => {
+    const clicked = open();
+    for (const words of ["zoom", "add a tile", "redo", "tile", ""]) expect(pressInMode([words]), words).toBeNull();
+    document.body.innerHTML = "<button>Zoom in</button>";
+    expect(pressInMode(["zoom in"])).toBeNull();
+    expect(clicked).not.toHaveBeenCalled();
   });
 });

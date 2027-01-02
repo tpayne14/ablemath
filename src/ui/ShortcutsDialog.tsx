@@ -48,12 +48,17 @@ const EVERYWHERE: Shortcut[] = [
   },
   { what: "Straight, or at 45°", keys: ["Shift + drag"], detail: "With a shape or line tool." },
   {
-    what: "Next or previous page",
-    keys: ["Alt + Page Down", "Alt + Page Up"],
+    what: "Next page",
+    keys: ["Alt + Page Down"],
     detail: "On a board with more than one page. Each page is read out as you arrive. The page bar's menu adds pages.",
   },
+  { what: "Previous page", keys: ["Alt + Page Up"] },
   { what: "Show or hide the grid", keys: ["Ctrl + '"] },
-  { what: "Turn off snapping to the grid for one drag", keys: ["Alt + drag"] },
+  {
+    what: "Ignore the grid for one drag",
+    keys: ["Alt + drag"],
+    detail: "It goes just where you let go, not to the grid.",
+  },
   { what: "This list", keys: ["?"] },
 ];
 
@@ -178,7 +183,7 @@ function Keys({ keys }: { keys: readonly string[] }) {
 
 function Rows({ rows }: { rows: readonly Shortcut[] }) {
   return (
-    <dl className="m-0 flex flex-col gap-2 text-[0.9375rem]">
+    <dl className="m-0 flex flex-col gap-2 text-(length:--mc-text-base)">
       {rows.map((r) => (
         // Each row its own grid, so a long key in one row doesn't squeeze every other row's words.
         <div key={r.what + r.keys.join()} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4">
@@ -264,8 +269,11 @@ export function ShortcutsDialog({
     e,
     parts: EDITOR_HINTS[e].filter((p) => matches(query, EDITOR_NAMES[e], p.key ?? "", p.text)),
   })).filter((x) => x.parts.length > 0);
-  const none =
-    !toolRows.length && !everywhere.length && !outline.length && !selected.length && !modes.length && !editors.length;
+  const hasTools = toolRows.length > 0 || (!letters && !query);
+  const hasPlaces = everywhere.length + outline.length > 0;
+  const hasWork = selected.length + modes.length + editors.length > 0;
+  const columns = [hasTools, hasPlaces, hasWork].filter(Boolean).length;
+  const none = columns === 0;
 
   const voiceGroups = VOICE_COMMANDS.map((g) => ({
     where: g.where,
@@ -282,8 +290,9 @@ export function ShortcutsDialog({
       initialFocus={start}
       closeOnBackdrop
       headerExtras={
-        <>
-          <label className={`w-75 max-md:order-last max-md:w-full ${SEARCH}`}>
+        // One row: what to look for, and where (keys or voice).
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className={`min-w-56 flex-1 ${SEARCH}`}>
             <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
             <input
               className={SEARCH_INPUT}
@@ -297,12 +306,13 @@ export function ShortcutsDialog({
             label="Show"
             value={view}
             onValueChange={setView}
+            className="max-md:w-full"
             options={[
               { value: "keys", label: "Keys" },
               { value: "voice", label: "Voice commands" },
             ]}
           />
-        </>
+        </div>
       }
       footer={
         <p className="m-0 me-auto text-(length:--mc-text-sm) text-muted">
@@ -318,58 +328,67 @@ export function ShortcutsDialog({
       <div ref={start} tabIndex={-1} className="h-full outline-none" aria-label="Shortcuts" role="group">
         {view === "keys" ? (
           <div
-            className="grid min-h-full divide-line md:grid-cols-3 md:divide-x max-md:divide-y"
+            // A search leaves only the columns that have something in them, side by side from the left.
+            className={`grid min-h-full divide-line md:divide-x max-md:divide-y ${
+              ["", "md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3"][columns] ?? ""
+            }`}
             data-testid="key-list"
           >
-            <div className={column}>
-              <Column title="Tools">
-                {letters ? (
-                  <Rows rows={toolRows} />
-                ) : (
-                  <p className="m-0 text-muted">Single-letter tool shortcuts are off. Turn them on in Settings.</p>
-                )}
-              </Column>
-            </div>
-            <div className={column}>
-              {everywhere.length ? (
-                <Column title="Everywhere">
-                  <Rows rows={everywhere} />
+            {hasTools ? (
+              <div className={column}>
+                <Column title="Tools">
+                  {letters ? (
+                    <Rows rows={toolRows} />
+                  ) : (
+                    <p className="m-0 text-muted">Single-letter tool shortcuts are off. Turn them on in Settings.</p>
+                  )}
                 </Column>
-              ) : null}
-              {outline.length ? (
-                <Column title="In the outline">
-                  <Rows rows={outline} />
-                </Column>
-              ) : null}
-            </div>
-            <div className={column}>
-              {selected.length ? (
-                <Column title="With something selected">
-                  <Rows rows={selected} />
-                </Column>
-              ) : null}
-              {editors.map(({ e, parts }) => (
-                <Column key={e} title={EDITOR_NAMES[e]}>
-                  <Rows
-                    rows={parts.map((p) => ({
-                      what: p.text.charAt(0).toUpperCase() + p.text.slice(1),
-                      keys: p.key ? [p.key.replace("+", " + ")] : [],
-                    }))}
-                  />
-                </Column>
-              ))}
-              {modes.length ? (
-                <Column title="In the modes">
-                  {modes.map((m) => (
-                    <details key={m.what} className="text-[0.9375rem]">
-                      <summary className="cursor-pointer">{m.what}</summary>
-                      <p className="m-0 mt-2 text-(length:--mc-text-sm) leading-snug text-muted">{m.detail}</p>
-                    </details>
-                  ))}
-                </Column>
-              ) : null}
-            </div>
-            {none ? <p className="m-0 px-6 py-5 md:col-span-3">No shortcut matches “{query}”.</p> : null}
+              </div>
+            ) : null}
+            {hasPlaces ? (
+              <div className={column}>
+                {everywhere.length ? (
+                  <Column title="Everywhere">
+                    <Rows rows={everywhere} />
+                  </Column>
+                ) : null}
+                {outline.length ? (
+                  <Column title="In the outline">
+                    <Rows rows={outline} />
+                  </Column>
+                ) : null}
+              </div>
+            ) : null}
+            {hasWork ? (
+              <div className={column}>
+                {selected.length ? (
+                  <Column title="With something selected">
+                    <Rows rows={selected} />
+                  </Column>
+                ) : null}
+                {editors.map(({ e, parts }) => (
+                  <Column key={e} title={EDITOR_NAMES[e]}>
+                    <Rows
+                      rows={parts.map((p) => ({
+                        what: p.text.charAt(0).toUpperCase() + p.text.slice(1),
+                        keys: p.key ? [p.key.replace("+", " + ")] : [],
+                      }))}
+                    />
+                  </Column>
+                ))}
+                {modes.length ? (
+                  <Column title="In the modes">
+                    {modes.map((m) => (
+                      <details key={m.what} className="text-(length:--mc-text-base)">
+                        <summary className="cursor-pointer">{m.what}</summary>
+                        <p className="m-0 mt-2 text-(length:--mc-text-sm) leading-snug text-muted">{m.detail}</p>
+                      </details>
+                    ))}
+                  </Column>
+                ) : null}
+              </div>
+            ) : null}
+            {none ? <p className="m-0 px-6 py-5">No shortcut matches “{query}”.</p> : null}
           </div>
         ) : (
           <div className="flex flex-col gap-6 px-6 py-5" data-testid="voice-commands">
@@ -381,7 +400,7 @@ export function ShortcutsDialog({
             <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
               {voiceGroups.map((group) => (
                 <Column key={group.where} title={group.where}>
-                  <dl className="m-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[0.9375rem]">
+                  <dl className="m-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 text-(length:--mc-text-base)">
                     {group.rows.map(([say, what]) => (
                       <div key={say} className="contents">
                         <dt className="font-bold">{say}</dt>

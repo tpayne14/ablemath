@@ -224,8 +224,7 @@ test.describe("one System of Equations object", () => {
     await page.keyboard.press("Enter");
     await expect.poll(() => selectedIds(page)).toHaveLength(1);
     // Chosen: the ring goes into its bar, first to its main actions.
-    await expect(label).toHaveText("System of equations tools, part 1");
-    await scanTo(/^System of equations tools/);
+    await expect(label).toHaveText(/^Edit, Step by step/);
     await page.keyboard.press("Enter");
     await expect(label).toHaveText("Edit");
     await scanTo(/^Step by step/);

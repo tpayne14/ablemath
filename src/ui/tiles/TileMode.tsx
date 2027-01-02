@@ -49,8 +49,8 @@ import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem } from "../shell/ModeDock";
 import { useModeLayout } from "../shell/modeLayout";
 import { ModeTop } from "../shell/ModeTop";
-import { ReadingStrip } from "../ReadingStrip";
-import { VoiceButton, VoiceStrip } from "../VoiceControls";
+import { ModeReading } from "../ReadingStrip";
+import { VoiceButton } from "../VoiceControls";
 import type { Hint } from "../hints";
 import { placeTileBar, type Box } from "./tileBarPlacement";
 import { parseTileVoice, type TileWord } from "./tileVoice";
@@ -1053,11 +1053,8 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
           </>
         }
       />
-      <div className="flex flex-col gap-1 empty:hidden">
-        <ReadingStrip />
-      </div>
       <div data-mode-area="" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <VoiceStrip className="absolute inset-x-0 bottom-0 z-10 pb-2" />
+        <ModeReading />
         <div
           ref={stage}
           style={layout.margins}

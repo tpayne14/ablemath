@@ -128,6 +128,7 @@ function KeyButton({
   width = 1,
   pressed,
   variant = "default",
+  small = false,
   onKey,
   style,
 }: {
@@ -135,6 +136,8 @@ function KeyButton({
   width?: number;
   pressed?: boolean;
   variant?: "default" | "primary";
+  /** Words on a key a unit wide ("+ both sides"): smaller, on two lines. */
+  small?: boolean;
   onKey(key: BigKey): void;
   style?: CSSProperties;
 }) {
@@ -148,7 +151,7 @@ function KeyButton({
       data-works={"insert" in keyDef.action || "text" in keyDef.action ? undefined : ""}
       aria-pressed={pressed}
       style={{ gridColumn: `span ${width}`, ...style }}
-      className="h-full min-w-0 px-1! font-sans leading-tight text-(length:--mc-text-lg) whitespace-normal"
+      className={`h-full min-w-0 px-1! py-1! font-sans leading-tight whitespace-normal ${small ? "text-(length:--mc-text-sm)" : "text-(length:--mc-text-lg)"}`}
       onMouseDown={keepFocus}
       // Enter on a key presses it here: left to the button it would go on to the box, which takes Enter as "done".
       onKeyDown={(e) => {
@@ -182,15 +185,31 @@ const onResize = (changed: () => void) => {
   return () => window.removeEventListener("resize", changed);
 };
 
+/** Some keys of a row that go together, as many units of it wide as they need. */
+function KeyGroup({ name, units, children }: { name: string; units: number; children: ReactNode }) {
+  return (
+    <div
+      role="group"
+      aria-label={name}
+      className="grid gap-(--mc-size-gap)"
+      style={{ ...gridStyle(units), gridColumn: `span ${units}` }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function KeyRow({
   row,
   units,
   capitals,
+  small,
   onKey,
 }: {
   row: KeyRowData;
   units: number;
   capitals: boolean;
+  small?: boolean;
   onKey(key: BigKey): void;
 }) {
   return (
@@ -206,6 +225,7 @@ function KeyRow({
             key={c.key.name}
             keyDef={c.key}
             width={c.width}
+            small={small}
             pressed={"self" in c.key.action && c.key.action.self === "capitals" ? capitals : undefined}
             onKey={onKey}
           />
@@ -257,8 +277,9 @@ export function BigKeyboard() {
   const dialog = shown ? target.el.closest("dialog") : null;
   useEffect(() => {
     if (!dialog || !height) return;
-    dialog.style.setProperty("inset-block-end", `${height + 12}px`);
-    dialog.style.setProperty("max-height", `calc(100dvh - ${height + 24}px)`);
+    // (And above the scanning panel, which stands between them.)
+    dialog.style.setProperty("inset-block-end", `calc(${height + 12}px + var(--mc-scan-foot, 0px))`);
+    dialog.style.setProperty("max-height", `calc(100dvh - ${height + 24}px - var(--mc-scan-foot, 0px))`);
     return () => {
       dialog.style.removeProperty("inset-block-end");
       dialog.style.removeProperty("max-height");
@@ -271,6 +292,9 @@ export function BigKeyboard() {
   const openTab = tabs.find((t) => t.id === openTabs[target.kind]) ?? tabs[0]!;
   const units = wide ? ROW_UNITS : NARROW_UNITS;
   const tab = wide ? openTab : narrowTab(openTab, target.kind);
+  // Beside solving's steps the tabs are a unit wide each.
+  const tabWidth = wide && !solving ? 2 : 1;
+  const hideWidth = wide && solving ? 1 : 2;
 
   const onKey = (key: BigKey) => {
     const action = key.action;
@@ -352,24 +376,40 @@ export function BigKeyboard() {
           ))}
         </div>
       ) : null}
-      <div role="group" aria-label="Keyboard tabs" className="grid gap-(--mc-size-gap)" style={gridStyle(units)}>
-        {tabs.map((t) => (
-          <KeyButton
-            key={t.id}
-            keyDef={TAB_BAR_KEYS[t.id]}
-            width={wide ? 2 : 1}
-            pressed={t.id === tab.id}
-            variant={t.id === tab.id ? "primary" : "default"}
-            onKey={onKey}
-          />
-        ))}
-        <KeyButton keyDef={HIDE} width={2} onKey={onKey} style={{ gridColumn: `${units - 1} / span 2` }} />
+      {/* The tabs, solving's steps beside them while solving, and Hide: one row, each part on the keyboard's own columns. */}
+      <div className="grid gap-(--mc-size-gap)" style={gridStyle(units)}>
+        <KeyGroup name="Keyboard tabs" units={tabs.length * tabWidth}>
+          {tabs.map((t) => (
+            <KeyButton
+              key={t.id}
+              keyDef={TAB_BAR_KEYS[t.id]}
+              width={tabWidth}
+              pressed={t.id === tab.id}
+              variant={t.id === tab.id ? "primary" : "default"}
+              onKey={onKey}
+            />
+          ))}
+        </KeyGroup>
+        {solving && wide ? (
+          <KeyGroup name={SOLVING_ROW.name} units={SOLVING_ROW.cells.reduce((n, c) => n + c.width, 0)}>
+            {SOLVING_ROW.cells.map((c) => (
+              <KeyButton key={c.key.name} keyDef={c.key} width={c.width} small onKey={onKey} />
+            ))}
+          </KeyGroup>
+        ) : null}
+        <KeyButton
+          keyDef={HIDE}
+          onKey={onKey}
+          // At the row's end, whatever is before it.
+          style={{ gridColumn: `${units + 1 - hideWidth} / span ${hideWidth}` }}
+        />
       </div>
-      {solving ? (
+      {solving && !wide ? (
         <KeyRow
-          row={wide ? SOLVING_ROW : { ...SOLVING_ROW, cells: SOLVING_ROW.cells.map((c) => ({ ...c, width: 1 })) }}
+          row={{ ...SOLVING_ROW, cells: SOLVING_ROW.cells.map((c) => ({ ...c, width: 1 })) }}
           units={units}
           capitals={capitals}
+          small
           onKey={onKey}
         />
       ) : null}

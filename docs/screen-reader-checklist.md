@@ -407,7 +407,7 @@ Run with NVDA and VoiceOver, on the `redesign` build or the test link. Some of t
 
 **Switch scanning**
 
-- [ ] Starting scanning, and each move of the ring, are announced by name: "Top corners", "Dock", "Tools, part 1", "Add object", "Back", "Exit scanning". Nothing is read twice.
+- [ ] Starting scanning, and each move of the ring, are announced by name: "Top corners", "Dock", "Select, Move", "Add object", "Back", "Exit scanning". Nothing is read twice.
 - [ ] The ring is a thick dashed outline with a hatched fill (not color alone) and keeps it in every theme and at Largest.
 - [ ] In a text or math box the panel beside it reads "Typing" with Done typing and Keyboard, and says which keys do what. Done typing in the Add object dialog leaves the box and stays in the dialog (it does not close it).
 

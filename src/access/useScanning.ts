@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import { announce } from "../a11y/announcer";
 import { useSettings } from "../settings/settings";
 import { scanKeysHeld, useScan } from "./scanState";
-import { createScanner, isTypingTarget, type Box, type ScanBoard, type ScanNode } from "./scanning";
+import { createScanner, isTypingTarget, typingBar, type Box, type ScanBoard, type ScanNode } from "./scanning";
 import { useBigKeyboard } from "../ui/math/bigKeyboard";
+import { raise } from "../ui/topLayer";
 import { showKeyboard, switchKey } from "./typing";
 
 /** The ring over what is being scanned: a thick outline with a hatched fill (`.mc-scan-ring` in index.css). */
@@ -18,7 +19,7 @@ function createRing() {
     }
     if (!el) {
       el = document.createElement("div");
-      el.className = "mc-scan-ring";
+      el.className = "mc-scan-ring mc-raised";
       el.setAttribute("aria-hidden", "true");
       document.body.append(el);
     }
@@ -28,6 +29,9 @@ function createRing() {
       width: `${box.width}px`,
       height: `${box.height}px`,
     });
+    el.dataset.kind = node?.kind ?? "";
+    // Over an open dialog, and over the scanning panel while it is on one of its buttons.
+    raise(el, node?.kind === "back" || node?.kind === "exit");
   };
   const onResize = () => node && place(node.box());
   window.addEventListener("resize", onResize);
@@ -119,9 +123,14 @@ export function useScanning(board: ScanBoard): void {
     const onFocus = () => {
       const field = isTypingTarget(document.activeElement) ? document.activeElement : null;
       scanner.typing(field !== null);
-      useScan.setState({ field: field && scanner.state().typing ? fieldBox(field) : null });
+      if (!field) useScan.setState({ field: null, ownBar: false });
+      // An editor's bar is drawn a moment after its box takes the focus; then the typing panel, where there is none.
+      setTimeout(() => {
+        const now = isTypingTarget(document.activeElement) && scanner.state().typing;
+        useScan.setState({ field: now ? fieldBox(document.activeElement) : null, ownBar: now && typingBar() !== null });
+      }, 30);
       // The panel is drawn (or a popup the box had open is gone) after this: read the level again once it is.
-      setTimeout(() => scanner.refresh(), 60);
+      setTimeout(() => scanner.refresh(), 80);
     };
     const onBlur = () => setTimeout(onFocus);
     const onMove = () => {
@@ -149,7 +158,11 @@ export function useScanning(board: ScanBoard): void {
       document.removeEventListener("focusout", onBlur);
       scanner.destroy();
       ring.destroy();
-      useScan.setState({ state: { active: false, label: "", depth: 0, typing: false }, field: null, controls: {} });
+      useScan.setState({
+        state: { active: false, label: "", kind: null, depth: 0, typing: false },
+        field: null,
+        controls: {},
+      });
     };
   }, [mode]);
 }

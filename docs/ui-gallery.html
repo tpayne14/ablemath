@@ -294,6 +294,30 @@
          */
         const batches = [
           {
+            n: 9,
+            name: "Switches, dwell, voice and reading aloud",
+            date: "2 January 2027",
+            did: [
+              "The scanning panel is always in one place, and covers nothing.",
+              "Each part of the scan says what is in it, and it takes fewer presses.",
+              "What the mic heard, and what is read aloud, never cover the work.",
+              "The big keyboard shows every key while you solve.",
+              "Say “plus 3” or “over 2” and it goes on from what is written.",
+              "Fixed: the scanning panel and its ring could not be seen in a mode or a dialog.",
+              "Fixed: reading in parts could not be read on a phone.",
+            ],
+            pairs: [
+              ["scan", "Scanning a bar", "The panel was over the equation. Now it is at the end of the top row."],
+              ["mode", "Scanning in a mode", "There was no panel at all. Now it is in the same place."],
+              ["dialog", "Scanning a dialog", "The ring and the panel were behind it."],
+              ["voice", "Talking in a mode", "The words were over the graph. Now they are at the top."],
+              ["keys", "The big keyboard while solving", "The last row was cut off. Now every key is in sight."],
+              ["dark", "Dark theme", "The same, in the dark."],
+              ["phone-read", "Reading in parts on a phone", "The words were squeezed into one narrow column.", "phone"],
+              ["phone-type", "Typing with switches on a phone", "Two bars with the same buttons. Now one.", "phone"],
+            ],
+          },
+          {
             n: 8,
             name: "Solving, algebra tiles and the X-box",
             date: "2 January 2027",

@@ -141,7 +141,8 @@ for (const screen of SCREENS)
         await page.getByRole("button", { name: "Math keyboard", exact: true }).click();
         const keyboard = page.getByTestId("big-keyboard");
         await expect(keyboard).toBeVisible();
-        await expect(page.getByTestId("dwell-typing-panel")).toBeVisible();
+        // Its bar has the Keyboard button, in words, so there is no second one beside the box.
+        await expect(page.locator("[data-typing-island] [data-math-keyboard]")).toHaveText("Keyboard");
         const clear = async () => {
           const object = await editedObject(page);
           const { boxes } = await floatingBars(page);
