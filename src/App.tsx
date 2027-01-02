@@ -819,6 +819,8 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
     setPlacement(null);
     setInlineEdit(null);
     stopEditing();
+    // On a phone the Board panel would lie over the lines.
+    if (phone) setPanel(false);
     setSolvingId(id);
     actions.select([id]);
   };
@@ -918,7 +920,11 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
         setCommandRequest((n) => n + 1);
         return;
       }
-      const next = letters && ready ? toolForKey(e.key) : undefined;
+      // A mode's tools are its own: "R" turns a tile there, and the board behind it keeps its tool.
+      const inMode = document.querySelector(
+        "[data-testid=tile-mode], [data-testid=interactive-graphing], [data-testid=geometry-mode]",
+      );
+      const next = letters && ready && !inMode ? toolForKey(e.key) : undefined;
       if (next || (letters && e.key === "?") || inCanvas) {
         e.preventDefault();
         e.stopPropagation();

@@ -74,7 +74,7 @@ test.describe("the tile mode: tray, moving and snapping", () => {
     page,
   }) => {
     await openMode(page);
-    await expect(page.getByTestId("tile-tray").getByRole("button")).toHaveCount(6);
+    await expect(page.getByTestId("tile-tray").getByRole("button", { name: /^Add a tile/ })).toHaveCount(6);
     await bank(page, "x").click();
     await expect.poll(async () => (await pieces(page)).length).toBe(1);
     expect(await lastAnnouncement(page)).toBe("Added 1 x tile");
@@ -266,22 +266,22 @@ test.describe("the tile mode: four ways to take tiles away", () => {
     await expect.poll(async () => (await pieces(page)).length).toBe(2);
   });
 
-  test("let go on the trash spot that shows in a corner while dragging", async ({ page }) => {
+  test("while a tile is dragged the tools say where to drop it", async ({ page }) => {
     const one = await two(page);
-    await expect(page.getByTestId("tile-trash")).toHaveCount(0);
+    const drop = page.getByTestId("mode-drop");
+    await expect(drop).toHaveCount(0);
     await drag(page, await centre(tileEl(page, one.id)), await onMat(page, 3, 3), false);
-    const trash = page.getByTestId("tile-trash");
-    await expect(trash).toBeVisible();
-    const tb = (await trash.boundingBox())!;
-    const card = (await page.getByTestId("tile-card").boundingBox())!;
-    // In a corner of the mat, and a big enough target.
-    expect(tb.x + tb.width).toBeGreaterThan(card.x + card.width - 24);
-    expect(tb.y + tb.height).toBeGreaterThan(card.y + card.height - 24);
-    expect(tb.height).toBeGreaterThanOrEqual(40);
-    await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 6 });
+    await expect(drop).toHaveText("Drop here to take away");
+    const at = (await drop.boundingBox())!;
+    const tray = (await page.getByTestId("tile-tray").boundingBox())!;
+    // Over the tools, all of them: a big target.
+    expect(at.width).toBeGreaterThanOrEqual(tray.width - 2);
+    expect(at.height).toBeGreaterThanOrEqual(tray.height - 2);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2, { steps: 6 });
+    await expect(drop).toHaveText("Let go to take it away");
     await page.mouse.up();
     await expect.poll(async () => (await pieces(page)).length).toBe(1);
-    await expect(page.getByTestId("tile-trash")).toHaveCount(0);
+    await expect(drop).toHaveCount(0);
   });
 
   test("pick it and press Delete", async ({ page }) => {

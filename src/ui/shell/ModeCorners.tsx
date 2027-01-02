@@ -89,7 +89,7 @@ export function ModeCorners({
 
   useLayoutEffect(() => {
     const el = row.current;
-    const dock = el?.parentElement?.querySelector<HTMLElement>('nav[data-floating-bar] > [role="group"]');
+    const dock = el?.parentElement?.querySelector<HTMLElement>('nav[data-floating-bar] [role="group"]');
     if (!el || !dock || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const root = getComputedStyle(document.documentElement);

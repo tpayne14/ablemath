@@ -62,7 +62,7 @@ test.describe("solving step by step, on the board", () => {
     await openApp(page);
     await startSolving(page, "2x+3=7", 300);
     await expect(left(page)).toBeFocused();
-    const keys = page.getByRole("toolbar", { name: "Math keys" });
+    const keys = bar(page);
     for (const name of ["Fraction", "Power", "Square root", "Pi", "Math keyboard"]) {
       await expect(keys.getByRole("button", { name })).toBeVisible();
     }
@@ -143,13 +143,57 @@ test.describe("solving step by step, on the board", () => {
     await page.keyboard.press("Enter");
     await expect(card(page)).toBeVisible();
     await expect(lines(page)).toHaveCount(3);
-    await bar(page).getByRole("button", { name: "More" }).click();
-    await page.getByRole("menuitem", { name: "Take back" }).click();
+    await bar(page).getByRole("button", { name: "Previous step" }).click();
     await expect(lines(page)).toHaveCount(2);
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    await bar(page).getByRole("button", { name: "More" }).click();
-    await page.getByRole("menuitem", { name: "Stop step by step" }).click();
+    await bar(page).getByRole("button", { name: "Done" }).click();
     await expect(card(page)).toHaveCount(0);
+  });
+
+  test("typed quickly, every key goes into its own box, and the next line starts afresh", async ({ page }) => {
+    await openApp(page);
+    await startSolving(page, "2x+3=7");
+    await expect(left(page)).toBeFocused();
+    // No waiting between the keys: a letter after Tab was going into the box just left.
+    for (const key of ["2", "x", "Tab", "4", "Enter"]) await page.keyboard.press(key);
+    await expect(lines(page)).toHaveCount(2);
+    // "2x", Enter, "x" was read as the shortcut "xx", and became a times sign.
+    for (const key of ["x", "Tab", "2", "Enter"]) await page.keyboard.press(key);
+    await expect(lines(page)).toHaveCount(3);
+    await expect(page.getByTestId("solve-solved")).toContainText("Solved");
+    await expect(marks(page)).toHaveCount(2);
+    for (const mark of await marks(page).all()) await expect(mark).toHaveAttribute("data-mark", "ok");
+    // Shift + Tab goes back to the left side.
+    await right(page).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(left(page)).toBeFocused();
+  });
+
+  test("Check is at the end of the line being written, where its mark will be, and keeps the focus there", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await startSolving(page, "2x+3=7");
+    const check = card(page).getByRole("button", { name: "Check" });
+    await expect(check).toHaveAttribute("aria-disabled", "true");
+    await typeMath(page, left(page), "2x");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("4");
+    /** Where things are on the card, read in one go: the board may still be gliding to bring the card into view. */
+    const onCard = (selector: string) =>
+      card(page).evaluate((el, s) => {
+        const c = el.getBoundingClientRect();
+        const r = el.querySelector(s)!.getBoundingClientRect();
+        return { left: r.left - c.left, right: r.right - c.left, middle: r.top + r.height / 2 - c.top };
+      }, selector);
+    const line = await onCard('[data-testid="solve-right"]');
+    const at = await onCard("[data-solve-check]");
+    expect(at.left).toBeGreaterThan(line.right);
+    expect(Math.abs(at.middle - line.middle)).toBeLessThan(8);
+    await check.click();
+    await expect(lines(page)).toHaveCount(2);
+    await expect(left(page)).toBeFocused();
+    const mark = await onCard("[data-mark]");
+    expect(Math.abs(mark.right - at.right)).toBeLessThan(3);
   });
 
   test("every line is lined up on the equals sign, the one being written too", async ({ page }) => {

@@ -6,6 +6,9 @@ import { createXBox } from "../../doc/factories";
 import { axeViolations } from "../../test/axe";
 import { XBoxDetails } from "./XBoxDetails";
 
+// MathLive's custom element can't be set up in jsdom; the quadratic is drawn with its markup alone.
+vi.mock("../../math/mathlive-setup", () => ({ plainLetters: () => {} }));
+
 const setup = (entries = {}) => {
   const update = vi.fn();
   const box = createXBox({ position: { x: 0, y: 0 }, a: 1, b: 5, c: 6, entries });

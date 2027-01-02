@@ -463,7 +463,7 @@ function drawXBox(obj: XBox): ReactNode {
         textAnchor="middle"
         dominantBaseline="central"
       >
-        top: × · bottom: + · sides: multiply to top, add to bottom
+        left × right = top · left + right = bottom
       </text>
     </>
   );

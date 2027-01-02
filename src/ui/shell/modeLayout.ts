@@ -139,7 +139,7 @@ export function useModeLayout({
     if (!mode || typeof ResizeObserver === "undefined") return;
     const area = mode.querySelector<HTMLElement>("[data-mode-area]");
     const dock = mode.querySelector<HTMLElement>("[data-mode-dock]");
-    const tools = dock?.querySelector<HTMLElement>('nav > [role="group"]');
+    const tools = dock?.querySelector<HTMLElement>('nav [role="group"]');
     const corners = mode.querySelector<HTMLElement>("[data-mode-corners]");
     if (!area || !dock || !tools || !corners) return;
     const measure = () => {
@@ -148,7 +148,7 @@ export function useModeLayout({
       const room = { width: area.offsetWidth, height: area.offsetHeight };
       // The column's height, whichever way the tools stand now: each one is as tall either way, and a line between two
       // groups takes 9 px. Then the island's own padding and edge, and the foot of the window.
-      const nav = tools.parentElement!;
+      const nav = tools.closest("nav")!;
       const style = getComputedStyle(tools);
       const between = parseFloat(style.rowGap) || 0;
       const parts = [...tools.children].filter((c): c is HTMLElement => !c.matches("[data-mode-tray]"));

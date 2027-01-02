@@ -77,11 +77,19 @@ export function visible(el: Element): boolean {
   return true;
 }
 
+/** The words in something, without what a screen reader skips: a button that shows "+1" says "Add a tile: 1". */
+const wordsIn = (node: Node | null | undefined): string => {
+  if (!node) return "";
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
+  return [...node.childNodes].map(wordsIn).join("");
+};
+
 const nameOf = (el: Element) =>
   (
     el.getAttribute("aria-label") ||
     // A box to type in is named by its label.
-    (el.matches("[data-text-entry]") ? (el as HTMLInputElement).labels?.[0]?.textContent : el.textContent) ||
+    wordsIn(el.matches("[data-text-entry]") ? (el as HTMLInputElement).labels?.[0] : el) ||
     el.getAttribute("title") ||
     ""
   )

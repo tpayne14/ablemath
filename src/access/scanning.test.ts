@@ -67,6 +67,15 @@ describe("the scan tree", () => {
     expect(labels(buildScanTree().flatMap((r) => r.children!().flatMap((g) => g.children!())))).not.toContain("Back");
   });
 
+  it("names a button as a screen reader does, without what it only shows", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<section data-scan-region="reading"><button><span aria-hidden="true">+1</span><span class="sr-only">Add a tile: 1</span></button></section>',
+    );
+    const reading = buildScanTree().find((r) => r.label === "Reading and focus")!;
+    expect(labels(reading.children!())).toEqual(["Add a tile: 1"]);
+  });
+
   it("is only the open menu while one is open, with the button that opened it", () => {
     document.body.insertAdjacentHTML(
       "beforeend",

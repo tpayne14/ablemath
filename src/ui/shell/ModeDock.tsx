@@ -13,6 +13,7 @@ import {
 import { ToolButton, Tooltip } from "../base";
 import { setRef } from "../base/behaviour";
 import { BUTTON_BASE, HOVER, ICON, ISLAND, PRESSED, UNAVAILABLE } from "../base/styles";
+import { useScrollEdges } from "./useScrollEdges";
 import { useShortWindow } from "./useShortWindow";
 
 /** Extra attributes a tool's button takes: handlers (a drag onto the board) and `data-*` hooks for specs. */
@@ -45,6 +46,10 @@ export interface ModeTool {
   /** Handlers and `data-*` attributes for the button (`data-geometry-tool`). */
   buttonProps?: ModeButtonProps;
   disabled?: boolean;
+  /** Its picture says its name (a tile with "+x²" beside it): no name under it at the bigger button sizes. */
+  named?: boolean;
+  /** Something to do, not a tool to be in hand (add a tile): never pressed. */
+  action?: boolean;
 }
 
 export interface ModeFlyout {
@@ -129,6 +134,8 @@ export function ModeDock({
   const [focusIn, setFocusIn] = useState<string | null>(null);
   const [seen, setSeen] = useState({ active, reset: resetSignal });
   const nav = useRef<HTMLElement | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  useScrollEdges(scroller);
   const shortWindow = useShortWindow();
   const short = shortWindow && !side;
   const flyouts = groups.flat().filter(isFlyout);
@@ -155,7 +162,11 @@ export function ModeDock({
   const isOpen = shown !== null;
   useEffect(() => onFlyoutChange?.(isOpen), [isOpen, onFlyoutChange]);
 
+  // A tool chosen with its key is brought into view. (Not as the mode opens: the dock starts at its start.)
+  const shownTool = useRef(active);
   useEffect(() => {
+    if (shownTool.current === active) return;
+    shownTool.current = active;
     nav.current
       ?.querySelector<HTMLElement>("[aria-pressed=true]")
       ?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
@@ -164,6 +175,7 @@ export function ModeDock({
   const divider = (
     <span
       aria-hidden="true"
+      data-scan-break=""
       className={
         side ? "mx-1.5 my-1 h-px shrink-0 self-stretch bg-line" : "mx-1 my-1.5 w-px shrink-0 self-stretch bg-line"
       }
@@ -215,47 +227,51 @@ export function ModeDock({
           aria-label={label}
           data-floating-bar=""
           data-testid={testId}
-          className={`${ISLAND} ${side ? "max-h-full flex-col overflow-y-auto" : "max-w-full overflow-x-auto"} ${drop ? "pointer-events-none" : ""} ${className}`}
+          className={`${ISLAND} ${side ? "max-h-full flex-col overflow-y-auto" : "max-w-full"} ${drop ? "pointer-events-none" : ""} ${className}`}
         >
-          <div
-            role="group"
-            aria-label={label}
-            className={`flex items-center gap-(--mc-size-gap) ${side ? "h-max flex-col" : "w-max"}`}
-          >
-            {groups.map((group, g) => (
-              <Fragment key={g}>
-                {g ? divider : null}
-                {group.map((item) =>
-                  isFlyout(item) ? (
-                    <FlyoutButton
-                      key={item.flyout}
-                      item={item}
-                      active={active}
-                      chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
-                      onSelect={onSelect}
-                      shown={shown === item.flyout}
-                      beside={short}
-                      side={side}
-                      names={trayNames}
-                      takeFocus={focusIn === item.flyout}
-                      onFocused={() => setFocusIn(null)}
-                      onOpen={(focus) => open(item.flyout, focus)}
-                      onClose={close}
-                    />
-                  ) : (
-                    <ToolItem
-                      key={item.id}
-                      tool={item}
-                      active={active}
-                      onSelect={onSelect}
-                      side={side}
-                      // A toggle (Sliders) is not another kind of tool.
-                      onChoose={item.pressed === undefined ? () => setPeek(null) : undefined}
-                    />
-                  ),
-                )}
-              </Fragment>
-            ))}
+          {/* Along the bottom, tools that don't fit are one row that scrolls sideways and fades where there is more. The
+              scroller's own padding keeps the chosen tool's glow and the focus ring from being cut off. */}
+          <div ref={scroller} className={side ? "contents" : "mc-scroll-fade -m-1.5 min-w-0 overflow-x-auto p-1.5"}>
+            <div
+              role="group"
+              aria-label={label}
+              className={`flex items-center gap-(--mc-size-gap) ${side ? "h-max flex-col" : "w-max"}`}
+            >
+              {groups.map((group, g) => (
+                <Fragment key={g}>
+                  {g ? divider : null}
+                  {group.map((item) =>
+                    isFlyout(item) ? (
+                      <FlyoutButton
+                        key={item.flyout}
+                        item={item}
+                        active={active}
+                        chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
+                        onSelect={onSelect}
+                        shown={shown === item.flyout}
+                        beside={short}
+                        side={side}
+                        names={trayNames}
+                        takeFocus={focusIn === item.flyout}
+                        onFocused={() => setFocusIn(null)}
+                        onOpen={(focus) => open(item.flyout, focus)}
+                        onClose={close}
+                      />
+                    ) : (
+                      <ToolItem
+                        key={item.id}
+                        tool={item}
+                        active={active}
+                        onSelect={onSelect}
+                        side={side}
+                        // A toggle (Sliders) is not another kind of tool.
+                        onChoose={item.pressed === undefined && !item.action ? () => setPeek(null) : undefined}
+                      />
+                    ),
+                  )}
+                </Fragment>
+              ))}
+            </div>
           </div>
         </nav>
         {drop ? (
@@ -345,15 +361,16 @@ function ToolItem({
   return (
     <ToolButton
       look="dock"
-      nameBySize
+      nameBySize={!tool.named}
+      iconOnly={tool.named}
       label={tool.label}
       icon={tool.icon}
-      pressed={tool.pressed ?? active === tool.id}
+      pressed={tool.action ? null : (tool.pressed ?? active === tool.id)}
       shortcut={tool.key}
       aria-keyshortcuts={tool.key}
       disabled={tool.disabled}
       tooltipPlacement={side ? "side" : undefined}
-      className="shrink-0 touch-none select-none"
+      className={`shrink-0 touch-none select-none ${tool.named ? "px-1! py-0!" : ""}`}
       {...tool.buttonProps}
       onClick={(e) => {
         detail.current = e.detail;

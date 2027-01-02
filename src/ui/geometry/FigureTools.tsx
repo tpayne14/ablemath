@@ -20,7 +20,7 @@ import { parseTypedNumber } from "../../math/format";
 import { Button, Switch } from "../base";
 import { FIELD_LOOK, FIELD_SIZE, NumberField } from "../fields";
 import { PointFields } from "../inspector/PieceRow";
-import { LINE, LINE_BUTTON, LINE_INPUT, LINE_LABEL } from "./lines";
+import { LINE, LINE_BUTTON, LINE_INPUT, LINE_LABEL } from "../lines";
 
 const SELECT = `${FIELD_SIZE} w-0 min-w-28 flex-1 ${FIELD_LOOK}`;
 const SMALL = "text-(length:--mc-text-sm) leading-snug";

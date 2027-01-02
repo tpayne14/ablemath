@@ -5,7 +5,7 @@ import { Button, CloseButton, ToggleButton } from "../base";
 import { POPUP, TRAY } from "../base/styles";
 import { useCloseOnOutsidePress, type Spot } from "../floatingMenu";
 import { AT_ITS_SIDE, usePlacedBeside, type MenuRoom } from "../shell/menuPlace";
-import { LINE, LINE_BUTTON, LINE_INPUT, LINE_LABEL } from "./lines";
+import { LINE, LINE_BUTTON, LINE_INPUT, LINE_LABEL } from "../lines";
 
 /**
  * A measurement's own options (docs/geometry-spec.md, sections 4.3 and 5), in a small panel beside the figure, so the

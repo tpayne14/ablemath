@@ -83,16 +83,14 @@ describe("SolveSteps on the board", () => {
     useSettings.setState({ solveHints: true });
   });
 
-  it("takes back the last line from More and stops", async () => {
+  it("takes back the last line with Previous step, and Done stops", async () => {
     const user = userEvent.setup();
     const { actions, eq, rerender, store, onClose } = setup();
     act(() => void actions.addSolveStep(eq.id, "2x = 4", "x"));
     rerender();
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Take back" }));
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
     expect(store.getState().doc.objects[eq.id]).not.toHaveProperty("solving");
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Stop step by step" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -245,14 +243,13 @@ describe("SolveSteps on a system of equations (P12)", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("keeps the steps on the system and takes the last back from More", async () => {
+  it("keeps the steps on the system and takes the last back with Previous step", async () => {
     const user = userEvent.setup();
     const { actions, sys, rerender, store } = setupSystem();
     act(() => void actions.addSolveStep(sys.id, "\\begin{cases}y=2x+1\\\\x+2x+1=7\\end{cases}", "system"));
     rerender();
     expect((store.getState().doc.objects[sys.id] as System).solving?.steps).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Take back" }));
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
     expect(store.getState().doc.objects[sys.id]).not.toHaveProperty("solving");
   });
 

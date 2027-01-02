@@ -290,24 +290,24 @@ A large mode of its own (biggest single file), with its own dock and panels.
 
 ## Batch 8: Step-by-step solving, algebra tiles, X-box
 
-- [ ] **Batch 8 done** (all items ticked and its checks pass)
+- [x] **Batch 8 done** (all items ticked and its checks pass)
 
 The three "work through it" tools; each takes over the screen or the object and has its own bar.
 **Shared:** math fields (Batch 5), mode shell (Batch 6). **Depends on:** 1 to 6.
-**Check:** e2e `solving`, `solving-access`, `step-by-step`, `algebra-tiles`, `tile-mode`, `tile-access`, `tile-link`, `tile-pickup`, `x-box`, `question-box`; unit `src/ui/solving/SolveSteps.test.tsx`, `src/ui/tiles/*.test.ts`, `src/doc/tile*`, `xbox`, `src/math/solving.test.ts`.
+**Check:** e2e `solving`, `solving-access`, `step-by-step`, `algebra-tiles`, `tile-mode`, `tile-access`, `tile-link`, `tile-pickup`, `tiles-laptop`, `x-box`, `question-box`; unit `src/ui/solving/SolveSteps.test.tsx`, `src/ui/tiles/*.test.ts`, `src/doc/tile*`, `xbox`, `src/math/solving.test.ts`.
 
-- [ ] **Step-by-step solving screen (steps, next line, Check)** · All · Details → Start step by step, command, voice · `src/ui/solving/SolveSteps.tsx` · two sides, system, relation menu, right/not yet marks, taken back lines, "Change the equation…"
-- [ ] **Step-by-step hints ("Hint", "Another hint", "Show me the next step")** · All unless the teacher turns hints off · in solving · `SolveSteps.tsx` · hint count; "Hints are off in Settings."
-- [ ] **Step-by-step tool bar (Previous step, Read, More: Take back, Back to start)** · All · · `SolveSteps.tsx` · math keys row · BK
-- [ ] **Details: "Start step by step" / "Go on" / "Take away the steps"** · All · Details · `src/ui/inspector/SolveSection.tsx`
-- [ ] **Algebra tiles mat on the board** · All · Add → Algebra tiles · `canvas/svg/tileDrawing.tsx`, `objects.tsx` · "No tiles yet"; Plain mat, Equation mat, Area frame
-- [ ] **Tile mode (tray, mat, "Tiles say …", totals)** · All · Enter on a mat · `src/ui/tiles/TileMode.tsx` · tray drag or tap, selection, Read tiles, Stop · VO, SW, DW
-- [ ] **Tile actions (Flip F, Rotate R, Delete, Take away)** · All · select a tile · `TileMode.tsx`, `tiles/tileBarPlacement.ts`
-- [ ] **Zero pairs (highlight, "Remove zero pairs")** · All · in tile mode · `TileMode.tsx`
-- [ ] **Tile put-here targets (keyboard and switch placement)** · All · pick up a tile · `TileMode.tsx`
-- [ ] **Tile link status with an equation** · All · mats made from an equation · `src/doc/tileLink.ts`
-- [ ] **X-box object and Details (boxes, +1/−1, Hint, Write factored form, Clear)** · All · Show as → An X-box, or Add · `src/ui/inspector/XBoxDetails.tsx`, `canvas/svg/objects.tsx` · "Factored form: …", empty boxes
-- [ ] **Question box on a board (a class question placed on it)** · S, T · assignment boards · `canvas/svg/QuestionBoxView.tsx`, `src/doc/questionSlot.ts` · "Enter into the question" (content in Batch 13 and 17)
+- [x] **Step-by-step solving screen (steps, next line, Check)** · All · Details → Start step by step, command, voice · `src/ui/solving/SolveSteps.tsx` · two sides, system, relation menu, right/not yet marks, taken back lines, "Change the equation…"
+- [x] **Step-by-step hints ("Hint", "Another hint", "Show me the next step")** · All unless the teacher turns hints off · in solving · `SolveSteps.tsx` · hint count; "Hints are off in Settings."
+- [x] **Step-by-step tool bar (Previous step, Read, More: Back to start, signs)** · All · · `SolveSteps.tsx` · one bar with Done at its end; Check is on the line · BK
+- [x] **Details: "Start step by step" / "Go on" / "Take away the steps"** · All · Details · `src/ui/inspector/SolveSection.tsx`
+- [x] **Algebra tiles mat on the board** · All · Add → Algebra tiles · `canvas/svg/tileDrawing.tsx`, `objects.tsx` · "No tiles yet"; Plain mat, Equation mat, Area frame
+- [x] **Tile mode (tray, mat, "Tiles say …", totals)** · All · Enter on a mat · `src/ui/tiles/TileMode.tsx` · tools at the side on a laptop, drag or tap, selection, Read tiles, Stop · VO, SW, DW
+- [x] **Tile actions (Flip F, Rotate R, Delete, Take away)** · All · select a tile · `TileMode.tsx`, `tiles/tileBarPlacement.ts`
+- [x] **Zero pairs (highlight, "Remove zero pairs")** · All · in tile mode · `TileMode.tsx`
+- [x] **Tile put-here targets (keyboard and switch placement)** · All · pick up a tile · `TileMode.tsx`
+- [x] **Tile link status with an equation** · All · mats made from an equation · `src/doc/tileLink.ts`
+- [x] **X-box object and Details (boxes, +1/−1, Hint, Write factored form, Clear)** · All · Show as → An X-box, or Add · `src/ui/inspector/XBoxDetails.tsx`, `canvas/svg/objects.tsx` · "Factored form: …", empty boxes
+- [x] **Question box on a board (a class question placed on it)** · S, T · assignment boards · `canvas/svg/QuestionBoxView.tsx`, `src/doc/questionSlot.ts` · "Enter into the question" (content in Batch 13 and 17)
 
 ## Batch 9: Accessibility input surfaces
 

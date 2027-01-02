@@ -37,15 +37,15 @@ import {
   type SolveKey,
 } from "../../voice/solvingCommands";
 import { Button, Menu, type MenuItem } from "../base";
-import { ISLAND } from "../base/styles";
 import { useCanvasZoom } from "../canvasZoom";
 import { focusField } from "../focusField";
+import { EditorBar } from "../math/EditorBar";
 import { EquationView } from "../math/EquationView";
 import { MathInsertKeys } from "../math/InsertKeys";
 import { manageKeyboard } from "../math/keyboardPolicy";
 import { onVirtualReturn } from "../math/virtualReturn";
 import { useKeyboardInset } from "../math/useKeyboardInset";
-import { visibleBoardArea } from "../visibleBoard";
+import { boardSides, visibleBoardArea } from "../visibleBoard";
 import { plainLetters } from "../../math/mathlive-setup";
 
 export interface SolveStepsProps {
@@ -73,7 +73,7 @@ export function PhraseView({ phrase, glossary = false }: { phrase: Phrase; gloss
         ) : (
           <span key={i}>
             <span aria-hidden="true">
-              <EquationView latex={part.math} fontSize={PHRASE_SIZE} decorative className="align-middle" />
+              <EquationView latex={part.math} fontSize={PHRASE_SIZE} decorative className="align-baseline" />
             </span>
             <span className="sr-only">{speakLatex(part.math) || part.math}</span>
           </span>
@@ -95,6 +95,12 @@ function partsOf(latex: string) {
   const split = splitRelation(latex);
   return split ? split : { left: latex, relation: "", right: "" };
 }
+
+/**
+ * Ends what is being typed in a box. MathLive keeps the last keys to turn "xx" into × and "pi" into π, and it keeps them
+ * when the box is emptied for the next line: "2x", Enter, "x" came out as "2 ×". Any command of its own clears them.
+ */
+const forgetKeys = (box: MathfieldElement) => void box.executeCommand("moveToMathfieldEnd");
 
 type Mark = "ok" | "wrong" | null;
 
@@ -264,7 +270,11 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
     }
     // Right or wrong, the line stays and the next one opens under it ("Keep it anyway" is the default now).
     actions.addSolveStep(equation.id, latex, variable);
-    for (const box of [left, right, left2, right2]) if (box.current) box.current.value = "";
+    for (const box of [left, right, left2, right2]) {
+      if (!box.current) continue;
+      forgetKeys(box.current);
+      box.current.value = "";
+    }
     setDraftEmpty(true);
     setUnreadable(false);
     if (left.current) focusField(left.current, inMenu);
@@ -377,6 +387,18 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
         el.removeEventListener("focusin", onFocusBox);
       });
       const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // To the next box at once. MathLive moves the focus a moment later, on a timer, and what a quick hand typed
+          // in that moment went into the box just left. (An empty place in the math itself is Tab's first.)
+          const boxes = [left, right, left2, right2].flatMap((b) => b.current ?? []);
+          const next = boxes[boxes.indexOf(el) + (e.shiftKey ? -1 : 1)];
+          if (!next || el.value.includes("\\placeholder")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          forgetKeys(el);
+          focusField(next);
+          return;
+        }
         if (e.key !== "Enter" || e.shiftKey) return;
         e.preventDefault();
         e.stopPropagation();
@@ -460,14 +482,18 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
     let timer = 0;
     const show = () => {
       frame = 0;
-      // The card is no wider than the board that can be seen, so the solved and hint text wraps rather than running
-      // under a drawer.
-      const wide = visibleBoardArea();
-      if (wide) el.style.maxWidth = `${Math.max(240, wide.right - wide.left - 16)}px`;
-      const box = el.getBoundingClientRect();
-      const shown = { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
       const area = visibleBoardArea();
-      if (!area || box.width <= 0 || box.height <= 0) return;
+      const sides = boardSides();
+      // The card is no wider than the board that can be seen, so the solved and hint text wraps rather than running
+      // under a drawer. Its bar floats, so it has the board's whole width, which is what it measures itself by.
+      el.style.maxWidth = `${Math.max(240, sides.right - sides.left - 16)}px`;
+      const cardBox = card.current;
+      if (area && cardBox) cardBox.style.maxWidth = `${Math.max(240, area.right - area.left - 16)}px`;
+      const all = el.getBoundingClientRect();
+      if (!area || !cardBox || all.width <= 0 || all.height <= 0) return;
+      // With a bar too wide for that part of the board (a tablet held upright), it is the card that is brought into it.
+      const box = all.width <= area.right - area.left - 16 ? all : cardBox.getBoundingClientRect();
+      const shown = { left: box.left, top: all.top, right: box.right, bottom: all.bottom };
       // The card is as wide as the equation is on screen, so a long equation is zoomed out until it fits; the rest
       // of the card (lines, keys, bar) is the same size at any zoom, so that part is only panned into view.
       const own = canvas.current?.screenBounds(equation.id);
@@ -601,27 +627,44 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
   const fontSize = Math.max(14, equation.fontSize * zoom);
   const markFor = (mark: Mark) => (marksOn ? mark : null);
   const more: MenuItem[] = [
-    { label: "Take back", disabled: !steps.length, onSelect: takeBack, data: { "data-solve-take-back": "" } },
     { label: "Back to the start", disabled: !steps.length, onSelect: backToStart, data: { "data-solve-start": "" } },
     ...(hintsOn && hint?.kind === "hint" && hint.next
       ? [{ label: "Show me the next step", onSelect: showNextStep, data: { "data-solve-next": "" } } satisfies MenuItem]
       : []),
     ...(lastRelation !== "="
       ? RELATIONS.filter((r) => r.latex !== relation).map(
-          (r) =>
+          (r, i) =>
             ({
               label: `Use ${r.glyph} (${r.name})`,
               onSelect: () => setRelationChoice({ after: last, latex: r.latex }),
+              groupStart: i === 0,
             }) satisfies MenuItem,
         )
       : []),
     ...variables
       .filter((v) => v !== variable)
       .map(
-        (v) => ({ label: `Solve for ${v}`, onSelect: () => chooseVariable(v), groupStart: false }) satisfies MenuItem,
+        (v, i) =>
+          ({ label: `Solve for ${v}`, onSelect: () => chooseVariable(v), groupStart: i === 0 }) satisfies MenuItem,
       ),
-    { label: "Stop step by step", onSelect: onClose, data: { "data-solve-done": "" } },
   ];
+  /** Check, at the end of the line being written, where its mark will be. */
+  const checkButton = (
+    <Button
+      variant="primary"
+      icon={<Check size={18} />}
+      // The focus stays in the line: the next one is written next.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={check}
+      disabled={draftEmpty}
+      tooltip="Check this line (Enter)"
+      data-solve-check=""
+      className="px-3!"
+    >
+      {/* A phone has no room beside the line for the word. */}
+      <span className="max-md:sr-only">Check</span>
+    </Button>
+  );
 
   const cell = "py-1";
   // What the math suggestions row offers as the next step (roadmap 2.7): the hint's move, once it has a line to write.
@@ -640,13 +683,13 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
       data-solve-variable={variable}
       data-solve-suggest={suggestMove ?? undefined}
       data-keeps-editing=""
-      className="pointer-events-none fixed z-(--mc-z-bar) flex flex-col items-start gap-3 text-fg"
+      className="pointer-events-none fixed z-(--mc-z-bar) flex w-max flex-col items-start gap-2 text-fg"
       style={{ visibility: "hidden" }}
     >
       <div
         ref={card}
         data-testid="solve-card"
-        className="pointer-events-auto rounded-(--mc-radius-lg) border-2 border-accent bg-bg"
+        className="pointer-events-auto rounded-(--mc-radius-lg) border-2 border-solid border-accent bg-bg shadow-(--mc-shadow)"
         style={{ padding: PAD, fontSize }}
       >
         {problem ? (
@@ -686,7 +729,7 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
                             </span>
                           </>
                         )}
-                        <span className="justify-self-end ps-3">
+                        <span className="flex justify-self-end ps-4">
                           {r === 0 ? <MarkView mark={markFor(line.mark)} /> : null}
                         </span>
                       </Fragment>
@@ -741,8 +784,9 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
                     </span>
                   </>
                 )}
-                <span className="justify-self-end ps-3">
+                <span className="flex items-center gap-2 justify-self-end ps-4">
                   {unreadable ? <MarkView mark={markFor("wrong")} /> : null}
+                  {isSystem ? null : checkButton}
                 </span>
                 {isSystem ? (
                   <>
@@ -765,7 +809,7 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
                         data-testid="solve-right-2"
                       />
                     </span>
-                    <span />
+                    <span className="justify-self-end ps-4">{checkButton}</span>
                   </>
                 ) : null}
               </div>
@@ -775,14 +819,22 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
               <section
                 aria-label="Solved"
                 data-testid="solve-solved"
-                className="mt-2 text-(length:--mc-text-base) font-semibold text-muted"
+                data-anim="collapse"
+                className="mt-3 flex max-w-96 items-center gap-2 rounded-(--mc-radius) bg-ok-bg px-3 py-2 text-(length:--mc-text-base) leading-snug text-fg"
               >
-                <PhraseView phrase={solvedMessage(solved, variable, latex0)} />
+                <Check size={18} strokeWidth={3} aria-hidden="true" className="shrink-0 text-ok" />
+                <span>
+                  <PhraseView phrase={solvedMessage(solved, variable, latex0)} />
+                </span>
               </section>
             ) : null}
             {hintsOn && hint?.kind === "hint" && hintLevel > 0 && !solved ? (
-              <p data-testid="solve-hints" className="mt-2 text-(length:--mc-text-base) text-muted">
-                <span>Hint: </span>
+              <p
+                data-testid="solve-hints"
+                data-anim="collapse"
+                className="m-0 mt-3 max-w-90 text-(length:--mc-text-base) leading-snug text-fg"
+              >
+                <span className="text-muted">Hint: </span>
                 <PhraseView phrase={hintLevel === 1 ? hint.nudge : hint.move} glossary />
                 {hintLevel > 2 && hint.next ? (
                   <span> The next line is in the boxes. Press Enter to check it.</span>
@@ -790,7 +842,7 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
               </p>
             ) : null}
             {hintsOn && equation.solving?.hintsUsed ? (
-              <p data-testid="hints-used" className="mt-2 text-(length:--mc-text-base) text-muted">
+              <p data-testid="hints-used" className="m-0 mt-1 text-(length:--mc-text-sm) text-muted">
                 Hints used: {equation.solving.hintsUsed}
               </p>
             ) : null}
@@ -798,84 +850,67 @@ export function SolveSteps({ equation, actions, onClose, canvas, read }: SolveSt
         )}
       </div>
 
-      {problem ? null : (
-        // The same math keys as under a formula being typed, in an island of their own so the bar stays as wide as it was.
-        <div
-          role="toolbar"
-          aria-label="Math keys"
-          data-floating-bar=""
-          data-testid="solve-math-keys"
-          className={`${ISLAND} pointer-events-auto`}
-        >
-          <MathInsertKeys target={() => lastBox.current ?? left.current} />
-        </div>
-      )}
-      <div
-        role="toolbar"
-        aria-label="Equation tools"
+      {/* The bar every math editor has: the same math keys, then solving's own actions, then Done. */}
+      <EditorBar
+        label="Equation tools"
         data-floating-bar=""
         data-testid="solve-bar"
-        className={`${ISLAND} pointer-events-auto`}
+        className="pointer-events-auto"
+        onDone={onClose}
+        more={
+          <>
+            {hintsOn ? (
+              <Button
+                iconOnly
+                variant="quiet"
+                icon={<Lightbulb size={20} />}
+                aria-label={hintLevel >= 2 ? "Show me the next step" : hintLevel === 1 ? "Another hint" : "Hint"}
+                disabled={Boolean(problem) || !hint}
+                onClick={nextHint}
+                data-solve-hint=""
+              />
+            ) : null}
+            <Button
+              iconOnly
+              variant="quiet"
+              icon={<Undo2 size={20} />}
+              aria-label="Previous step"
+              disabled={Boolean(problem) || !steps.length}
+              onClick={takeBack}
+              data-solve-previous=""
+            />
+            {read.supported ? (
+              read.speaking ? (
+                <Button
+                  iconOnly
+                  variant="quiet"
+                  icon={<Square size={18} />}
+                  aria-label="Stop reading"
+                  onClick={read.stop}
+                />
+              ) : (
+                <Button
+                  iconOnly
+                  variant="quiet"
+                  icon={<Volume2 size={20} />}
+                  aria-label="Read the steps aloud"
+                  onClick={() => read.read(readAloud())}
+                />
+              )
+            ) : null}
+            <Menu iconOnly variant="quiet" icon={<MoreHorizontal size={20} />} aria-label="More" items={more} />
+          </>
+        }
       >
-        <Button
-          variant="primary"
-          icon={<Check size={20} />}
-          onClick={check}
-          disabled={Boolean(problem) || draftEmpty}
-          data-solve-check=""
-          className="min-h-(--mc-size-target-key)"
-        >
-          Check
-        </Button>
-        {hintsOn ? (
-          <Button
-            iconOnly
-            variant="quiet"
-            icon={<Lightbulb size={20} />}
-            aria-label={hintLevel >= 2 ? "Show me the next step" : hintLevel === 1 ? "Another hint" : "Hint"}
-            disabled={Boolean(problem) || !hint}
-            onClick={nextHint}
-            data-solve-hint=""
-          />
-        ) : null}
-        <Button
-          iconOnly
-          variant="quiet"
-          icon={<Undo2 size={20} />}
-          aria-label="Previous step"
-          disabled={Boolean(problem) || !steps.length}
-          onClick={takeBack}
-          data-solve-previous=""
-        />
-        {read.supported ? (
-          read.speaking ? (
-            <Button
-              iconOnly
-              variant="quiet"
-              icon={<Square size={18} />}
-              aria-label="Stop reading"
-              onClick={read.stop}
-            />
-          ) : (
-            <Button
-              iconOnly
-              variant="quiet"
-              icon={<Volume2 size={20} />}
-              aria-label="Read the steps aloud"
-              onClick={() => read.read(readAloud())}
-            />
-          )
-        ) : null}
-        <span aria-hidden="true" className="mx-1 my-1.5 w-px self-stretch bg-line" />
-        <Menu iconOnly variant="quiet" icon={<MoreHorizontal size={20} />} aria-label="More" items={more} />
-      </div>
+        {problem ? null : <MathInsertKeys target={() => lastBox.current ?? left.current} />}
+      </EditorBar>
     </div>
   );
 }
 
 /** The dashed rule between lines. */
 function Rule() {
-  return <div aria-hidden="true" className="col-span-full border-t border-dashed border-line" />;
+  return <div aria-hidden="true" className="col-span-full border-0 border-t border-dashed border-line" />;
 }
 
 /** A line's mark: a green check ("Correct") or a red X ("Not right yet") on a 28 px disc. Shapes, so not color alone. */
@@ -887,6 +922,7 @@ function MarkView({ mark }: { mark: Mark }) {
       role="img"
       aria-label={ok ? "Correct" : "Not right yet"}
       data-mark={mark}
+      data-anim="pop"
       className={`inline-flex size-7 items-center justify-center rounded-full ${ok ? "bg-ok-bg text-ok" : "bg-surface-2 text-danger"}`}
     >
       {ok ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <X size={16} strokeWidth={3} aria-hidden="true" />}

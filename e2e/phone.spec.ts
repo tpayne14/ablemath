@@ -34,11 +34,17 @@ test.describe("on a phone", () => {
     await page.mouse.click(195, 500);
     await expect(page.getByRole("heading", { name: /^Geometry:/ })).toBeVisible();
     const sidebar = page.getByTestId("geometry-sidebar");
-    const bar = await sidebar.evaluate((el) => ({
-      scrolls: el.scrollWidth > el.clientWidth,
-      height: el.getBoundingClientRect().height,
-    }));
+    // The row of tools scrolls inside its island, and fades at the end where there are more.
+    const bar = await sidebar.evaluate((el) => {
+      const row = el.querySelector(".mc-scroll-fade")!;
+      return {
+        scrolls: row.scrollWidth > row.clientWidth,
+        more: row.getAttribute("data-more"),
+        height: el.getBoundingClientRect().height,
+      };
+    });
     expect(bar.scrolls).toBe(true);
+    expect(bar.more).toBe("end");
     expect(bar.height).toBeLessThan(130);
     // The top bar is the heading's own row (the title, what to do next, and Done).
     const header = (await page

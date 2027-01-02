@@ -1,5 +1,5 @@
 import { CircleSlash2, FlipHorizontal2, RotateCw, Square, Trash2, Volume2, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { announce } from "../../a11y/announcer";
 import type { CanvasController } from "../../canvas";
 import { clipIdFor } from "../../canvas/svg/drawing";
@@ -41,24 +41,24 @@ import {
 import type { TileKind, TilePiece, TileSign, Tiles } from "../../doc/types";
 import { useMediaQuery } from "../../settings/settings";
 import { setModeCommands, type ModeCommands } from "../../voice/voice";
-import { Button, Tooltip } from "../base";
+import { Button } from "../base";
+import { ISLAND, MODE_CARD } from "../base/styles";
 import { FocusFrame } from "../shell/FocusFrame";
 import { KeyHint } from "../shell/KeyHint";
-import { ModeCorners } from "../shell/ModeCorners";
+import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
+import { ModeDock, type ModeDockItem } from "../shell/ModeDock";
+import { useModeLayout } from "../shell/modeLayout";
 import { ModeTop } from "../shell/ModeTop";
 import { ReadingStrip } from "../ReadingStrip";
 import { VoiceButton, VoiceStrip } from "../VoiceControls";
-import { hintFor } from "../hints";
+import type { Hint } from "../hints";
 import { placeTileBar, type Box } from "./tileBarPlacement";
 import { parseTileVoice, type TileWord } from "./tileVoice";
 
 /** Room around the enlarged mat, in pixels. */
-const MARGIN = 16;
-/** Room kept beside the mat for the zoom, undo and redo corners when the board is wide enough for it (pixels). */
-const SIDE = 64;
-/** The corners' buttons stand in these strips at the board's bottom corners (pixels), which the small bar keeps clear of. */
-const CORNER_LEFT = { width: 64, height: 190 };
-const CORNER_RIGHT = { width: 64, height: 120 };
+const MARGIN = 12;
+/** How round the mat's corners are (--mc-radius-lg). */
+const CARD_RADIUS = 12;
 /** How far the pointer must move before a press is a drag (pixels). */
 const DRAG_START = 5;
 /** The small bar's size, for placing it (pixels). */
@@ -74,7 +74,30 @@ const BANK: readonly { kind: TileKind; sign: TileSign }[] = [
   { kind: "xx", sign: "negative" },
 ];
 /** How big a tray tile is drawn: a 1 tile this many pixels across (so an x tile is 3.6 times as long). */
-const TRAY_UNIT = 16;
+const TRAY_UNIT = 10;
+
+const matIcon = (inside: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+    <rect x={3} y={4} width={18} height={16} rx={2.5} />
+    {inside}
+  </svg>
+);
+/** The three mats the tiles can lie on. */
+const MATS: readonly { id: Tiles["matLayout"]; label: string; what: string; icon: ReactNode }[] = [
+  { id: "plain", label: "Plain mat", what: "tiles go anywhere", icon: matIcon(null) },
+  {
+    id: "equation",
+    label: "Equation mat",
+    what: "two sides with an equals sign between them",
+    icon: matIcon(<path d="M9 10.5h6M9 13.5h6" />),
+  },
+  {
+    id: "area",
+    label: "Area frame",
+    what: "factors along the top and left edges, their product inside",
+    icon: matIcon(<path d="M9 4v16M3 10h18" />),
+  },
+];
 
 export interface TileModeProps {
   mat: Tiles;
@@ -122,18 +145,6 @@ type Drag =
       removing: boolean;
     };
 
-/** The strips at the board's bottom corners where the zoom, undo and redo buttons stand. */
-function cornerBoxes(stage: Box): Box[] {
-  return [
-    { left: stage.left, top: stage.top + stage.height - CORNER_LEFT.height, ...CORNER_LEFT },
-    {
-      left: stage.left + stage.width - CORNER_RIGHT.width,
-      top: stage.top + stage.height - CORNER_RIGHT.height,
-      ...CORNER_RIGHT,
-    },
-  ];
-}
-
 /** A client point as tile units on the mat whose card is at `card`. */
 function unitsAt(client: Point, card: Box | undefined, unitPx: number): Point {
   return card ? { x: (client.x - card.left) / unitPx, y: (client.y - card.top) / unitPx } : { x: 0, y: 0 };
@@ -173,6 +184,9 @@ const within = (p: Point, r: DOMRect | undefined | null) =>
 export function TileMode({ mat, link, actions, dark, onClose, canvas, read, history }: TileModeProps) {
   const titleId = useId();
   const phone = useMediaQuery("(width < 48rem)");
+  /** Taller than it is wide, a phone or a tablet: a tile's words go under its picture, so they all fit along the bottom. */
+  const upright = useMediaQuery("(max-aspect-ratio: 1/1)");
+  const touchOnly = useMediaQuery("(pointer: coarse) and (hover: none)");
   const name = displayName(mat);
   const variable = mat.variable ?? "x";
   const balanced = isBalanced(mat);
@@ -182,14 +196,15 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     if (wasBalanced.current && !balanced) announce("Not balanced");
     wasBalanced.current = balanced;
   }, [balanced]);
+  const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const trayRef = useRef<HTMLDivElement>(null);
-  const trashRef = useRef<HTMLDivElement>(null);
+  const trayRef = useRef<HTMLElement | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
-  const [trayHeight, setTrayHeight] = useState(72);
-  const [geo, setGeo] = useState<{ stage: Box; card: Box; tray: Box } | null>(null);
+  /** The stage as it was last measured: its size, and where it starts. */
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0, left: 0 });
+  /** Where things are on the screen: the stage, the mat, the tools, and the zoom and undo corners. */
+  const [geo, setGeo] = useState<{ stage: Box; card: Box; tray: Box; corners: Box[] } | null>(null);
   const [settled, setSettled] = useState(() => document.documentElement.dataset.motion === "reduce");
   const [zoom, setZoom] = useState(1);
   const [selectedIds, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -220,12 +235,12 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     };
     const measure = () => {
       setStageSize((p) =>
-        p.width === el.offsetWidth && p.height === el.offsetHeight
+        p.width === el.offsetWidth && p.height === el.offsetHeight && p.left === el.offsetLeft
           ? p
-          : { width: el.offsetWidth, height: el.offsetHeight },
+          : { width: el.offsetWidth, height: el.offsetHeight, left: el.offsetLeft },
       );
-      setTrayHeight(trayRef.current?.offsetHeight ?? 72);
-      const next = { stage: box(el), card: box(cardRef.current), tray: box(trayRef.current) };
+      const corners = [...(root.current?.querySelectorAll("[data-mode-corners] > *") ?? [])].map(box);
+      const next = { stage: box(el), card: box(cardRef.current), tray: box(trayRef.current), corners };
       setGeo((p) => (p && JSON.stringify(p) === JSON.stringify(next) ? p : next));
     };
     measureRef.current = measure;
@@ -242,6 +257,11 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
       window.removeEventListener("resize", measure);
     };
   }, []);
+
+  // The tools are at the side on a laptop, so the mat has the height (modeLayout.ts).
+  const layout = useModeLayout({ root, stage, content: mat.size, panel: false, margin: MARGIN });
+  const { side } = layout;
+  useLayoutEffect(() => measureRef.current(), [layout]);
 
   // Where things are on the screen is measured again after every change that could move them (a size that stays
   // the same can still move: the mat is centred).
@@ -266,20 +286,19 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     const board = document.getElementById("canvas-region")?.getBoundingClientRect();
     const area = stage.current?.getBoundingClientRect();
     if (!board || !area || !stageSize.width) return;
-    // The same room the card leaves, so the board's mat lies under the card.
-    const side = area.width > 600 ? SIDE : MARGIN;
     canvas.current?.zoomToObject(mat.id, {
       // Once the card is in sight it moves at once when the room changes (the sum's line appearing above it, say),
       // so the board's mat does too rather than gliding after it.
       atOnce: shownRef.current,
+      // The same room the card leaves, so the board's mat lies under the card.
       margin: {
-        left: area.left - board.left + side,
-        right: board.right - area.right + side,
+        left: area.left - board.left + MARGIN,
+        right: board.right - area.right + MARGIN,
         top: area.top - board.top + MARGIN,
-        bottom: board.bottom - area.bottom + 2 * MARGIN + trayHeight,
+        bottom: board.bottom - area.bottom + MARGIN,
       },
     });
-  }, [canvas, mat.id, stageSize.width, stageSize.height, trayHeight]);
+  }, [canvas, mat.id, stageSize.width, stageSize.height, stageSize.left]);
   useEffect(
     () => () => {
       canvas.current?.restoreView();
@@ -289,10 +308,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
 
   const fit = Math.max(
     0.1,
-    Math.min(
-      (stageSize.width - 2 * (stageSize.width > 600 ? SIDE : MARGIN)) / mat.size.width,
-      (stageSize.height - 3 * MARGIN - trayHeight) / mat.size.height,
-    ),
+    Math.min((stageSize.width - 2 * MARGIN) / mat.size.width, (stageSize.height - 2 * MARGIN) / mat.size.height),
   );
   const scale = fit * zoom;
   const unitPx = scale * mat.unit;
@@ -362,10 +378,9 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
   // ------------------------------------------------------------------ the pointer
 
   const toUnits = (client: Point): Point => unitsAt(client, latest.current.geo?.card, latest.current.unitPx);
-  /** Where the pointer is a place that takes tiles away: over the tray, over the trash spot, or off the mat. */
+  /** Where the pointer is a place that takes tiles away: over the tools, or anywhere off the mat. */
   const removesAt = (client: Point) =>
     within(client, trayRef.current?.getBoundingClientRect()) ||
-    within(client, trashRef.current?.getBoundingClientRect()) ||
     !within(client, cardRef.current?.getBoundingClientRect());
 
   const finishMove = (d: Extract<Drag, { kind: "move" }>, pointer: Point) => {
@@ -747,8 +762,6 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     return () => setModeCommands(null);
   }, []);
 
-  const hint = hintFor({ kind: "mode", mode: "tiles" })!;
-
   // ------------------------------------------------------------------ what is drawn
 
   const toNow = (p: Point) => unitsAt(p, geo?.card, unitPx);
@@ -768,7 +781,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
   const bankPreview = bankMoving && bankOverMat ? bankDrop(mat, bankMoving.tile, toNow(bankMoving.pointer)) : null;
   const edge: SnapEdge | null = moving?.snapped.edge ?? bankPreview?.snapped.edge ?? null;
   const box = drag?.kind === "box" && drag.moved ? drag : null;
-  const draggingTiles = drag?.kind === "move" && drag.moved;
+  const draggingTiles = drag?.kind === "move" && drag.moved ? drag : null;
   const idle = !drag && !carry;
   const faded = useMemo(
     () => (drag?.kind === "move" && drag.moved && drag.removing ? new Set(drag.ids) : undefined),
@@ -810,12 +823,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             width: r.w * unitPx + 12,
             height: r.h * unitPx + 12,
           };
-          const at = placeTileBar(sel, size, geo.stage, [
-            geo.tray,
-            ...tileBoxes,
-            ...cornerBoxes(geo.stage),
-            ...removeTaken,
-          ]);
+          const at = placeTileBar(sel, size, geo.stage, [geo.tray, ...tileBoxes, ...geo.corners, ...removeTaken]);
           removeTaken.push({ ...at, ...size });
           return { ...at, pair: r.pair };
         })
@@ -851,7 +859,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     const avoid = [
       geo.tray,
       ...others,
-      ...cornerBoxes(geo.stage),
+      ...geo.corners,
       ...removeAt.map((r) => ({ left: r.left, top: r.top, width: 44, height: 44 })),
     ];
     const area: Box = geo.stage;
@@ -886,8 +894,100 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
     announce(layout === "area" ? "Area frame" : layout === "equation" ? "Equation mat" : "Plain mat");
   };
 
+  const empty = Object.keys(mat.pieces).length === 0;
+  /** One short line for what is in hand now. */
+  const keyed = (key: string, text: string): Hint => (touchOnly ? [] : [{ key, text }]);
+  const hint: Hint = carry
+    ? [
+        { key: "Arrows", text: "choose a place" },
+        { key: "Space", text: "puts it there" },
+        { key: "Esc", text: "puts it back" },
+      ]
+    : draggingTiles
+      ? [{ text: "Drop it on the tools to take it away" }]
+      : selection.length && !touchOnly
+        ? [...(anyX ? keyed("R", "turns it") : []), ...keyed("F", "flips it"), ...keyed("Delete", "takes it away")]
+        : empty
+          ? [{ text: "Drag a tile onto the mat" }, { text: "or tap it to add one" }]
+          : [{ text: "Drag tiles together to join them" }, { text: "tap one to change it" }];
+
+  /** A tile in the tools: its picture, drawn as on the mat, and what it is worth. */
+  const picture = (tile: (typeof BANK)[number]): ReactNode => {
+    const dims = tileDims(tile.kind, false);
+    const label = `${tile.sign === "negative" ? "−" : "+"}${tile.kind === "xx" ? `${variable}²` : tile.kind === "x" ? variable : "1"}`;
+    return (
+      <span
+        className={`flex items-center justify-center ${upright ? "min-w-10 flex-col gap-1 pt-1 pb-2" : "w-20 gap-2"}`}
+      >
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center ${dark ? "mc-embed-dark" : ""}`}>
+          <svg width={dims.w * TRAY_UNIT + 4} height={dims.h * TRAY_UNIT + 4}>
+            <g transform="translate(2 2)">
+              <TileShape
+                piece={{ ...tile, x: 0, y: 0, turned: false }}
+                unit={TRAY_UNIT}
+                variable={mat.variable}
+                stroke={mat.style.stroke}
+                hatchId={hatch}
+                at={{ x: 0, y: 0 }}
+                bare
+              />
+            </g>
+          </svg>
+        </span>
+        <span className="text-(length:--mc-text-base) leading-none font-semibold">{label}</span>
+      </span>
+    );
+  };
+  // The tiles to add, the mat they are on, and the one thing done to all of them.
+  const groups: ModeDockItem[][] = [
+    BANK.map((tile) => ({
+      id: `${tile.kind}-${tile.sign}`,
+      // The name holds the visible "x²", so a voice user who says what they see is understood.
+      label: `Add a tile: ${nameOf(tile.kind, tile.sign, 1, variable)
+        .replace(/ tile$/, "")
+        .replace(" squared", "²")}`,
+      icon: picture(tile),
+      named: true,
+      action: true,
+      buttonProps: {
+        "data-testid": `bank-${tile.kind}-${tile.sign}`,
+        title: "Drag onto the mat, or tap to add",
+        onPointerDown: onTrayDown(tile),
+      },
+      // A press is handled on pointer down and up; this is a key, a switch or dwell "clicking" it.
+      onPress: ({ detail }) => {
+        if (detail === 0) run(addTiles(mat, tile.kind, tile.sign, 1), "Add tiles");
+      },
+    })),
+    MATS.map((m) => ({
+      id: m.id,
+      label: m.label,
+      icon: m.icon,
+      pressed: mat.matLayout === m.id,
+      onPress: () => setLayout(m.id),
+      buttonProps: { "data-testid": `mat-${m.id}`, title: `${m.label}: ${m.what}` },
+    })),
+    [
+      {
+        id: "zero-pairs",
+        label: "Remove zero pairs",
+        icon: <CircleSlash2 />,
+        action: true,
+        disabled: !pairs.length,
+        onPress: removePairs,
+        buttonProps: {
+          "data-testid": "remove-zero-pairs",
+          title: pairs.length
+            ? "Remove zero pairs: every positive and negative pair that touches"
+            : "Remove zero pairs: none are touching. Put a positive and a negative tile of one kind side by side",
+        },
+      },
+    ],
+  ];
+
   return (
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -895,7 +995,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
       data-keeps-editing=""
       className="absolute inset-0 z-(--mc-z-dialog) flex flex-col text-fg"
     >
-      <FocusFrame id={mat.id} canvas={canvas} onDone={onClose} catchPresses={false} />
+      <FocusFrame id={mat.id} canvas={canvas} onDone={onClose} catchPresses={false} radius={CARD_RADIUS} />
       <ModeTop
         titleId={titleId}
         heading={
@@ -910,7 +1010,8 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
         hint={
           <div className="flex flex-col items-center gap-0.5">
             {/* An empty mat says nothing: a lone "0" over the hint reads as a stray number. */}
-            {frame || Object.keys(mat.pieces).length > 0 ? (
+            {/* On a filled frame the line under it says the factors again, with their product. */}
+            {(frame || !empty) && !status.startsWith(sum) ? (
               <p
                 data-testid="tile-sum"
                 className="m-0 text-(length:--mc-text-base) font-bold text-fg"
@@ -922,7 +1023,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             {status ? (
               <p
                 data-testid="tile-status"
-                className="m-0 text-(length:--mc-text-base) text-fg"
+                className={`m-0 text-(length:--mc-text-base) text-fg ${status.startsWith(sum) ? "font-bold" : ""}`}
                 aria-description={link.status === "paused" ? link.why : undefined}
               >
                 {status}
@@ -955,10 +1056,11 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
       <div className="flex flex-col gap-1 empty:hidden">
         <ReadingStrip />
       </div>
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div data-mode-area="" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <VoiceStrip className="absolute inset-x-0 bottom-0 z-10 pb-2" />
         <div
           ref={stage}
+          style={layout.margins}
           className="relative min-h-0 min-w-0 flex-1 overflow-auto"
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) onClose();
@@ -969,272 +1071,215 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             style={{
               opacity: settled ? 1 : 0,
               // The same box the board's mat is zoomed into (see the zoom above), so the two lie one on the other.
-              marginTop: MARGIN + Math.max(0, (stageSize.height - 3 * MARGIN - trayHeight - cardH) / 2),
+              marginTop: MARGIN + Math.max(0, (stageSize.height - 2 * MARGIN - cardH) / 2),
               marginBottom: MARGIN,
             }}
           >
             <div
               ref={cardRef}
               data-testid="tile-card"
-              // In the dark themes it is drawn inverted, where a shadow would glow.
-              className={`relative mx-auto rounded-md bg-white ${dark ? "mc-embed-dark" : "shadow-(--mc-shadow)"}`}
-              style={{ width: cardW, height: cardH, color: "#1e1e1e" }}
+              className={`relative mx-auto ${MODE_CARD}`}
+              style={{ width: cardW, height: cardH }}
             >
-              <svg
-                ref={svgRef}
-                width={cardW}
-                height={cardH}
-                viewBox={`0 0 ${mat.size.width} ${mat.size.height}`}
-                role="img"
-                aria-label={`${name}: ${matText(mat)}`}
-                data-testid="tile-mat"
-                className="block touch-none select-none"
-                onPointerDown={onMatPointerDown}
+              {/* The mat is inverted in the dark themes, and not its card, whose shadow would glow. */}
+              <div
+                className={`relative size-full overflow-hidden bg-white ${dark ? "mc-embed-dark" : ""}`}
+                style={{ borderRadius: CARD_RADIUS, color: "#1e1e1e" }}
               >
-                <defs>
-                  <TileHatch id={hatch} stroke={mat.style.stroke} />
-                </defs>
-                <MatArea
-                  mat={mat}
-                  unit={mat.unit}
-                  width={mat.size.width}
-                  height={mat.size.height}
-                  stroke={mat.style.stroke}
-                  balanced={balanced}
-                />
-                <MatNotes mat={mat} unit={mat.unit} height={mat.size.height} stroke={mat.style.stroke} insideOnly />
-                <TilePieces
-                  pieces={shown}
-                  unit={mat.unit}
-                  variable={mat.variable}
-                  stroke={mat.style.stroke}
-                  hatchId={hatch}
-                  minFont={14 / scale}
-                  selected={selectedSet}
-                  faded={faded}
-                />
-                {pairRects.map((r) => (
-                  <rect
-                    key={r.pair.join("|")}
-                    data-part="zero-pair"
-                    data-testid="zero-pair"
-                    x={r.x * mat.unit - 5}
-                    y={r.y * mat.unit - 5}
-                    width={r.w * mat.unit + 10}
-                    height={r.h * mat.unit + 10}
-                    rx={7}
-                    fill="none"
+                <svg
+                  ref={svgRef}
+                  width={cardW}
+                  height={cardH}
+                  viewBox={`0 0 ${mat.size.width} ${mat.size.height}`}
+                  role="img"
+                  aria-label={`${name}: ${matText(mat)}`}
+                  data-testid="tile-mat"
+                  className="block touch-none select-none"
+                  onPointerDown={onMatPointerDown}
+                >
+                  <defs>
+                    <TileHatch id={hatch} stroke={mat.style.stroke} />
+                  </defs>
+                  <MatArea
+                    mat={mat}
+                    unit={mat.unit}
+                    width={mat.size.width}
+                    height={mat.size.height}
                     stroke={mat.style.stroke}
-                    strokeWidth={3}
-                    strokeDasharray="3 4"
-                    vectorEffect="non-scaling-stroke"
-                    pointerEvents="none"
+                    balanced={balanced}
                   />
-                ))}
-                {bankPreview ? (
-                  <g data-testid="tile-preview" pointerEvents="none">
-                    <TileShape
-                      piece={bankPreview.snapped.pieces.new!}
-                      unit={mat.unit}
-                      variable={mat.variable}
+                  <MatNotes mat={mat} unit={mat.unit} height={mat.size.height} stroke={mat.style.stroke} insideOnly />
+                  <TilePieces
+                    pieces={shown}
+                    unit={mat.unit}
+                    variable={mat.variable}
+                    stroke={mat.style.stroke}
+                    hatchId={hatch}
+                    minFont={14 / scale}
+                    selected={selectedSet}
+                    faded={faded}
+                  />
+                  {pairRects.map((r) => (
+                    <rect
+                      key={r.pair.join("|")}
+                      data-part="zero-pair"
+                      data-testid="zero-pair"
+                      x={r.x * mat.unit - 5}
+                      y={r.y * mat.unit - 5}
+                      width={r.w * mat.unit + 10}
+                      height={r.h * mat.unit + 10}
+                      rx={7}
+                      fill="none"
                       stroke={mat.style.stroke}
-                      hatchId={hatch}
-                      minFont={14 / scale}
-                      faded
+                      strokeWidth={3}
+                      strokeDasharray="3 4"
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
                     />
-                  </g>
-                ) : null}
-                {edge ? (
-                  <line
-                    data-testid="snap-edge"
-                    data-side={edge.side}
-                    x1={edge.x1 * mat.unit}
-                    y1={edge.y1 * mat.unit}
-                    x2={edge.x2 * mat.unit}
-                    y2={edge.y2 * mat.unit}
-                    stroke={mat.style.stroke}
-                    strokeWidth={6}
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                    pointerEvents="none"
-                  />
-                ) : null}
-                {box ? (
-                  <rect
-                    data-testid="tile-box"
-                    x={Math.min(box.start.x, box.now.x) * mat.unit}
-                    y={Math.min(box.start.y, box.now.y) * mat.unit}
-                    width={Math.abs(box.now.x - box.start.x) * mat.unit}
-                    height={Math.abs(box.now.y - box.start.y) * mat.unit}
-                    fill={mat.style.stroke}
-                    fillOpacity={0.08}
-                    stroke={mat.style.stroke}
-                    strokeWidth={2}
-                    strokeDasharray="5 4"
-                    vectorEffect="non-scaling-stroke"
-                    pointerEvents="none"
-                  />
-                ) : null}
-              </svg>
-              <div role="group" aria-label="Tiles on the mat" data-testid="tile-buttons">
-                {pieceList(shown).map((p) => {
-                  const r = pieceRect(p);
-                  const n = nameOf(p.kind, p.sign, 1, variable);
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      data-tile-button={p.id}
-                      data-dwell=""
-                      aria-label={`${n}, ${Math.floor(r.x / 2) + 1} across, ${Math.floor(r.y / 2) + 1} down. Press to pick up`}
-                      aria-pressed={selectedSet.has(p.id)}
-                      className="absolute touch-none rounded-sm focus-visible:outline-[3px] focus-visible:outline-offset-4"
-                      style={{ left: r.x * unitPx, top: r.y * unitPx, width: r.w * unitPx, height: r.h * unitPx }}
-                      onPointerDown={onMatPointerDown}
-                      onFocus={(e) => {
-                        // Reaching a tile by key picks it (for R, F and Delete); a press picks it in its own way.
-                        if (e.currentTarget.matches(":focus-visible") && !selectedSet.has(p.id))
-                          setSelected(new Set([p.id]));
-                      }}
-                      onClick={(e) => {
-                        // A key, a switch or dwell "clicks" a tile to pick it up; a press is a select or a drag.
-                        if (e.detail === 0) pickUp(p.id);
-                      }}
-                      onKeyDown={(e) =>
-                        arrow(
-                          e,
-                          { x: r.x + r.w / 2, y: r.y + r.h / 2 },
-                          pieceList(mat.pieces).map((o) => {
-                            const q = pieceRect(o);
-                            return { id: o.id, x: q.x + q.w / 2, y: q.y + q.h / 2 };
-                          }),
-                          (id) => document.querySelector<HTMLElement>(`[data-tile-button="${id}"]`)?.focus(),
-                        )
-                      }
+                  ))}
+                  {bankPreview ? (
+                    <g data-testid="tile-preview" pointerEvents="none">
+                      <TileShape
+                        piece={bankPreview.snapped.pieces.new!}
+                        unit={mat.unit}
+                        variable={mat.variable}
+                        stroke={mat.style.stroke}
+                        hatchId={hatch}
+                        minFont={14 / scale}
+                        faded
+                      />
+                    </g>
+                  ) : null}
+                  {edge ? (
+                    <line
+                      data-testid="snap-edge"
+                      data-side={edge.side}
+                      x1={edge.x1 * mat.unit}
+                      y1={edge.y1 * mat.unit}
+                      x2={edge.x2 * mat.unit}
+                      y2={edge.y2 * mat.unit}
+                      stroke={mat.style.stroke}
+                      strokeWidth={6}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
                     />
-                  );
-                })}
-              </div>
-              {carry ? (
-                <div role="group" aria-label="Places to put the tiles" data-testid="tile-spots">
-                  {carry.spots.map((spot, i) => {
-                    const placed = Object.values(applySpot(carried, spot)).map(pieceRect);
-                    const x0 = Math.min(...placed.map((r) => r.x));
-                    const y0 = Math.min(...placed.map((r) => r.y));
-                    const w = Math.max(...placed.map((r) => r.x + r.w)) - x0;
-                    const h = Math.max(...placed.map((r) => r.y + r.h)) - y0;
-                    const here = { x: x0 + w / 2, y: y0 + h / 2 };
-                    const inFocus = i === carry.index;
+                  ) : null}
+                  {box ? (
+                    <rect
+                      data-testid="tile-box"
+                      x={Math.min(box.start.x, box.now.x) * mat.unit}
+                      y={Math.min(box.start.y, box.now.y) * mat.unit}
+                      width={Math.abs(box.now.x - box.start.x) * mat.unit}
+                      height={Math.abs(box.now.y - box.start.y) * mat.unit}
+                      fill={mat.style.stroke}
+                      fillOpacity={0.08}
+                      stroke={mat.style.stroke}
+                      strokeWidth={2}
+                      strokeDasharray="5 4"
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                  ) : null}
+                </svg>
+                <div role="group" aria-label="Tiles on the mat" data-testid="tile-buttons">
+                  {pieceList(shown).map((p) => {
+                    const r = pieceRect(p);
+                    const n = nameOf(p.kind, p.sign, 1, variable);
                     return (
                       <button
-                        key={i}
+                        key={p.id}
                         type="button"
-                        data-testid="tile-spot"
-                        data-spot-index={i}
-                        data-current={inFocus ? "" : undefined}
-                        aria-label={`Put here: ${describeSpot(mat, carried, spot)}`}
-                        className={`absolute rounded-sm border-dashed bg-transparent focus-visible:outline-[3px] focus-visible:outline-offset-2 ${inFocus ? "border-4" : "border-2"}`}
-                        style={{
-                          left: x0 * unitPx,
-                          top: y0 * unitPx,
-                          width: w * unitPx,
-                          height: h * unitPx,
-                          borderColor: mat.style.stroke,
+                        data-tile-button={p.id}
+                        data-dwell=""
+                        aria-label={`${n}, ${Math.floor(r.x / 2) + 1} across, ${Math.floor(r.y / 2) + 1} down. Press to pick up`}
+                        aria-pressed={selectedSet.has(p.id)}
+                        className="absolute touch-none rounded-sm focus-visible:outline-[3px] focus-visible:outline-offset-4"
+                        style={{ left: r.x * unitPx, top: r.y * unitPx, width: r.w * unitPx, height: r.h * unitPx }}
+                        onPointerDown={onMatPointerDown}
+                        onFocus={(e) => {
+                          // Reaching a tile by key picks it (for R, F and Delete); a press picks it in its own way.
+                          if (e.currentTarget.matches(":focus-visible") && !selectedSet.has(p.id))
+                            setSelected(new Set([p.id]));
                         }}
-                        onFocus={() => {
-                          setCarry((c) => (c ? { ...c, index: i } : c));
-                          if (skipSpotSay.current) skipSpotSay.current = false;
-                          else announce(describeSpot(mat, carried, spot));
+                        onClick={(e) => {
+                          // A key, a switch or dwell "clicks" a tile to pick it up; a press is a select or a drag.
+                          if (e.detail === 0) pickUp(p.id);
                         }}
-                        onPointerEnter={() => setCarry((c) => (c ? { ...c, index: i } : c))}
-                        onClick={() => putDown(i)}
                         onKeyDown={(e) =>
                           arrow(
                             e,
-                            here,
-                            carry.spots.map((o, j) => {
-                              const rs = Object.values(applySpot(carried, o)).map(pieceRect);
-                              const ox = Math.min(...rs.map((r) => r.x));
-                              const oy = Math.min(...rs.map((r) => r.y));
-                              return {
-                                id: String(j),
-                                x: ox + (Math.max(...rs.map((r) => r.x + r.w)) - ox) / 2,
-                                y: oy + (Math.max(...rs.map((r) => r.y + r.h)) - oy) / 2,
-                              };
+                            { x: r.x + r.w / 2, y: r.y + r.h / 2 },
+                            pieceList(mat.pieces).map((o) => {
+                              const q = pieceRect(o);
+                              return { id: o.id, x: q.x + q.w / 2, y: q.y + q.h / 2 };
                             }),
-                            (id) =>
-                              document
-                                .querySelector<HTMLElement>(`[data-testid="tile-spot"][data-spot-index="${id}"]`)
-                                ?.focus(),
+                            (id) => document.querySelector<HTMLElement>(`[data-tile-button="${id}"]`)?.focus(),
                           )
                         }
                       />
                     );
                   })}
                 </div>
-              ) : null}
-              {draggingTiles ? (
-                <div
-                  ref={trashRef}
-                  data-testid="tile-trash"
-                  className={`pointer-events-none absolute end-2 bottom-2 flex min-h-(--mc-size-target) items-center gap-2 rounded-(--mc-radius-lg) border-2 border-dashed px-3 text-(length:--mc-text-base) font-bold ${
-                    drag.removing ? "border-fg bg-fg text-bg" : "border-fg bg-white text-fg"
-                  }`}
-                >
-                  <Trash2 size={20} aria-hidden="true" />
-                  Take away
-                </div>
-              ) : null}
-            </div>
-            <div
-              ref={trayRef}
-              role="group"
-              aria-label="Tile tray"
-              data-testid="tile-tray"
-              className="mx-auto mt-2 flex w-fit flex-wrap items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-2 text-fg shadow-(--mc-shadow)"
-              // As wide as the room, never as wide as the mat: the mat's size comes from the tray's height, so a tray
-              // that wrapped by the mat's width made the two chase each other and the whole screen flickered (the
-              // owner's report, 1 January 2027).
-              style={{ maxWidth: Math.max(0, stageSize.width - 2 * (stageSize.width > 600 ? SIDE : MARGIN)) }}
-            >
-              {BANK.map((tile) => {
-                const label = `${tile.sign === "negative" ? "−" : "+"}${tile.kind === "xx" ? `${variable}²` : tile.kind === "x" ? variable : "1"}`;
-                // The name holds the visible "x²", so a voice user who says what they see is understood.
-                const said = nameOf(tile.kind, tile.sign, 1, variable)
-                  .replace(/ tile$/, "")
-                  .replace(" squared", "²");
-                const dims = tileDims(tile.kind, false);
-                return (
-                  <Tooltip key={`${tile.kind}-${tile.sign}`} label="Drag onto the mat, or tap to add">
-                    <button
-                      type="button"
-                      data-testid={`bank-${tile.kind}-${tile.sign}`}
-                      aria-label={`Add a tile: ${said}`}
-                      className="flex min-h-(--mc-size-target) touch-none select-none items-center gap-2 rounded-md border border-line bg-bg px-2 text-(length:--mc-text-base) font-bold hover:bg-selected focus-visible:outline-2 focus-visible:outline-offset-2"
-                      onPointerDown={onTrayDown(tile)}
-                      onClick={(e) => {
-                        // A press is handled on pointer down and up; this is a key, a switch or dwell "clicking" it.
-                        if (e.detail === 0) run(addTiles(mat, tile.kind, tile.sign, 1), "Add tiles");
-                      }}
-                    >
-                      <svg width={dims.w * TRAY_UNIT + 4} height={dims.h * TRAY_UNIT + 4} aria-hidden="true">
-                        <g transform="translate(2 2)">
-                          <TileShape
-                            piece={{ ...tile, x: 0, y: 0, turned: false }}
-                            unit={TRAY_UNIT}
-                            variable={mat.variable}
-                            stroke={mat.style.stroke}
-                            hatchId={hatch}
-                            at={{ x: 0, y: 0 }}
-                            bare
-                          />
-                        </g>
-                      </svg>
-                      <span>{label}</span>
-                    </button>
-                  </Tooltip>
-                );
-              })}
+                {carry ? (
+                  <div role="group" aria-label="Places to put the tiles" data-testid="tile-spots">
+                    {carry.spots.map((spot, i) => {
+                      const placed = Object.values(applySpot(carried, spot)).map(pieceRect);
+                      const x0 = Math.min(...placed.map((r) => r.x));
+                      const y0 = Math.min(...placed.map((r) => r.y));
+                      const w = Math.max(...placed.map((r) => r.x + r.w)) - x0;
+                      const h = Math.max(...placed.map((r) => r.y + r.h)) - y0;
+                      const here = { x: x0 + w / 2, y: y0 + h / 2 };
+                      const inFocus = i === carry.index;
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          data-testid="tile-spot"
+                          data-spot-index={i}
+                          data-current={inFocus ? "" : undefined}
+                          aria-label={`Put here: ${describeSpot(mat, carried, spot)}`}
+                          className={`absolute rounded-sm border-dashed bg-transparent focus-visible:outline-[3px] focus-visible:outline-offset-2 ${inFocus ? "border-4" : "border-2"}`}
+                          style={{
+                            left: x0 * unitPx,
+                            top: y0 * unitPx,
+                            width: w * unitPx,
+                            height: h * unitPx,
+                            borderColor: mat.style.stroke,
+                          }}
+                          onFocus={() => {
+                            setCarry((c) => (c ? { ...c, index: i } : c));
+                            if (skipSpotSay.current) skipSpotSay.current = false;
+                            else announce(describeSpot(mat, carried, spot));
+                          }}
+                          onPointerEnter={() => setCarry((c) => (c ? { ...c, index: i } : c))}
+                          onClick={() => putDown(i)}
+                          onKeyDown={(e) =>
+                            arrow(
+                              e,
+                              here,
+                              carry.spots.map((o, j) => {
+                                const rs = Object.values(applySpot(carried, o)).map(pieceRect);
+                                const ox = Math.min(...rs.map((r) => r.x));
+                                const oy = Math.min(...rs.map((r) => r.y));
+                                return {
+                                  id: String(j),
+                                  x: ox + (Math.max(...rs.map((r) => r.x + r.w)) - ox) / 2,
+                                  y: oy + (Math.max(...rs.map((r) => r.y + r.h)) - oy) / 2,
+                                };
+                              }),
+                              (id) =>
+                                document
+                                  .querySelector<HTMLElement>(`[data-testid="tile-spot"][data-spot-index="${id}"]`)
+                                  ?.focus(),
+                            )
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
@@ -1288,7 +1333,8 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             aria-label="Tile actions"
             data-testid="tile-bar"
             data-floating-bar=""
-            className="fixed z-(--mc-z-bar) flex items-center justify-center gap-2 rounded-(--mc-radius-lg) border border-line bg-raised p-1.5 shadow-(--mc-shadow)"
+            data-anim="pop"
+            className={`${ISLAND} fixed z-(--mc-z-bar) justify-center shadow-(--mc-shadow)!`}
             style={{ left: barAt.left, top: barAt.top, width: barAt.width }}
           >
             <Button icon={<FlipHorizontal2 size={20} />} onClick={doFlip} data-testid="tile-flip" shortcut="F">
@@ -1299,48 +1345,38 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
                 Rotate
               </Button>
             ) : null}
-            <Button icon={<Trash2 size={20} />} onClick={doDelete} data-testid="tile-delete" shortcut="Delete">
+            <Button
+              icon={<Trash2 size={20} />}
+              onClick={doDelete}
+              data-testid="tile-delete"
+              shortcut="Delete"
+              className="not-aria-disabled:hover:text-danger"
+            >
               Delete
             </Button>
           </div>
         ) : null}
-        <div className={`relative z-[1] flex justify-center px-3 ${phone ? "pb-[4.5rem]" : "pb-3"}`}>
-          <div role="group" aria-label="Tile tools" data-testid="tile-dock" className="flex items-center gap-2">
-            <Button
-              icon={<CircleSlash2 size={20} aria-hidden="true" />}
-              disabled={!pairs.length}
-              onClick={removePairs}
-              tooltip={
-                pairs.length
-                  ? "Take away every positive and negative pair that touches"
-                  : "No zero pairs are touching: put a positive and a negative tile of one kind side by side"
-              }
-              data-testid="remove-zero-pairs"
-              className="border border-line bg-raised shadow-(--mc-shadow)"
-            >
-              Remove zero pairs
-            </Button>
-            {(["plain", "equation", "area"] as const).map((layout) => (
-              <Button
-                key={layout}
-                aria-pressed={mat.matLayout === layout}
-                onClick={() => setLayout(layout)}
-                data-testid={`mat-${layout}`}
-                tooltip={
-                  layout === "plain"
-                    ? "A free mat"
-                    : layout === "equation"
-                      ? "Two sides split by an equals line"
-                      : "A frame: factors on the top and left edges, their product inside"
-                }
-                className={`border border-line shadow-(--mc-shadow) ${mat.matLayout === layout ? "bg-selected" : "bg-raised"}`}
-              >
-                {layout === "plain" ? "Plain mat" : layout === "equation" ? "Equation mat" : "Area frame"}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <ModeDockRow phone={phone} side={side}>
+          <ModeDock
+            label="Tile tools"
+            testId="tile-tray"
+            groups={groups}
+            active={mat.matLayout}
+            onSelect={() => {}}
+            side={side}
+            navRef={trayRef}
+            drop={
+              draggingTiles
+                ? {
+                    label: draggingTiles.removing ? "Let go to take it away" : "Drop here to take away",
+                    over: draggingTiles.removing,
+                  }
+                : null
+            }
+          />
+        </ModeDockRow>
         <ModeCorners
+          side={side}
           zoom={{
             canvasReady: true,
             percent: scale,

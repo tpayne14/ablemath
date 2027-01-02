@@ -1,4 +1,4 @@
-import { Copy, ListChecks } from "lucide-react";
+import { Copy, ListChecks, Trash2 } from "lucide-react";
 import { useId, useMemo } from "react";
 import type { WorkspaceActions } from "../../doc/actions";
 import type { ObjectId, Solving } from "../../doc/types";
@@ -52,12 +52,17 @@ export function SolveSection({
               {steps ? "Go on with the steps" : "Start step by step"}
             </Button>
             {steps ? (
-              <Button variant="danger" onClick={() => actions.clearSolveSteps(id)}>
+              <Button
+                variant="quiet"
+                icon={<Trash2 size={18} />}
+                className="text-muted not-aria-disabled:hover:text-danger"
+                onClick={() => actions.clearSolveSteps(id)}
+              >
                 Take away the steps
               </Button>
             ) : null}
           </div>
-          <p id={solveHintId} className="text-sm text-muted">
+          <p id={solveHintId} className="m-0 text-(length:--mc-text-sm) leading-snug text-muted">
             {problem ??
               (steps
                 ? describeSolving(latex, solving)

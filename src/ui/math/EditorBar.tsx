@@ -119,6 +119,7 @@ export function EditorBar({
       );
     };
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     if (bar.current) watch.observe(bar.current);
     window.addEventListener("resize", measure);
