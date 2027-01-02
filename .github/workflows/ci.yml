@@ -138,13 +138,19 @@ jobs:
           path: playwright-report
           retention-days: 14
 
-  e2e-class:
+  e2e-class-parts:
     # The class area against the whole thing on this runner: the built app, the Worker with local storage and a
-    # made-up sign-in provider (scripts/dev-class.mjs). Nothing outside the runner is used.
+    # made-up sign-in provider (scripts/dev-class.mjs). Nothing outside the runner is used. In three parts side by
+    # side, each with a Worker of its own: in one, it took 21 to 30 minutes, and was stopped at 30 (2 January 2027).
     needs: check
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: e2e-class, part ${{ matrix.shard }} of 3
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -153,13 +159,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e-class
+      - run: npm run test:e2e-class -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
         with:
-          name: playwright-report-class
+          name: playwright-report-class-${{ matrix.shard }}
           path: playwright-report
           retention-days: 14
+
+  e2e-class:
+    # The one result for the class tests, which the deploys below wait for: every part must have passed.
+    needs: e2e-class-parts
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.e2e-class-parts.result }}" = success
 
   api-preview:
     # The classes server for the preview (scripts/deploy-api.mjs; docs/hosting.md, "Classes on the preview"). Only for
