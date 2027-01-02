@@ -21,6 +21,10 @@ Later the same day, about undo and redo, and then about every batch:
 
 > As you go through these batches also dont be afraid to reorganize things. Everything needs to be organized in the most efficient way possible, so check for this in each batch/page/menu
 
+On 2 January 2027, after batch 5's pictures were mostly of a phone:
+
+> I do want to see that but the app will mostly be used on laptop
+
 The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `mark.png`, `app-icon.png`, `logo-horizontal.png` and `logo-stacked.png`.
 
 ## 2. What they asked for, as rules
@@ -32,6 +36,8 @@ The four logo files they attached are in [`docs/brand/`](brand/), unchanged: `ma
 5. **Lexend is the default font.** Atkinson Hyperlegible (low vision), OpenDyslexic (dyslexia) and the device's own font stay in Settings → Look and text, and in the class area's Display settings.
 6. **The name is AbleMath,** with the owner's logo (section 6).
 7. **Reorganize freely.** Every batch, page and menu is checked for whether it is organized in the most efficient way, not only for how it looks. Moving, merging, renaming, regrouping and taking away duplicates are all part of the work (section 5, step 2).
+
+8. **Laptop first.** The app will mostly be used on a laptop, so every screen is designed, judged and shown to the owner at a laptop's size first (1366×650, a small school laptop less the browser's own bars, and 1440×780). Phone and tablet are still checked and shown, after it and smaller.
 
 Accessibility does not bend for looks. The design system's rules still hold: target sizes, 4.5:1 text, 3:1 edges and focus, never color alone, keyboard, switch, dwell, voice and screen reader, 200% text, high contrast.
 
@@ -69,7 +75,7 @@ The engine is [`src/ui/base/motion.ts`](../src/ui/base/motion.ts). Put `data-ani
 
 ## 5. Working on a batch
 
-1. Read this file, then the batch. Look at every screen in it before changing anything: `npm run dev`, 1280×800 and 390×844, light and dark.
+1. Read this file, then the batch. Look at every screen in it before changing anything: `npm run dev`, 1366×650 and 1440×780 first, then 390×844, light and dark.
 2. **Ask of each screen, page and menu, before touching its looks:**
    - What is the one thing to do here, and is it the first and easiest thing to reach?
    - Is each thing where a person would look for it, beside what it belongs with, and in the order it is used?
@@ -191,6 +197,6 @@ On the board itself: the selection's outline stands a little outside the object 
 
 **Left as it is, because the owner asked for it:** a system's Add and Delete function only in its edit menu (T44); the big keyboard only for motor needs, in a real keyboard's layout and under 45% of the screen (P8, P17); what the table's bar holds (20 December 2026).
 
-**Next: batch 6, graphs, number lines and interactive graphing.**
+**In progress: batch 6, graphs, number lines and interactive graphing.**
 
 **For batch 9, scanning:** a part with one thing in it (the menu button) still takes a press to go into; it could be the thing itself. And the parts of the Settings panel are read as "Settings, part 3"; their own names (Theme, Buttons) would say more.
