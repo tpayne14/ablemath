@@ -10,6 +10,7 @@ import { useMediaQuery } from "../../settings/settings";
 
 /** What a side panel takes: its own 300 px and the space beside it. */
 export const PANEL_ROOM = 312;
+/** The space round the columns (0.75rem), at the usual text size. */
 const GAP = 12;
 
 interface Size {
@@ -33,6 +34,8 @@ export interface SideRoom {
   readonly panel: boolean;
   /** The space kept round the graph or figure. */
   readonly margin: number;
+  /** The space round the columns, which grows with the text. */
+  readonly gap?: number;
 }
 
 /**
@@ -41,7 +44,7 @@ export interface SideRoom {
  * (so one that opens never covers the graph, and the graph never moves for it). Where the trays' names would cost the
  * graph more than a little of its size, they show their icons only (`names`).
  */
-export function sideMargins({ area, content, dock, rail, tray, panel, margin }: SideRoom): {
+export function sideMargins({ area, content, dock, rail, tray, panel, margin, gap = GAP }: SideRoom): {
   left: number;
   right: number;
   names: boolean;
@@ -50,7 +53,7 @@ export function sideMargins({ area, content, dock, rail, tray, panel, margin }: 
   const room = (tools: number) => area.width - dock - tools - end;
   const size = (tools: number) => fit(content, room(tools) - 2 * margin, area.height - 2 * margin);
   // Without names a tray is as wide as the tools' column.
-  const icons = tray ? Math.min(tray, dock - GAP) : 0;
+  const icons = tray ? Math.min(tray, dock - gap) : 0;
   const names = size(tray) >= 0.94 * size(icons);
   const start = dock + (names ? tray : icons);
   const half = (content.width * size(names ? tray : icons)) / 2 + margin;
@@ -75,7 +78,7 @@ export function sideIsBetter({
   const { area, margin } = room;
   const share = (panel: boolean) => {
     // The trays as icons: as wide as the column. (Their names' width isn't the same along the bottom.)
-    const { left, right } = sideMargins({ ...room, tray: room.dock - GAP, content: USUAL, panel });
+    const { left, right } = sideMargins({ ...room, tray: room.dock - (room.gap ?? GAP), content: USUAL, panel });
     const beside = fit(USUAL, area.width - left - right - 2 * margin, area.height - 2 * margin);
     const width = area.width - (panel ? PANEL_ROOM : 0);
     return beside / fit(USUAL, width - 2 * margin, area.height - foot - 2 * margin);
@@ -140,37 +143,39 @@ export function useModeLayout({
     const corners = mode.querySelector<HTMLElement>("[data-mode-corners]");
     if (!area || !dock || !tools || !corners) return;
     const measure = () => {
+      // The columns' own padding is in rem, so it is twice as wide with the text at 200%.
+      const gap = (GAP / 16) * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
       const room = { width: area.offsetWidth, height: area.offsetHeight };
       // The column's height, whichever way the tools stand now: each one is as tall either way, and a line between two
       // groups takes 9 px. Then the island's own padding and edge, and the foot of the window.
       const nav = tools.parentElement!;
       const style = getComputedStyle(tools);
-      const gap = parseFloat(style.rowGap) || 0;
+      const between = parseFloat(style.rowGap) || 0;
       const parts = [...tools.children].filter((c): c is HTMLElement => !c.matches("[data-mode-tray]"));
       const column =
-        parts.reduce((n, c) => n + (c.matches("button") ? c.offsetHeight : 9) + gap, -gap) +
+        parts.reduce((n, c) => n + (c.matches("button") ? c.offsetHeight : 9) + between, -between) +
         2 * (parseFloat(getComputedStyle(nav).paddingTop) || 0) +
         2 +
-        GAP;
+        gap;
       // Zoom, and undo over redo.
       const zoom = corners.firstElementChild as HTMLElement;
       const undo = corners.querySelector<HTMLElement>('[data-testid="history-island"] button');
-      const rail = zoom.offsetHeight + 2 * (undo?.offsetHeight ?? 0) + 3 * GAP;
+      const rail = zoom.offsetHeight + 2 * (undo?.offsetHeight ?? 0) + 3 * gap;
       // Each column is as wide as its widest button and the island round it, with a space at both sides.
-      const island = 2 * (parseFloat(getComputedStyle(nav).paddingLeft) || 0) + 2 + 2 * GAP;
+      const island = 2 * (parseFloat(getComputedStyle(nav).paddingLeft) || 0) + 2 + 2 * gap;
       const tray = mode.querySelector<HTMLElement>("[data-mode-tray-room]")?.offsetWidth ?? 0;
       const columns = {
         dock: Math.max(...parts.map((c) => (c.matches("button") ? c.offsetWidth : 0))) + island,
         rail: (undo?.offsetWidth ?? 0) + island,
-        tray: tray ? tray + GAP : 0,
+        tray: tray ? tray + gap : 0,
       };
       const foot = Math.max(...parts.map((c) => (c.matches("button") ? c.offsetHeight : 0))) + island;
       const side =
         wide &&
         column <= room.height &&
         rail <= room.height &&
-        sideIsBetter({ area: room, margin, foot, dock: columns.dock, rail: columns.rail });
-      const spaces = { area: room, content: { width: cw, height: ch }, panel, margin };
+        sideIsBetter({ area: room, margin, gap, foot, dock: columns.dock, rail: columns.rail });
+      const spaces = { area: room, content: { width: cw, height: ch }, panel, margin, gap };
       let next: ModeLayout;
       if (side) {
         const { left, right, names } = sideMargins({ ...spaces, ...columns });
@@ -178,7 +183,7 @@ export function useModeLayout({
       } else {
         const stageHeight = stage.current?.offsetHeight ?? room.height;
         const right = bottomMargin({ ...spaces, area: { width: room.width, height: stageHeight } });
-        next = { side, names: true, margins: { marginLeft: 0, marginRight: right }, panelEnd: GAP };
+        next = { side, names: true, margins: { marginLeft: 0, marginRight: right }, panelEnd: gap };
       }
       setLayout((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };

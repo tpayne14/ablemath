@@ -166,7 +166,8 @@ for (const mode of MODES) {
           return { width: all.width, height: p.getBoundingClientRect().height, rows: tops.size };
         });
         expect(s.height - words.height).toBeLessThanOrEqual(18);
-        if (words.rows === 1) expect(s.width - words.width).toBeLessThanOrEqual(28);
+        // (The padding grows with the text.)
+        if (words.rows === 1) expect(s.width - words.width).toBeLessThanOrEqual(28 * size.textScale);
       });
     }
   });
