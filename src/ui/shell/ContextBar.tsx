@@ -6,6 +6,7 @@ import { SWAP_LABEL, swapTooltip } from "../../doc/table";
 import {
   Bold,
   BookOpen,
+  Calculator as CalculatorIcon,
   Italic,
   Underline,
   ArrowDown,
@@ -45,7 +46,7 @@ import {
   type RefObject,
 } from "react";
 import { useSettings } from "../../settings/settings";
-import { useHintsAllowed } from "../classRules";
+import { useCalculatorAllowed, useHintsAllowed } from "../classRules";
 import { announce } from "../../a11y/announcer";
 import type { CanvasController } from "../../canvas";
 import { typeName } from "../../doc/naming";
@@ -165,6 +166,7 @@ export function ContextBar({
   const [adding, setAdding] = useState(false);
   const simple = useSettings((s) => s.view) === "simple";
   const hintsAllowed = useHintsAllowed();
+  const calculatorAllowed = useCalculatorAllowed();
   // Accessible sizes (or Largest) put words on every action; Compact keeps them for the primary action only.
   const names = useSettings((s) => s.buttonSize) !== "compact";
   // On a phone the bar is one row that scrolls sideways, not several that cover the board (the owner's report). So it is
@@ -563,8 +565,14 @@ export function ContextBar({
       ),
     edit: () =>
       action(
-        only!.type === "geometry" ? "Edit shape" : only!.type === "tiles" ? "Edit tiles" : "Edit",
-        <Pencil size={18} />,
+        only!.type === "geometry"
+          ? "Edit shape"
+          : only!.type === "tiles"
+            ? "Edit tiles"
+            : only!.type === "calculator"
+              ? "Type a sum"
+              : "Edit",
+        only!.type === "calculator" ? <CalculatorIcon size={18} /> : <Pencil size={18} />,
         () => onEdit!(only!.id),
         {
           primary: only!.type !== "equation" && only!.type !== "system",
@@ -648,6 +656,7 @@ export function ContextBar({
   const barContext: BarContext = {
     objects,
     hintsOff: !hintsAllowed,
+    calculatorOff: !calculatorAllowed,
     simple,
     can: {
       edit: Boolean(onEdit),

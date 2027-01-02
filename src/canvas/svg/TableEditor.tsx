@@ -1,22 +1,20 @@
 import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
-  Check,
   ChevronDown,
   Eraser,
   GripHorizontal,
   GripVertical,
   MoreHorizontal,
+  PanelRightOpen,
   Trash2,
   Volume2,
 } from "lucide-react";
-import { createPortal } from "react-dom";
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -40,11 +38,11 @@ import {
   type Cells,
 } from "../../doc/table";
 import { TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, type Table } from "../../doc/types";
-import { ISLAND, TARGET } from "../../ui/base/styles";
+import { MENU_DANGER, MENU_ITEM, MENU_PANEL, MENU_SEPARATOR } from "../../ui/base/menuStyles";
 import { Button } from "../../ui/base/Button";
 import { Menu } from "../../ui/base/Menu";
 import { Tooltip } from "../../ui/base/Tooltip";
-import { useMediaQuery } from "../../settings/settings";
+import { BarDivider, EditorBar, UnderBar } from "../../ui/math/EditorBar";
 import { rotationCenter } from "./drawing";
 import { NOT_PLOTTED, SKIPPED_ROW_COLOR } from "./objects";
 import { readTableRows, skippedNote } from "../../doc/tablePoints";
@@ -63,6 +61,9 @@ import { readTableRows, skippedNote } from "../../doc/tablePoints";
  * insert or delete another. The details panel edits the same cells. Its key hint is shown at the top of the
  * screen (src/ui/hints.ts), not here.
  */
+
+/** Room a bar above the table leaves for the grip there, in pixels. */
+const GRIP_ROOM = 44;
 
 type Spot = { row: number; column: number };
 type Open = { kind: "row" | "column"; at: number };
@@ -111,34 +112,6 @@ export function TableEditor({
     across ? { row: 0, column: columns > 1 ? 1 : 0 } : { row: rows > 1 ? 1 : 0, column: 0 },
   );
   const [open, setOpen] = useState<Open | null>(null);
-  const phone = useMediaQuery("(width < 48rem)");
-  const phoneBar = useRef<HTMLDivElement>(null);
-  // On a phone the bar is not part of the zoomed board (it would zoom with it and run off the screen): it is
-  // fixed to the screen under the table, centered, and scrolls sideways when it is wider than the screen.
-  useLayoutEffect(() => {
-    if (!phone) return;
-    let frame = 0;
-    const place = () => {
-      const el = phoneBar.current;
-      const table = box.current?.querySelector(".mc-table-editor-cells")?.getBoundingClientRect();
-      if (el && table) {
-        const vv = window.visualViewport;
-        const width = vv?.width ?? window.innerWidth;
-        const height = vv?.height ?? window.innerHeight;
-        const edge = 8;
-        const own = Math.min(el.firstElementChild?.scrollWidth ?? el.scrollWidth, width - 2 * edge);
-        el.style.width = `${own}px`;
-        el.style.left = `${(vv?.offsetLeft ?? 0) + (width - own) / 2}px`;
-        const top = Math.min(table.bottom + edge, height - el.offsetHeight - edge);
-        const at = (vv?.offsetTop ?? 0) + Math.max(edge, top);
-        el.style.top = `${at}px`;
-        el.style.visibility = "visible";
-      }
-      frame = requestAnimationFrame(place);
-    };
-    place();
-    return () => cancelAnimationFrame(frame);
-  }, [phone]);
   const cur: Spot = { row: Math.min(current.row, rows - 1), column: Math.min(current.column, columns - 1) };
 
   // Where the focus goes next, once the cells it's in are drawn (a new row's, say): once, then forgotten.
@@ -172,9 +145,7 @@ export function TableEditor({
     const el = box.current;
     if (!el) return;
     const out = (e: FocusEvent) => {
-      // The bar on a phone is outside the editor's box (it is fixed to the screen), but is part of the editor.
-      const into = e.relatedTarget as Node | null;
-      if (el.contains(into) || phoneBar.current?.contains(into)) return;
+      if (el.contains(e.relatedTarget as Node | null)) return;
       const from = e.target;
       // Going nowhere can mean the focused cell was taken away with its row or column, which isn't
       // clicking away. That shows once the change is drawn: then the editor stays, the focus on a cell
@@ -301,134 +272,6 @@ export function TableEditor({
     if (back) focusCell(cur.row, cur.column);
   };
 
-  const barEl = (
-    // A press on a bar button must not take the focus from the cell.
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div
-      className={`mc-table-editor-bar ${ISLAND} ${phone ? "max-w-full touch-pan-x overflow-x-auto overscroll-x-contain [&>*]:shrink-0" : ""}`}
-      role="group"
-      aria-label="Table actions"
-      onMouseDown={keepFocus}
-    >
-      <Menu
-        variant="quiet"
-        className="gap-1"
-        items={[
-          ...(across || cur.row > 0
-            ? [
-                {
-                  label: "Add a row above",
-                  icon: <BetweenHorizontalEnd size={18} className="-scale-y-100" />,
-                  disabled: !canAddRow,
-                  onSelect: () => addRow(cur.row),
-                },
-              ]
-            : []),
-          {
-            label: "Add a row below",
-            icon: <BetweenHorizontalEnd size={18} />,
-            disabled: !canAddRow,
-            shortcut: { label: "Ctrl + Enter", keys: "Control+Enter" },
-            onSelect: () => addRow(cur.row + 1),
-          },
-          {
-            label: "Clear this row",
-            icon: <Eraser size={18} />,
-            groupStart: true,
-            onSelect: () => clear(withRowCleared(cells, cur.row)),
-          },
-          {
-            label: "Delete this row",
-            icon: <Trash2 size={18} />,
-            groupStart: true,
-            disabled: Boolean(rowDeleteReason(cur.row)),
-            shortcut: { label: "Ctrl + Shift + Backspace", keys: "Control+Shift+Backspace" },
-            onSelect: () => deleteRow(cur.row),
-          },
-        ]}
-      >
-        Row
-        <ChevronDown size={18} aria-hidden="true" />
-      </Menu>
-      <Menu
-        variant="quiet"
-        className="gap-1"
-        items={[
-          ...(!across || cur.column > 0
-            ? [
-                {
-                  label: "Add a column to the left",
-                  icon: <BetweenVerticalEnd size={18} className="-scale-x-100" />,
-                  disabled: !canAddColumn,
-                  onSelect: () => addColumn(cur.column),
-                },
-              ]
-            : []),
-          {
-            label: "Add a column to the right",
-            icon: <BetweenVerticalEnd size={18} />,
-            disabled: !canAddColumn,
-            onSelect: () => addColumn(cur.column + 1),
-          },
-          {
-            label: "Clear this column",
-            icon: <Eraser size={18} />,
-            groupStart: true,
-            onSelect: () => clear(withColumnCleared(cells, cur.column)),
-          },
-          {
-            label: "Delete this column",
-            icon: <Trash2 size={18} />,
-            groupStart: true,
-            disabled: Boolean(columnDeleteReason(cur.column)),
-            onSelect: () => deleteColumn(cur.column),
-          },
-        ]}
-      >
-        Column
-        <ChevronDown size={18} aria-hidden="true" />
-      </Menu>
-      <Divider />
-      {reader.supported ? (
-        <Button
-          variant="quiet"
-          iconOnly
-          icon={<Volume2 size={20} />}
-          aria-label="Read aloud"
-          onClick={() => reader.read(textForObjects([table]))}
-        />
-      ) : null}
-      <Menu
-        variant="quiet"
-        iconOnly
-        icon={<MoreHorizontal size={20} />}
-        aria-label="More"
-        align="end"
-        items={[
-          {
-            label: "Clear table",
-            icon: <Eraser size={18} />,
-            onSelect: () => clear(withTableCleared(cells)),
-          },
-          ...(onDetails ? [{ label: "Details", onSelect: () => (finish(), onDetails()) }] : []),
-        ]}
-      />
-      <Divider />
-      <Button variant="primary" size="key" icon={<Check size={20} />} onClick={finish}>
-        Done
-      </Button>
-    </div>
-  );
-  const phoneBarEl = (
-    <div
-      ref={phoneBar}
-      data-floating-bar=""
-      className="fixed z-(--mc-z-bar) flex justify-center"
-      style={{ visibility: "hidden", left: 0, top: 0 }}
-    >
-      {barEl}
-    </div>
-  );
   return (
     // The keys and presses here are the editor's own: the group only names what the fields are part of.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -539,7 +382,7 @@ export function TableEditor({
         {columnMenuAt !== null ? (
           <EditorMenu
             label={across && columnMenuAt === 0 ? "Headings column" : `Column ${columnMenuAt + 1}`}
-            style={{ left: 0, top: "var(--mc-size-target)" }}
+            from="below"
             onClose={closeMenu}
             items={[
               // Nothing goes left of the headings column of a table with its variables across.
@@ -596,7 +439,7 @@ export function TableEditor({
         {rowMenuAt !== null ? (
           <EditorMenu
             label={!across && rowMenuAt === 0 ? "Headings row" : `Row ${across ? rowMenuAt + 1 : rowMenuAt}`}
-            style={{ left: "var(--mc-size-target)", top: 0 }}
+            from="beside"
             onClose={closeMenu}
             items={[
               // Nothing goes above the headings.
@@ -641,12 +484,132 @@ export function TableEditor({
         ) : null}
       </div>
 
-      {phone ? createPortal(phoneBarEl, document.body) : barEl}
+      {/* Under the table, at one size at any zoom, and always on screen. Still here in the page: Tab comes to it after
+          the grips. */}
+      <UnderBar
+        layer="top"
+        // Above a table with no room under it, it clears the grip of the current column.
+        headroom={GRIP_ROOM}
+        under={() => box.current?.querySelector(".mc-table-editor-cells")?.getBoundingClientRect() ?? null}
+      >
+        <EditorBar role="group" label="Table actions" onDone={finish}>
+          <Menu
+            variant="quiet"
+            className="gap-1 max-[30rem]:px-2"
+            items={[
+              ...(across || cur.row > 0
+                ? [
+                    {
+                      label: "Add a row above",
+                      icon: <BetweenHorizontalEnd size={18} className="-scale-y-100" />,
+                      disabled: !canAddRow,
+                      onSelect: () => addRow(cur.row),
+                    },
+                  ]
+                : []),
+              {
+                label: "Add a row below",
+                icon: <BetweenHorizontalEnd size={18} />,
+                disabled: !canAddRow,
+                shortcut: { label: "Ctrl + Enter", keys: "Control+Enter" },
+                onSelect: () => addRow(cur.row + 1),
+              },
+              {
+                label: "Clear this row",
+                icon: <Eraser size={18} />,
+                groupStart: true,
+                onSelect: () => clear(withRowCleared(cells, cur.row)),
+              },
+              {
+                label: "Delete this row",
+                icon: <Trash2 size={18} />,
+                groupStart: true,
+                disabled: Boolean(rowDeleteReason(cur.row)),
+                shortcut: { label: "Ctrl + Shift + Backspace", keys: "Control+Shift+Backspace" },
+                onSelect: () => deleteRow(cur.row),
+              },
+            ]}
+          >
+            Row
+            <ChevronDown size={18} aria-hidden="true" />
+          </Menu>
+          <Menu
+            variant="quiet"
+            className="gap-1 max-[30rem]:px-2"
+            items={[
+              ...(!across || cur.column > 0
+                ? [
+                    {
+                      label: "Add a column to the left",
+                      icon: <BetweenVerticalEnd size={18} className="-scale-x-100" />,
+                      disabled: !canAddColumn,
+                      onSelect: () => addColumn(cur.column),
+                    },
+                  ]
+                : []),
+              {
+                label: "Add a column to the right",
+                icon: <BetweenVerticalEnd size={18} />,
+                disabled: !canAddColumn,
+                onSelect: () => addColumn(cur.column + 1),
+              },
+              {
+                label: "Clear this column",
+                icon: <Eraser size={18} />,
+                groupStart: true,
+                onSelect: () => clear(withColumnCleared(cells, cur.column)),
+              },
+              {
+                label: "Delete this column",
+                icon: <Trash2 size={18} />,
+                groupStart: true,
+                disabled: Boolean(columnDeleteReason(cur.column)),
+                onSelect: () => deleteColumn(cur.column),
+              },
+            ]}
+          >
+            Column
+            <ChevronDown size={18} aria-hidden="true" />
+          </Menu>
+          <BarDivider className="max-[30rem]:hidden" />
+          {reader.supported ? (
+            <Button
+              variant="quiet"
+              iconOnly
+              icon={<Volume2 size={20} />}
+              aria-label="Read aloud"
+              onClick={() => reader.read(textForObjects([table]))}
+            />
+          ) : null}
+          <Menu
+            variant="quiet"
+            iconOnly
+            icon={<MoreHorizontal size={20} />}
+            aria-label="More"
+            align="end"
+            items={[
+              {
+                label: "Clear table",
+                icon: <Eraser size={18} />,
+                onSelect: () => clear(withTableCleared(cells)),
+              },
+              ...(onDetails
+                ? [
+                    {
+                      label: "Details",
+                      icon: <PanelRightOpen size={18} />,
+                      groupStart: true,
+                      onSelect: () => (finish(), onDetails()),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </EditorBar>
+      </UnderBar>
     </div>
   );
 }
-
-const Divider = () => <span aria-hidden="true" className="mx-0.5 w-px self-stretch bg-line" />;
 
 interface EditorMenuItem {
   label: string;
@@ -660,33 +623,57 @@ interface EditorMenuItem {
 }
 
 /**
- * A menu of actions inside the editor (the base Menu floats on the screen, which a board that zooms and
- * rotates its HTML layer would move). Arrow keys, Home and End move, Enter or Space chooses, Escape closes and
- * the caret goes back to its cell; a press elsewhere closes it.
+ * A grip's menu: the look of every other menu, in the browser's top layer under the grip (or beside a row's), so no bar
+ * covers it, the board's zoom doesn't change its size and it is always on screen. Arrow keys, Home and End move, Enter
+ * or Space chooses, Escape closes and the caret goes back to its cell; a press elsewhere, or moving the board, closes it.
  */
 function EditorMenu({
   label,
   items,
-  style,
+  from,
   onClose,
 }: {
   label: string;
   items: readonly EditorMenuItem[];
-  style: CSSProperties;
+  /** Where it opens from its grip. */
+  from: "below" | "beside";
   onClose(back: boolean): void;
 }) {
   const menu: RefObject<HTMLDivElement | null> = useRef(null);
   const buttons = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
   const enabled = () => buttons().filter((b) => b.getAttribute("aria-disabled") !== "true");
+  useLayoutEffect(() => {
+    const el = menu.current;
+    const grip = el?.parentElement?.querySelector(".mc-table-grip-button")?.getBoundingClientRect();
+    if (!el || !grip) return;
+    if (typeof el.showPopover === "function") {
+      try {
+        el.popover = "manual";
+        el.showPopover();
+      } catch {
+        // A browser without the Popover API: it stays a plain fixed layer.
+      }
+    }
+    const EDGE = 8;
+    const { offsetWidth: width, offsetHeight: height } = el;
+    const x = from === "below" ? grip.left : grip.right + 4;
+    const y = from === "below" ? grip.bottom + 4 : grip.top;
+    el.style.left = `${Math.max(EDGE, Math.min(x, window.innerWidth - EDGE - width))}px`;
+    el.style.top = `${Math.max(EDGE, Math.min(y, window.innerHeight - EDGE - height))}px`;
+  }, [from]);
   useEffect(() => {
     enabled()[0]?.focus({ preventScroll: true });
-    const away = (e: PointerEvent) => {
-      if (!menu.current?.contains(e.target as Node) && !(e.target as Element).closest(".mc-table-grip-button")) {
+    const away = (e: Event) => {
+      if (!menu.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".mc-table-grip-button")) {
         onClose(false);
       }
     };
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    document.addEventListener("wheel", away, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("wheel", away, { capture: true });
+    };
     // Opened once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -714,14 +701,14 @@ function EditorMenu({
       role="menu"
       tabIndex={-1}
       aria-label={label}
+      data-anim="pop"
       onKeyDown={move}
       onMouseDown={(e) => e.preventDefault()}
-      style={style}
-      className="absolute z-10 flex w-max min-w-48 flex-col gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-raised p-1 shadow-(--mc-shadow)"
+      className={`fixed inset-auto z-(--mc-z-drawer) m-0 ${MENU_PANEL}`}
     >
       {items.map((item) => (
         <div key={item.label} className="contents">
-          {item.dividerBefore ? <div role="separator" className="mx-1 h-px bg-line" /> : null}
+          {item.dividerBefore ? <div role="separator" className={MENU_SEPARATOR} /> : null}
           <Tooltip label={item.disabled ? item.reason : undefined}>
             <button
               type="button"
@@ -733,13 +720,9 @@ function EditorMenu({
                 onClose(false);
                 item.onSelect();
               }}
-              className={`${TARGET} flex w-full items-center gap-2 rounded-(--mc-radius) border-0 bg-transparent px-3 text-start font-sans leading-tight text-(length:--mc-text-base) not-aria-disabled:hover:bg-surface-2 focus-visible:bg-surface-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${item.danger ? "text-danger" : "text-fg"}`}
+              className={`${MENU_ITEM} ${item.danger ? MENU_DANGER : ""}`}
             >
-              {item.icon ? (
-                <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
-                  {item.icon}
-                </span>
-              ) : null}
+              {item.icon}
               {item.label}
             </button>
           </Tooltip>

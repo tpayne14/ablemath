@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createCalculator,
   createFrame,
   createGraph,
   createShape,
@@ -47,6 +48,13 @@ describe("what a context bar offers", () => {
       const groups = list.map((a) => BAR_GROUPS.indexOf(GROUP_OF[a]));
       expect(groups).toEqual([...groups].sort((a, b) => a - b));
     }
+  });
+
+  it("offers typing a sum on a calculator first, unless the teacher turned it off", () => {
+    const calc = createCalculator({ id: "c", position: { x: 0, y: 0 } });
+    expect(barActions(context([calc]))[0]).toBe("edit");
+    expect(barActions(context([calc], { calculatorOff: true }))).not.toContain("edit");
+    expect(barActions(context([{ ...calc, locked: true }]))).not.toContain("edit");
   });
 
   it("offers a locked thing only Unlock and what leaves it as it is", () => {

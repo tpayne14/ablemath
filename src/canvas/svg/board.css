@@ -564,6 +564,13 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   --mc-edit-line: #1b56dc;
   --mc-math-highlight: #e3eeff;
 }
+/* So are the colors of a formula field in that text (the rest of the fields, on the page's own colors, are in index.css). */
+.mc-board[data-theme="dark"] .mc-text-editor math-field {
+  --caret-color: #1b56dc;
+  --selection-background-color: #bbccf4;
+  --selection-color: #16202f;
+  --placeholder-color: #1b56dc;
+}
 
 /* A graph edited in place (step 14) takes the pointer, so its points drag and its plane moves and zooms; the
    board leaves its pointer and wheel alone. It gets a faint tint, but no box round it (the owner's request: no
@@ -682,10 +689,6 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   user-select: text;
   -webkit-user-select: text;
 }
-.mc-inline-math-editor math-field::part(menu-toggle),
-.mc-inline-math-editor math-field::part(virtual-keyboard-toggle) {
-  display: none;
-}
 
 /* The board's grid (the right-click menu, Ctrl + '): decoration, behind everything. */
 .mc-grid path {
@@ -734,15 +737,14 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   outline: 2px solid var(--mc-accent);
   outline-offset: -2px;
 }
-/* The bar under the table (the shared island look comes from its classes). */
-.mc-table-editor-bar {
-  width: max-content;
-  margin-top: 8px;
-}
 /* The grips: the hit area is --mc-size-target on its short side, the pill you see is 24px. */
 .mc-table-grip {
   position: absolute;
   display: flex;
+  /* They slide along to the row and column the cursor goes to. */
+  transition:
+    left var(--mc-duration-fast) var(--mc-ease-out),
+    top var(--mc-duration-fast) var(--mc-ease-out);
 }
 .mc-table-grip-column {
   top: calc(-1 * var(--mc-size-target));
@@ -760,13 +762,27 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   padding: 0;
   border: 1px solid var(--mc-border);
-  border-radius: 8px;
-  background: var(--mc-surface-2);
-  color: var(--mc-fg);
+  border-radius: var(--mc-radius-full);
+  background: var(--mc-raised);
+  color: var(--mc-muted);
   min-width: 28px;
   min-height: 28px;
+  transition: background-color var(--mc-duration-fast) var(--mc-ease);
+}
+/* The rest of its hit area, which the pill only looks smaller than. */
+.mc-table-grip-button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.mc-table-grip-column .mc-table-grip-button::after {
+  inset-block-start: calc(28px - var(--mc-size-target));
+}
+.mc-table-grip-row .mc-table-grip-button::after {
+  inset-inline-start: calc(28px - var(--mc-size-target));
 }
 .mc-table-grip-column .mc-table-grip-button {
   width: max(var(--mc-size-target), min(100%, 48px));
@@ -778,8 +794,10 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   height: max(var(--mc-size-target), min(100%, 48px));
   margin-right: 4px;
 }
-.mc-table-grip-button:hover {
+.mc-table-grip-button:hover,
+.mc-table-grip-button[aria-expanded="true"] {
   background: var(--mc-selected);
+  color: var(--mc-accent);
 }
 .mc-table-grip-button:focus-visible {
   outline: var(--mc-focus-width) solid var(--mc-focus);
@@ -1164,6 +1182,23 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   --mc-warn: #7a4300;
 }
 
+/* An equation with nothing in it: a dashed box where its math goes, so it can be seen, chosen and typed in. */
+.mc-board-math[data-empty]::after {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  border: 1.5px dashed #8792a6;
+  border-radius: 4px;
+}
+
+/* The plate over a calculator the teacher turned off. It is part of the drawing, which the dark themes turn over, so its
+   colors are the light theme's in every theme. */
+.mc-calculator-off {
+  background: #f4f6fb;
+  border-color: #8792a6;
+  color: #1e2430;
+}
+
 /* A calculator's history is typeset in the HTML layer (T45): its rows sit where the SVG draws the same sums as plain
    text, which is hidden here (it stays in the object's drawing for pictures). */
 .mc-board .mc-objects [data-part="calculator-line"] {
@@ -1176,6 +1211,7 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
 
 .mc-calculator-row {
   position: absolute;
+  transition: top var(--mc-duration) var(--mc-ease-out);
   left: 0;
   right: 0;
   display: flex;
@@ -1274,71 +1310,6 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   box-shadow: var(--mc-shadow);
   opacity: 0.92;
 }
-/* The bar under a block: Move term and Delete box while writing, and the buttons that do what a drag does with no
-   pointer. Counter-scaled so its buttons are one size on the screen at any zoom. */
-.mc-grid-tools {
-  position: absolute;
-  transform-origin: 0 0;
-  transform: scale(calc(1 / var(--mc-zoom, 1)));
-  padding-top: 0.5rem;
-  pointer-events: auto;
-  width: max-content;
-  max-width: 26rem;
-  z-index: 2;
-}
-.mc-grid-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: max(var(--mc-size-gap), 0.5rem);
-  padding: 0.25rem;
-  background: var(--mc-bg);
-  color: var(--mc-fg);
-  border: var(--mc-border-width) solid var(--mc-border);
-  border-radius: var(--mc-radius);
-  box-shadow: var(--mc-shadow);
-}
-.mc-grid-status {
-  margin: 0;
-  padding: 0 0.5rem;
-  font-size: var(--mc-text-base);
-  font-weight: 700;
-  flex-basis: 100%;
-}
-.mc-grid-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: var(--mc-size-target);
-  min-width: var(--mc-size-target);
-  padding: 0 0.75rem;
-  background: var(--mc-surface);
-  color: var(--mc-fg);
-  border: var(--mc-border-width) solid var(--mc-border);
-  border-radius: var(--mc-radius);
-  font: inherit;
-  font-size: var(--mc-text-base);
-  font-weight: 700;
-  cursor: pointer;
-}
-.mc-grid-tool[data-primary] {
-  background: var(--mc-accent);
-  color: var(--mc-accent-fg);
-  border-color: var(--mc-accent);
-}
-.mc-grid-tool[aria-disabled="true"] {
-  cursor: not-allowed;
-  border-style: dashed;
-  color: var(--mc-muted);
-}
-.mc-grid-tool:hover:not([aria-disabled="true"]):not([data-primary]) {
-  background: var(--mc-surface-2);
-}
-.mc-grid-tool:focus-visible {
-  outline: var(--mc-focus-width) solid var(--mc-focus);
-  outline-offset: var(--mc-focus-offset);
-}
 /* The box-sized board grid while writing in boxes (Track P, decision 5): the same grid lines, box-sized. */
 .mc-board[data-tool="gridMath"] {
   cursor: cell;
@@ -1364,10 +1335,6 @@ rect.mc-handle-dot:is([data-side="e"], [data-side="w"]) {
   --contains-highlight-background-color: transparent;
   user-select: text;
   -webkit-user-select: text;
-}
-.mc-grid-field::part(menu-toggle),
-.mc-grid-field::part(virtual-keyboard-toggle) {
-  display: none;
 }
 
 /* A question box (Phase 3): what fills it sits at its own size. In a state where it is answered or looked at it takes

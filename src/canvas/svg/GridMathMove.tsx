@@ -1,9 +1,13 @@
+import type { MathfieldElement } from "mathlive";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, GripVertical, Trash2, X } from "lucide-react";
-import { boxPlace, gridMathSize, layoutOf, type CellRef } from "../../doc/gridMath";
+import { boxPlace, layoutOf, type CellRef } from "../../doc/gridMath";
 import type { DropSpot } from "../../doc/gridMoves";
 import type { GridMath, Point } from "../../doc/types";
 import { fontSizeOf } from "../../doc/gridMath";
+import { Button } from "../../ui/base/Button";
+import { EditorBar, UnderBar } from "../../ui/math/EditorBar";
+import { MathInsertKeys } from "../../ui/math/InsertKeys";
 import { CellContent } from "./gridMathView";
 
 /**
@@ -105,8 +109,13 @@ export interface GridMathToolsProps {
   onNextSpot?(): void;
   onPlace?(): void;
   onCancel?(): void;
+  /** Writing: done with the block. */
+  onDone?(): void;
+  /** Where the block is on screen now. */
+  screenBounds(block: GridMath): { left: number; top: number; bottom: number } | null;
 }
 
+/** A button of the bar. `first`: it takes the focus when the bar comes up, so a key or a switch can carry on. */
 function Tool({
   label,
   icon,
@@ -114,47 +123,42 @@ function Tool({
   disabled,
   primary,
   testId,
-  focusWhenShown,
+  first,
 }: {
   label: string;
   icon: ReactNode;
-  onClick?(): void;
-  disabled?: boolean;
+  onClick?: (() => void) | undefined;
+  disabled?: boolean | undefined;
   primary?: boolean;
   testId: string;
-  focusWhenShown?: boolean;
+  first?: boolean;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (focusWhenShown) ref.current?.focus({ preventScroll: true });
-  }, [focusWhenShown]);
+    if (first) ref.current?.focus({ preventScroll: true });
+  }, [first]);
   return (
-    <button
+    <Button
       ref={ref}
-      type="button"
-      className="mc-grid-tool"
-      data-primary={primary ? "" : undefined}
+      variant={primary ? "primary" : "quiet"}
+      className="px-3"
+      icon={icon}
       data-testid={testId}
-      aria-disabled={disabled || undefined}
-      // The press keeps the focus where it was until the click, so the box's field is not closed by it.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        if (!disabled) onClick?.();
-      }}
+      disabled={disabled}
+      onClick={() => onClick?.()}
     >
-      {icon}
-      <span>{label}</span>
-    </button>
+      {label}
+    </Button>
   );
 }
 
 /**
- * The small bar under a block: counter-scaled so its buttons are the same size on the screen at any zoom. Left and Up
- * go back and Right and Down go on, Escape cancels; Enter and Space press the focused button.
+ * The bar under a block, the one every math editor has: while writing, what is hard to type, Move term, Delete box and
+ * Done; while a term is carried, the buttons that do what a drag does with no pointer. Left and Up go back and Right
+ * and Down go on, Escape cancels; Enter and Space press the focused button.
  */
 export function GridMathTools(props: GridMathToolsProps) {
   const { block, mode, status } = props;
-  const size = gridMathSize(block);
   const key = (e: KeyboardEvent) => {
     if (mode === "writing") return;
     const step = (go?: () => void) => {
@@ -168,102 +172,83 @@ export function GridMathTools(props: GridMathToolsProps) {
     else if (e.key === "ArrowRight" || e.key === "ArrowDown")
       step(mode === "place" ? props.onNextSpot : props.onNextTerm);
   };
+  const choosing = mode === "choose";
   return (
-    <div
-      className="mc-grid-tools"
+    <UnderBar
+      layer="page"
       data-grid-tools=""
       data-testid="grid-tools"
       data-mode={mode}
-      style={{ left: block.position.x, top: block.position.y + size.height }}
+      under={() => props.screenBounds(block)}
+      // The marker of where the term would go stands a little over the block.
+      headroom={12}
     >
-      <div
-        role="toolbar"
-        aria-label="Grid math box tools"
+      <EditorBar
+        // Carrying a term is another bar: it is drawn afresh, so its first button takes the focus.
+        key={mode}
+        label="Grid math box tools"
+        // A bar that scanning and voice find, as they do the bar over a selection.
         data-floating-bar=""
-        className="mc-grid-toolbar"
         onKeyDown={key}
+        onDone={mode === "writing" ? props.onDone : undefined}
+        more={
+          mode === "writing" ? (
+            <>
+              <Tool
+                label="Move term"
+                icon={<GripVertical size={18} />}
+                onClick={props.onPickUp}
+                disabled={props.empty}
+                testId="grid-pick-up"
+              />
+              <Tool
+                label="Delete box"
+                icon={<Trash2 size={18} />}
+                onClick={props.onDeleteBox}
+                testId="grid-delete-box"
+              />
+            </>
+          ) : undefined
+        }
+        status={
+          mode !== "writing" && status ? (
+            <p
+              className="m-0 px-2 pt-1 pb-0.5 text-(length:--mc-text-base) font-semibold"
+              data-testid="grid-move-status"
+            >
+              {status}
+            </p>
+          ) : undefined
+        }
       >
-        {mode !== "writing" && status ? (
-          <p className="mc-grid-status" data-testid="grid-move-status">
-            {status}
-          </p>
-        ) : null}
         {mode === "writing" ? (
-          <>
-            <Tool
-              label="Move term"
-              icon={<GripVertical size={18} aria-hidden="true" />}
-              onClick={props.onPickUp}
-              disabled={props.empty}
-              testId="grid-pick-up"
-            />
-            <Tool
-              label="Delete box"
-              icon={<Trash2 size={18} aria-hidden="true" />}
-              onClick={props.onDeleteBox}
-              testId="grid-delete-box"
-            />
-          </>
-        ) : mode === "choose" ? (
-          <>
-            <Tool
-              label="Pick up"
-              icon={<Check size={18} aria-hidden="true" />}
-              onClick={props.onPickUp}
-              primary
-              focusWhenShown
-              testId="grid-pick-up"
-            />
-            <Tool
-              label="Previous term"
-              icon={<ArrowLeft size={18} aria-hidden="true" />}
-              onClick={props.onPreviousTerm}
-              testId="grid-previous-term"
-            />
-            <Tool
-              label="Next term"
-              icon={<ArrowRight size={18} aria-hidden="true" />}
-              onClick={props.onNextTerm}
-              testId="grid-next-term"
-            />
-            <Tool
-              label="Cancel"
-              icon={<X size={18} aria-hidden="true" />}
-              onClick={props.onCancel}
-              testId="grid-cancel-move"
-            />
-          </>
+          <MathInsertKeys target={() => document.querySelector<MathfieldElement>(".mc-grid-field")} />
         ) : (
           <>
             <Tool
-              label="Place here"
-              icon={<Check size={18} aria-hidden="true" />}
-              onClick={props.onPlace}
+              label={choosing ? "Previous term" : "Previous spot"}
+              icon={<ArrowLeft size={18} />}
+              onClick={choosing ? props.onPreviousTerm : props.onPreviousSpot}
+              testId={choosing ? "grid-previous-term" : "grid-previous-spot"}
+            />
+            <Tool
+              label={choosing ? "Next term" : "Next spot"}
+              icon={<ArrowRight size={18} />}
+              onClick={choosing ? props.onNextTerm : props.onNextSpot}
+              testId={choosing ? "grid-next-term" : "grid-next-spot"}
+            />
+            <Tool
+              label={choosing ? "Pick up" : "Place here"}
+              icon={<Check size={18} />}
+              onClick={choosing ? props.onPickUp : props.onPlace}
               primary
-              focusWhenShown
-              testId="grid-place"
+              first
+              testId={choosing ? "grid-pick-up" : "grid-place"}
             />
-            <Tool
-              label="Previous spot"
-              icon={<ArrowLeft size={18} aria-hidden="true" />}
-              onClick={props.onPreviousSpot}
-              testId="grid-previous-spot"
-            />
-            <Tool
-              label="Next spot"
-              icon={<ArrowRight size={18} aria-hidden="true" />}
-              onClick={props.onNextSpot}
-              testId="grid-next-spot"
-            />
-            <Tool
-              label="Cancel"
-              icon={<X size={18} aria-hidden="true" />}
-              onClick={props.onCancel}
-              testId="grid-cancel-move"
-            />
+            <Tool label="Cancel" icon={<X size={18} />} onClick={props.onCancel} testId="grid-cancel-move" />
           </>
         )}
-      </div>
-    </div>
+      </EditorBar>
+    </UnderBar>
   );
 }

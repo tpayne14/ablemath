@@ -11,6 +11,7 @@ import { MathfieldElement } from "mathlive";
 import "mathlive/fonts.css";
 import "mathlive/static.css";
 import { ce } from "./engine";
+import { setUpMathKeyboard } from "./mathKeyboard";
 import { cleanAnnouncements } from "../ui/math/speech";
 import { whereAmIKey } from "../ui/math/whereAmI";
 
@@ -19,6 +20,7 @@ MathfieldElement.soundsDirectory = null;
 MathfieldElement.plonkSound = null;
 MathfieldElement.keypressSound = null;
 MathfieldElement.computeEngine = ce;
+setUpMathKeyboard();
 
 const DIFFERENTIALS = new Set(["dx", "dy", "dt"]);
 

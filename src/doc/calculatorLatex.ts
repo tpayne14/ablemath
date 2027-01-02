@@ -141,3 +141,12 @@ export function calculatorTextToLatex(text: string): string {
   }
   return out;
 }
+
+/** Brackets round one number, with nothing beside them that needs them: "(1)÷(2+(1)÷(4))" is 1 ÷ (2 + 1 ÷ 4). */
+const LONE_NUMBER = /(^|[+−×÷(-])\((\d+(?:\.\d+)?)\)(?=$|[+−×÷)-])/g;
+
+/** A finished sum as it is shown: a fraction typed in the field is kept with a bracket round each part, which the eye doesn't need. */
+export function shownSum(text: string): string {
+  // Twice, since two numbers can share the sign between them ("(1)÷(2)").
+  return text.replace(LONE_NUMBER, "$1$2").replace(LONE_NUMBER, "$1$2");
+}

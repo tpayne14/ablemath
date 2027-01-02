@@ -861,6 +861,13 @@ export default function SvgCanvas(props: CanvasViewProps) {
       if (now && now.row === to.row && now.index === to.index) announce(words);
     }, 150);
   };
+  /** Where a block of grid math is on screen now (one being started may not be on the board yet): its bar hangs under it. */
+  const gridBounds = (block: GridMath) => {
+    const o = viewport.current?.local(0, 0) ?? { x: 0, y: 0 };
+    const at = toScreen(state.current.view, block.position);
+    const top = at.y - o.y;
+    return { left: at.x - o.x, top, bottom: top + gridMathSize(block).height * state.current.view.s };
+  };
   const finishGridEdit = (n: number, byKeyboard: boolean) => {
     const edit = gridEditRef.current;
     if (!edit || edit.n !== n) return;
@@ -3271,7 +3278,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         <ConnectionPoints
           doc={props.document}
           selection={props.selection}
-          editing={tableEdit ?? gridEdit?.id ?? carried?.id ?? dragBlock?.id ?? null}
+          editing={tableEdit ?? gridEdit?.id ?? carried?.id ?? dragBlock?.id ?? mathEditing}
           onConnect={props.onConnect}
           onDisconnect={props.onDisconnect}
           onClearSelection={() => props.onSelectionChange([])}
@@ -3318,6 +3325,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
             onNextSpot={() => gridMoves.stepSpot(1)}
             onPlace={gridMoves.place}
             onCancel={() => gridMoves.cancel()}
+            screenBounds={gridBounds}
           />
         ) : gridEdit && gridBlock ? (
           <GridMathTools
@@ -3326,6 +3334,8 @@ export default function SvgCanvas(props: CanvasViewProps) {
             empty={!cellOf(gridBlock, gridEdit.row, gridEdit.index)?.content.trim()}
             onPickUp={() => gridMoves.startMove(gridEdit.id, { row: gridEdit.row, index: gridEdit.index })}
             onDeleteBox={() => gridMoves.deleteBox(gridEdit.id, { row: gridEdit.row, index: gridEdit.index })}
+            onDone={() => finishGridEdit(gridEdit.n, true)}
+            screenBounds={gridBounds}
           />
         ) : null}
         {gridMoves.drag && dragBlock?.type === "gridMath" ? (

@@ -1,12 +1,17 @@
 import type { MathfieldElement } from "mathlive";
+import { CircleAlert, Equal } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CanvasController } from "../canvas";
-import { calculatorSize, previewOf, stepHistory } from "../doc/calculator";
+import { calculatorLine, calculatorSize, previewOf, stepHistory } from "../doc/calculator";
 import { calculatorTextToLatex, latexToCalculatorText } from "../doc/calculatorLatex";
 import type { Calculator } from "../doc/types";
 import { CALCULATOR_MAX_INPUT } from "../math/calculate";
 import { plainLetters } from "../math/mathlive-setup";
+import { Button } from "./base";
+import { INLINE_FIELD, NOTICE, NOTICE_DANGER } from "./base/styles";
 import { focusField } from "./focusField";
+import { EditorBar, UnderBar, useStayOnBoard } from "./math/EditorBar";
+import { MathInsertKeys } from "./math/InsertKeys";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
@@ -14,10 +19,16 @@ import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
 /** A press this soon after the field opens is the second click of a double-click, not clicking away. */
 const DOUBLE_CLICK_MS = 500;
 
+/** About how tall the bar under the calculator is, with the gap above it, in pixels. */
+const BAR_ROOM = 64;
+/** The narrowest the line gets while it is typed in, however small the calculator is drawn (the board zoomed out). */
+const MIN_LINE = 240;
+
 /**
- * Typing into the calculator on the board (the owner's item 52): a math field laid over the calculator's input line,
- * like the field an equation is edited in, with the answer shown under it as it is typed. Enter works the sum out
- * and the field stays open for the next one; Escape, or clicking away, keeps what was typed and closes. The
+ * Typing into the calculator on the board (the owner's item 52): a math field laid over the calculator's line, like the
+ * field an equation is edited in, with the answer at the line's end as it is typed. Enter works the sum out and the
+ * field stays open for the next one; Escape, or clicking away, keeps what was typed and closes. Under the calculator is
+ * the bar every math editor has: what is hard to type, Work it out (Enter, for someone who only points) and Done. The
  * calculator's line is saved as plain text (`calculatorLatex.ts`), the same text its keys and voice write.
  */
 export function CalculatorEditor(props: {
@@ -36,6 +47,7 @@ export function CalculatorEditor(props: {
   const field = useRef<MathfieldElement | null>(null);
   const finished = useRef(false);
   const finishRef = useRef<(byKeyboard: boolean) => void>(() => {});
+  const calculateRef = useRef<() => void>(() => {});
   const [openedAt] = useState(() => performance.now());
   const [preview, setPreview] = useState(() => previewOf(calc, calc.input));
   const [problem, setProblem] = useState("");
@@ -45,10 +57,22 @@ export function CalculatorEditor(props: {
   });
 
   const u = calc.unit;
-  const { width } = calculatorSize(u);
+  const size = calculatorSize(u);
+  const line = calculatorLine(u);
   const holder = useRef<HTMLDivElement>(null);
-  const line = u * 4.15 * zoom;
-  const { pos } = useKeepAboveKeyboard({ canvas: props.canvas, holder, position: calc.position, at, below: line });
+  const top = line.y * zoom;
+  const { pos } = useKeepAboveKeyboard({
+    canvas: props.canvas,
+    holder,
+    position: calc.position,
+    at,
+    objectId: calc.id,
+    below: top,
+    // The bar under the calculator stays above the keyboard with it.
+    spare: BAR_ROOM,
+  });
+  const left = pos.x + line.x * zoom;
+  const shift = useStayOnBoard(holder, left);
 
   useEffect(() => {
     const el = field.current;
@@ -134,7 +158,8 @@ export function CalculatorEditor(props: {
     const onFocusOut = () => {
       requestAnimationFrame(() => {
         const now = document.activeElement;
-        if (now !== el && !now?.closest("[data-big-keyboard], .ML__keyboard")) finish(false);
+        if (now !== el && !holder.current?.contains(now) && !now?.closest("[data-big-keyboard], .ML__keyboard"))
+          finish(false);
       });
     };
     const stopReturn = onVirtualReturn(el, () => {
@@ -145,6 +170,7 @@ export function CalculatorEditor(props: {
     el.addEventListener("keydown", onKeyDown, true);
     el.addEventListener("focusout", onFocusOut);
     finishRef.current = finish;
+    calculateRef.current = calculateNow;
     const stopFocusing = focusField(el, () => finished.current);
     return () => {
       stopFocusing();
@@ -171,27 +197,79 @@ export function CalculatorEditor(props: {
         }}
         onMouseDown={(e) => e.preventDefault()}
       />
+      {/* Escape is caught here for the bar's buttons; the div itself isn't a control. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
         ref={holder}
-        className="fixed z-[7] flex flex-col items-end gap-1"
-        style={{ left: pos.x, top: pos.y + line, width: width * zoom }}
+        className="fixed z-(--mc-z-drawer) flex flex-col gap-1.5"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && e.target !== field.current) {
+            e.preventDefault();
+            finishRef.current(true);
+          }
+        }}
+        style={{
+          left,
+          top: pos.y + top,
+          width: Math.max(MIN_LINE, line.width * zoom),
+          translate: shift ? `${shift}px` : undefined,
+        }}
       >
-        <math-field
-          ref={field}
-          aria-label="Sum to work out. Enter to calculate, Escape to finish."
-          data-testid="calculator-math"
-          className="w-full rounded-(--mc-radius) border-0 bg-bg px-2 py-0.5 text-fg shadow-[0_0_0_2px_var(--mc-accent),var(--mc-shadow)]"
-          style={{ fontSize: Math.max(16, u * 0.62 * zoom) }}
-        />
-        <p
-          role="status"
-          data-testid="calculator-preview"
-          className="m-0 min-h-7 rounded-(--mc-radius) bg-raised px-2 py-0.5 text-base font-bold text-fg shadow-(--mc-shadow)"
-          hidden={!preview && !problem}
+        <div
+          className={`${INLINE_FIELD} flex items-center gap-2`}
+          style={{ minHeight: line.height * zoom, fontSize: Math.max(16, u * 0.62 * zoom) }}
+          data-problem={problem ? "" : undefined}
         >
-          {problem || preview}
-        </p>
+          <math-field
+            ref={field}
+            aria-label="Sum to work out. Enter to calculate, Escape to finish."
+            data-testid="calculator-math"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-fg outline-none"
+          />
+          <span role="status" className="shrink-0 font-bold whitespace-nowrap">
+            {problem || !preview ? null : <span data-testid="calculator-preview">{preview}</span>}
+          </span>
+          <span aria-hidden="true" className="shrink-0 pe-1 text-(length:--mc-text-sm) font-semibold text-muted">
+            {calc.angle === "degrees" ? "DEG" : "RAD"}
+          </span>
+        </div>
+        {problem ? (
+          <p
+            data-testid="calculator-preview"
+            data-anim="drop"
+            className={`m-0 w-max py-2! ps-2.5! pe-3.5! ${NOTICE} ${NOTICE_DANGER}`}
+          >
+            <CircleAlert size={18} aria-hidden="true" className="shrink-0" />
+            {problem}
+          </p>
+        ) : null}
       </div>
+      <UnderBar
+        under={() => {
+          const box = props.canvas?.current?.screenBounds(calc.id);
+          const typed = holder.current?.getBoundingClientRect();
+          if (!box && !typed) return null;
+          const whole = { left: pos.x, top: pos.y, bottom: pos.y + size.height * zoom };
+          return {
+            left: box?.left ?? whole.left,
+            top: box?.top ?? whole.top,
+            bottom: Math.max(box ? box.top + box.height : whole.bottom, typed?.bottom ?? 0),
+          };
+        }}
+      >
+        <EditorBar
+          label="Calculator"
+          data-floating-bar=""
+          onDone={() => finishRef.current(true)}
+          more={
+            <Button variant="quiet" icon={<Equal size={18} />} onClick={() => calculateRef.current()}>
+              Work it out
+            </Button>
+          }
+        >
+          <MathInsertKeys target={() => field.current} />
+        </EditorBar>
+      </UnderBar>
     </>
   );
 }

@@ -214,29 +214,29 @@ Tools that put freeform content on the board. Together because they share the st
 
 ## Batch 5: Math editors (equations, systems, calculator, tables, grid math)
 
-- [ ] **Batch 5 done** (all items ticked and its checks pass)
+- [x] **Batch 5 done** (all items ticked and its checks pass)
 
 The in-place math editors and their Details sections. They share the math field, the insert keys and the big keyboard, so polish them as one family.
 **Shared:** `src/ui/math/*`, `src/ui/Placement.tsx`, Batch 3. **Depends on:** 1 to 3.
 **Check:** e2e `math`, `math-moves`, `math-suggestions`, `system-of-equations`, `function-system`, `calculator`, `table-editor`, `table-swap`, `table-graph`, `grid-math*`, `function-labels`, `color-terms`, `no-precision`; unit `src/ui/math/*.test.ts*`, `src/math/*.test.ts`, `src/doc/*.test.ts`, `src/ui/inspector/*.test.tsx`.
 
-- [ ] **Formula placement and inline math editor** · All · dock → Formula, or double-click an equation · `src/ui/Placement.tsx`, `src/ui/math/MathField.tsx` · empty equation, Done, Esc, "where am I" (Alt+W) · BK, VO
-- [ ] **Math field (shared)** · All · any math box · `src/ui/math/MathField.tsx` · show keyboard button, read-cursor button, paste math · BK
-- [ ] **Math insert keys (fraction, power, root, pi, piecewise)** · All · under math boxes · `src/ui/math/InsertKeys.tsx`
-- [ ] **System of equations editor** · All · Function flyout or double-click a system · `src/ui/SystemEditor.tsx` · Add/Delete function, Done · BK
-- [ ] **Equation on the board (rendered)** · All · · `src/ui/math/EquationView.tsx`, `canvas/svg/MathLayer.tsx`, `mathPicture.tsx` · color-coded terms; "Empty equation"; rich error for bad input
-- [ ] **Details: Equation editor ("Add a second equation")** · All · Details · `src/ui/inspector/EquationEditor.tsx`
-- [ ] **Details: System editor ("Make it one equation")** · All · Details · `src/ui/inspector/SystemDetails.tsx`
-- [ ] **Details: "Words in this equation" and listen/copy (LaTeX, MathJSON)** · All · Details · `src/ui/inspector/SolveSection.tsx` · copy buttons
-- [ ] **Details: braille (Nemeth) show, copy, warning** · All · Details · `src/ui/inspector/BrailleSection.tsx`, `src/braille/nemeth.ts` · loading, "Not yet checked by a transcriber"
-- [ ] **Calculator on the board** · All · Add → Calculator · `src/ui/CalculatorEditor.tsx`, `canvas/svg/objects.tsx` · DEG/RAD, history lines, error sums, size changes
-- [ ] **Calculator-off note** · S (class rule) · a locked calculator · `canvas/svg/CalculatorOffNote.tsx`, `src/ui/classRules.ts` · "Your teacher has turned the calculator off."
-- [ ] **Details: calculator** · All · Details · `src/ui/inspector/CalculatorDetails.tsx`
-- [ ] **Table editor on the board** · All · Add → Table, double-click a table · `src/canvas/svg/TableEditor.tsx` · row and column menus, Clear table, Details, Done, Read aloud, y column filled from a graph, heading cells
-- [ ] **Details: table** · All · · `src/ui/inspector/TableDetails.tsx` · Edit table, Rows, Columns
-- [ ] **Grid math on the board (writing and reading)** · All · Add → Grid math · `canvas/svg/GridMathEditor.tsx`, `gridMathView.tsx`, `gridMathDraw.tsx`, `src/ui/math/gridSteps.ts` · one term per box, Space/Enter/arrows
-- [ ] **Grid math tools bar (Move term, Delete box)** · All · while editing · `canvas/svg/GridMathMove.tsx`
-- [ ] **Grid math move mode (Pick up, spots, Place here, Cancel)** · All · Alt+M or "pick up" · `GridMathMove.tsx` · ghost, source, spot highlights · SW and DW: the main way
+- [x] **Formula placement and inline math editor** · All · dock → Formula, or double-click an equation · `src/ui/Placement.tsx`, `src/ui/math/MathField.tsx` · empty equation, Done, Esc, "where am I" (Alt+W) · BK, VO
+- [x] **Math field (shared)** · All · any math box · `src/ui/math/MathField.tsx` · show keyboard button, read-cursor button, paste math · BK
+- [x] **Math insert keys (fraction, power, root, pi, piecewise)** · All · under math boxes · `src/ui/math/InsertKeys.tsx`
+- [x] **System of equations editor** · All · Function flyout or double-click a system · `src/ui/SystemEditor.tsx` · Add/Delete function, Done · BK
+- [x] **Equation on the board (rendered)** · All · · `src/ui/math/EquationView.tsx`, `canvas/svg/MathLayer.tsx`, `mathPicture.tsx` · color-coded terms; "Empty equation"; rich error for bad input
+- [x] **Details: Equation editor ("Add a second equation")** · All · Details · `src/ui/inspector/EquationEditor.tsx`
+- [x] **Details: System editor ("Make it one equation")** · All · Details · `src/ui/inspector/SystemDetails.tsx`
+- [x] **Details: "Words in this equation" and listen/copy (LaTeX, MathJSON)** · All · Details · `src/ui/inspector/SolveSection.tsx` · copy buttons
+- [x] **Details: braille (Nemeth) show, copy, warning** · All · Details · `src/ui/inspector/BrailleSection.tsx`, `src/braille/nemeth.ts` · loading, "Not yet checked by a transcriber"
+- [x] **Calculator on the board** · All · Add → Calculator · `src/ui/CalculatorEditor.tsx`, `canvas/svg/objects.tsx` · DEG/RAD, history lines, error sums, size changes
+- [x] **Calculator-off note** · S (class rule) · a locked calculator · `canvas/svg/CalculatorOffNote.tsx`, `src/ui/classRules.ts` · "Your teacher has turned the calculator off."
+- [x] **Details: calculator** · All · Details · `src/ui/inspector/CalculatorDetails.tsx`
+- [x] **Table editor on the board** · All · Add → Table, double-click a table · `src/canvas/svg/TableEditor.tsx` · row and column menus, Clear table, Details, Done, Read aloud, y column filled from a graph, heading cells
+- [x] **Details: table** · All · · `src/ui/inspector/TableDetails.tsx` · Edit table, Rows, Columns
+- [x] **Grid math on the board (writing and reading)** · All · Add → Grid math · `canvas/svg/GridMathEditor.tsx`, `gridMathView.tsx`, `gridMathDraw.tsx`, `src/ui/math/gridSteps.ts` · one term per box, Space/Enter/arrows
+- [x] **Grid math tools bar (Move term, Delete box)** · All · while editing · `canvas/svg/GridMathMove.tsx`
+- [x] **Grid math move mode (Pick up, spots, Place here, Cancel)** · All · Alt+M or "pick up" · `GridMathMove.tsx` · ghost, source, spot highlights · SW and DW: the main way
 
 ## Batch 6: Graphs, number lines and interactive graphing
 

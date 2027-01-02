@@ -26,8 +26,10 @@ export function useKeepAboveKeyboard(options: {
   objectId?: ObjectId | undefined;
   /** How far below `position` the field starts, in screen pixels (a calculator's input line). */
   below?: number;
+  /** Room to keep under it all as well, in screen pixels (a bar that hangs under the object by itself). */
+  spare?: number;
 }): { pos: { x: number; y: number }; overhang: number } {
-  const { canvas, holder, position, at, objectId, below: lower = 0 } = options;
+  const { canvas, holder, position, at, objectId, below: lower = 0, spare = 0 } = options;
   const keyboardInset = useKeyboardInset();
   const [pos, setPos] = useState(at);
   const [overhang, setOverhang] = useState(0);
@@ -38,7 +40,8 @@ export function useKeepAboveKeyboard(options: {
     if (!el) return;
     const measure = () => {
       setHeight(Math.ceil(el.getBoundingClientRect().height));
-      const field = el.querySelector("math-field");
+      // A system's functions are one group: together they cover the object.
+      const field = el.querySelector("[role=group]:has(math-field)") ?? el.querySelector("math-field");
       const box = objectId ? canvas?.current?.screenBounds(objectId) : null;
       const under = field && box ? box.height - field.getBoundingClientRect().height : 0;
       setOverhang(under > 0 ? Math.ceil(under) + 8 : 0);
@@ -59,7 +62,7 @@ export function useKeepAboveKeyboard(options: {
         left: Math.min(here.x, object?.left ?? here.x),
         top: Math.min(here.y + lower, object?.top ?? here.y + lower),
         right: Math.max(here.x + el.getBoundingClientRect().width, object ? object.left + object.width : 0),
-        bottom: Math.max(here.y + lower + height, object ? object.top + object.height : 0),
+        bottom: Math.max(here.y + lower + height, object ? object.top + object.height : 0) + spare,
       };
       const area = keyboardInset ? visibleBoardArea() : areaForField(box);
       if (area) c.bringIntoView(box, area, { zoom: false, atOnce: true });

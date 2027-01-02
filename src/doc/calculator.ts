@@ -16,6 +16,14 @@ export function calculatorSize(unit: number): { width: number; height: number } 
   return { width: unit * 11, height: unit * (CALCULATOR_SHOWN_LINES + 2) };
 }
 
+/** The line being typed, inside that box: a field near its foot, with the same margin at its sides and under it. */
+export function calculatorLine(unit: number): { x: number; y: number; width: number; height: number } {
+  const edge = unit * 0.25;
+  const y = unit * (CALCULATOR_SHOWN_LINES + 0.25);
+  const { width, height } = calculatorSize(unit);
+  return { x: edge, y, width: width - 2 * edge, height: height - y - edge };
+}
+
 export const ANGLE_NAMES: Record<Angle, string> = { degrees: "degrees", radians: "radians" };
 
 /** One finished line said in words: "3 times 4 equals 12". */

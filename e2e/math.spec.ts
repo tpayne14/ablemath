@@ -1592,7 +1592,9 @@ test.describe("the math keyboard on a desktop", () => {
     await page.getByTestId("graph-function").first().click();
     await page.waitForTimeout(300);
     expect(await keyboardUp()).toBe(false);
-    await page.getByTestId("graph-function").first().locator("[part=virtual-keyboard-toggle]").click();
+    // The one keyboard icon is ours, beside the box: MathLive's own inside it is left out.
+    await expect(page.getByTestId("graph-function").first().locator("[part=virtual-keyboard-toggle]")).toBeHidden();
+    await page.getByTestId("graph-edit").getByRole("button", { name: "Math keyboard for function 1" }).click();
     await page.waitForTimeout(500);
     await expect.poll(keyboardUp).toBe(true);
   });

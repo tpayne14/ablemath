@@ -137,6 +137,12 @@ export interface KeyTab {
 
 /** Every row of every tab is this many units wide, so the keys line up in columns like a real keyboard's. */
 export const ROW_UNITS = 10;
+/**
+ * On a phone ten keys of a size anyone can press don't fit side by side, so there every row is this many units instead:
+ * the letters go on in the same order with each row in two halves (the left hand's keys, then the right hand's), and
+ * the numbers are laid out as a phone's own number pad.
+ */
+export const NARROW_UNITS = 5;
 
 const cell = (key: BigKey, width = 1): KeyCell => ({ key, width });
 const cells = (keys: readonly BigKey[], width = 1): KeyCell[] => keys.map((k) => cell(k, width));
@@ -337,6 +343,73 @@ export const keyboardTabs = (kind: "math" | "text", capitals: boolean): KeyTab[]
 
 /** Solving's steps as one row, above whichever tab is open: four steps and Check the line, in two-unit keys. */
 export const SOLVING_ROW: KeyRow = row("Step by step keys", cells(STEP_KEYS, 2), "Step by step keys");
+
+const sum = (list: readonly KeyCell[]) => list.reduce((n, c) => n + c.width, 0);
+
+/** Cells stretched or squeezed (never under one unit) so they fill a narrow row: its widest key takes the difference. */
+function fill(list: readonly KeyCell[]): KeyCell[] {
+  const out = list.map((c) => ({ ...c }));
+  while (sum(out) !== NARROW_UNITS) {
+    const over = sum(out) > NARROW_UNITS;
+    const widest = Math.max(...out.map((c) => c.width));
+    const at = out.findIndex((c) => c.width === widest);
+    if (over && widest === 1) break;
+    out[at]!.width += over ? -1 : 1;
+  }
+  return out;
+}
+
+/** One row in narrow rows: whole if it has few enough keys, otherwise in halves that read on in the same order. */
+function inNarrowRows(wide: KeyRow): KeyRow[] {
+  const { cells: all, name, heading } = wide;
+  if (all.length <= NARROW_UNITS) return [{ ...wide, cells: fill(all) }];
+  // As many keys on the first row as fill it, or half of them when that would leave a gap.
+  let first = 0;
+  for (let n = 0; first < all.length && n + all[first]!.width <= NARROW_UNITS; first++) n += all[first]!.width;
+  if (sum(all.slice(0, first)) !== NARROW_UNITS || sum(all.slice(first)) !== NARROW_UNITS)
+    first = Math.ceil(all.length / 2);
+  return [
+    { name, ...(heading ? { heading } : {}), cells: fill(all.slice(0, first)) },
+    { name: `${name}, continued`, cells: fill(all.slice(first)) },
+  ];
+}
+
+/** The number pad's keys in a phone's order, by name; a number after a name is how many units wide that key is. */
+const NARROW_PADS: Record<"math" | "text", readonly (readonly [string, ...(string | number)[]])[]> = {
+  math: [
+    ["7", "8", "9", "Divided by", "Delete"],
+    ["4", "5", "6", "Times", "Left"],
+    ["1", "2", "3", "Minus", "Right"],
+    ["0", "Decimal point", "Equals", "Plus", "Enter"],
+    ["x", "y", "Fraction", "Exponent", "Square root"],
+    ["Less than", "Greater than", "Less than or equal to", "Greater than or equal to", "Parentheses"],
+    ["Pi", "Comma", "Space", 2, "Clear all"],
+  ],
+  text: [
+    ["7", "8", "9", "Plus", "Delete"],
+    ["4", "5", "6", "Hyphen", "Enter"],
+    ["1", "2", "3", "Times", "Divided by"],
+    ["0", "Full stop", "Comma", "Equals", "Slash"],
+    ["Space", 2, "Question mark", "Exclamation mark", "Apostrophe"],
+    ["Open bracket", "Close bracket", "Quote", "Colon", "Semicolon"],
+    ["Percent", "At sign", "Hash sign", "Underscore", "Star"],
+  ],
+};
+
+/** A tab laid out for a phone: the same keys, `NARROW_UNITS` across. */
+export function narrowTab(tab: KeyTab, kind: "math" | "text"): KeyTab {
+  if (tab.id !== "num") return { ...tab, rows: tab.rows.flatMap(inNarrowRows) };
+  const all = new Map(tab.rows.flatMap((r) => r.cells).map((c) => [c.key.name, c.key]));
+  const rows = NARROW_PADS[kind].map((names, i) => {
+    const list: KeyCell[] = [];
+    for (const n of names) {
+      if (typeof n === "number") list[list.length - 1] = { ...list.at(-1)!, width: n };
+      else list.push(cell(all.get(n)!));
+    }
+    return row(`Number pad, row ${i + 1}`, list);
+  });
+  return { ...tab, rows };
+}
 
 /** The keys of the tab bar, then Hide: its own scan group. */
 export const TAB_BAR_KEYS = TAB_KEYS;

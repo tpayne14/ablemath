@@ -3,6 +3,8 @@ import { SOLVE_STEP_EVENT } from "../../voice/solvingCommands";
 import {
   keyboardTabs,
   mathTabs,
+  NARROW_UNITS,
+  narrowTab,
   pressMathKey,
   ROW_UNITS,
   showKeyboardTab,
@@ -149,6 +151,37 @@ describe("what each math key puts in the box", () => {
           for (const c of r.cells) expect(Number.isInteger(c.width) && c.width >= 1).toBe(true);
         }
     expect(SOLVING_ROW.cells.reduce((sum, c) => sum + c.width, 0)).toBe(ROW_UNITS);
+  });
+
+  it("has the same keys on a phone, every row as wide as the others and the number pad in phone order", () => {
+    for (const [kind, tabs] of [
+      ["math", mathTabs(false)],
+      ["math", mathTabs(true)],
+      ["text", textTabs(false)],
+    ] as const)
+      for (const wide of tabs) {
+        const narrow = narrowTab(wide, kind);
+        for (const r of narrow.rows) {
+          expect(
+            r.cells.reduce((sum, c) => sum + c.width, 0),
+            `${kind} ${wide.id} / ${r.name}`,
+          ).toBe(NARROW_UNITS);
+          for (const c of r.cells) expect(Number.isInteger(c.width) && c.width >= 1).toBe(true);
+        }
+        const names = (t: typeof wide) => t.rows.flatMap((r) => r.cells.map((c) => c.key.name));
+        expect([...names(narrow)].sort(), `${kind} ${wide.id}`).toEqual([...names(wide)].sort());
+        // Letters, and every row that is only split, read on in the same order.
+        if (wide.id !== "num") expect(names(narrow)).toEqual(names(wide));
+        else
+          expect(narrow.rows.slice(0, 3).map((r) => r.cells.slice(0, 3).map((c) => c.key.name))).toEqual([
+            ["7", "8", "9"],
+            ["4", "5", "6"],
+            ["1", "2", "3"],
+          ]);
+        // Each row is a scan group of its own: no two with the same name.
+        const rows = narrow.rows.map((r) => r.name);
+        expect(new Set(rows).size).toBe(rows.length);
+      }
   });
 
   it("gives every key a name, and no two keys in a tab the same one", () => {

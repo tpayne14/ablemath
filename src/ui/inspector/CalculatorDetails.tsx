@@ -3,6 +3,7 @@ import { announce } from "../../a11y/announcer";
 import type { WorkspaceActions } from "../../doc/actions";
 import { describeCalculator } from "../../doc/calculator";
 import { CALCULATOR_KEY_GROUPS, calculateLine, pressKey, type CalculatorKey } from "../../doc/calculatorKeys";
+import { shownSum } from "../../doc/calculatorLatex";
 import type { Calculator } from "../../doc/types";
 import { CALCULATOR_MAX_INPUT } from "../../math/calculate";
 import { useSettings } from "../../settings/settings";
@@ -44,7 +45,8 @@ export function CalculatorDetails({
   const press = (key: CalculatorKey) => apply(pressKey(calc, key), `Pressed ${key.name} on the calculator`);
   return (
     <div className="flex flex-col gap-3" data-testid="calculator-details">
-      <p className="m-0" data-testid="calculator-summary">
+      {/* Said, not shown: the lines below show it. */}
+      <p className="sr-only" data-testid="calculator-summary">
         {describeCalculator(calc)}
       </p>
       {allowed ? null : (
@@ -65,29 +67,46 @@ export function CalculatorDetails({
         }}
         onEnter={(v) => allowed && apply(calculateLine({ ...calc, input: v }, v), "Calculated")}
       />
-      <p className="m-0" role="status" data-testid="calculator-problem">
+      <p className="m-0 font-semibold text-danger empty:hidden" role="status" data-testid="calculator-problem">
         {problem}
       </p>
-      {(keysShown ? CALCULATOR_KEY_GROUPS : []).map((group) => (
-        <div key={group.name} role="group" aria-label={group.name} className="flex flex-wrap gap-(--mc-size-gap)">
-          {group.keys.map((key) => (
-            <Button
-              key={key.id}
-              aria-label={keyName(key, calc)}
-              aria-disabled={!allowed || undefined}
-              onClick={() => allowed && press(key)}
-              data-testid={`calc-key-${key.id}`}
+      {keysShown ? (
+        // Three keys across in every group, as on a number pad: two groups side by side where there is room.
+        <div className="flex flex-wrap gap-3">
+          {CALCULATOR_KEY_GROUPS.map((group) => (
+            <div
+              key={group.name}
+              role="group"
+              aria-label={group.name}
+              className="grid grow basis-32 auto-rows-fr grid-cols-[repeat(3,minmax(max-content,1fr))] gap-(--mc-size-gap)"
             >
-              {key.action === "angle" ? (calc.angle === "degrees" ? "DEG" : "RAD") : key.label}
-            </Button>
+              {group.keys.map((key) => (
+                <Button
+                  key={key.id}
+                  variant={key.action === "equals" ? "primary" : "default"}
+                  className="px-1"
+                  aria-label={keyName(key, calc)}
+                  aria-disabled={!allowed || undefined}
+                  onClick={() => allowed && press(key)}
+                  data-testid={`calc-key-${key.id}`}
+                >
+                  {key.action === "angle" ? (calc.angle === "degrees" ? "DEG" : "RAD") : key.label}
+                </Button>
+              ))}
+            </div>
           ))}
         </div>
-      ))}
+      ) : null}
       {calc.lines.length ? (
-        <ol className="m-0 pl-5" aria-label="Lines so far" data-testid="calculator-lines">
+        <ol
+          className="m-0 flex list-none flex-col divide-y divide-solid divide-line rounded-(--mc-radius) bg-surface p-0 px-3 *:border-x-0"
+          aria-label="Lines so far"
+          data-testid="calculator-lines"
+        >
           {calc.lines.map((line, i) => (
-            <li key={i}>
-              {line.expr} = {line.result.replace("-", "−")}
+            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+              <span className="min-w-0 wrap-anywhere text-muted">{shownSum(line.expr)}</span>
+              <span className="ms-auto font-semibold"> = {line.result.replace("-", "−")}</span>
             </li>
           ))}
         </ol>

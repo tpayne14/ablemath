@@ -1,5 +1,5 @@
 import type { MathfieldElement } from "mathlive";
-import { Check, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CanvasController } from "../canvas";
 import { newId } from "../doc/factories";
@@ -7,9 +7,11 @@ import { SYSTEM_FUNCTIONS_MAX, type SystemFunction } from "../doc/types";
 import { plainLetters } from "../math/mathlive-setup";
 import { announce } from "../a11y/announcer";
 import { Button } from "./base";
+import { INLINE_FIELD } from "./base/styles";
 import { setEquationDraft } from "./canvasEditing";
 import { focusField } from "./focusField";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
+import { EditorBar, useStayOnBoard } from "./math/EditorBar";
 import { MathInsertKeys } from "./math/InsertKeys";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
@@ -45,6 +47,10 @@ export function InlineSystemEditor(props: {
     at,
     objectId: edit.id,
   });
+  const group = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const groupShift = useStayOnBoard(group, pos.x);
+  const barShift = useStayOnBoard(bar, pos.x);
   const fields = useRef(new Map<string, MathfieldElement>());
   const [startRow] = useState(() => edit.focusRow ?? edit.rows[0]!.id);
   const current = useRef<string>(startRow);
@@ -123,6 +129,12 @@ export function InlineSystemEditor(props: {
     requestAnimationFrame(() => focusRow(to));
   };
 
+  /** Focus going on from the bar's buttons to somewhere else is clicking away. */
+  const leaveUnlessInside = () =>
+    requestAnimationFrame(() => {
+      if (!holder.current?.contains(document.activeElement)) finishRef.current(false);
+    });
+
   const isDouble = (e: { clientX: number; clientY: number }) =>
     performance.now() - openedAt < DOUBLE_CLICK_MS && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 16;
 
@@ -144,7 +156,7 @@ export function InlineSystemEditor(props: {
       <div
         ref={holder}
         data-testid="inline-system"
-        className="fixed z-[7] flex flex-col items-start gap-2"
+        className="fixed z-(--mc-z-drawer) flex flex-col items-start gap-2"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !(e.target as Element).matches("math-field")) {
             e.preventDefault();
@@ -153,12 +165,18 @@ export function InlineSystemEditor(props: {
         }}
         style={{ left: pos.x, top: pos.y }}
       >
-        <div role="group" aria-label="System of equations" className="flex items-stretch gap-1">
+        <div
+          ref={group}
+          role="group"
+          aria-label="System of equations"
+          className="flex max-w-[calc(100vw-1rem)] items-stretch gap-1"
+          style={{ translate: groupShift ? `${groupShift}px` : undefined }}
+        >
           <span
             aria-hidden="true"
             className="w-3 shrink-0 rounded-l-full border-y-2 border-l-2 border-solid border-accent"
           />
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1.5">
             {rows.map((row, i) => (
               <SystemRow
                 key={row.id}
@@ -197,46 +215,42 @@ export function InlineSystemEditor(props: {
           </div>
         </div>
         <div
-          role="toolbar"
-          aria-label="System of equations"
-          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-1 shadow-(--mc-shadow)"
-          style={{ maxWidth: Math.max(160, window.innerWidth - pos.x - 8), marginTop: overhang || undefined }}
-          onMouseDown={(e) => e.preventDefault()}
+          ref={bar}
+          data-anim="rise"
+          className="w-max max-w-[calc(100vw-1rem)]"
+          style={{ marginTop: overhang || undefined, translate: barShift ? `${barShift}px` : undefined }}
         >
-          <MathInsertKeys target={() => fields.current.get(current.current) ?? null} />
-          <span aria-hidden="true" className="mx-0.5 w-px self-stretch bg-line" />
-          <Button
-            variant="quiet"
-            icon={<Plus size={18} />}
-            disabled={rows.length >= SYSTEM_FUNCTIONS_MAX}
-            data-testid="system-add-function"
-            onClick={add}
-            onBlur={() =>
-              requestAnimationFrame(() => {
-                if (!holder.current?.contains(document.activeElement)) finishRef.current(false);
-              })
+          <EditorBar
+            label="System of equations"
+            onDone={() => finishRef.current(false)}
+            more={
+              <>
+                <Button
+                  variant="quiet"
+                  icon={<Plus size={18} />}
+                  disabled={rows.length >= SYSTEM_FUNCTIONS_MAX}
+                  data-testid="system-add-function"
+                  onClick={add}
+                  onBlur={leaveUnlessInside}
+                >
+                  Add function
+                </Button>
+                {rows.length > 1 ? (
+                  <Button
+                    variant="quiet"
+                    icon={<Minus size={18} />}
+                    data-testid="system-delete-function"
+                    onClick={remove}
+                    onBlur={leaveUnlessInside}
+                  >
+                    Delete function
+                  </Button>
+                ) : null}
+              </>
             }
           >
-            Add function
-          </Button>
-          {rows.length > 1 ? (
-            <Button
-              variant="quiet"
-              icon={<Minus size={18} />}
-              data-testid="system-delete-function"
-              onClick={remove}
-              onBlur={() =>
-                requestAnimationFrame(() => {
-                  if (!holder.current?.contains(document.activeElement)) finishRef.current(false);
-                })
-              }
-            >
-              Delete function
-            </Button>
-          ) : null}
-          <Button variant="primary" icon={<Check size={18} />} onClick={() => finishRef.current(false)}>
-            Done
-          </Button>
+            <MathInsertKeys target={() => fields.current.get(current.current) ?? null} />
+          </EditorBar>
         </div>
       </div>
     </>
@@ -319,7 +333,7 @@ function SystemRow(props: {
       ref={field}
       aria-label={`Function ${index + 1}${props.last ? ", the last. Enter to finish" : ". Enter for the next function"}`}
       data-testid="inline-system-row"
-      className="min-w-24 rounded-(--mc-radius) border-0 bg-bg px-2 py-0.5 text-fg shadow-[0_0_0_2px_var(--mc-accent),var(--mc-shadow)]"
+      className={INLINE_FIELD}
       style={{ fontSize: props.fontSize }}
     />
   );

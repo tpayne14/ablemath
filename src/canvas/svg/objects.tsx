@@ -25,7 +25,9 @@ import { noteColor } from "../../doc/palette";
 import { drawGridMath } from "./gridMathDraw";
 import { MatArea, MatNotes, TileHatch, TilePieces } from "./tileDrawing";
 import { isBalanced } from "../../doc/tileLink";
-import { CALCULATOR_SHOWN_LINES, calculatorSize } from "../../doc/calculator";
+import { CALCULATOR_SHOWN_LINES, calculatorLine, calculatorSize } from "../../doc/calculator";
+import { shownSum } from "../../doc/calculatorLatex";
+import { DEFAULT_STYLE } from "../../doc/factories";
 import { CalculatorOffNote } from "./CalculatorOffNote";
 import { BOX_NAMES, quadraticLatex, xboxBoxes, xboxChecks, xboxSize } from "../../doc/xbox";
 import { GlossaryPictureArt } from "../../ui/glossary/GlossaryPicture";
@@ -259,79 +261,101 @@ function drawTiles(obj: Tiles, note?: string): ReactNode {
 }
 
 /**
- * A scientific calculator: a box with its last few lines (each "expression = result", the result in bold) above the
- * line being typed, which has a caret, and the angle mode in the corner. Nothing is told by color alone.
+ * A scientific calculator: a card with its last few sums (each "expression = result", the result in bold) standing on
+ * the line being typed, the newest nearest it. The line is a field of its own, with a caret, or the words "Type a sum"
+ * on a new one, and the angle mode at its end. Nothing is told by color alone.
  */
 function drawCalculator(obj: Calculator): ReactNode {
   const u = obj.unit;
   const { width, height } = calculatorSize(u);
   const shown = obj.lines.slice(-CALCULATOR_SHOWN_LINES);
+  const first = CALCULATOR_SHOWN_LINES - shown.length;
   const font = Math.max(12, u * 0.62);
   const small = Math.max(10, u * 0.4);
+  const line = calculatorLine(u);
+  const middle = line.y + line.height / 2;
   return (
     <>
+      {cardShadow(width, height, CARD_RADIUS)}
       <rect
         data-part="box"
         width={width}
         height={height}
-        rx={8}
+        rx={CARD_RADIUS}
         fill="#ffffff"
-        stroke={obj.style.stroke}
-        strokeWidth={2}
+        // A quiet edge, unless it was given a color of its own.
+        stroke={obj.style.stroke === DEFAULT_STYLE.stroke ? "#8792a6" : obj.style.stroke}
+        strokeWidth={1.25}
         vectorEffect="non-scaling-stroke"
       />
-      {shown.map((line, i) => (
+      {shown.map((sum, i) => (
         <g key={i} data-part="calculator-line">
           <text
             className="mc-text"
-            x={u * 0.4}
-            y={u * (i + 0.7)}
+            x={u * 0.5}
+            y={u * (first + i + 0.6)}
             fontSize={small}
             fill={obj.style.stroke}
             dominantBaseline="central"
           >
-            {line.expr}
+            {shownSum(sum.expr)}
           </text>
           <text
             className="mc-text"
-            x={width - u * 0.4}
-            y={u * (i + 0.7)}
+            x={width - u * 0.5}
+            y={u * (first + i + 0.6)}
             fontSize={font}
             fontWeight={700}
             fill={obj.style.stroke}
             textAnchor="end"
             dominantBaseline="central"
           >
-            {`= ${line.result.replace("-", "−")}`}
+            {`= ${sum.result.replace("-", "−")}`}
           </text>
         </g>
       ))}
-      <line
-        x1={0}
-        x2={width}
-        y1={u * (CALCULATOR_SHOWN_LINES + 0.1)}
-        y2={u * (CALCULATOR_SHOWN_LINES + 0.1)}
-        stroke={obj.style.stroke}
+      <rect
+        x={line.x}
+        y={line.y}
+        width={line.width}
+        height={line.height}
+        rx={CARD_RADIUS - line.x / 2}
+        fill="#edf2fb"
+        stroke="#c3cee0"
         strokeWidth={1}
         vectorEffect="non-scaling-stroke"
       />
       <text
         data-part="calculator-input"
         className="mc-text"
-        x={u * 0.4}
-        y={u * (CALCULATOR_SHOWN_LINES + 0.95)}
+        x={u * 0.65}
+        y={middle}
         fontSize={font}
         fill={obj.style.stroke}
         dominantBaseline="central"
       >
         {`${obj.input}▏`}
       </text>
+      {obj.input || shown.length ? null : (
+        <text
+          data-part="calculator-start"
+          className="mc-text"
+          x={u * 0.95}
+          y={middle}
+          fontSize={Math.max(12, u * 0.5)}
+          fill="#566074"
+          dominantBaseline="central"
+        >
+          Type a sum
+        </text>
+      )}
       <text
         className="mc-text"
-        x={width - u * 0.4}
-        y={u * (CALCULATOR_SHOWN_LINES + 1.55)}
+        x={width - u * 0.65}
+        y={middle}
         fontSize={small}
-        fill={obj.style.stroke}
+        fontWeight={600}
+        fill="#566074"
         textAnchor="end"
         dominantBaseline="central"
       >

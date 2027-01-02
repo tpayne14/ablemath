@@ -141,7 +141,7 @@ body {
 
 /* A field being typed in: its own edge turns into the ring, with a soft glow round it. */
 .mc-field:focus,
-.mc-field:focus-within:has(input:focus) {
+.mc-field:focus-within:has(input:focus, math-field:focus-within) {
   outline: 2px solid var(--mc-focus);
   outline-offset: -1px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--mc-focus) 20%, transparent);
@@ -150,7 +150,7 @@ body {
   outline: none;
 }
 :root[data-theme="high-contrast"] .mc-field:focus,
-:root[data-theme="high-contrast"] .mc-field:focus-within:has(input:focus) {
+:root[data-theme="high-contrast"] .mc-field:focus-within:has(input:focus, math-field:focus-within) {
   outline-width: var(--mc-focus-width);
   outline-offset: 0;
   box-shadow: none;
@@ -161,6 +161,46 @@ body {
   --mc-control: transparent;
   --mc-control-hover: var(--mc-surface-2);
   --mc-danger-fill: transparent;
+}
+/* What the math keyboard covers of the controls along the bottom fades out of its way, and back once it is put away. */
+[data-canvas-bar="bottom"] .mc-island {
+  transition: opacity var(--mc-duration) var(--mc-ease);
+}
+[data-canvas-bar="bottom"] [data-under-keyboard] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--mc-duration-exit) var(--mc-ease),
+    visibility 0s linear var(--mc-duration-exit);
+}
+/* The colors of both math keyboards: keys stand out from the tray they sit in, as on any keyboard, and the keys that
+   move, delete or finish are a shade apart from the ones that type. In the dark, as light falls, the keys are the
+   lighter ones. */
+:root {
+  --mc-keys-tray: var(--mc-surface-2);
+  --mc-keys-face: var(--mc-raised);
+  --mc-keys-work: var(--mc-surface-3);
+  --mc-keys-edge: var(--mc-line);
+}
+:root[data-theme="dark"] {
+  --mc-keys-tray: var(--mc-raised);
+  --mc-keys-face: var(--mc-surface-3);
+  --mc-keys-work: var(--mc-surface-2);
+}
+:root[data-theme="high-contrast"] {
+  --mc-keys-tray: var(--mc-raised);
+  --mc-keys-edge: var(--mc-border);
+}
+:root:not([data-theme="high-contrast"]) .mc-keys {
+  background: var(--mc-keys-tray);
+  --mc-control: var(--mc-keys-face);
+  --mc-control-hover: var(--mc-selected);
+}
+:root:not([data-theme="high-contrast"]) .mc-keys [data-works] {
+  --mc-control: var(--mc-keys-work);
+}
+.mc-keys [data-big-key]:not([aria-pressed="true"]) {
+  box-shadow: 0 1px 2px rgb(11 18 32 / 0.12);
 }
 /* What opens from a bar is not in it: its buttons look as they do anywhere else. */
 :root:not([data-theme="high-contrast"]) .mc-popup {
@@ -443,9 +483,73 @@ dialog .ML__keyboard {
   pointer-events: none;
 }
 
-/* The active tab's blue is too light on the keyboard's grey backdrop (axe, serious), in a dialog or on the page. */
+/* MathLive's on-screen keyboard in the app's own colors, corners and font, in every theme: a sheet that comes up from the
+   bottom edge, light keys on its tray, and the keys that move, delete or finish a shade darker. */
 .ML__keyboard {
-  --keyboard-toolbar-text-active: #0a4a94;
+  --keyboard-accent-color: var(--mc-accent);
+  --keyboard-background: var(--mc-keys-tray);
+  --keyboard-border: var(--mc-keys-edge);
+  --keyboard-padding-top: 6px;
+  --keyboard-padding-horizontal: 4px;
+  --keyboard-toolbar-text: var(--mc-fg);
+  --keyboard-toolbar-text-active: var(--mc-accent);
+  --keyboard-toolbar-background-hover: var(--mc-surface-3);
+  --keyboard-toolbar-background-selected: var(--mc-selected);
+  --keycap-background: var(--mc-keys-face);
+  --keycap-background-hover: var(--mc-selected);
+  --keycap-background-active: var(--mc-accent);
+  --keycap-background-pressed: var(--mc-accent);
+  --keycap-border: var(--mc-keys-edge);
+  --keycap-border-bottom: var(--mc-keys-edge);
+  --keycap-text: var(--mc-fg);
+  --keycap-text-active: var(--mc-accent-fg);
+  --keycap-text-pressed: var(--mc-accent-fg);
+  --keycap-shift-text: var(--mc-accent);
+  --keycap-shift-color: var(--mc-accent);
+  --keycap-secondary-background: var(--mc-keys-work);
+  --keycap-secondary-background-hover: var(--mc-selected);
+  --keycap-secondary-text: var(--mc-fg);
+  --keycap-secondary-border: var(--mc-keys-edge);
+  --keycap-secondary-border-bottom: var(--mc-keys-edge);
+  --variant-panel-background: var(--mc-raised);
+  --keyboard-horizontal-rule: 1px solid var(--mc-line);
+  --box-placeholder-color: var(--mc-accent);
+}
+.ML__keyboard .MLK__backdrop {
+  /* As wide as its keys on a big screen, not as the screen. */
+  inset-inline: 0;
+  max-width: 66rem;
+  margin-inline: auto;
+  border-radius: var(--mc-radius-lg) var(--mc-radius-lg) 0 0;
+}
+/* Shift, delete and the like stand in the middle of their keys. */
+.ML__keyboard .MLK__rows > .MLK__row div:is(.shift, .action) {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ML__keyboard.is-visible > .MLK__backdrop {
+  box-shadow: var(--mc-shadow) !important;
+}
+.ML__keyboard .MLK__plate,
+.ML__keyboard .MLK__toolbar > div > div {
+  font-family: var(--mc-font);
+}
+/* The page that is open: a tinted pill with a line round it and heavier words, as a chosen tab is anywhere else. */
+.ML__keyboard .MLK__toolbar > div > div.selected {
+  border-radius: var(--mc-radius);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--mc-accent);
+  font-weight: 600;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+}
+.ML__keyboard .MLK__rows > .MLK__row div.MLK__keycap,
+.ML__keyboard .MLK__rows > .MLK__row div.action,
+.ML__keyboard .MLK__rows > .MLK__row div.shift {
+  border: 1px solid var(--mc-keys-edge);
+  border-radius: var(--mc-radius);
+  box-shadow: 0 1px 2px rgb(11 18 32 / 0.12);
 }
 
 dialog .ML__keyboard .MLK__plate {
@@ -454,7 +558,7 @@ dialog .ML__keyboard .MLK__plate {
 
 /* MathLive's small "shift" hints on keycaps (ln, sin, …) are too faint by default. */
 .ML__keyboard .MLK__shift {
-  color: #1b56dc !important;
+  color: var(--mc-accent) !important;
   opacity: 1 !important;
 }
 
@@ -704,9 +808,55 @@ html[data-motion="reduce"] .mc-dwell-fill {
   background: var(--mc-math-highlight);
   border-bottom-color: var(--mc-accent);
 }
-.mc-solve-side::part(virtual-keyboard-toggle),
-.mc-solve-side::part(menu-toggle) {
+
+/* A square root has one line over it: Tailwind's reset gives every ::after a solid border, which drew MathLive's spare one
+   as a second line. */
+.ML__sqrt-line::after {
+  border: 0;
+}
+
+/* Every math field's own colors, from the theme (MathLive only looks at the device's, so the part of a fraction being
+   typed in was a pale block with white writing on it in the dark theme). */
+math-field {
+  --caret-color: var(--mc-accent);
+  --contains-highlight-color: inherit;
+  --contains-highlight-background-color: var(--mc-math-highlight);
+  --selection-background-color: color-mix(in srgb, var(--mc-accent) 30%, var(--mc-bg));
+  --selection-color: var(--mc-fg);
+  --placeholder-color: var(--mc-accent);
+  --placeholder-opacity: 0.7;
+  --smart-fence-color: currentColor;
+}
+
+/* Every math field: the keyboard button and the menu MathLive puts inside the field are left out. Our own keyboard button
+   stands beside or under each one, once, and the right-click menu still holds what the other did. */
+math-field::part(virtual-keyboard-toggle),
+math-field::part(menu-toggle) {
   display: none;
+}
+
+/* The math field laid over the board (INLINE_FIELD): an accent line with a soft ring round the one being typed in, which
+   grows as the cursor arrives; a system's other fields have a quiet line. Long math scrolls inside it, and it is never
+   wider than the screen. */
+.mc-inline-field {
+  min-width: 6rem;
+  max-width: calc(100vw - 1rem);
+  /* See-through, so forced colors (which drop shadows) still draw a line round it. */
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 1.5px var(--mc-border),
+    0 0 0 1.5px transparent;
+  transition: box-shadow var(--mc-duration) var(--mc-ease-out);
+}
+.mc-inline-field:focus-within {
+  box-shadow:
+    0 0 0 2px var(--mc-accent),
+    0 0 0 6px color-mix(in srgb, var(--mc-accent) 16%, transparent);
+}
+.mc-inline-field[data-problem]:focus-within {
+  box-shadow:
+    0 0 0 2px var(--mc-danger),
+    0 0 0 6px color-mix(in srgb, var(--mc-danger) 14%, transparent);
 }
 
 /* A function row's math field (the floating Functions panel, Details): its placeholder ("Type a function") in the muted text color. */

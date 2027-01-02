@@ -31,14 +31,30 @@ export function visibleBoardArea(): PixelRect | null {
     else if (box.left >= board.right - third) right = Math.min(right, box.left - GAP);
     else bottom = Math.min(bottom, box.top - GAP);
   }
-  // The math keyboard covers the bottom of the page.
+  return { left, top, right, bottom: Math.max(top, Math.min(bottom, screenFoot())) };
+}
+
+/** The lowest a thing can reach on screen and be seen: above the math keyboard (either one) and the device's own. */
+export function screenFoot(): number {
+  const GAP = 8;
   const big = useBigKeyboard.getState().height;
   const mathlive = window.mathVirtualKeyboard?.visible ? Math.round(window.mathVirtualKeyboard.boundingRect.height) : 0;
-  const keyboard = Math.max(big, mathlive);
-  if (keyboard) bottom = Math.min(bottom, window.innerHeight - keyboard - GAP);
+  const foot = window.innerHeight - Math.max(big, mathlive) - GAP;
   const viewport = window.visualViewport;
-  if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - GAP);
-  return { left, top, right, bottom: Math.max(top, bottom) };
+  return viewport && viewport.scale <= 1.01 ? Math.min(foot, viewport.offsetTop + viewport.height - GAP) : foot;
+}
+
+/** The board's left and right edges on screen, less the List and Details panel when it is open beside the board. */
+export function boardSides(): { left: number; right: number } {
+  const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+  const left = board?.width ? board.left : 0;
+  let right = board?.width ? board.right : window.innerWidth;
+  for (const drawer of document.querySelectorAll<HTMLElement>("aside#board-panel")) {
+    const box = drawer.getBoundingClientRect();
+    // Over the whole board (a phone) it takes nothing off: what is typed in is not behind it, it is gone.
+    if (box.width > 0 && box.left > left && box.left < right && box.right >= right) right = box.left;
+  }
+  return { left, right };
 }
 
 /** Where each pressable island along the bottom is: the dock, a tool's bar above it, the zoom and undo corners. */
@@ -73,10 +89,13 @@ export function areaForField(field: PixelRect): PixelRect | null {
   for (const box of bottomControls())
     if (box.left < field.right && box.right > field.left && box.top > seen.top)
       bottom = Math.min(bottom, box.top - GAP);
-  const viewport = window.visualViewport;
-  if (viewport && viewport.scale <= 1.01) bottom = Math.min(bottom, viewport.offsetTop + viewport.height - GAP);
+  bottom = Math.min(bottom, screenFoot());
   // Wider than the field on both sides by more than the margin bringIntoView keeps: no sideways move.
   const SPARE = 32;
+  // No room between the top row and the bars along the bottom (the largest buttons on a phone): it goes just under the
+  // top row, and what is left of it lies over the bars below, which are of no use while typing.
+  const needed = field.bottom - field.top + 2 * SPARE;
+  if (bottom - seen.top < needed) bottom = Math.max(bottom, Math.min(screenFoot(), seen.top + needed));
   return {
     left: field.left - SPARE,
     right: field.right + SPARE,

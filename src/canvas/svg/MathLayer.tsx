@@ -14,7 +14,7 @@ import type {
   WorkspaceDocument,
 } from "../../doc/types";
 import { CALCULATOR_SHOWN_LINES } from "../../doc/calculator";
-import { calculatorTextToLatex } from "../../doc/calculatorLatex";
+import { calculatorTextToLatex, shownSum } from "../../doc/calculatorLatex";
 import { speakExpression, speakResult } from "../../math/calculate";
 import { crossingPoints, linkedFunctions, stableFunctions } from "../../doc/linkedFunctions";
 import { pointsPlottedOn, stablePoints } from "../../doc/tablePoints";
@@ -111,6 +111,7 @@ function EquationGlyphs({ obj }: { obj: Equation }) {
     <div
       data-object-id={obj.id}
       data-math="equation"
+      data-empty={obj.latex.trim() ? undefined : ""}
       className={`mc-board-math mc-embed ${editing ? "invisible" : ""}`}
       style={placement(obj)}
     >
@@ -135,6 +136,8 @@ function CalculatorGlyphs({ obj }: { obj: Calculator }) {
   const u = obj.unit;
   const shown = obj.lines.slice(-CALCULATOR_SHOWN_LINES);
   if (!shown.length) return null;
+  // They stand on the line being typed, the newest nearest it.
+  const first = CALCULATOR_SHOWN_LINES - shown.length;
   return (
     <div
       data-object-id={obj.id}
@@ -146,15 +149,17 @@ function CalculatorGlyphs({ obj }: { obj: Calculator }) {
         <div
           key={`${obj.lines.length - shown.length + i}`}
           className="mc-calculator-row"
+          // A new sum rises onto its row, as the ones before it move up.
+          data-anim="rise"
           data-testid="calculator-history-row"
-          style={{ top: u * i, height: u, padding: `0 ${u * 0.4}px` }}
+          style={{ top: u * (first + i + 0.1), height: u, padding: `0 ${u * 0.5}px` }}
         >
           <EquationView
-            latex={calculatorTextToLatex(line.expr)}
+            latex={calculatorTextToLatex(shownSum(line.expr))}
             fontSize={Math.max(12, u * 0.5)}
             color={obj.style.stroke}
             spoken={speakExpression(line.expr)}
-            data-latex={calculatorTextToLatex(line.expr)}
+            data-latex={calculatorTextToLatex(shownSum(line.expr))}
           />
           <EquationView
             latex={`=${calculatorTextToLatex(line.result)}`}

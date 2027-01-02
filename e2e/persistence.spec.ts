@@ -138,7 +138,13 @@ test.describe("saving, export and import", () => {
     // Math fonts, the Compute Engine and the math keyboard must all be self-hosted too.
     await addWithKeyboard(page, { kind: "Formula", latex: "\\sqrt{x}+\\frac{1}{2}" });
     await openDetails(page);
-    await page.getByRole("button", { name: "Math keyboard for Equation" }).click();
+    const keyboardButton = page.getByRole("button", { name: "Math keyboard for Equation" });
+    await keyboardButton.click();
+    await expect(page.locator(".ML__keyboard .MLK__plate").first()).toBeVisible();
+    // It covers the tools along the bottom; a second press puts it away, and they are back.
+    await expect(page.getByRole("navigation", { name: "Tools" })).toBeHidden();
+    await keyboardButton.click();
+    await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await addWithKeyboard(page, { kind: "Graph", latex: "y=mx+b" });
     await expect(mathOnBoard(page).locator(".ML__latex").first()).toBeVisible();
     await openSettings(page, "Look and text");

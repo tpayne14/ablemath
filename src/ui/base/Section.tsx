@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { motionOn, ms } from "./motion";
 import { FOCUS_RING, TARGET, TRANSITION } from "./styles";
 
 export interface SectionProps {
@@ -24,14 +25,24 @@ export interface SectionProps {
 export function Section({ title, open, onOpenChange, children, id, className = "" }: SectionProps) {
   const made = useId();
   const bodyId = id ?? `${made}-body`;
+  const section = useRef<HTMLElement>(null);
+  /** Opened by a press, near the foot of a panel that scrolls: what was opened comes into view, once it has its room. */
+  const bringIntoView = () =>
+    setTimeout(
+      () => section.current?.scrollIntoView?.({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" }),
+      motionOn() ? ms("--mc-duration") + 20 : 0,
+    );
   return (
-    <section className={`flex min-w-0 flex-col border-0 border-t border-solid border-line ${className}`}>
+    <section ref={section} className={`flex min-w-0 flex-col border-0 border-t border-solid border-line ${className}`}>
       <h3 className="m-0">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
-          onClick={() => onOpenChange(!open)}
+          onClick={() => {
+            onOpenChange(!open);
+            if (!open) bringIntoView();
+          }}
           className={`flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-5 py-1 text-start font-sans text-(length:--mc-text-base) font-bold text-fg hover:bg-surface ${TARGET} ${TRANSITION} ${FOCUS_RING} focus-visible:-outline-offset-(--mc-focus-width)`}
         >
           <span>{title}</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculate } from "../math/calculate";
-import { calculatorTextToLatex, latexToCalculatorText } from "./calculatorLatex";
+import { calculatorTextToLatex, latexToCalculatorText, shownSum } from "./calculatorLatex";
 
 const worked = (latex: string) => {
   const r = calculate(latexToCalculatorText(latex));
@@ -35,5 +35,21 @@ describe("the calculator's math field and its text", () => {
     ]) {
       expect(latexToCalculatorText(calculatorTextToLatex(text))).toBe(text);
     }
+  });
+});
+
+describe("a finished sum as it is shown", () => {
+  it("drops the brackets a typed fraction keeps round a lone number, and only those", () => {
+    expect(shownSum("(1)÷(2)")).toBe("1÷2");
+    expect(shownSum("(1)÷(2+(1)÷(4))")).toBe("1÷(2+1÷4)");
+    expect(shownSum("((1)÷(2))×((3)÷(4))")).toBe("(1÷2)×(3÷4)");
+    // These need theirs.
+    for (const text of ["2(3)", "sin(30)", "√(16)", "(2)(3)", "(−2)^2", "2^(3)", "(1+2)×3", "abs(5)"])
+      expect(shownSum(text)).toBe(text);
+  });
+
+  it("is the same sum", () => {
+    for (const text of ["(1)÷(2+(1)÷(4))", "(3)÷(4)−(1)÷(2)", "((1)÷(2))×((3)÷(4))", "10−(4)÷(2)"])
+      expect(calculate(shownSum(text), { angle: "degrees" })).toEqual(calculate(text, { angle: "degrees" }));
   });
 });

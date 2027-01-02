@@ -130,10 +130,10 @@ export const EDITOR_HINTS: Record<EditorKind, Hint> = {
     words("or say “change the word to slope”"),
     key("Arrows", "to nudge"),
   ],
-  formula: [words("Type the math"), key("Enter", "done"), key("Esc", "done"), key("Alt+W", "where am I")],
+  formula: [words("Type the math"), key("Enter", "when done"), key("Alt+W", "where am I")],
   system: [words("Type each function"), key("Enter", "next function, then done"), key("Esc", "done")],
   table: [key("Tab", "next cell"), key("Enter", "next row"), key("Ctrl+Enter", "insert row"), key("Esc", "done")],
-  graph: [words("Type a function"), key("Enter", "done"), key("Esc", "done")],
+  graph: [words("Type a function"), key("Enter", "when done")],
   gridMath: [
     words("One term to a box"),
     key("Space", "next box"),

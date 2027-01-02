@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import type { WorkspaceActions } from "../../doc/actions";
 import { canRemoveFunction, solveLatex } from "../../doc/system";
 import { SYSTEM_FUNCTIONS_MAX, type System } from "../../doc/types";
@@ -22,27 +22,26 @@ export function SystemDetails({
   return (
     <div className="flex flex-col gap-3" data-testid="system-details">
       {system.rows.map((row, i) => (
-        <div key={row.id} className="flex flex-col gap-1">
-          <MathField
-            label={`Function ${i + 1}`}
-            value={row.latex}
-            onCommit={(latex) => actions.setSystemFunction(system.id, row.id, latex)}
-            hint={i === 0 ? "Type math, like y = 2x + 1. Enter or leaving the box applies it." : undefined}
-            fieldRef={i === 0 ? registerFirstField : undefined}
-          />
-          {canRemoveFunction(system) ? (
-            <div>
+        <MathField
+          key={row.id}
+          label={`Function ${i + 1}`}
+          value={row.latex}
+          onCommit={(latex) => actions.setSystemFunction(system.id, row.id, latex)}
+          hint={i === 0 ? "Type math, like y = 2x + 1. Enter or leaving the box applies it." : undefined}
+          fieldRef={i === 0 ? registerFirstField : undefined}
+          action={
+            canRemoveFunction(system) ? (
               <Button
                 variant="quiet"
-                icon={<Minus size={18} />}
+                iconOnly
+                icon={<Trash2 size={18} />}
+                aria-label={`Delete function ${i + 1}`}
                 data-testid="system-details-delete"
                 onClick={() => actions.removeSystemFunction(system.id, row.id)}
-              >
-                Delete function {i + 1}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+              />
+            ) : undefined
+          }
+        />
       ))}
       <div>
         <Button
@@ -54,11 +53,6 @@ export function SystemDetails({
           Add function
         </Button>
       </div>
-      <div>
-        <Button onClick={() => actions.makeEquation(system.id)} data-make-single="">
-          Make it one equation
-        </Button>
-      </div>
       <SolveSection
         id={system.id}
         latex={solveLatex(system)}
@@ -66,6 +60,17 @@ export function SystemDetails({
         actions={actions}
         onSolve={onSolve}
       />
+      <div>
+        <Button
+          variant="quiet"
+          className="-ms-3 px-3"
+          icon={<Minus size={18} />}
+          onClick={() => actions.makeEquation(system.id)}
+          data-make-single=""
+        >
+          Make it one equation
+        </Button>
+      </div>
     </div>
   );
 }

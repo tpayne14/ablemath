@@ -1,5 +1,5 @@
 import type { MathfieldElement } from "mathlive";
-import { Check, Hand } from "lucide-react";
+import { Hand } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { CanvasController } from "../canvas";
 import {
@@ -11,6 +11,7 @@ import {
 import { NOTE_DEFAULT_SIZE, NOTE_MIN_SIZE } from "../doc/types";
 import { plainLetters } from "../math/mathlive-setup";
 import { Button } from "./base";
+import { INLINE_FIELD } from "./base/styles";
 import { focusField } from "./focusField";
 import { rememberedTextSize } from "../settings/settings";
 import { setEquationDraft } from "./canvasEditing";
@@ -20,6 +21,7 @@ import { GhostDrawing } from "./PlacementGhost";
 import type { PlacementTool } from "./tools";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
+import { EditorBar, useStayOnBoard } from "./math/EditorBar";
 import { MathInsertKeys } from "./math/InsertKeys";
 import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
 
@@ -189,6 +191,9 @@ export function InlineMathEditor(props: {
   const objectId = edit.kind === "formula" ? edit.id : undefined;
   // With a keyboard up, the view moves so the formula, its object and its menu show above it; the field stays on them.
   const { pos, overhang } = useKeepAboveKeyboard({ canvas, holder, position: edit.position, at, objectId });
+  const bar = useRef<HTMLDivElement>(null);
+  const fieldShift = useStayOnBoard(field, pos.x);
+  const barShift = useStayOnBoard(bar, pos.x);
   const finished = useRef(false);
   const finishRef = useRef<(byKeyboard: boolean) => void>(() => {});
   const [openedAt] = useState(() => performance.now());
@@ -298,7 +303,7 @@ export function InlineMathEditor(props: {
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
         ref={holder}
-        className="fixed z-[7] flex flex-col items-start gap-2"
+        className="fixed z-(--mc-z-drawer) flex flex-col items-start gap-2"
         onKeyDown={(e) => {
           // Escape from the island's buttons finishes too, as it does in the field.
           if (e.key === "Escape" && e.target !== field.current) {
@@ -312,45 +317,47 @@ export function InlineMathEditor(props: {
           ref={field}
           aria-label={label}
           data-testid="inline-math"
-          className="min-w-24 rounded-(--mc-radius) border-0 bg-bg px-2 py-0.5 text-fg shadow-[0_0_0_2px_var(--mc-accent),var(--mc-shadow)]"
-          style={{ fontSize: isGraph ? undefined : Math.max(16, edit.fontSize * zoom) }}
+          className={INLINE_FIELD}
+          style={{
+            fontSize: isGraph ? undefined : Math.max(16, edit.fontSize * zoom),
+            translate: fieldShift ? `${fieldShift}px` : undefined,
+          }}
         />
-        {/* The canvas's Placing a formula: a small island under the field for what's hard to type, and Done. No
-            Cancel: clicking away or Escape does that. Pressing these never takes the focus from the field. */}
+        {/* What's hard to type, and Done. No Cancel: clicking away or Escape does that. */}
         <div
-          role="toolbar"
-          aria-label="Formula"
-          data-typing-island=""
-          className="flex flex-wrap items-center gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-1 shadow-(--mc-shadow)"
-          // On a narrow screen it wraps rather than run off the edge.
-          style={{ maxWidth: Math.max(160, window.innerWidth - pos.x - 8), marginTop: overhang || undefined }}
-          onMouseDown={(e) => e.preventDefault()}
+          ref={bar}
+          data-anim="rise"
+          className="w-max max-w-[calc(100vw-1rem)]"
+          style={{ marginTop: overhang || undefined, translate: barShift ? `${barShift}px` : undefined }}
         >
-          <MathInsertKeys target={() => field.current} graph={isGraph} />
-          <span aria-hidden="true" className="mx-0.5 w-px self-stretch bg-line" />
-          {interactive ? (
-            <Button
-              variant="quiet"
-              icon={<Hand size={18} />}
-              title="Place points, lines and shading by dragging them onto a bigger graph"
-              data-inline-interactive=""
-              onClick={() => {
-                if (finished.current) return;
-                finished.current = true;
-                interactive(field.current?.value ?? "");
-              }}
-              onBlur={() =>
-                requestAnimationFrame(() => {
-                  if (!holder.current?.contains(document.activeElement)) finishRef.current(false);
-                })
-              }
-            >
-              Interactive graphing
-            </Button>
-          ) : null}
-          <Button variant="primary" icon={<Check size={18} />} onClick={() => finishRef.current(false)}>
-            Done
-          </Button>
+          <EditorBar
+            label="Formula"
+            onDone={() => finishRef.current(false)}
+            more={
+              interactive ? (
+                <Button
+                  variant="quiet"
+                  icon={<Hand size={18} />}
+                  title="Place points, lines and shading by dragging them onto a bigger graph"
+                  data-inline-interactive=""
+                  onClick={() => {
+                    if (finished.current) return;
+                    finished.current = true;
+                    interactive(field.current?.value ?? "");
+                  }}
+                  onBlur={() =>
+                    requestAnimationFrame(() => {
+                      if (!holder.current?.contains(document.activeElement)) finishRef.current(false);
+                    })
+                  }
+                >
+                  Interactive graphing
+                </Button>
+              ) : undefined
+            }
+          >
+            <MathInsertKeys target={() => field.current} graph={isGraph} />
+          </EditorBar>
         </div>
       </div>
     </>

@@ -1,5 +1,5 @@
 import type { MathfieldElement } from "mathlive";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { announce } from "../../a11y/announcer";
 import { useSettings } from "../../settings/settings";
@@ -10,6 +10,8 @@ import {
   HIDE,
   keyboardTabs,
   keyboardTarget,
+  NARROW_UNITS,
+  narrowTab,
   pressMathKey,
   pressTextKey,
   ROW_UNITS,
@@ -142,6 +144,8 @@ function KeyButton({
       variant={variant}
       aria-label={keyDef.speak ?? keyDef.name}
       data-big-key={keyDef.name}
+      // The keys that type are light; the ones that move, delete or change the keyboard are a shade darker.
+      data-works={"insert" in keyDef.action || "text" in keyDef.action ? undefined : ""}
       aria-pressed={pressed}
       style={{ gridColumn: `span ${width}`, ...style }}
       className="h-full min-w-0 px-1! font-sans leading-tight text-(length:--mc-text-lg) whitespace-normal"
@@ -160,12 +164,35 @@ function KeyButton({
   );
 }
 
-/** Every row is a grid of ROW_UNITS equal columns, so the keys of one row sit exactly under those of the next. */
-const GRID_STYLE = {
-  gridTemplateColumns: `repeat(${ROW_UNITS}, minmax(var(--mc-size-target-key), 1fr))`,
-} as const;
+/** Every row is a grid of the same equal columns, so the keys of one row sit exactly under those of the next. */
+const gridStyle = (units: number) => ({ gridTemplateColumns: `repeat(${units}, minmax(0, 1fr))` });
 
-function KeyRow({ row, capitals, onKey }: { row: KeyRowData; capitals: boolean; onKey(key: BigKey): void }) {
+/** The least a key may be across, in pixels, before the keyboard goes to its narrow layout (a phone's). */
+const LEAST_KEY = 44;
+/** Whether ten keys of a size anyone can press fit side by side on this screen, with the gaps of the chosen button size. */
+function tenFit(): boolean {
+  const style = getComputedStyle(document.documentElement);
+  const rem = parseFloat(style.fontSize) || 16;
+  const px = (name: string) => (parseFloat(style.getPropertyValue(name)) || 0) * rem;
+  const inside = Math.min(960, window.innerWidth - 16) - 2 * px("--mc-inset") - 2;
+  return (inside - (ROW_UNITS - 1) * px("--mc-size-gap")) / ROW_UNITS >= LEAST_KEY;
+}
+const onResize = (changed: () => void) => {
+  window.addEventListener("resize", changed);
+  return () => window.removeEventListener("resize", changed);
+};
+
+function KeyRow({
+  row,
+  units,
+  capitals,
+  onKey,
+}: {
+  row: KeyRowData;
+  units: number;
+  capitals: boolean;
+  onKey(key: BigKey): void;
+}) {
   return (
     <div role="group" aria-label={row.name} className="flex flex-col gap-1">
       {row.heading ? (
@@ -173,7 +200,7 @@ function KeyRow({ row, capitals, onKey }: { row: KeyRowData; capitals: boolean; 
           {row.heading}
         </div>
       ) : null}
-      <div className="grid gap-(--mc-size-gap)" style={GRID_STYLE}>
+      <div className="grid gap-(--mc-size-gap)" style={gridStyle(units)}>
         {row.cells.map((c) => (
           <KeyButton
             key={c.key.name}
@@ -206,6 +233,7 @@ export function BigKeyboard() {
   const suggestions = useSuggestions(shown ? target : null, suggest);
   const inDialog = shown && Boolean(target.el.closest("dialog"));
   const span = useBoardSpan(shown && !inDialog);
+  const wide = useSyncExternalStore(onResize, tenFit, () => true);
 
   // How tall it is, so what is typed in can be kept above it.
   useEffect(() => {
@@ -240,7 +268,9 @@ export function BigKeyboard() {
   if (!shown) return null;
   const solving = target.kind === "math" && Boolean(target.el.closest("[data-solve-steps]"));
   const tabs = keyboardTabs(target.kind, capitals);
-  const tab = tabs.find((t) => t.id === openTabs[target.kind]) ?? tabs[0]!;
+  const openTab = tabs.find((t) => t.id === openTabs[target.kind]) ?? tabs[0]!;
+  const units = wide ? ROW_UNITS : NARROW_UNITS;
+  const tab = wide ? openTab : narrowTab(openTab, target.kind);
 
   const onKey = (key: BigKey) => {
     const action = key.action;
@@ -283,7 +313,7 @@ export function BigKeyboard() {
       data-keeps-editing=""
       data-testid="big-keyboard"
       data-scan-keyboard=""
-      className={`${ISLAND} fixed bottom-2 z-(--mc-z-top) max-h-[45dvh] flex-col items-stretch gap-(--mc-size-gap) overflow-auto ${
+      className={`${ISLAND} mc-keys fixed bottom-2 z-(--mc-z-top) max-h-[45dvh] flex-col items-stretch gap-(--mc-size-gap) overflow-auto ${
         beside ? "" : "left-1/2 w-[min(60rem,calc(100vw-1rem))] -translate-x-1/2"
       }`}
       style={
@@ -322,22 +352,29 @@ export function BigKeyboard() {
           ))}
         </div>
       ) : null}
-      <div role="group" aria-label="Keyboard tabs" className="grid gap-(--mc-size-gap)" style={GRID_STYLE}>
+      <div role="group" aria-label="Keyboard tabs" className="grid gap-(--mc-size-gap)" style={gridStyle(units)}>
         {tabs.map((t) => (
           <KeyButton
             key={t.id}
             keyDef={TAB_BAR_KEYS[t.id]}
-            width={2}
+            width={wide ? 2 : 1}
             pressed={t.id === tab.id}
             variant={t.id === tab.id ? "primary" : "default"}
             onKey={onKey}
           />
         ))}
-        <KeyButton keyDef={HIDE} width={2} onKey={onKey} style={{ gridColumn: "9 / span 2" }} />
+        <KeyButton keyDef={HIDE} width={2} onKey={onKey} style={{ gridColumn: `${units - 1} / span 2` }} />
       </div>
-      {solving ? <KeyRow row={SOLVING_ROW} capitals={capitals} onKey={onKey} /> : null}
+      {solving ? (
+        <KeyRow
+          row={wide ? SOLVING_ROW : { ...SOLVING_ROW, cells: SOLVING_ROW.cells.map((c) => ({ ...c, width: 1 })) }}
+          units={units}
+          capitals={capitals}
+          onKey={onKey}
+        />
+      ) : null}
       {tab.rows.map((row) => (
-        <KeyRow key={`${tab.id}-${row.name}`} row={row} capitals={capitals} onKey={onKey} />
+        <KeyRow key={`${tab.id}-${row.name}`} row={row} units={units} capitals={capitals} onKey={onKey} />
       ))}
     </div>
   );

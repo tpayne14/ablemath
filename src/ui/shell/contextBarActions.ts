@@ -72,6 +72,8 @@ export interface BarContext {
   readonly simple: boolean;
   /** A test whose teacher turned hints off: no Hint action on an X-box. */
   readonly hintsOff?: boolean;
+  /** Where the teacher turned the calculator off: no "Type a sum" on one. */
+  readonly calculatorOff?: boolean;
   readonly can: {
     readonly edit: boolean;
     readonly command: boolean;
@@ -187,7 +189,9 @@ export function barActions(ctx: BarContext): BarAction[] {
         only.type === "system" ||
         only.type === "graph" ||
         only.type === "geometry" ||
-        only.type === "tiles"),
+        only.type === "tiles" ||
+        // "Type a sum", not where the teacher turned the calculator off.
+        (only.type === "calculator" && !ctx.calculatorOff)),
     ),
   );
   // A system's "Add function" and "Delete function" are in its edit menu only (the owner, 17 December 2026, T44).

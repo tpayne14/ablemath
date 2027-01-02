@@ -75,10 +75,10 @@ test("a formula under the math keyboard moves up at once, stays on its object an
     .poll(async () => (await gap(page, "[data-testid=inline-math]", equation)).bottom)
     .toBeLessThan(await keyboardTop(page));
   // A template pressed now goes in at once.
-  await page.locator('.ML__keyboard [aria-label^="\\\\int"]:visible').first().click();
+  await page.locator('.ML__keyboard [aria-label^="\\\\frac"]:visible').first().click();
   await expect
     .poll(() => field.evaluate((el) => (el as HTMLElement & { value: string }).value), { timeout: 1000 })
-    .toContain("\\int");
+    .toContain("\\frac");
   const seen = await tops(page, "[data-testid=inline-math]");
   expect(Math.max(...seen) - Math.min(...seen)).toBeLessThanOrEqual(1);
   expect(seen[0]).toBeGreaterThan(0);

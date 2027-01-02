@@ -134,7 +134,7 @@ import { useDwell } from "./access/useDwell";
 import { useScanning } from "./access/useScanning";
 import { isSwitchKey } from "./access/switchKeys";
 import { BigKeyboard } from "./ui/math/BigKeyboard";
-import { useBigKeyboard } from "./ui/math/bigKeyboard";
+import { useKeyboardInset } from "./ui/math/useKeyboardInset";
 import { chooseSuggestion, lastMathField } from "./ui/math/prediction";
 import { DwellKeyboardPanel, ScanPanel } from "./ui/shell/ScanPanel";
 import { ShellKeyHint } from "./ui/shell/KeyHint";
@@ -1016,6 +1016,8 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
     setPlacement(null);
     actions.select([id]);
     setCalcEdit({ id, at: view.toClient(obj.position), zoom: view.getZoom() });
+    // No outline or handles round it while it is typed in, as with any other editor.
+    startEditing(id);
   };
 
   /** Enter in the calculator's field: works the sum out, one undo step, and says the answer. */
@@ -1032,6 +1034,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
   /** Done typing in the calculator: what was typed stays on its input line. */
   const finishCalcEdit = (id: ObjectId, text: string, byKeyboard: boolean) => {
     setCalcEdit(null);
+    stopEditing();
     const calc = store.getState().doc.objects[id];
     if (calc?.type === "calculator" && calc.input !== text)
       actions.update(id, { input: text }, "Typed on the calculator");
@@ -1257,14 +1260,14 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
   // and focused right there. The second tap goes no further: it doesn't drag the
   // object, and the mouse events a browser sends after a tap don't take the focus back.
   const canvasRegion = useRef<HTMLElement>(null);
-  // The big math keyboard overlays the bottom of the board (at most 45% of the screen, scrolling inside itself) and
-  // never pushes the other bars about: whatever of the bottom controls it reaches (the dock, the tool bar over it,
-  // the undo buttons) is out of sight, and `inert` so nothing under the keyboard can be reached, while it is up; the
-  // controls it does not reach (the zoom buttons at the left edge) stay where they are. Putting the keyboard away
-  // brings them back. Nothing is lifted over the top bars or the box being typed in, whatever the text size (the
-  // owner, 17 December 2026, T48).
+  // The math keyboard (MathLive's, or the big-key one: at most 45% of the screen, scrolling inside itself) overlays the
+  // bottom of the board and never pushes the other bars about: whatever of the bottom controls it reaches (the dock, the
+  // tool bar over it, the undo buttons) is out of sight, and `inert` so nothing under the keyboard can be reached, while
+  // it is up; the controls it does not reach (the zoom buttons at the left edge) stay where they are. Putting the
+  // keyboard away brings them back. Nothing is lifted over the top bars or the box being typed in, whatever the text
+  // size (the owner, 17 December 2026, T48).
   const bottomBar = useRef<HTMLDivElement>(null);
-  const keyboardHeight = useBigKeyboard((s) => s.height);
+  const keyboardHeight = useKeyboardInset();
   const textScale = useSettings((s) => s.textScale);
   useLayoutEffect(() => {
     const bar = bottomBar.current;
@@ -1275,21 +1278,28 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
         const parent = el.parentElement;
         return !(parent && parent !== bar && getComputedStyle(parent).pointerEvents === "auto");
       });
-    const settle = (el: HTMLElement) => {
-      el.style.visibility = "";
-      el.inert = false;
+    const under = (el: HTMLElement, on: boolean) => {
+      el.toggleAttribute("data-under-keyboard", on);
+      el.inert = on;
     };
     const lift = () => {
-      const all = islands();
-      all.forEach(settle);
-      const keyboard = document.querySelector<HTMLElement>('[data-testid="big-keyboard"]')?.getBoundingClientRect();
-      if (!keyboardHeight || !keyboard) return;
-      for (const el of all) {
+      const keyboard = (
+        document.querySelector('[data-testid="big-keyboard"]') ??
+        document.querySelector(".ML__keyboard.is-visible .MLK__backdrop")
+      )?.getBoundingClientRect();
+      // Where its top edge ends up: it may still be on its way up.
+      const top = window.innerHeight - keyboardHeight - 8;
+      const all = [...new Set([...islands(), ...bar.querySelectorAll<HTMLElement>("[data-under-keyboard]")])];
+      const covers = (el: HTMLElement) => {
         const r = el.getBoundingClientRect();
-        if (r.width <= 0 || r.bottom <= keyboard.top - 8 || r.right <= keyboard.left || r.left >= keyboard.right)
-          continue;
-        el.style.visibility = "hidden";
-        el.inert = true;
+        return r.width > 0 && r.bottom > top && r.right > keyboard!.left && r.left < keyboard!.right;
+      };
+      const reached = keyboardHeight && keyboard ? all.filter(covers) : [];
+      // The buttons of one group (the zoom corner) go together: one left behind by itself is no use.
+      const groups = new Set(reached.map((el) => el.closest('[role="group"]')).filter(Boolean));
+      for (const el of all) {
+        const covered = reached.includes(el) || groups.has(el.closest('[role="group"]'));
+        if (covered !== el.hasAttribute("data-under-keyboard")) under(el, covered);
       }
     };
     lift();
@@ -1303,7 +1313,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
       watch.disconnect();
       added.disconnect();
       window.removeEventListener("resize", lift);
-      islands().forEach(settle);
+      for (const el of bar.querySelectorAll<HTMLElement>("[data-under-keyboard]")) under(el, false);
     };
   }, [keyboardHeight, textScale, buttonSize, phone]);
   useEffect(() => {

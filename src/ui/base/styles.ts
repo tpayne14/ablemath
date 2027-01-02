@@ -93,6 +93,13 @@ export const FIELD =
   "mc-field rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-bg font-sans text-(length:--mc-text-base) text-fg placeholder:text-hint transition-[border-color,box-shadow,background-color] duration-(--mc-duration-fast) ease-(--mc-ease) not-aria-disabled:not-read-only:hover:border-muted";
 
 /**
+ * The math field laid over the board where math is typed (a formula, a system's rows, the calculator's line): the board's
+ * own ground, and an accent line with a soft ring round it that says "typing here". No border and no wider than the
+ * screen, so the math stands exactly where it will stand once it is done (`mc-inline-field`, index.css).
+ */
+export const INLINE_FIELD = "mc-inline-field rounded-(--mc-radius) border-0 bg-bg px-2 py-0.5 text-fg";
+
+/**
  * A row of a list where one is chosen and shown beside it or used (the glossary's words): tinted, heavier, and with a
  * marker at its start, so it is never told by color alone. Add the height, the padding and the text size.
  */
