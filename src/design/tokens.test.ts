@@ -6,6 +6,7 @@ import prototypeHtml from "../../docs/prototype/ui-prototype.html?raw";
 import { NOTE_COLOR_INFO } from "../doc/palette";
 import { NOTE_COLORS } from "../doc/types";
 import { contrastRatio, parseHex } from "./contrast";
+import { LIGHT_COLORS, THEME_COLORS } from "./themeColors";
 import tokensCss from "./tokens.css?raw";
 
 /** Each rule's custom properties, by its selector. Comments are dropped; nested rules (@media) are read flat. */
@@ -234,6 +235,17 @@ describe.each([
       if (expected?.toLowerCase() !== value.toLowerCase()) differences.push(`${name}: ${value} (tokens: ${expected})`);
     }
     expect(differences).toEqual([]);
+  });
+});
+
+// The pictures of the themes in Settings are drawn with a few of each theme's own colors.
+describe("the theme pictures in Settings", () => {
+  it.each(Object.keys(THEMES) as Theme[])("use the %s theme's colors", (theme) => {
+    for (const [name, value] of Object.entries(THEME_COLORS[theme])) expect(color(theme, name)).toBe(value);
+  });
+
+  it("and a picture of the board uses the light theme's", () => {
+    for (const [name, value] of Object.entries(LIGHT_COLORS)) expect(color("light", name)).toBe(value);
   });
 });
 

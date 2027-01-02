@@ -4,7 +4,7 @@ import { announce } from "../../a11y/announcer";
 import type { Braille } from "../../braille/nemeth";
 import type { PrintLine } from "../../braille/words";
 import type { WordsBraille } from "../../braille/wordsBraille";
-import { useSettings } from "../../settings/settings";
+import { BRAILLE_GRADES, useSettings } from "../../settings/settings";
 import { Button } from "../base/Button";
 import { ChoiceField } from "./ChoiceField";
 
@@ -117,11 +117,6 @@ export function BrailleSection({ latex }: { latex: string }) {
   );
 }
 
-const GRADES = [
-  { value: "contracted", label: "Contracted" },
-  { value: "uncontracted", label: "Uncontracted" },
-] as const;
-
 /** The grade of braille for words, remembered in Settings: chosen here or there. */
 export function BrailleGrade() {
   const grade = useSettings((s) => s.brailleWords);
@@ -130,7 +125,7 @@ export function BrailleGrade() {
     <ChoiceField
       label="Braille for words"
       value={grade}
-      options={GRADES}
+      options={BRAILLE_GRADES}
       onChange={(brailleWords) => update({ brailleWords })}
     />
   );

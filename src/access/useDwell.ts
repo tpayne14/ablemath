@@ -4,7 +4,7 @@ import { useSettings } from "../settings/settings";
 import { startDwell } from "./dwell";
 
 /**
- * Turns dwell to click on while the Dwell setting is on (Settings → Drawing). The board is reached through its
+ * Turns dwell to click on while the Dwell setting is on (Settings → Switches and dwell). The board is reached through its
  * controller, to select what the pointer rests on; `select` is the workspace's own selection.
  */
 export function useDwell(canvas: RefObject<CanvasController | null>, select: (id: string) => void): void {

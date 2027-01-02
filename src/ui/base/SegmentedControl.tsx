@@ -15,8 +15,12 @@ export type SegmentedOption<T extends string = string> = {
   value: T;
   /** The words on the segment, and its name. Always given: a segment never has an icon alone (principle 2). */
   label: string;
+  /** A longer name, where the words on it are cut short: "1.5 seconds" for "1.5 s". It starts with what is seen. */
+  name?: string;
   /** An icon beside the words, if it helps. Hidden from screen readers. */
   icon?: ReactNode;
+  /** A picture of the choice, over the words (a theme): the segments become cards. Hidden from screen readers. */
+  picture?: ReactNode;
   /** Styles for the words, e.g. a font choice shown in that font. */
   style?: CSSProperties;
   /** This choice can't be made now. It stays in place, at 50% opacity, and arrow keys pass over it. */
@@ -110,6 +114,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
             type="button"
             role="radio"
             aria-checked={checked}
+            aria-label={option.name}
             aria-disabled={unavailable || undefined}
             tabIndex={index === tabStop ? 0 : -1}
             style={option.style}
@@ -127,6 +132,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
               "aria-checked:z-0 aria-checked:font-bold aria-checked:text-fg",
               "not-aria-disabled:not-aria-checked:hover:text-fg",
               "aria-disabled:cursor-not-allowed",
+              option.picture ? "flex-col p-1.5!" : "",
               // A whole unavailable control is dimmed once, on the group, not again on each part.
               option.disabled && !disabled ? "opacity-50" : "",
             ].join(" ")}
@@ -136,6 +142,11 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
                 group={group}
                 className="inset-0 rounded-(--mc-radius) bg-(--mc-thumb) shadow-[inset_0_0_0_1.5px_var(--mc-accent),var(--mc-shadow-sm)]"
               />
+            ) : null}
+            {option.picture ? (
+              <span aria-hidden="true" className="block w-full">
+                {option.picture}
+              </span>
             ) : null}
             {option.icon ? (
               <span aria-hidden="true" className={ICON}>

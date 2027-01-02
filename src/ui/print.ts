@@ -15,6 +15,9 @@ export function pagesToPrint(pages: readonly Page[], current: ObjectId, scope: P
   return pages.some((p) => p.id === current) ? [current] : [];
 }
 
+/** The room a page's picture has on a sheet of paper, in pixels at 96 to the inch: Letter or A4 inside its margins. */
+export const PRINT_AREA = { width: 700, height: 940 };
+
 /** How big a page's picture is on paper, as a share of the printable area: it fits both ways and is never enlarged. */
 export function printFit(
   width: number,
@@ -78,7 +81,7 @@ export function buildPrintRoot(pages: readonly PrintedPage[], options: { workshe
       const img = document.createElement("img");
       img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(page.svg)}`;
       img.alt = `${page.name}: a picture of the page`;
-      const fit = printFit(page.width, page.height, { width: 700, height: 940 });
+      const fit = printFit(page.width, page.height, PRINT_AREA);
       img.style.width = `${fit.width}px`;
       img.style.height = `${fit.height}px`;
       img.style.maxWidth = "100%";

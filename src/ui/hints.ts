@@ -284,7 +284,7 @@ export function hintFor(context: HintContext): Hint | null {
   }
 }
 
-/** While dwell is on (Settings → Drawing → Dwell to click): shown with, or instead of, the hint for what is in hand. */
+/** While dwell is on (Settings → Switches and dwell): shown with, or instead of, the hint for what is in hand. */
 export const DWELL_HINT: Hint = [words("Rest on a button to press it")];
 
 /**

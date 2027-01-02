@@ -44,7 +44,7 @@ export type DialogProps = Omit<
   /** Classes for the content area; `className` goes on the dialog itself. */
   bodyClassName?: string;
   /**
-   * `md` (default): up to 40rem wide. `lg`: 820 × 640 px, for a dialog with sections beside its content
+   * `md` (default): up to 40rem wide. `lg`: 896 × 640 px, for a dialog with sections beside its content
    * (Settings); it fills the screen on a phone. `xl`: 920 × 680 px, three columns of shortcuts; same on a phone.
    */
   size?: "md" | "lg" | "xl";
@@ -227,7 +227,7 @@ function OpenDialog(props: DialogProps) {
         size === "xl"
           ? "h-[min(42.5rem,90dvh)] max-h-[90dvh] w-[min(57.5rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
           : size === "lg"
-            ? "h-[min(40rem,90dvh)] max-h-[90dvh] w-[min(51.25rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
+            ? "h-[min(40rem,90dvh)] max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
             : "max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))]",
         "mc-popup overflow-hidden rounded-(--mc-radius-xl) border border-solid border-line bg-raised shadow-(--mc-shadow-lg)",
         "font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg",

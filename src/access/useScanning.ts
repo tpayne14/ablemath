@@ -55,7 +55,7 @@ function fieldBox(el: Element | null): Box | null {
 }
 
 /**
- * Switch scanning, while the setting is on (Settings → Switch scanning). In a text or math field the ring goes to a
+ * Switch scanning, while the setting is on (Settings → Switches and dwell). In a text or math field the ring goes to a
  * small panel beside the box (Done typing, Keyboard, Exit scanning), then the on-screen keyboard once it is open.
  * With "While typing, switch keys: keep scanning" the two keys still drive the ring there, so one switch is enough;
  * with "type" they type, and the switch reaches the panel with Alt held: Alt + the key that chooses chooses, Alt + the

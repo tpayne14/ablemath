@@ -229,7 +229,7 @@ test.describe("tool shortcuts", () => {
 
   test("letter shortcuts can be turned off for speech input", async ({ page }) => {
     await openApp(page);
-    await openSettings(page, "Keys and shortcuts");
+    await openSettings(page, "Keyboard");
     await page.getByRole("switch", { name: /Single-letter tool shortcuts/ }).uncheck();
     await page.keyboard.press("Escape");
     await focusBoard(page);

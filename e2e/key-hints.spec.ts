@@ -52,11 +52,11 @@ test.describe("key hints", () => {
 
   test("the Key hints setting turns it off and on", async ({ page }) => {
     await openShell(page);
-    const dialog = await openSettings(page, "Keys and shortcuts");
+    const dialog = await openSettings(page, "Keyboard");
     await dialog.getByRole("switch", { name: "Key hints" }).click();
     await page.keyboard.press("Escape");
     await expect(hint(page)).toHaveCount(0);
-    const again = await openSettings(page, "Keys and shortcuts");
+    const again = await openSettings(page, "Keyboard");
     await again.getByRole("switch", { name: "Key hints" }).click();
     await page.keyboard.press("Escape");
     await expect(hint(page)).toBeVisible();

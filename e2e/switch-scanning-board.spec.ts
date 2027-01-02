@@ -20,7 +20,7 @@ async function scanTo(page: Page, name: RegExp | string, max = 60) {
 }
 
 async function turnScanningOn(page: Page, mode: "One switch" | "Two switches", keepScanning = false) {
-  const dialog = await openSettings(page, "Switch scanning");
+  const dialog = await openSettings(page, "Switches and dwell");
   await dialog.getByRole("radio", { name: mode }).click();
   if (keepScanning) await dialog.getByRole("radio", { name: "Keep scanning" }).click();
   await dialog.getByRole("button", { name: "Close settings" }).click();

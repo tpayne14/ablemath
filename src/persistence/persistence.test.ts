@@ -34,8 +34,8 @@ describe("export and import", () => {
   });
 
   it.each([
-    ["not json", "{oops", /isn't valid JSON/],
-    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't an AbleMath file/],
+    ["not json", "{oops", /isn't an AbleMath board: one saved with Save file ends in \.ablemath\.json/],
+    ["another app's JSON", JSON.stringify({ hello: 1 }), /isn't an AbleMath board/],
     ["a newer version", JSON.stringify({ format: "ablemath", document: { schemaVersion: 2 } }), /version 2/],
     [
       "an unknown object type",

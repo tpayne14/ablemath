@@ -4,6 +4,7 @@ import { layoutText } from "./textLayout";
 import { contentPicture, copyTextFonts, embeddedFonts, FontsUsed } from "./mathPicture";
 import { hasInlineMath, splitInlineMath } from "../../doc/inlineMath";
 import { DEFAULT_STYLE } from "../../doc/factories";
+import { LIGHT_COLORS } from "../../design/themeColors";
 import { trustedMath } from "../../security/trustedTypes";
 import { safeMarkup } from "../../ui/math/equationMarkup";
 import type { DocObject, GridMath, QuestionBox, TextBlock } from "../../doc/types";
@@ -296,15 +297,30 @@ const escapeAttr = (s: string) => escapeText(s).replace(/"/g, "&quot;");
 /** Attributes the board puts on an object's drawing for the focus, screen readers and tests. */
 const BOARD_ATTRIBUTES = ["class", "tabindex", "role", "aria-label", "aria-roledescription", "aria-describedby", "id"];
 
+/**
+ * A drawing's value with the theme's tokens in it (a glossary card's `fill="var(--mc-raised)"`) written out: a picture has
+ * no stylesheet, and a fill it can't read is drawn black. Colors are the light theme's, as the picture is on white.
+ */
+export function withoutTokens(value: string, lookUp: (token: string) => string): string {
+  return value.replace(/var\(--mc-([\w-]+)\)/g, (_all, name: string) => LIGHT_COLORS[name] ?? lookUp(`--mc-${name}`));
+}
+
 /** An object's drawing as the board draws it, without its hit area, and its text in the fonts it shows in. */
 function drawingCopy(drawn: Element, fonts: FontsUsed): string {
   const copy = drawn.cloneNode(true) as Element;
   copyTextFonts(drawn, copy, fonts);
   copy.querySelectorAll('[data-part="hit"]').forEach((hit) => hit.remove());
+  const style = getComputedStyle(drawn);
   for (const el of [copy, ...copy.querySelectorAll("*")]) {
     for (const name of [...el.getAttributeNames()]) {
+      const value = el.getAttribute(name)!;
       if (BOARD_ATTRIBUTES.includes(name) || name.startsWith("aria-") || name.startsWith("data-")) {
         el.removeAttribute(name);
+      } else if (value.includes("var(--mc-")) {
+        el.setAttribute(
+          name,
+          withoutTokens(value, (token) => style.getPropertyValue(token).trim()),
+        );
       }
     }
   }

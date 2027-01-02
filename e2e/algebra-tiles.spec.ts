@@ -254,7 +254,7 @@ test.describe("algebra tiles", () => {
   test("with dwell only, resting on Edit tiles opens the tile mode", async ({ page }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Algebra tiles", x: 100, y: 100 });
-    const dialog = await openSettings(page, "Drawing");
+    const dialog = await openSettings(page, "Switches and dwell");
     await dialog.getByRole("switch", { name: "Dwell to click" }).click();
     await dialog
       .getByRole("radiogroup", { name: "How long to rest" })
@@ -277,7 +277,7 @@ test.describe("algebra tiles", () => {
     await focusBoard(page);
     await page.keyboard.press("Escape");
     await expect.poll(() => selectedIds(page)).toHaveLength(0);
-    const dialog = await openSettings(page, "Switch scanning");
+    const dialog = await openSettings(page, "Switches and dwell");
     await dialog.getByRole("radio", { name: "Two switches" }).click();
     await dialog.getByRole("button", { name: "Close settings" }).click();
     await expect(dialog).toBeHidden();

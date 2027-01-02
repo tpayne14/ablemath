@@ -8,7 +8,7 @@ const label = (page: Page) => page.getByTestId("scan-label");
 const move = (page: Page) => page.getByRole("button", { name: "Move", exact: true });
 
 async function turnScanningOn(page: Page, mode: "One switch" | "Two switches", interval?: string) {
-  const dialog = await openSettings(page, "Switch scanning");
+  const dialog = await openSettings(page, "Switches and dwell");
   await dialog.getByRole("radio", { name: mode }).click();
   if (interval) await dialog.getByRole("radio", { name: interval, exact: true }).click();
   await dialog.getByRole("button", { name: "Close settings" }).click();
@@ -124,7 +124,7 @@ test.describe("switch scanning", () => {
     const dialog = await openSettings(page, "Profiles");
     await dialog.getByRole("button", { name: "Use Switch" }).click();
     await expect(page.getByTestId("scan-panel")).toBeVisible();
-    await dialog.getByRole("button", { name: "Switch scanning", exact: true }).click();
+    await dialog.getByRole("button", { name: "Switches and dwell", exact: true }).click();
     await expect(dialog.getByRole("radio", { name: "One switch" })).toBeChecked();
     // Two switches, and a new key to move on: press Change, then the key.
     await dialog.getByRole("radio", { name: "Two switches" }).click();

@@ -43,8 +43,8 @@ test.describe("graph sounds", () => {
 
   test("it stops by itself after the length chosen in Settings", async ({ page }) => {
     await openApp(page);
-    await openSettings(page, "Graph sounds");
-    await page.getByRole("radio", { name: "2 seconds (quick)" }).check();
+    await openSettings(page, "Graphs and geometry");
+    await page.getByRole("radio", { name: "2 seconds" }).check();
     await page.getByRole("button", { name: "Close settings" }).click();
     await addWithKeyboard(page, { kind: "Graph", latex: "y=x" });
     const started = Date.now();

@@ -190,7 +190,7 @@ test.describe("the locked background", () => {
           ).__ablemath.workspace.actions.editBackground(true),
         );
       }
-      const dialog = await openSettings(page, "Switch scanning");
+      const dialog = await openSettings(page, "Switches and dwell");
       await dialog.getByRole("radio", { name: "Two switches" }).click();
       await dialog.getByRole("button", { name: "Close settings" }).click();
       await expect(dialog).toBeHidden();

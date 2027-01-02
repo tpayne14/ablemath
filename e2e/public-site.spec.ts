@@ -67,7 +67,7 @@ test("the menu, Settings and the shortcuts offer no classes or plans, even to a 
   await expect(menu.getByText(/class|plans|schools/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  const dialog = await openSettings(page, "About and source code");
+  const dialog = await openSettings(page, "About");
   await expect(dialog.getByRole("link", { name: /Source code/ })).toBeVisible();
   await expect(dialog.getByText(/plans and prices/i)).toHaveCount(0);
   await expect(page.locator(CLASS_LINKS)).toHaveCount(0);

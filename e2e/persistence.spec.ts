@@ -114,7 +114,9 @@ test.describe("saving, export and import", () => {
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ hello: "world" })),
     });
-    await expect(page.getByRole("alert")).toHaveText("Couldn't open notes.json. This file isn't an AbleMath file.");
+    await expect(page.getByRole("alert")).toHaveText(
+      "Couldn't open notes.json. It isn't an AbleMath board: one saved with Save file ends in .ablemath.json.",
+    );
   });
 
   test("nothing is requested from other servers", async ({ page }) => {
@@ -163,7 +165,7 @@ test.describe("settings", () => {
     await dialog.getByRole("button", { name: "Bigger text" }).click();
     await dialog.getByRole("button", { name: "Bigger text" }).click();
     await dialog.getByRole("radio", { name: /OpenDyslexic/ }).check();
-    await dialog.getByRole("radio", { name: "Reduce motion" }).check();
+    await dialog.getByRole("radio", { name: "Reduced" }).check();
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "high-contrast");
     await expect(html).toHaveAttribute("data-font", "opendyslexic");
@@ -175,7 +177,7 @@ test.describe("settings", () => {
     await expect(html).toHaveCSS("font-size", "24px");
 
     await openSettings(page, "Look and text");
-    await page.getByRole("button", { name: "Reset to defaults" }).click();
+    await page.getByRole("button", { name: "Reset all settings" }).click();
     await expect(html).toHaveCSS("font-size", "16px");
   });
 });

@@ -7,6 +7,7 @@ import {
   createFrame,
   createFreehand,
   createGeometry,
+  createGlossaryCard,
   createGraph,
   createPicture,
   createShape,
@@ -16,6 +17,7 @@ import {
   createTiles,
 } from "../../doc/factories";
 import { emptyDocument, type DocObject, type Geometry, type WorkspaceDocument } from "../../doc/types";
+import { LIGHT_COLORS } from "../../design/themeColors";
 import { axeViolations } from "../../test/axe";
 import type { CanvasController, CanvasViewProps } from "../types";
 import { boardPicture } from "./boardPicture";
@@ -415,5 +417,16 @@ describe("stickers on the SVG board", () => {
   it("has no axe violations", async () => {
     const { container } = renderBoard(doc);
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("a glossary card in a printed or copied picture", () => {
+  it("has the light theme's own colors written in it, not names of tokens the picture can't look up", async () => {
+    const card = createGlossaryCard({ id: "card", position: { x: 0, y: 0 }, term: "slope" });
+    const { container } = renderBoard({ ...emptyDocument(), objects: { card }, order: ["card"] });
+    const svg = container.querySelector<SVGSVGElement>("svg.mc-board-svg")!;
+    const picture = await boardPicture([card], svg, container);
+    expect(picture!.svg).toContain(`fill="${LIGHT_COLORS.raised}" stroke="${LIGHT_COLORS.border}"`);
+    expect(picture!.svg).not.toContain("var(");
   });
 });

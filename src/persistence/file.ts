@@ -24,19 +24,28 @@ export function serializeDocument(doc: WorkspaceDocument, now = new Date()): str
   return JSON.stringify(file, null, 2);
 }
 
+const NOT_OURS = `It isn't an AbleMath board: one saved with Save file ends in ${FILE_EXTENSION}.`;
+
 /** Parses an exported file. Throws DocumentFormatError with a message a student can act on. */
 export function parseDocumentFile(text: string): WorkspaceDocument {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new DocumentFormatError("This file isn't an AbleMath file (it isn't valid JSON).");
+    throw new DocumentFormatError(NOT_OURS);
   }
   const format = typeof data === "object" && data !== null ? (data as { format?: unknown }).format : undefined;
   if (format !== FILE_FORMAT && format !== OLD_FILE_FORMAT) {
-    throw new DocumentFormatError("This file isn't an AbleMath file.");
+    throw new DocumentFormatError(NOT_OURS);
   }
-  return validateDocument((data as { document?: unknown }).document);
+  try {
+    return validateDocument((data as { document?: unknown }).document);
+  } catch (error) {
+    // What is wrong with it stays in the message, for whoever is asked to help.
+    if (error instanceof DocumentFormatError && !/version/.test(error.message))
+      throw new DocumentFormatError(`Part of the file is damaged: ${error.message}`);
+    throw error;
+  }
 }
 
 /** A board file picked on this device. One that is too big is refused before any of it is read. */

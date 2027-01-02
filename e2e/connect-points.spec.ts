@@ -134,7 +134,7 @@ test.describe("wires, Connect to… and drag", () => {
     await expect(wires(page)).toHaveCount(1);
     // Letters are off by default.
     await expect(page.locator(".mc-wire-tag")).toHaveCount(0);
-    const settings = await openSettings(page, "Look and text");
+    const settings = await openSettings(page, "Board and drawing");
     await settings.getByRole("switch", { name: "Show wire letters" }).click();
     await expect(page.locator(".mc-wire-tag").first()).toHaveText("A");
     await expect(page.locator(".mc-wire-tag")).toHaveCount(2);
@@ -300,7 +300,7 @@ test.describe("Connect to… with two switches only", () => {
         );
     });
     await tableAndGraph(page);
-    const settings = await openSettings(page, "Switch scanning");
+    const settings = await openSettings(page, "Switches and dwell");
     await settings.getByRole("radio", { name: "Two switches" }).click();
     await settings.getByRole("button", { name: "Close settings" }).click();
     await expect(settings).toBeHidden();

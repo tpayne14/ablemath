@@ -397,6 +397,40 @@ input:is([type="checkbox"], [type="radio"]):disabled {
 .mc-slide-in-left {
   animation: mc-slide-in-left var(--mc-duration) var(--mc-ease) both;
 }
+/* One part of a dialog taking another's place (a section of Settings): it only arrives, so the next is there at once. On a
+   phone a section comes in from the side it opens to, and the list from the side it is gone back to. */
+@keyframes mc-arrive {
+  from {
+    opacity: 0;
+    translate: var(--mc-from, 0 6px);
+  }
+}
+.mc-arrive,
+.mc-arrive-start,
+.mc-arrive-end {
+  animation: mc-arrive var(--mc-duration) var(--mc-ease-out) both;
+}
+.mc-arrive-start {
+  --mc-from: -2.5rem 0;
+}
+.mc-arrive-end {
+  --mc-from: 2.5rem 0;
+}
+[dir="rtl"] .mc-arrive-start {
+  --mc-from: 2.5rem 0;
+}
+[dir="rtl"] .mc-arrive-end {
+  --mc-from: -2.5rem 0;
+}
+/* A change of theme, font or button size fades the whole page over (crossfadePage, motion.ts); it never holds up a press. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--mc-duration-slow);
+}
+
 :root[data-motion="reduce"] .mc-slide-in-left {
   animation: none !important;
 }
@@ -966,6 +1000,11 @@ math-field::part(menu-toggle) {
 
 /* The slider look (every <input type="range">): a track in `surface-2` with a `border` edge, an `accent` thumb
    with a `bg` ring, in a box at least --mc-size-target tall so the whole row is the target. Tokens only. */
+/* Rows of settings: a hairline between them, none round them (src/ui/settings/parts.tsx). */
+.mc-rows > * + * {
+  border-top: 1px solid var(--mc-line);
+}
+
 input[type="range"].mc-range {
   appearance: none;
   background: transparent;

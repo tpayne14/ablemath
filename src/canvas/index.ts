@@ -12,5 +12,8 @@ export const Canvas = lazy(() => import("./svg/SvgCanvas"));
 /** A board drawn small and read-only, fitted to its box: the live wall's tiles. Loaded with the board. */
 export const BoardStill = lazy(() => import("./svg/BoardStill"));
 
+/** A page as it will stand on paper: the print dialog's preview. Loaded with the board. */
+export const PrintSheet = lazy(() => import("./svg/PrintSheet"));
+
 /** A board made into a picture (the board's "Copy as PNG"), for a class's download. */
 export const loadPicture = () => import("./svg/boardPicture");

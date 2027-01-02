@@ -31,6 +31,20 @@ export const FONTS: readonly { value: FontSetting; label: string; family: string
   { value: "system", label: "Device font", family: "system-ui, sans-serif" },
 ];
 
+/** The themes, in the order they are offered. */
+export const THEMES: readonly { value: ThemeSetting; label: string }[] = [
+  { value: "system", label: "Auto" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "high-contrast", label: "High contrast" },
+];
+
+/** The grades of braille for words: contracted (grade 2) or uncontracted (grade 1). */
+export const BRAILLE_GRADES = [
+  { value: "contracted", label: "Contracted" },
+  { value: "uncontracted", label: "Uncontracted" },
+] as const;
+
 const isFont = (value: unknown): value is FontSetting => FONTS.some((f) => f.value === value);
 export type MotionSetting = "system" | "reduce" | "full";
 export type ResolvedTheme = "light" | "dark" | "high-contrast";
@@ -217,9 +231,9 @@ export type TextSizes = Partial<Record<TextSizeKind, number>>;
 export type GeometryMeasurements = "ready" | "all" | "none";
 
 export const GRAPH_SOUND_LENGTHS = [
-  { value: 2, label: "2 seconds (quick)" },
-  { value: 4, label: "4 seconds" },
-  { value: 8, label: "8 seconds (slow)" },
+  { value: 2, label: "2 s", name: "2 seconds" },
+  { value: 4, label: "4 s", name: "4 seconds" },
+  { value: 8, label: "8 s", name: "8 seconds" },
 ] as const;
 
 const BASE_SETTINGS: Omit<SettingsValues, "profiles" | "activeProfile" | "noProfileSettings"> = {

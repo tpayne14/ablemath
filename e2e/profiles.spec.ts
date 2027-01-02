@@ -23,7 +23,7 @@ test.describe("Accommodation profiles", () => {
     await dialog.getByRole("textbox", { name: "Name for a new profile" }).fill("Maya at the desk");
     await dialog.getByRole("button", { name: "Make profile from current settings" }).click();
     const row = dialog.getByRole("listitem", { name: "Maya at the desk" });
-    await expect(row).toContainText("(in use)");
+    await expect(row).toContainText("In use");
 
     // Switch to a ready-made profile: Eye gaze is the largest buttons, with text at 125%.
     await dialog.getByRole("button", { name: "Use Eye gaze" }).click();
@@ -68,9 +68,36 @@ test.describe("Accommodation profiles", () => {
     await dialog.getByRole("button", { name: "Delete Talking" }).click();
     await expect(list.getByRole("listitem", { name: "Talking" })).toHaveCount(0);
     await expect(list.getByRole("listitem")).toHaveCount(3);
+    // A wrong press isn't the end of it: Undo brings back the profile, its name and its place.
+    await dialog.getByRole("button", { name: "Undo deleting Talking" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(4);
+    await expect(list.getByRole("listitem").nth(2)).toHaveAccessibleName("Talking");
+    await expect(dialog.getByRole("button", { name: /^Undo deleting/ })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Delete Talking" }).click();
     await dialog.getByRole("button", { name: "Bring back the ready-made profiles" }).click();
     await expect(list.getByRole("listitem", { name: "Voice" })).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(4);
+  });
+});
+
+test.describe("Accommodation profiles in Settings", () => {
+  test("each says what it changes, and the one in use can be stopped or deleted and brought back", async ({ page }) => {
+    await openApp(page);
+    const html = page.locator("html");
+    const dialog = await openSettings(page, "Profiles");
+    const gaze = dialog.getByRole("listitem", { name: "Eye gaze" });
+    await expect(gaze).toContainText("Largest buttons, text 125%, reduced motion, dwell to click");
+    await dialog.getByRole("button", { name: "Use Eye gaze" }).click();
+    await expect(html).toHaveAttribute("data-targets", "largest");
+    await expect(gaze).toContainText("In use");
+    await dialog.getByRole("button", { name: "Stop using Eye gaze" }).click();
+    await expect(html).toHaveAttribute("data-targets", "compact");
+    await dialog.getByRole("button", { name: "Use Eye gaze" }).click();
+    await dialog.getByRole("button", { name: "Delete Eye gaze" }).click();
+    await expect(html).toHaveAttribute("data-targets", "compact");
+    await dialog.getByRole("button", { name: "Undo deleting Eye gaze" }).click();
+    await expect(html).toHaveAttribute("data-targets", "largest");
+    await expect(gaze).toContainText("In use");
   });
 });
 

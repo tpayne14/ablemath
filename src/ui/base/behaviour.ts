@@ -34,7 +34,7 @@ export function checkIconOnlyLabel(component: string, iconOnly: boolean | undefi
 const lastPressed = new WeakMap<Element, number>();
 
 /**
- * The repeat guard (roadmap 2.5, Settings → Drawing → Ignore a repeated press): with `repeatGuardMs` above 0, a
+ * The repeat guard (roadmap 2.5, Settings → Switches and dwell): with `repeatGuardMs` above 0, a
  * second press on the same control within that many milliseconds is ignored, so a tremor or a switch that
  * bounces doesn't press twice. A press that is ignored doesn't start the wait again. Off by default.
  * Returns true when this press is to be ignored; otherwise notes it.

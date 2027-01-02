@@ -304,3 +304,15 @@ export function slideFrom(el: HTMLElement, from: DOMRect) {
     { duration: ms("--mc-duration") * 1.3, easing: ease("--mc-ease-out") },
   );
 }
+
+/**
+ * Changes how the whole page looks (its theme, its font) as one soft fade, from a picture of the old page to the new one.
+ * `change` must have taken effect when it returns (`flushSync`). Without motion, or in a browser that can't, it is simply
+ * changed.
+ */
+export function crossfadePage(change: () => void) {
+  if (motionOn() && typeof document.startViewTransition === "function" && ms("--mc-duration") > 0)
+    // (Another change before it ends cuts it short, which `ready` calls an error.)
+    document.startViewTransition(change).ready.catch(() => {});
+  else change();
+}

@@ -6,18 +6,12 @@
 import { Minus, Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { announce } from "../../a11y/announcer";
-import { FONTS, useSettings, type ButtonSize, type FontSetting, type ThemeSetting } from "../../settings/settings";
+import { FONTS, THEMES, useSettings, type ButtonSize, type FontSetting } from "../../settings/settings";
 import { Button, SegmentedControl, type SegmentedOption } from "../base";
 import { FIELD, TRAY } from "../base/styles";
+import { changeLook } from "./changeLook";
 import { stepScale } from "./textScale";
 import { WORKSPACES, workspaceOf } from "./workspaces";
-
-const THEMES: readonly SegmentedOption<ThemeSetting>[] = [
-  { value: "system", label: "Auto" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "high-contrast", label: "High contrast" },
-];
 
 const BUTTONS: readonly SegmentedOption<ButtonSize>[] = [
   { value: "compact", label: "Compact" },
@@ -49,23 +43,26 @@ export function SettingRow({
   );
 }
 
-// `seg`: a segmented control's parts touch, one control to the layout check (scripts/check-overlap.mjs).
-function Choice<T extends string>(props: {
+/**
+ * A setting with two to five short choices. `seg`: a segmented control's parts touch, one control to the layout check
+ * (scripts/check-overlap.mjs).
+ */
+export function Choice<T extends string | number>(props: {
   name: string;
   caption?: ReactNode;
-  options: readonly SegmentedOption<T>[];
+  options: readonly (Omit<SegmentedOption, "value"> & { value: T })[];
   value: T;
   onChange(value: T): void;
 }) {
   return (
     <SettingRow name={props.name} caption={props.caption}>
       {(labelId) => (
-        <SegmentedControl<T>
+        <SegmentedControl
           aria-labelledby={labelId}
           className="seg max-w-full max-md:w-full"
-          options={props.options}
-          value={props.value}
-          onValueChange={props.onChange}
+          options={props.options.map((o) => ({ ...o, value: String(o.value) }))}
+          value={String(props.value)}
+          onValueChange={(v) => props.onChange(props.options.find((o) => String(o.value) === v)!.value)}
         />
       )}
     </SettingRow>
@@ -73,14 +70,14 @@ function Choice<T extends string>(props: {
 }
 
 export function ThemeRow({ caption }: { caption?: ReactNode }) {
-  const { theme, update } = useSettings();
+  const theme = useSettings((s) => s.theme);
   return (
     <Choice
       name="Theme"
       caption={caption}
       options={THEMES}
       value={theme}
-      onChange={(value) => update({ theme: value })}
+      onChange={(value) => changeLook({ theme: value })}
     />
   );
 }
@@ -123,27 +120,27 @@ export function TextSizeRow() {
 }
 
 export function ButtonSizeRow({ caption }: { caption?: ReactNode }) {
-  const { buttonSize, update } = useSettings();
+  const buttonSize = useSettings((s) => s.buttonSize);
   return (
     <Choice
       name="Buttons"
       caption={caption}
       options={BUTTONS}
       value={buttonSize}
-      onChange={(value) => update({ buttonSize: value })}
+      onChange={(value) => changeLook({ buttonSize: value })}
     />
   );
 }
 
 export function FontRow({ caption }: { caption?: ReactNode }) {
-  const { font, update } = useSettings();
+  const font = useSettings((s) => s.font);
   return (
     <Choice<FontSetting>
       name="Font"
       caption={caption}
       options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.family } }))}
       value={font}
-      onChange={(value) => update({ font: value })}
+      onChange={(value) => changeLook({ font: value })}
     />
   );
 }

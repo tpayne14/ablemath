@@ -333,32 +333,32 @@ Voice, switch scanning, dwell, the big keyboard, read aloud and braille. They si
 
 ## Batch 10: Settings, help, printing and files
 
-- [ ] **Batch 10 done** (all items ticked and its checks pass)
+- [x] **Batch 10 done** (all items ticked and its checks pass)
 
 Dialogs about the app itself and what leaves it. Do after 9, because Settings describes the features above.
-**Shared:** Dialog, Section, Switch, SegmentedControl. **Depends on:** 1, 2, 9.
+**Shared:** Dialog, `src/ui/settings/parts.tsx`, Switch, SegmentedControl. **Depends on:** 1, 2, 9.
 **Check:** e2e `settings-dialog`, `profiles`, `shortcuts-dialog`, `dialog-phone`, `print`, `worksheet`, `offline-open`; unit `src/settings/*.test.ts`, `src/ui/ShortcutsDialog.test.tsx`, `src/ui/print.test.ts`.
 
-- [ ] **Settings dialog (section list and Back on phones, Reset to defaults)** · All · menu → Settings · `src/ui/SettingsDialog.tsx` · remembers last section
-- [ ] **Settings: Look and text** · All · · `SettingsDialog.tsx` · theme, text size, font, motion, color-coded terms, snap to grid, wires, wire letters, sizes
-- [ ] **Settings: Reading aloud (speed, voice lists, online-voice warning, word highlight, Try it)** · All · · `SettingsDialog.tsx` (`ReadingSettings`), `src/ui/voicePicker.ts` · no voice, can't read aloud
-- [ ] **Settings: Voice input (commands, hold/tap, privacy note)** · All · · `SettingsDialog.tsx`
-- [ ] **Settings: Microphone (device, sensitivity, test meter)** · All · · `SettingsDialog.tsx` (`MicrophoneSettings`, `MicTest`), `MicMeter.tsx` · permission not yet given, unplugged mic
-- [ ] **Settings: Keys and shortcuts (letters, key hints, math keyboard, suggestions, See all)** · All · · `SettingsDialog.tsx`
-- [ ] **Settings: Switch scanning (speed, keys, typing mode)** · All · · `src/ui/ScanningSettings.tsx` · "Press a key" capture, Cancel
-- [ ] **Settings: Drawing (stylus only, repeated press, dwell)** · All · · `SettingsDialog.tsx`
-- [ ] **Settings: Graph sounds** · All · · `SettingsDialog.tsx`
-- [ ] **Settings: Geometry** · All · · `SettingsDialog.tsx`
-- [ ] **Settings: Step by step (teacher switches: marks, hints)** · All (marked "For teachers") · · `SettingsDialog.tsx`
-- [ ] **Settings: Profiles (make, rename, use, delete, bring back ready-made)** · All · · `src/ui/ProfilesSettings.tsx` · none yet, none in use
-- [ ] **Settings: Privacy** · All · · `SettingsDialog.tsx` · link "What is stored and who can see it" (new tab)
-- [ ] **Settings: About and source code** · All · · `SettingsDialog.tsx` · AGPL, source, license; "Plans and prices for classes" (preview only)
-- [ ] **Keyboard shortcuts help** · All · `?`, menu · `src/ui/ShortcutsDialog.tsx` · search, Keys/Voice, Tools, Everywhere, Outline, With selection, In modes, "letters are off" notes, no-match. **Known issue, 1 Jan 2027:** at 1280 wide "Next or previous page" runs under its own keys
-- [ ] **Print dialog (this page / all, blank worksheet)** · All; worksheet for T · menu → Print · `src/ui/PrintDialog.tsx`, `printRequest.ts`
-- [ ] **Printed page output (footer, name/date line)** · All · browser print · `src/ui/print.ts`, `canvas/svg/BoardStill.tsx`, `boardPicture.ts`, `src/index.css` (`@media print`) · blank worksheet, dark theme prints light
-- [ ] **Open file (file picker, result messages)** · All · menu → Open file · `src/App.tsx`, `src/persistence/file.ts` · invalid file, same as board
-- [ ] **Save file (download) and announcement** · All · menu · `src/persistence/file.ts`
-- [ ] **Copy as picture / paste / clipboard messages** · All · object menu, Shift+Alt+C · `canvas/svg/boardActions.ts`, `clipboard` · clipboard blocked
+- [x] **Settings dialog (section list and Back on phones, Reset all settings and its Undo)** · All · the gear → All settings · `src/ui/SettingsDialog.tsx` · remembers last section
+- [x] **Settings: Look and text** · All · · `LookSettings.tsx` · theme, text size, sizes, font, motion, color-coded terms
+- [x] **Settings: Reading aloud (speed, voice lists, online-voice warning, word highlight, Try it)** · All · · `src/ui/settings/ReadingSettings.tsx`, `src/ui/voicePicker.ts` · no voice, can't read aloud
+- [x] **Settings: Voice input (commands, hold/tap, privacy note)** · All · · `VoiceSettings.tsx`
+- [x] **Settings: Microphone (device, sensitivity, test meter)** · All · · `VoiceSettings.tsx` (`MicTest`), `MicMeter.tsx` · permission not yet given, unplugged mic
+- [x] **Settings: Keyboard (letters, key hints, math keyboard, suggestions, See all)** · All · · `BoardSettings.tsx`
+- [x] **Settings: Switches and dwell (scanning with its speed, keys and typing mode, dwell, repeated press)** · All · · `SwitchSettings.tsx` · "Press a key" capture, Cancel
+- [x] **Settings: Board and drawing (stylus only, snap to grid, wires, wire letters)** · All · · `BoardSettings.tsx`
+- [x] **Settings: Graphs and geometry (graph sounds)** · All · · `BoardSettings.tsx`
+- [x] **Settings: Graphs and geometry (measurements, right angles)** · All · · `BoardSettings.tsx`
+- [x] **Settings: Step by step (teacher switches: marks, hints)** · All (marked "For teachers") · · `BoardSettings.tsx`
+- [x] **Settings: Profiles (make, rename, use, stop, delete and undo, bring back ready-made)** · All · · `ProfilesSettings.tsx` · none yet, none in use
+- [x] **Settings: Privacy** · All · · `AboutSettings.tsx` · link "What is stored and who can see it" (new tab)
+- [x] **Settings: About** · All · · `AboutSettings.tsx` · AGPL, source, license; "Plans and prices for classes" (preview only)
+- [x] **Keyboard shortcuts help** · All · `?`, menu · `src/ui/ShortcutsDialog.tsx` · search, Keys/Voice, Tools, Everywhere, Outline, With selection, In modes, "letters are off" notes, no-match
+- [x] **Print dialog (the paper, this page / all, blank worksheet)** · All; worksheet for T · menu → Print · `src/ui/PrintDialog.tsx`, `canvas/svg/PrintSheet.tsx`, `printRequest.ts`
+- [x] **Printed page output (footer, name/date line)** · All · browser print · `src/ui/print.ts`, `canvas/svg/BoardStill.tsx`, `boardPicture.ts`, `src/index.css` (`@media print`) · blank worksheet, dark theme prints light
+- [x] **Open file (file picker, result messages)** · All · menu → Open file · `src/App.tsx`, `src/persistence/file.ts` · invalid file, same as board
+- [x] **Save file (download) and its message** · All · menu · `src/persistence/file.ts`
+- [x] **Copy as picture / paste / clipboard messages** · All · object menu, Shift+Alt+C · `canvas/svg/boardActions.ts`, `clipboard` · clipboard blocked
 
 ## Batch 11: Class area shell and shared class pieces
 

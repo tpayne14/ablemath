@@ -108,7 +108,7 @@ test.describe("no precision or timing", () => {
     await openApp(page);
     const scale = () =>
       page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--mc-text-scale"));
-    const dialog = await openSettings(page, "Drawing");
+    const dialog = await openSettings(page, "Switches and dwell");
     await expect(
       dialog.getByRole("radiogroup", { name: "Ignore a repeated press" }).getByRole("radio", { name: "Off" }),
     ).toBeChecked();
@@ -128,7 +128,7 @@ test.describe("no precision or timing", () => {
     await expect.poll(scale).toBe("1.5");
 
     // Off again, from the panel that is still open: two quick presses are two steps.
-    const again = await openSettings(page, "Drawing");
+    const again = await openSettings(page, "Switches and dwell");
     await again
       .getByRole("radiogroup", { name: "Ignore a repeated press" })
       .getByRole("radio", { name: "Off" })
@@ -146,7 +146,7 @@ test.describe("no precision or timing", () => {
     await openApp(page);
     const dialog = await openSettings(page, "Profiles");
     await dialog.getByRole("button", { name: "Use Switch" }).click();
-    await dialog.getByRole("button", { name: "Drawing", exact: true }).click();
+    await dialog.getByRole("button", { name: "Switches and dwell", exact: true }).click();
     await expect(
       dialog.getByRole("radiogroup", { name: "Ignore a repeated press" }).getByRole("radio", { name: "0.5 seconds" }),
     ).toBeChecked();
@@ -156,7 +156,7 @@ test.describe("no precision or timing", () => {
     await dialog.getByRole("button", { name: "Use Keyboard only" }).click();
     await dialog.getByRole("button", { name: "Voice input", exact: true }).click();
     await expect(dialog.getByRole("switch", { name: "Tap to start and stop the mic" })).not.toBeChecked();
-    await dialog.getByRole("button", { name: "Drawing", exact: true }).click();
+    await dialog.getByRole("button", { name: "Switches and dwell", exact: true }).click();
     await expect(
       dialog.getByRole("radiogroup", { name: "Ignore a repeated press" }).getByRole("radio", { name: "Off" }),
     ).toBeChecked();

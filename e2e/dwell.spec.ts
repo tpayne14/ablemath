@@ -5,7 +5,7 @@ import { addWithKeyboard, boardObjects, boardToPage, focusBoard, openApp, openSe
 /** Dwell to click (roadmap 2.3): resting the pointer on a button, or on an object, does what a click does. */
 
 async function turnDwellOn(page: Page, time = "0.5 seconds") {
-  const dialog = await openSettings(page, "Drawing");
+  const dialog = await openSettings(page, "Switches and dwell");
   await dialog.getByRole("switch", { name: "Dwell to click" }).click();
   await dialog.getByRole("radiogroup", { name: "How long to rest" }).getByRole("radio", { name: time }).click();
   await dialog.getByRole("button", { name: "Close settings" }).click();
@@ -95,11 +95,11 @@ test.describe("dwell to click", () => {
     const dialog = await openSettings(page, "Profiles");
     await dialog.getByRole("button", { name: "Use Eye gaze" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-targets", "largest");
-    await dialog.getByRole("button", { name: "Drawing", exact: true }).click();
+    await dialog.getByRole("button", { name: "Switches and dwell", exact: true }).click();
     await expect(dialog.getByRole("switch", { name: "Dwell to click" })).toBeChecked();
     await dialog.getByRole("button", { name: "Profiles", exact: true }).click();
     await dialog.getByRole("button", { name: "Use Keyboard only" }).click();
-    await dialog.getByRole("button", { name: "Drawing", exact: true }).click();
+    await dialog.getByRole("button", { name: "Switches and dwell", exact: true }).click();
     await expect(dialog.getByRole("switch", { name: "Dwell to click" })).not.toBeChecked();
   });
 });

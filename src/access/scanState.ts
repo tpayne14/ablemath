@@ -21,7 +21,7 @@ export const useScan = create<ScanStore>()(() => ({
 let held = 0;
 
 /**
- * Lets the scanning keys through to something that is listening for a key to use (Settings → Switch scanning, "Change"),
+ * Lets the scanning keys through to something that is listening for a key to use (Settings → Switches and dwell, "Change"),
  * until the returned function is called.
  */
 export function holdScanKeys(): () => void {

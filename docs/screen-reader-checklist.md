@@ -336,7 +336,7 @@ Run with NVDA and VoiceOver, in each theme and at the Largest button size. List 
 
 - [ ] Opening Add object or Settings announces the dialog name, and focus is inside.
 - [ ] Tab stays inside the dialog, and Escape closes it and returns focus to the button that opened it.
-- [ ] Settings radio groups announce their legend ("Colors", "Text size", "Font", "Motion").
+- [ ] Settings radio groups announce their name ("Theme", "Buttons", "Font", "Motion"); the pictures of the themes are not read.
 - [ ] The read-aloud speed slider announces "1.25 times normal speed".
 - [ ] An import error ("Couldn't open notes.json…") is announced right away.
 
@@ -398,7 +398,8 @@ Run with NVDA and VoiceOver, on the `redesign` build or the test link. Some of t
 **Profiles (Settings → Profiles)**
 
 - [ ] The four ready-made profiles (Switch, Eye gaze, Voice, Keyboard only) and Custom are read as a group with the one in use checked. Choosing one says its name, and the settings it changes (button size, dwell, scanning, big keyboard, suggestions) are what Settings then shows.
-- [ ] Make from current, Rename, Delete and Bring back the ready-made ones are buttons with names, and a deleted profile is announced.
+- [ ] Make profile, Rename, Delete and Bring back the ready-made ones are buttons with names, and a deleted profile is announced with where its Undo is. Each profile is read with what it changes, and the one in use with "In use" and a Stop button.
+- [ ] Reset all settings (under every section) says that Undo is beside it; Undo says the settings are back.
 
 **Dwell to click**
 
@@ -417,14 +418,14 @@ Run with NVDA and VoiceOver, on the `redesign` build or the test link. Some of t
 
 **The big-key math keyboard**
 
-- [ ] It comes up only with switch scanning, dwell or "Big keys" on (Settings → Keys and shortcuts); with none of them, the math box's own keyboard comes up instead and ours is never offered. The Math keyboard button is read the same either way.
+- [ ] It comes up only with switch scanning, dwell or "Big keys" on (Settings → Keyboard); with none of them, the math box's own keyboard comes up instead and ours is never offered. The Math keyboard button is read the same either way.
 - [ ] It is a group named "Math keyboard" (or "Letters keyboard" in a text box), laid out like a real keyboard: a "Keyboard tabs" group (ABC letters tab, 123 numbers tab, Math tab, Hide keyboard; the open tab is read as pressed), then one group per row. 123 reads "Operations, 7 8 9", "Comparing, 4 5 6", "Templates, 1 2 3", "Letters, 0 point equals"; ABC reads the three letter rows and "Space and moving"; Math reads Structures, Comparing and joining, Letters and cases and Editing, each with its heading; "Solving steps" sits above the open tab while solving.
 - [ ] Shift is read as "Shift on" or "Shift off, capital letters" and is pressed; with it on the letters are read as "Capital q". Enter on a key (reached with Tab) presses it and does not finish the formula. The last tab used is the one that opens next time.
 - [ ] Each key is read by what it does: "a/b fraction", "xⁿ exponent", "Minus", "Divided by", "Subtract from both sides". Pressing one keeps the focus in the box and the box's own spoken value is updated (Read it back says the same).
 - [ ] In the Formula tool's island the buttons read "a⁄b fraction" and "x² power" (the visible text is part of the name), and the Aa-sized keys are still at least 44 px at every size.
 - [ ] In the Add object dialog the dialog moves up so the keyboard does not cover the formula box or the Add button, and Hide keyboard puts it back.
 
-**Suggestions above the big keyboard (Settings → Keys and shortcuts)**
+**Suggestions above the big keyboard (Settings → Keyboard)**
 
 - [ ] The row is a group named "Suggestions". Each button is read as "Suggestion 1: x", "Suggestion 2: Equals", "Suggestion 1: Close the bracket", or while solving "Suggestion 2: Next step: subtract 3 from both sides", so the number is what to say.
 - [ ] The row changes as the box does, but the change is not announced on every key (no chatter), and the focus stays in the box.

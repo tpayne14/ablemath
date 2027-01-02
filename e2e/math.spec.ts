@@ -1372,7 +1372,7 @@ test.describe("touch screens", () => {
     await expect.poll(strokes).toBe(2);
 
     // With "Only a stylus draws" on, a finger no longer draws.
-    const settings = await openSettings(page, "Drawing");
+    const settings = await openSettings(page, "Board and drawing");
     await settings.getByRole("switch", { name: "Only a stylus draws" }).check();
     await settings.getByRole("button", { name: "Close settings" }).click();
     await canvas.focus();

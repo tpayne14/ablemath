@@ -175,7 +175,7 @@ test.describe("the X-box", () => {
     await focusBoard(page);
     await page.keyboard.press("Escape");
     await expect.poll(() => selectedIds(page)).toHaveLength(0);
-    const dialog = await openSettings(page, "Switch scanning");
+    const dialog = await openSettings(page, "Switches and dwell");
     await dialog.getByRole("radio", { name: "Two switches" }).click();
     await dialog.getByRole("button", { name: "Close settings" }).click();
     await expect(dialog).toBeHidden();

@@ -123,6 +123,55 @@ test.describe("print or save as PDF", () => {
   });
 });
 
+test.describe("the paper in the print dialog", () => {
+  const sheet = (page: Page) => page.getByTestId("print-sheet");
+  /** The picture on the sheet, as SVG code. */
+  const drawn = async (page: Page) => {
+    await expect(sheet(page).locator("img")).toBeVisible();
+    return decodeURIComponent((await sheet(page).locator("img").getAttribute("src"))!);
+  };
+
+  test("shows each page as it will print, and a worksheet without the student's work", async ({ page }) => {
+    await openApp(page);
+    await addWithKeyboard(page, { kind: "Text", text: "student answer", x: 100, y: 100 });
+    await choose(page, "Teacher");
+    await addWithKeyboard(page, { kind: "Text", text: "teacher question", x: 100, y: 300 });
+    await page.getByTestId("page-bar").getByRole("button", { name: "New page" }).click();
+    await chooseFromMenu(page, "Print or save as PDF");
+    const dialog = page.getByRole("dialog", { name: "Print" });
+    // The page being looked at, which is empty.
+    await expect(sheet(page)).toContainText("Nothing on this page.");
+    await expect(dialog.getByText("Page 2", { exact: true })).toBeVisible();
+    await dialog.getByRole("radio", { name: /^All pages/ }).click();
+    await expect(dialog.getByText("1 of 2", { exact: true })).toBeVisible();
+    expect(await drawn(page)).toContain("student answer");
+    await dialog.getByRole("button", { name: "Show the next page" }).click();
+    await expect(sheet(page)).toContainText("Nothing on this page.");
+    await dialog.getByRole("button", { name: "Show the page before" }).click();
+    await dialog.getByRole("switch", { name: "Blank worksheet" }).click();
+    await expect(sheet(page)).toContainText("Name ___");
+    await expect.poll(() => drawn(page)).toContain("teacher question");
+    expect(await drawn(page)).not.toContain("student answer");
+  });
+
+  test("is light in every theme, and a glossary card keeps its own colors on it", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("ablemath-settings", JSON.stringify({ state: { theme: "dark" }, version: 26 }));
+    });
+    await openApp(page);
+    await page.evaluate(() => {
+      const { actions } = (
+        window as unknown as { __ablemath: { workspace: { actions: { addGlossaryCard(c: object): void } } } }
+      ).__ablemath.workspace;
+      actions.addGlossaryCard({ term: "slope", position: { x: 200, y: 150 } });
+    });
+    await chooseFromMenu(page, "Print or save as PDF");
+    const code = await drawn(page);
+    expect(code).toContain('fill="#ffffff" stroke="#7b869c"');
+    expect(code).not.toContain("var(");
+  });
+});
+
 test.describe("print as a worksheet", () => {
   test("leaves out what a student wrote, keeps what a teacher built, and has a name and date line on each page", async ({
     page,

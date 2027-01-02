@@ -13,11 +13,11 @@ export const DWELL_COOLDOWN_MS = 600;
 
 /** The times to rest, for Settings. */
 export const DWELL_TIMES = [
-  { value: 500, label: "0.5 seconds" },
-  { value: 1000, label: "1 second" },
-  { value: 1500, label: "1.5 seconds" },
-  { value: 2000, label: "2 seconds" },
-  { value: 3000, label: "3 seconds" },
+  { value: 500, label: "0.5 s", name: "0.5 seconds" },
+  { value: 1000, label: "1 s", name: "1 second" },
+  { value: 1500, label: "1.5 s", name: "1.5 seconds" },
+  { value: 2000, label: "2 s", name: "2 seconds" },
+  { value: 3000, label: "3 s", name: "3 seconds" },
 ] as const;
 
 /** What dwell presses: buttons and their kin. Text fields, which a click would only focus, are left out. */

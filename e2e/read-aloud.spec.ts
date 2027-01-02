@@ -111,12 +111,12 @@ test.describe("read aloud", () => {
     await dialog.getByRole("combobox", { name: "Voice" }).selectOption("test-voice");
     await dialog.getByRole("slider", { name: /Speed/ }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(dialog.getByText("Speed: 1.25×")).toBeVisible();
+    await expect(dialog.getByText("1.25×")).toBeVisible();
     await dialog.getByRole("switch", { name: "Highlight each word as it's read" }).uncheck();
     await page.reload();
     await openSettings(page, "Reading aloud");
     await expect(page.getByRole("combobox", { name: "Voice" })).toHaveValue("test-voice");
-    await expect(page.getByText("Speed: 1.25×")).toBeVisible();
+    await expect(page.getByText("1.25×")).toBeVisible();
     await expect(page.getByRole("switch", { name: "Highlight each word as it's read" })).not.toBeChecked();
   });
 });

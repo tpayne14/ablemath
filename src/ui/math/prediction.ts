@@ -176,7 +176,7 @@ export const lastMathField = () => (lastField?.isConnected ? lastField : null);
  */
 export function chooseSuggestion(n: number, field: MathfieldElement | null): { ok: boolean; message: string } {
   if (!useSettings.getState().mathSuggestions)
-    return { ok: false, message: "Suggestions are off. Turn them on in Settings, under Keys and shortcuts." };
+    return { ok: false, message: "Suggestions are off. Turn them on in Settings, under Keyboard." };
   if (!field?.isConnected) return { ok: false, message: "There is no math box to take a suggestion." };
   const list = suggestionsFor(field);
   const picked = list[n - 1];

@@ -74,7 +74,16 @@ import type {
 } from "./doc/types";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { HIGHLIGHTER_COLORS } from "./doc/palette";
-import { backdropDoc, HELP_TITLE, liveDoc, mergeDocs, pageAnnouncement, referenceOn, shownPage } from "./doc/pages";
+import {
+  backdropDoc,
+  HELP_TITLE,
+  liveDoc,
+  mergeDocs,
+  pageAnnouncement,
+  referenceOn,
+  shownPage,
+  withoutStudents,
+} from "./doc/pages";
 import { pagesOf } from "./doc/types";
 import { useWorkspace, workspace as defaultWorkspace, type Workspace } from "./doc/workspace";
 import { loadSavedBoard, startAutosave, useSaveStatus, type AbleMathDB } from "./persistence/autosave";
@@ -352,6 +361,18 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
   const shownUnder = useMemo(() => (lies ? mergeDocs(under, helped) : null), [lies, under, helped]);
   const shownOver = useMemo(() => (lies ? over : mergeDocs(helped, over)), [lies, helped, over]);
   const helpTitle = lies ? "Help written on their board" : HELP_TITLE;
+  // What the print dialog's picture of a page shows: what `pagePicture` draws (a blank worksheet has no student's work, and
+  // nothing written over it).
+  const printedPage = useCallback(
+    (id: string, blank: boolean) => {
+      const on = (d: WorkspaceDocument | null | undefined, pagesOfIt: WorkspaceDocument) =>
+        d ? referenceOn(d, pagesOfIt, id) : null;
+      const board = mergeDocs(on(theirs, theirs ?? whole), on(whole, whole));
+      if (blank) return board && withoutStudents(board);
+      return mergeDocs(mergeDocs(board, on(helping, theirs ?? whole)), on(marking, whole));
+    },
+    [theirs, whole, helping, marking],
+  );
   const [printOpen, setPrintOpen] = useState<false | "board" | "worksheet">(false);
   // Print or save as PDF: each page is drawn in turn, then the browser's print dialog opens (Track E, step E2).
   const doPrint = useCallback(
@@ -510,7 +531,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
   const [addRequest, setAddRequest] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The section Settings was asked to open at (the voice picker), until it closes.
-  const [settingsAt, setSettingsAt] = useState<"reading">();
+  const [settingsAt, setSettingsAt] = useState<"reading" | "keys">();
   useEffect(
     () =>
       registerVoicePicker(() => {
@@ -1670,7 +1691,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
       if (useBoardNotice.getState().notice?.tone === "problem") closeNotice();
       // A file the same as the board changes nothing, so there's no undo step to speak of.
       if (!actions.replaceDocument(next, `Opened ${file.name}`))
-        announce(`Opened ${file.name}. It's the same as the board`);
+        showNotice(`Opened ${file.name}. It's the same as the board.`);
       requestAnimationFrame(() => canvas.current?.fitToContent());
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -1680,7 +1701,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
 
   const onExport = () => {
     const name = downloadDocument(store.getState().doc);
-    announce(`Saved a copy named ${name} to your downloads.`);
+    showNotice(`Saved a copy named ${name} to your downloads.`);
   };
 
   const selectedObjects = selection.map((id) => doc.objects[id]).filter((o) => o !== undefined);
@@ -2740,7 +2761,9 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
           worksheet={printOpen === "worksheet"}
           onClose={() => setPrintOpen(false)}
           onPrint={doPrint}
-          pageCount={pages.length}
+          pages={pages}
+          page={page}
+          printed={printedPage}
         />
         <SettingsDialog
           open={settingsOpen}
@@ -2763,11 +2786,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
           onClose={() => setShortcutsOpen(false)}
           onSettings={() => {
             setShortcutsOpen(false);
-            try {
-              sessionStorage.setItem("ablemath-settings-section", "keys");
-            } catch {
-              /* storage can be unavailable */
-            }
+            setSettingsAt("keys");
             setSettingsOpen(true);
           }}
         />

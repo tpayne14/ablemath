@@ -225,7 +225,7 @@ export function ShortcutsDialog({
   onClose(): void;
   /** Which view opens first (“what can I say” opens Voice commands). */
   view?: ShortcutsView;
-  /** Opens Settings, Keys and shortcuts, where single-letter keys are turned off. */
+  /** Opens Settings, Keyboard, where single-letter keys are turned off. */
   onSettings?(): void;
 }) {
   const letters = useSettings((s) => s.letterShortcuts);

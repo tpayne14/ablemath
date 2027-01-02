@@ -134,6 +134,12 @@ export function referenceOn(
   return here.length ? liveView(pick(other, here), true) : null;
 }
 
+/** What is left of a page when nothing a student added is on it: a blank worksheet. Null when that is nothing. */
+export function withoutStudents(page: WorkspaceDocument): WorkspaceDocument | null {
+  const kept = page.order.filter((id) => !page.objects[id]?.byStudent);
+  return kept.length ? pick(page, kept) : null;
+}
+
 /**
  * Two documents drawn and not written, as one: `top` over `bottom` (a student's work and the help on it, or the help and
  * the marks over that). The pages of both are kept. Null when there is neither.

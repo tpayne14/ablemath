@@ -155,7 +155,7 @@ test.describe("Track L with two switches only", () => {
     await openDetailsSection(page, "Listen and read", { optional: true });
     await expect(explorer(page)).toBeVisible();
     // Switch scanning on in Settings, keeping the graph selected.
-    const settings = await openSettings(page, "Switch scanning");
+    const settings = await openSettings(page, "Switches and dwell");
     await settings.getByRole("radio", { name: "Two switches" }).click();
     await settings.getByRole("button", { name: "Close settings" }).click();
     await expect(settings).toBeHidden();

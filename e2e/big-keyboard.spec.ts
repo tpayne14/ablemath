@@ -267,7 +267,7 @@ test.describe("the big-key math keyboard", () => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Text", text: "Hello", x: 100, y: 100 });
     // Two switches, and their keys keep scanning in a box (set after the setup, which uses the keys).
-    const settings = await openSettings(page, "Switch scanning");
+    const settings = await openSettings(page, "Switches and dwell");
     await settings.getByRole("radio", { name: "Two switches" }).click();
     await settings.getByRole("radio", { name: "Keep scanning" }).click();
     await settings.getByRole("button", { name: "Close settings" }).click();
@@ -316,12 +316,12 @@ test.describe("the big-key math keyboard", () => {
 
   test("is chosen in Settings, and stays chosen", async ({ page }) => {
     await openApp(page);
-    const dialog = await openSettings(page, "Keys and shortcuts");
+    const dialog = await openSettings(page, "Keyboard");
     await dialog.getByRole("radio", { name: "Big keys" }).click();
     await expect(dialog.getByRole("radio", { name: "Big keys" })).toBeChecked();
     await dialog.getByRole("button", { name: "Close settings" }).click();
     await page.reload();
-    const again = await openSettings(page, "Keys and shortcuts");
+    const again = await openSettings(page, "Keyboard");
     await expect(again.getByRole("radio", { name: "Big keys" })).toBeChecked();
   });
 });
