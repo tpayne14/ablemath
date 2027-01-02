@@ -23,7 +23,8 @@ const rows: Key[][] = [
     "[9]",
     "[/]",
     GAP,
-    shape("\\frac{#@}{#?}", "\\frac{1}{#?}"),
+    // Smaller than the other shapes: two boxes and a line have to fit a key that is low on a tablet.
+    { latex: "\\frac{#@}{#?}", shift: "\\frac{1}{#?}", class: "small hide-shift" },
     shape("#@^2}", "#@_{#?}"),
     shape("#@^{#0}}", "#@^{-1}}"),
   ],
