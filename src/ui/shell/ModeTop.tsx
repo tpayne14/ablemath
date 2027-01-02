@@ -96,7 +96,10 @@ export function ModeTop({
       <h2 id={titleId} className="sr-only">
         {heading}
       </h2>
-      <div ref={start} className="pointer-events-auto flex min-w-0 items-center gap-3 justify-self-start">
+      <div
+        ref={start}
+        className="pointer-events-auto flex min-w-0 items-center gap-3 justify-self-start max-md:min-w-min max-md:flex-[1_1_0]"
+      >
         <Button
           variant="primary"
           icon={<Check size={20} />}
@@ -106,19 +109,21 @@ export function ModeTop({
         >
           Done
         </Button>
-        <p aria-hidden="true" className="truncate text-(length:--mc-text-base) font-bold text-fg">
-          Editing {name}
+        {/* On a phone its name alone, in what room the buttons leave it, so they all share one row. */}
+        <p
+          aria-hidden="true"
+          className="truncate text-(length:--mc-text-base) font-bold text-fg max-md:w-0 max-md:min-w-0 max-md:flex-1"
+        >
+          <span className="max-md:hidden">Editing </span>
+          {name}
         </p>
       </div>
-      {/* The hint's room is kept: three lines on a phone, two from tablet up, none of its own beside Done. So a longer
-          one never moves what's below. */}
+      {/* The hint's room is kept, two lines on a row of its own, so a longer one never moves what's below. */}
       <div
         data-testid="mode-hint-area"
         style={side === null ? { paddingRight: hintInset } : undefined}
         className={`flex min-w-0 items-center justify-center text-(length:--mc-text-sm) leading-snug ${
-          side === null
-            ? "order-last min-h-[calc(3lh+0.5rem)] basis-full md:min-h-[calc(2lh+0.5rem)]"
-            : "min-h-[calc(2lh+0.5rem)]"
+          side === null ? "order-last min-h-[calc(2lh+0.5rem)] basis-full" : "min-h-[calc(2lh+0.5rem)]"
         }`}
       >
         {/* A solid strip the size of the words, so the hint is read on the board's own color. */}

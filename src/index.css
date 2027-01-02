@@ -709,6 +709,20 @@ html[data-motion="reduce"] .mc-key-hint {
   /* Nothing is beside the dock in a tray. */
   margin-inline: 0 !important;
 }
+/* While a mode has the whole window (a graph, a figure, the tiles), a panel beside the board can't be used, so it makes
+   room: it fades out as the mode opens, and is back as it was with the board. */
+:is(#board-panel, #class-panel) {
+  transition:
+    opacity var(--mc-duration) var(--mc-ease),
+    visibility 0s;
+}
+:is(#board-panel, #class-panel)[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--mc-duration-exit) var(--mc-ease),
+    visibility 0s linear var(--mc-duration-exit);
+}
 [data-shell][data-cramped] :is(#board-panel, #class-panel) > :first-child {
   flex-wrap: wrap;
   gap: max(0.5rem, var(--mc-size-gap));

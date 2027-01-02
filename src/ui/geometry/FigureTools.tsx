@@ -1,3 +1,4 @@
+import { RotateCcw, RotateCw } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_HAND_MARKS, type Figure, type GeoPoint, type LengthUnit, type Point } from "../../doc/types";
 import { angleSum, areaText, handMarkCount, lengthText } from "../../math/geoDescribe";
@@ -16,24 +17,53 @@ import { parseAngle } from "../../math/geoSolve";
 import { parseScale } from "../../math/normalize";
 import type { Transform } from "../../math/geoTransform";
 import { parseTypedNumber } from "../../math/format";
-import { Button } from "../base";
+import { Button, Switch } from "../base";
 import { FIELD_LOOK, FIELD_SIZE, NumberField } from "../fields";
+import { PointFields } from "../inspector/PieceRow";
+import { LINE, LINE_BUTTON, LINE_INPUT, LINE_LABEL } from "./lines";
 
-const INPUT = `${FIELD_SIZE} w-20 ${FIELD_LOOK}`;
-const SELECT = `${FIELD_SIZE} max-w-full ${FIELD_LOOK}`;
+const SELECT = `${FIELD_SIZE} w-0 min-w-28 flex-1 ${FIELD_LOOK}`;
+const SMALL = "text-(length:--mc-text-sm) leading-snug";
+const WORD = "shrink-0 text-(length:--mc-text-sm) text-muted";
 
-/** A labeled part of the Exact panel: a heading, then its fields. */
-function Section({ title, children, testId }: { title: string; children: ReactNode; testId: string }) {
+/** A labeled part of the sizes panel: a heading, then its lines, with a hairline over all but the first. */
+function Section({
+  title,
+  children,
+  testId,
+  plain,
+}: {
+  title: string;
+  children: ReactNode;
+  testId: string;
+  /** Its one line says what it is: the heading is for screen readers. */
+  plain?: boolean;
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2" data-testid={testId}>
-      <h4 id={id} className="text-(length:--mc-text-base) font-bold">
+    <section
+      aria-labelledby={id}
+      className="flex flex-col gap-2 not-first-of-type:border-0 not-first-of-type:border-t not-first-of-type:border-solid not-first-of-type:border-line not-first-of-type:pt-3"
+      data-testid={testId}
+    >
+      <h4 id={id} className={plain ? "sr-only" : "m-0 text-(length:--mc-text-base) leading-tight font-semibold"}>
         {title}
       </h4>
       {children}
     </section>
   );
 }
+
+const Problem = ({ id, children }: { id: string; children: string }) => (
+  <p
+    id={id}
+    role="alert"
+    data-anim="collapse"
+    className="m-0 text-(length:--mc-text-sm) leading-snug font-medium text-danger"
+  >
+    {children}
+  </p>
+);
 
 /** Scale by a typed factor ("2", "1/2"): its field, what's wrong with it, and Scale. */
 export function ScaleSection({ onScale }: { onScale(typed: string): string | null }) {
@@ -42,39 +72,35 @@ export function ScaleSection({ onScale }: { onScale(typed: string): string | nul
   const [scaleBy, setScaleBy] = useState("2");
   const [error, setError] = useState("");
   return (
-    <Section title="Scale" testId="scale-section">
+    <Section title="Scale" testId="scale-section" plain>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           setError(onScale(scaleBy) ?? "");
         }}
-        className="flex flex-wrap items-end gap-2"
+        className={LINE}
       >
-        <div className="flex flex-col gap-1">
-          <label htmlFor={id} className="text-sm font-semibold">
-            Scale by
-          </label>
-          <input
-            id={id}
-            className={INPUT}
-            inputMode="decimal"
-            autoComplete="off"
-            value={scaleBy}
-            aria-describedby={error ? errorId : undefined}
-            aria-invalid={error ? true : undefined}
-            onChange={(e) => {
-              setScaleBy(e.target.value);
-              setError("");
-            }}
-          />
-        </div>
-        <Button type="submit">Scale</Button>
+        <label htmlFor={id} className={LINE_LABEL}>
+          Scale by
+        </label>
+        <input
+          id={id}
+          className={LINE_INPUT}
+          inputMode="decimal"
+          autoComplete="off"
+          value={scaleBy}
+          aria-describedby={error ? errorId : undefined}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => {
+            setScaleBy(e.target.value);
+            setError("");
+          }}
+        />
+        <Button type="submit" className={LINE_BUTTON}>
+          Scale
+        </Button>
       </form>
-      {error ? (
-        <p id={errorId} role="alert" className="text-sm font-semibold text-danger">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Problem id={errorId}>{error}</Problem> : null}
     </Section>
   );
 }
@@ -108,7 +134,7 @@ export function MeasuresSection({
         const corners = figurePoints(f, byId);
         const crossing = sidesCross(corners);
         return (
-          <p key={f.id} className="text-sm" data-testid="measures">
+          <p key={f.id} className={`m-0 ${SMALL}`} data-testid="measures">
             {polygons.length > 1 ? <strong>{figureName(f, byId)}: </strong> : null}
             Perimeter {lengthText(perimeter(corners), unit)}
             {crossing ? null : (
@@ -156,13 +182,13 @@ export function HandMarksSection({
   const row = (which: "side" | "angle", index: number, label: string, value: number | undefined) => {
     const selectId = `${id}-${which}-${index}`;
     return (
-      <div key={selectId} className="flex flex-col gap-1">
-        <label htmlFor={selectId} className="text-sm font-semibold">
+      <div key={selectId} className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={selectId} className={WORD}>
           {label}
         </label>
         <select
           id={selectId}
-          className={SELECT}
+          className={`${FIELD_SIZE} w-full min-w-0 ${FIELD_LOOK}`}
           data-hand-mark={`${which}:${index}`}
           value={value === undefined ? "" : String(value)}
           onChange={(e) => onChange(which, index, e.target.value === "" ? null : Number(e.target.value))}
@@ -178,9 +204,8 @@ export function HandMarksSection({
   };
   return (
     <Section title="Marks by hand" testId="hand-marks-section">
-      <p className="text-sm text-muted">
-        Give equal angles the same number of arcs, and equal sides the same number of tick marks. Automatic follows the
-        shape&apos;s Angles and Equal marks.
+      <p className={`m-0 text-muted ${SMALL}`}>
+        Give equal angles the same number of arcs, and equal sides the same number of ticks.
       </p>
       <div role="group" aria-label="Angle arcs" className="grid grid-cols-2 gap-2">
         {names.map((n, i) => row("angle", i, `Angle ${n}`, handArcs(marks, i)))}
@@ -191,6 +216,9 @@ export function HandMarksSection({
     </Section>
   );
 }
+
+/** In the list, the words that tell them apart come first: "Up and down through its middle", "Side AB of Triangle ABC". */
+const lineOption = (name: string) => name.replace(/^a line /, "").replace(/^./, (c) => c.toUpperCase());
 
 /** A line a shape can be flipped across: through `a` and `b`, said as `name`. */
 export interface LineChoice {
@@ -298,131 +326,153 @@ export function TransformSection({
     setError("");
     onTransform({ kind: "translate", dx: x, dy: y }, copy);
   };
+  const pointOptions = points.map((p) => (
+    <option key={p.id} value={p.id}>
+      Point {p.name}
+    </option>
+  ));
   return (
     <Section title="Turn, flip and slide" testId="transform-section">
-      <label htmlFor={ids.copy} className="flex min-h-(--mc-size-target) items-center gap-2 text-sm">
-        <input
-          id={ids.copy}
-          type="checkbox"
-          className="size-5"
-          checked={copy}
-          onChange={(e) => setCopy(e.target.checked)}
-        />
-        Make a copy (the image), leaving the shape where it is
-      </label>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={ids.about} className="text-sm font-semibold">
+      <Switch
+        label="Make a copy"
+        title="On, the shape stays where it is and its image is a copy. Off, the shape itself moves"
+        checked={copy}
+        onCheckedChange={setCopy}
+        className="-mx-2 w-auto! px-2!"
+      />
+      <div className={LINE}>
+        <label htmlFor={ids.about} className={LINE_LABEL}>
           Turn about
         </label>
         <select id={ids.about} className={SELECT} value={about} onChange={(e) => setAbout(e.target.value)}>
           <option value="middle">Its middle</option>
-          {points.map((p) => (
-            <option key={p.id} value={p.id}>
-              Point {p.name}
-            </option>
-          ))}
+          {pointOptions}
         </select>
       </div>
-      <div role="group" aria-label="Turn" className="flex flex-wrap gap-1">
-        <Button onClick={() => turn(90)}>Turn 90° left</Button>
-        <Button onClick={() => turn(-90)}>Turn 90° right</Button>
-        <Button onClick={() => turn(180)}>Turn 180°</Button>
+      <div role="group" aria-label="Turn" className="flex flex-wrap gap-(--mc-size-gap) *:flex-1">
+        <Button icon={<RotateCcw size={18} />} aria-label="Turn 90° left" className="px-2!" onClick={() => turn(90)}>
+          90°
+        </Button>
+        <Button icon={<RotateCw size={18} />} aria-label="Turn 90° right" className="px-2!" onClick={() => turn(-90)}>
+          90°
+        </Button>
+        <Button aria-label="Turn 180°" className="px-2!" onClick={() => turn(180)}>
+          180°
+        </Button>
       </div>
-      <form onSubmit={typedTurn} className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={ids.degrees} className="text-sm font-semibold">
-            Degrees (left)
-          </label>
-          <input
-            id={ids.degrees}
-            className={INPUT}
-            inputMode="decimal"
-            autoComplete="off"
-            value={degrees}
-            onChange={(e) => setDegrees(e.target.value)}
-          />
-        </div>
-        <Button type="submit">Turn</Button>
+      <form onSubmit={typedTurn} className={LINE}>
+        <label htmlFor={ids.degrees} className={LINE_LABEL}>
+          Turn left by<span className="sr-only">, in degrees</span>
+        </label>
+        <input
+          id={ids.degrees}
+          className={LINE_INPUT}
+          inputMode="decimal"
+          autoComplete="off"
+          value={degrees}
+          onChange={(e) => setDegrees(e.target.value)}
+        />
+        <Button type="submit" className={LINE_BUTTON}>
+          Turn
+        </Button>
       </form>
-      <form onSubmit={flip} className="flex flex-wrap items-end gap-2 border-t-2 border-border pt-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={ids.across} className="text-sm font-semibold">
-            Flip across
-          </label>
+      <form onSubmit={flip} className="flex flex-col gap-1 pt-1">
+        <label htmlFor={ids.across} className={WORD}>
+          Flip across
+        </label>
+        <span className={LINE}>
           <select id={ids.across} className={SELECT} value={across} onChange={(e) => setAcross(e.target.value)}>
             {lines.map((l) => (
               <option key={l.key} value={l.key}>
-                {l.name.charAt(0).toUpperCase() + l.name.slice(1)}
+                {lineOption(l.name)}
               </option>
             ))}
           </select>
-        </div>
-        <Button type="submit">Flip</Button>
+          <Button type="submit" className={LINE_BUTTON}>
+            Flip
+          </Button>
+        </span>
       </form>
-      <form onSubmit={slide} className="flex flex-wrap items-end gap-2 border-t-2 border-border pt-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={ids.dx} className="text-sm font-semibold">
-            Slide across
-          </label>
-          <input
-            id={ids.dx}
-            className={INPUT}
-            inputMode="decimal"
-            autoComplete="off"
-            value={dx}
-            onChange={(e) => setDx(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={ids.dy} className="text-sm font-semibold">
-            and up
-          </label>
-          <input
-            id={ids.dy}
-            className={INPUT}
-            inputMode="decimal"
-            autoComplete="off"
-            value={dy}
-            onChange={(e) => setDy(e.target.value)}
-          />
-        </div>
-        <Button type="submit">Slide</Button>
+      <form onSubmit={slide} className={`${LINE} pt-1`}>
+        <label htmlFor={ids.dx} className={WORD}>
+          <span className="sr-only">Slide </span>Across
+        </label>
+        <input
+          id={ids.dx}
+          className={`${LINE_INPUT} min-w-12! px-2!`}
+          inputMode="decimal"
+          autoComplete="off"
+          value={dx}
+          onChange={(e) => setDx(e.target.value)}
+        />
+        <label htmlFor={ids.dy} className={WORD}>
+          <span className="sr-only">and </span>Up
+        </label>
+        <input
+          id={ids.dy}
+          className={`${LINE_INPUT} min-w-12! px-2!`}
+          inputMode="decimal"
+          autoComplete="off"
+          value={dy}
+          onChange={(e) => setDy(e.target.value)}
+        />
+        <Button type="submit" className={LINE_BUTTON}>
+          Slide
+        </Button>
       </form>
-      <form onSubmit={dilate} className="flex flex-wrap items-end gap-2 border-t-2 border-border pt-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={dilateIds.factor} className="text-sm font-semibold">
+      <form onSubmit={dilate} className="flex flex-col gap-2 pt-1">
+        <span className={LINE}>
+          <label htmlFor={dilateIds.factor} className={LINE_LABEL}>
             Dilate by
           </label>
           <input
             id={dilateIds.factor}
-            className={INPUT}
+            className={LINE_INPUT}
             inputMode="decimal"
             autoComplete="off"
             value={factor}
             onChange={(e) => setFactor(e.target.value)}
           />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={dilateIds.from} className="text-sm font-semibold">
+        </span>
+        <span className={LINE}>
+          <label htmlFor={dilateIds.from} className={WORD}>
             from
           </label>
           <select id={dilateIds.from} className={SELECT} value={from} onChange={(e) => setFrom(e.target.value)}>
             <option value="middle">Its middle</option>
-            {points.map((p) => (
-              <option key={p.id} value={p.id}>
-                Point {p.name}
-              </option>
-            ))}
+            {pointOptions}
           </select>
-        </div>
-        <Button type="submit">Dilate</Button>
+          <Button type="submit" className={LINE_BUTTON}>
+            Dilate
+          </Button>
+        </span>
       </form>
-      {error ? (
-        <p id={ids.error} role="alert" className="text-sm font-semibold text-danger">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Problem id={ids.error}>{error}</Problem> : null}
     </Section>
+  );
+}
+
+/** A corner's letter and where it is, to type: A ( x , y ), on one line. */
+export function CornerRow({
+  kind,
+  point,
+  onMove,
+}: {
+  kind: "Point" | "Vertex";
+  point: GeoPoint;
+  onMove(to: Point): void;
+}) {
+  const { name, x, y } = point;
+  return (
+    <div role="group" aria-label={`${kind} ${name}`} className="flex items-center gap-2">
+      <span aria-hidden="true" className="min-w-6 shrink-0 font-semibold">
+        {name}
+      </span>
+      <PointFields
+        x={<NumberField compact label={`${name}: x`} value={x} step={1} onCommit={(to) => onMove({ x: to, y })} />}
+        y={<NumberField compact label={`${name}: y`} value={y} step={1} onCommit={(to) => onMove({ x, y: to })} />}
+      />
+    </div>
   );
 }
 
@@ -446,17 +496,13 @@ export function CornersSection({
     <Section title="Corners" testId="corners-section">
       {figurePoints(figure, byId).map((p) =>
         isGuide(p) ? null : p.rule ? (
-          <p key={p.id} className="text-sm">
+          <p key={p.id} className={`m-0 ${SMALL}`}>
             {describe(p.id)}.
           </p>
         ) : (
-          <div key={p.id} role="group" aria-label={`Point ${p.name}`} className="grid grid-cols-2 gap-2">
-            <NumberField label={`${p.name}: x`} value={p.x} step={1} onCommit={(x) => onMove(p.id, { x, y: p.y })} />
-            <NumberField label={`${p.name}: y`} value={p.y} step={1} onCommit={(y) => onMove(p.id, { x: p.x, y })} />
-          </div>
+          <CornerRow key={p.id} kind="Point" point={p} onMove={(to) => onMove(p.id, to)} />
         ),
       )}
-      <p className="text-sm text-muted">x grows to the right, y grows upward.</p>
     </Section>
   );
 }
@@ -483,25 +529,32 @@ function CircleMeasures({
   const degrees = "value" in read ? read.value : null;
   return (
     <div className="flex flex-col gap-2" data-testid="circle-measures">
-      <p className="text-sm" data-testid="measures">
-        <strong>{figureName(circle, byId)}: </strong>
+      <p className={`m-0 ${SMALL}`} data-testid="measures">
+        <strong className="font-semibold">{figureName(circle, byId)}: </strong>
         Circumference {lengthText(2 * Math.PI * r, unit)} · Area {areaText(Math.PI * r * r, unit, true)}
       </p>
-      <NumberField label="Radius" value={r} step={1} min={0.01} onCommit={(v) => v > 0 && onRadius(v)} />
-      <div className="flex flex-col gap-1">
-        <label htmlFor={angleId} className="text-sm font-semibold">
-          An arc of (degrees)
+      <div className={LINE}>
+        <span aria-hidden="true" className={LINE_LABEL}>
+          Radius
+        </span>
+        <div className="w-0 min-w-16 flex-1">
+          <NumberField compact label="Radius" value={r} step={1} min={0.01} onCommit={(v) => v > 0 && onRadius(v)} />
+        </div>
+      </div>
+      <div className={LINE}>
+        <label htmlFor={angleId} className={LINE_LABEL}>
+          An arc of (°)
         </label>
         <input
           id={angleId}
-          className={INPUT}
+          className={`${LINE_INPUT} text-center`}
           inputMode="decimal"
           autoComplete="off"
           value={angle}
           onChange={(e) => setAngle(e.target.value)}
         />
       </div>
-      <p className="text-sm" aria-live="polite" data-testid="arc-measures">
+      <p className={`m-0 text-muted ${SMALL}`} aria-live="polite" data-testid="arc-measures">
         {degrees === null
           ? "Type an angle, like 90."
           : `Arc length ${lengthText((degrees / 360) * 2 * Math.PI * r, unit)} · Sector area ${areaText((degrees / 360) * Math.PI * r * r, unit, true)}`}
@@ -514,7 +567,7 @@ function CircleMeasures({
 export function CompareSection({ sentence }: { sentence: string }) {
   return (
     <Section title="Compare" testId="compare-section">
-      <p className="text-sm" data-testid="comparison">
+      <p className={`m-0 ${SMALL}`} data-testid="comparison">
         {sentence}.
       </p>
     </Section>

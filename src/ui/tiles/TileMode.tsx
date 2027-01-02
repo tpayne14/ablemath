@@ -46,7 +46,6 @@ import { FocusFrame } from "../shell/FocusFrame";
 import { KeyHint } from "../shell/KeyHint";
 import { ModeCorners } from "../shell/ModeCorners";
 import { ModeTop } from "../shell/ModeTop";
-import { useDrawerInset } from "../shell/useDrawerInset";
 import { ReadingStrip } from "../ReadingStrip";
 import { VoiceButton, VoiceStrip } from "../VoiceControls";
 import { hintFor } from "../hints";
@@ -173,7 +172,6 @@ const within = (p: Point, r: DOMRect | undefined | null) =>
  */
 export function TileMode({ mat, link, actions, dark, onClose, canvas, read, history }: TileModeProps) {
   const titleId = useId();
-  const drawerInset = useDrawerInset();
   const phone = useMediaQuery("(width < 48rem)");
   const name = displayName(mat);
   const variable = mat.variable ?? "x";
@@ -895,8 +893,7 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
       aria-labelledby={titleId}
       data-testid="tile-mode"
       data-keeps-editing=""
-      className="absolute inset-y-0 start-0 z-(--mc-z-dialog) flex flex-col text-fg"
-      style={{ right: drawerInset }}
+      className="absolute inset-0 z-(--mc-z-dialog) flex flex-col text-fg"
     >
       <FocusFrame id={mat.id} canvas={canvas} onDone={onClose} catchPresses={false} />
       <ModeTop

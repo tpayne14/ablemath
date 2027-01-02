@@ -1,8 +1,10 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { pythagorean, readField, type Preset } from "../../math/geoPresets";
 import { Button, CloseButton } from "../base";
+import { POPUP } from "../base/styles";
 import { FIELD_LOOK, FIELD_SIZE } from "../fields";
-import { useBesideSpot, useCloseOnOutsidePress, type Spot } from "../floatingMenu";
+import { useCloseOnOutsidePress, type Spot } from "../floatingMenu";
+import { AT_ITS_SIDE, usePlacedBeside, type MenuRoom } from "../shell/menuPlace";
 
 const INPUT = `${FIELD_SIZE} w-20 ${FIELD_LOOK}`;
 
@@ -16,19 +18,22 @@ const INPUT = `${FIELD_SIZE} w-20 ${FIELD_LOOK}`;
 export function DimensionChips({
   preset,
   name,
-  anchor,
+  spot,
+  room,
   onApply,
   onClose,
 }: {
   preset: Preset;
   /** The shape's name: "Quadrilateral ABCD". */
   name: string;
-  anchor: Spot;
+  /** Where the shape is on screen, and the room there is round the figure. */
+  spot(): Spot | null;
+  room(): MenuRoom | null;
   /** Makes the shape these sizes (a field left empty is undefined); returns why it can't, or null when done. */
   onApply(values: Record<string, number | undefined>): string | null;
   onClose(): void;
 }) {
-  const { menu, at } = useBesideSpot(anchor);
+  const { menu, placed, style } = usePlacedBeside(spot, room, AT_ITS_SIDE);
   useCloseOnOutsidePress(menu, onClose);
   const baseId = useId();
   const errorId = useId();
@@ -40,10 +45,11 @@ export function DimensionChips({
   const right = preset.id === "right";
 
   useEffect(() => {
+    if (!placed) return;
     const input = menu.current?.querySelector<HTMLInputElement>("input");
     input?.focus();
     input?.select();
-  }, [menu]);
+  }, [menu, placed]);
 
   /** The typed numbers, or the first problem with them. */
   const read = (): { values: Record<string, number | undefined> } | { error: string } => {
@@ -78,19 +84,21 @@ export function DimensionChips({
       role="dialog"
       aria-label={`Sizes of ${name}`}
       data-testid="dimension-chips"
-      className="fixed z-[40] flex w-max max-w-[min(26rem,calc(100vw-1rem))] flex-col gap-2 rounded-lg border-2 border-accent bg-bg p-2 text-fg shadow-lg"
-      style={{ left: at.left, top: at.top }}
+      data-anim="pop"
+      className={`${POPUP} fixed z-[40] flex w-max max-w-[min(26rem,calc(100vw-1rem))] flex-col gap-2 p-3`}
+      style={style}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="font-bold">
-          {preset.label.replace("…", "")}: {name}
+        <p className="m-0 flex min-w-0 flex-col leading-tight">
+          <span className="font-bold">{preset.label.replace("…", "")}</span>
+          <span className="truncate text-(length:--mc-text-sm) text-muted">{name}</span>
         </p>
         <CloseButton aria-label="Close sizes" onClick={onClose} />
       </div>
       <form onSubmit={apply} className="flex flex-wrap items-end gap-2">
         {preset.fields.map((f, i) => (
           <div key={f.key} className="flex flex-col gap-1">
-            <label htmlFor={`${baseId}-${i}`} className="text-sm font-semibold">
+            <label htmlFor={`${baseId}-${i}`} className="text-(length:--mc-text-sm) text-muted">
               {f.label}
               {f.kind === "angle" ? " (degrees)" : ""}
             </label>
@@ -115,13 +123,22 @@ export function DimensionChips({
         </Button>
       </form>
       {right ? (
-        <p id={statusId} aria-live="polite" className="text-sm font-semibold" data-testid="pythagorean">
+        <p
+          id={statusId}
+          aria-live="polite"
+          className="m-0 text-(length:--mc-text-sm) font-medium"
+          data-testid="pythagorean"
+        >
           {helper ? helper.text : "Type two of the sides."}
         </p>
       ) : null}
-      <p className="text-sm text-muted">Type the sizes and press Enter. Like 5, 2.5 or 3/2.</p>
       {error ? (
-        <p id={errorId} role="alert" className="text-sm font-semibold text-danger">
+        <p
+          id={errorId}
+          role="alert"
+          data-anim="collapse"
+          className="m-0 text-(length:--mc-text-sm) font-medium text-danger"
+        >
           {error}
         </p>
       ) : null}

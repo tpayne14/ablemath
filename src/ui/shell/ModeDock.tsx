@@ -3,6 +3,7 @@ import {
   Fragment,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
@@ -85,6 +86,10 @@ export interface ModeDockProps {
   navRef?: React.Ref<HTMLElement>;
   /** While something that can be thrown away is dragged: the dock is where it goes, and says so. */
   drop?: { label: string; over: boolean } | null;
+  /** The tools stand in a column at the left of a wide screen (`useModeLayout`), not along the bottom. */
+  side?: boolean;
+  /** At the side: the trays of options show names beside their icons. Off where the graph needs the width. */
+  trayNames?: boolean;
 }
 
 /**
@@ -96,6 +101,9 @@ export interface ModeDockProps {
  * shows in the dock itself instead, beside its button, and the dock scrolls. Arrow Up on the button opens it,
  * Tab goes on into it (it follows the button in order) and the arrow keys move in it. The dock is centered when it
  * fits and scrolls sideways when it doesn't.
+ *
+ * On a laptop it is a column at the left (`side`), and a tool's options open beside their button, in room that is kept
+ * for them too; Arrow Right opens them as well.
  */
 export function ModeDock({
   label,
@@ -109,6 +117,8 @@ export function ModeDock({
   navProps,
   navRef,
   drop = null,
+  side = false,
+  trayNames = true,
 }: ModeDockProps) {
   // The member each flyout stands for: the last one used, the first to start.
   const [last, setLast] = useState<Record<string, string>>({});
@@ -119,7 +129,8 @@ export function ModeDock({
   const [focusIn, setFocusIn] = useState<string | null>(null);
   const [seen, setSeen] = useState({ active, reset: resetSignal });
   const nav = useRef<HTMLElement | null>(null);
-  const short = useShortWindow();
+  const shortWindow = useShortWindow();
+  const short = shortWindow && !side;
   const flyouts = groups.flat().filter(isFlyout);
   for (const item of flyouts)
     if (item.members.some((m) => m.id === active) && last[item.flyout] !== active)
@@ -150,15 +161,39 @@ export function ModeDock({
       ?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [active]);
 
-  const divider = <span aria-hidden="true" className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-line" />;
+  const divider = (
+    <span
+      aria-hidden="true"
+      className={
+        side ? "mx-1.5 my-1 h-px shrink-0 self-stretch bg-line" : "mx-1 my-1.5 w-px shrink-0 self-stretch bg-line"
+      }
+    />
+  );
   return (
-    // On a phone the zoom column stands at the left of the dock and its flyouts, not over them.
-    <div className="relative z-(--mc-z-dock) flex w-full min-w-0 flex-col items-center gap-(--mc-size-gap) max-md:ps-[calc(var(--mc-size-target)+0.5rem)]">
-      {/* Keeps the flyouts' room, the tallest of them, whether one shows or not, so nothing above moves. */}
+    <div
+      data-mode-dock={side ? "side" : "foot"}
+      className={`relative z-(--mc-z-dock) flex min-w-0 flex-col ${
+        side
+          ? "max-h-full"
+          : // On a phone the zoom column stands at the left of the dock and its flyouts, not over them.
+            "w-full items-center gap-(--mc-size-gap) max-md:ps-[calc(var(--mc-size-target)+0.5rem)]"
+      }`}
+    >
+      {/* Keeps the flyouts' room, the tallest of them (the widest, at the side), whether one shows or not, so nothing
+          above or beside moves. */}
       {flyouts.length && !short ? (
-        <div aria-hidden="true" data-testid="mode-flyout-room" className="invisible grid w-full justify-items-center">
+        <div
+          aria-hidden="true"
+          data-testid="mode-flyout-room"
+          data-mode-tray-room=""
+          className={
+            side
+              ? "pointer-events-none invisible absolute start-full top-0 grid"
+              : "invisible grid w-full justify-items-center"
+          }
+        >
           {flyouts.map((f) => (
-            <div key={f.flyout} className={`${TRAY} [grid-area:1/1]`}>
+            <div key={f.flyout} className={`${side ? SIDE_TRAY : TRAY} [grid-area:1/1]`}>
               {f.members.map((m) => (
                 <span key={m.id} className={TRAY_ITEM}>
                   <span className={ICON}>{m.icon}</span>
@@ -170,7 +205,7 @@ export function ModeDock({
         </div>
       ) : null}
       {/* One cell for both: where to drop lies over the dock. (Not a positioned box: a flyout is placed from above.) */}
-      <div className="grid max-w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center *:[grid-area:1/1]">
+      <div className="grid max-h-full max-w-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] justify-items-center *:[grid-area:1/1]">
         <nav
           {...navProps}
           ref={(el) => {
@@ -180,9 +215,13 @@ export function ModeDock({
           aria-label={label}
           data-floating-bar=""
           data-testid={testId}
-          className={`${ISLAND} max-w-full overflow-x-auto ${drop ? "pointer-events-none" : ""} ${className}`}
+          className={`${ISLAND} ${side ? "max-h-full flex-col overflow-y-auto" : "max-w-full overflow-x-auto"} ${drop ? "pointer-events-none" : ""} ${className}`}
         >
-          <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
+          <div
+            role="group"
+            aria-label={label}
+            className={`flex items-center gap-(--mc-size-gap) ${side ? "h-max flex-col" : "w-max"}`}
+          >
             {groups.map((group, g) => (
               <Fragment key={g}>
                 {g ? divider : null}
@@ -196,6 +235,8 @@ export function ModeDock({
                       onSelect={onSelect}
                       shown={shown === item.flyout}
                       beside={short}
+                      side={side}
+                      names={trayNames}
                       takeFocus={focusIn === item.flyout}
                       onFocused={() => setFocusIn(null)}
                       onOpen={(focus) => open(item.flyout, focus)}
@@ -207,6 +248,7 @@ export function ModeDock({
                       tool={item}
                       active={active}
                       onSelect={onSelect}
+                      side={side}
                       // A toggle (Sliders) is not another kind of tool.
                       onChoose={item.pressed === undefined ? () => setPeek(null) : undefined}
                     />
@@ -222,12 +264,21 @@ export function ModeDock({
             data-anim="fade"
             data-testid="mode-drop"
             data-over={drop.over ? "" : undefined}
-            className={`pointer-events-none relative z-10 flex w-full items-center justify-center gap-2 rounded-(--mc-radius-lg) border-2 border-danger px-2 text-center leading-tight font-semibold transition-colors ${
+            className={`pointer-events-none relative z-10 flex ${side ? "h-full" : ""} w-full items-center justify-center gap-2 rounded-(--mc-radius-lg) border-2 border-danger px-2 text-center leading-tight font-semibold transition-colors ${
               drop.over ? "border-solid bg-danger text-bg" : "border-dashed bg-danger-bg text-danger"
             }`}
           >
             <Trash2 size={20} className="shrink-0" />
-            {drop.label}
+            {/* A column is too narrow for the words: they stand beside it. */}
+            <span
+              className={
+                side
+                  ? `absolute start-full ms-3 w-max rounded-(--mc-radius) border border-danger px-3 py-2 ${drop.over ? "bg-danger text-bg" : "bg-danger-bg text-danger"}`
+                  : ""
+              }
+            >
+              {drop.label}
+            </span>
           </div>
         ) : null}
       </div>
@@ -236,15 +287,37 @@ export function ModeDock({
 }
 
 // The dock's island with less padding: its row costs the graph or figure as little height as it can.
-const TRAY = `${ISLAND.replace("p-1.5", "p-1")} max-w-full overflow-x-auto`;
+const TRAY = `${ISLAND.replace("p-(--mc-inset)", "p-1")} max-w-full overflow-x-auto`;
+/** At the side: a column of its own, each option a line with its icon and name. */
+const SIDE_TRAY = `${ISLAND.replace("p-(--mc-inset)", "p-1")} w-max flex-col items-stretch!`;
 const TRAY_ITEM = [
   BUTTON_BASE,
   "min-h-(--mc-size-target-key) min-w-(--mc-size-target-key) shrink-0 gap-2 px-2 whitespace-nowrap",
   "border-transparent bg-transparent text-(length:--mc-text-sm) text-fg touch-none select-none",
 ].join(" ");
 
-/** Where a flyout goes: in the room above the dock, or in the dock; either way after its button in the order. */
-function Place({ beside, children }: { beside: boolean; children: ReactNode }) {
+/**
+ * Where a flyout goes: in the room above the dock (or beside it, level with its button), or in the dock; either way
+ * after its button in the order.
+ */
+function Place({ beside, side, children }: { beside: boolean; side: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const dock = el?.closest<HTMLElement>("[data-mode-dock]");
+    const button = dock?.querySelector<HTMLElement>('nav [aria-expanded="true"]');
+    if (!side || !el || !dock || !button) return;
+    const [d, b] = [dock.getBoundingClientRect(), button.getBoundingClientRect()];
+    const height = el.offsetHeight;
+    setTop(Math.round(Math.max(0, Math.min(b.top + b.height / 2 - height / 2 - d.top, d.height - height))));
+  }, [side]);
+  if (side)
+    return (
+      <div ref={box} data-mode-tray="" className="absolute start-full ms-3" style={{ top }}>
+        {children}
+      </div>
+    );
   return beside ? (
     children
   ) : (
@@ -259,10 +332,12 @@ function ToolItem({
   active,
   onSelect,
   onChoose,
+  side,
 }: {
   tool: ModeTool;
   active: string;
   onSelect: ModeDockProps["onSelect"];
+  side: boolean;
   onChoose?: () => void;
 }) {
   // How it was pressed: a keyboard press arrives as a click with no pointer (detail 0).
@@ -277,6 +352,7 @@ function ToolItem({
       shortcut={tool.key}
       aria-keyshortcuts={tool.key}
       disabled={tool.disabled}
+      tooltipPlacement={side ? "side" : undefined}
       className="shrink-0 touch-none select-none"
       {...tool.buttonProps}
       onClick={(e) => {
@@ -298,6 +374,8 @@ function FlyoutButton({
   onSelect,
   shown,
   beside,
+  side,
+  names,
   takeFocus,
   onFocused,
   onOpen,
@@ -310,6 +388,9 @@ function FlyoutButton({
   shown: boolean;
   /** The flyout shows in the dock, after its button, not in a row above. */
   beside: boolean;
+  /** The tools are in a column: the flyout shows beside its button, with or without its options' names. */
+  side: boolean;
+  names: boolean;
   takeFocus: boolean;
   onFocused(): void;
   onOpen(focus: boolean): void;
@@ -390,12 +471,13 @@ function FlyoutButton({
         shortcut={chosen.key}
         aria-expanded={shown}
         aria-controls={shown ? id : undefined}
+        tooltipPlacement={side ? "side" : undefined}
         className="shrink-0"
         {...(typeof item.buttonProps === "function" ? item.buttonProps(chosen) : item.buttonProps)}
         // Open without its tool in hand: Escape closes the flyout, not the mode.
         data-mode-flyout={shown && !inside ? "" : undefined}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
+          if (e.key === "ArrowUp" || (side && e.key === "ArrowRight")) {
             e.preventDefault();
             onOpen(true);
           } else if (e.key === "Escape" && shown && !inside) escape(e);
@@ -412,7 +494,7 @@ function FlyoutButton({
         }}
       />
       {shown ? (
-        <Place beside={beside}>
+        <Place beside={beside} side={side}>
           {/* Arrow keys and Escape are caught here as they bubble from its buttons. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <div
@@ -421,14 +503,21 @@ function FlyoutButton({
             role="group"
             aria-label={item.flyout}
             data-mode-flyout=""
-            data-anim="rise"
+            data-anim={side ? "pop" : "rise"}
             data-floating-bar=""
             data-testid={item.menuTestId ?? "mode-flyout"}
             onKeyDown={onKey}
-            className={beside ? "flex shrink-0 gap-(--mc-size-gap) rounded-(--mc-radius) border border-line" : TRAY}
+            data-mode-tray={beside ? "" : undefined}
+            className={
+              side
+                ? SIDE_TRAY
+                : beside
+                  ? "flex shrink-0 gap-(--mc-size-gap) rounded-(--mc-radius) border border-line"
+                  : TRAY
+            }
           >
             {item.members.map((m) => (
-              <Tooltip key={m.id} label={m.buttonProps?.title}>
+              <Tooltip key={m.id} label={m.buttonProps?.title} placement={side ? "side" : undefined}>
                 <button
                   type="button"
                   data-member={m.id}
@@ -438,12 +527,12 @@ function FlyoutButton({
                   data-testid={m.buttonProps?.["data-testid"]}
                   {...withoutTitle(m.buttonProps)}
                   onClick={(e) => (m.disabled ? undefined : choose(m, e.detail === 0))}
-                  className={`${TRAY_ITEM} ${PRESSED} ${HOVER} ${UNAVAILABLE}`}
+                  className={`${TRAY_ITEM} ${side && names ? "justify-start! pe-3!" : ""} ${PRESSED} ${HOVER} ${UNAVAILABLE}`}
                 >
                   <span aria-hidden="true" className={ICON}>
                     {m.icon}
                   </span>
-                  <span className="max-md:sr-only">{m.label}</span>
+                  <span className={side ? (names ? "" : "sr-only") : "max-md:sr-only"}>{m.label}</span>
                 </button>
               </Tooltip>
             ))}

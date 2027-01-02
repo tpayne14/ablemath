@@ -7,7 +7,7 @@ import { Button, SegmentedControl } from "../base";
 import { POPUP } from "../base/styles";
 import { useCloseOnOutsidePress, type Spot } from "../floatingMenu";
 import { Swatch } from "../shell/StyleControls";
-import { besideGraph, underGraph, underPiece, type MenuRoom } from "./menuPlace";
+import { besideGraph, underGraph, underPiece, type MenuRoom } from "../shell/menuPlace";
 import { groupName, PIECE_COLORS, pieceName, type Piece, type Pieces, type Restyle } from "./pieceEdits";
 
 export type { Spot } from "../floatingMenu";

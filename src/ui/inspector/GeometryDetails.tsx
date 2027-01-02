@@ -1,5 +1,4 @@
-import { Trash, Triangle } from "lucide-react";
-import { GROUP, GROUP_TITLE } from "./sections";
+import { Triangle } from "lucide-react";
 import type { WorkspaceActions } from "../../doc/actions";
 import { geometryTextSize } from "../../doc/factories";
 import type { GeoBackground, Geometry } from "../../doc/types";
@@ -10,8 +9,10 @@ import { TextSizeControl } from "./TextSizeControl";
 import { isGuide, removeFigures } from "../../math/geoEdits";
 import { figureName, figurePoints, pointsById } from "../../math/geoMeasure";
 import { Button } from "../base";
-import { NumberField } from "../fields";
+import { CornerRow } from "../geometry/FigureTools";
 import { ChoiceField } from "./ChoiceField";
+import { Group } from "./Group";
+import { RowDelete } from "./PieceRow";
 import { Switch } from "../base/Switch";
 import { rememberTextSize } from "../../settings/settings";
 
@@ -38,21 +39,20 @@ export function GeometryLook({ geometry, actions }: { geometry: Geometry; action
     <>
       <ChoiceField
         label="Background"
-        hint="In Geometry mode, and on the board when it's shown there."
         value={geometry.background}
         options={BACKGROUNDS}
         onChange={(background) => actions.setGeometryBackground(geometry.id, background)}
       />
       <Switch
         label="Show it on the board"
-        description="Off, the shapes are drawn on their own on the board. On a blank background, this turns on a grid."
+        title="Off, the shapes are drawn on the board on their own. On a blank background, this turns on a grid"
         checked={Boolean(geometry.backgroundOnBoard)}
         onCheckedChange={(on) => actions.setBackgroundOnBoard(geometry.id, on)}
         data-testid="geometry-background-on-board"
       />
       <Switch
         label="Bold axes"
-        description="Draw the x and y axes dark and thick, where they're in view."
+        title="Draw the x and y axes dark and thick"
         checked={Boolean(geometry.axesBold)}
         onCheckedChange={(on) => actions.setAxesBold(geometry.id, on)}
         data-testid="geometry-axes-bold"
@@ -107,59 +107,48 @@ export function GeometryDetails({
           Open geometry
         </Button>
       ) : null}
-      {geometry.figures.length ? null : (
-        <p className="text-muted">No shapes yet. Open Geometry mode to add triangles, quadrilaterals and polygons.</p>
-      )}
+      {geometry.figures.length ? null : <p className="m-0 text-(length:--mc-text-sm) text-muted">No shapes yet.</p>}
       {geometry.figures.map((figure) => {
         const name = figureName(figure, byId);
         return (
-          // min-w-0: a fieldset is never narrower than its contents by default.
-          <fieldset key={figure.id} className={GROUP} data-testid="geometry-figure">
-            <legend className={GROUP_TITLE}>{name}</legend>
-            <p className="text-sm text-muted">{describeFigure(figure, byId, geometry.lengthUnit)}.</p>
-            {figurePoints(figure, byId).map((p) =>
-              // A guide sets a constructed line's direction; a constructed point follows others.
-              isGuide(p) ? null : p.rule ? (
-                <p key={p.id} className="text-sm">
-                  {describeVertex(geometry, p.id)}.
-                </p>
-              ) : (
-                <div key={p.id} role="group" aria-label={`Vertex ${p.name}`} className="grid grid-cols-2 gap-2">
-                  <NumberField
-                    label={`${p.name}: x`}
-                    value={p.x}
-                    step={1}
-                    onCommit={(x) => actions.moveGeoPoint(geometry.id, p.id, { x, y: p.y })}
-                  />
-                  <NumberField
-                    label={`${p.name}: y`}
-                    value={p.y}
-                    step={1}
-                    onCommit={(y) => actions.moveGeoPoint(geometry.id, p.id, { x: p.x, y })}
-                  />
-                </div>
-              ),
-            )}
-            <Button
-              variant="danger"
-              icon={<Trash size={18} />}
-              className="self-start"
-              onClick={() =>
-                actions.setGeometryContent(
-                  geometry.id,
-                  removeFigures(geometry, [figure.id]),
-                  removedLabel([figure], byId),
-                )
+          <div key={figure.id} data-testid="geometry-figure">
+            <Group
+              heading={name}
+              actions={
+                <RowDelete
+                  name={name}
+                  onDelete={() =>
+                    actions.setGeometryContent(
+                      geometry.id,
+                      removeFigures(geometry, [figure.id]),
+                      removedLabel([figure], byId),
+                    )
+                  }
+                />
               }
             >
-              Delete {name}
-            </Button>
-          </fieldset>
+              <p className="m-0 text-(length:--mc-text-sm) leading-snug text-muted">
+                {describeFigure(figure, byId, geometry.lengthUnit)}.
+              </p>
+              {figurePoints(figure, byId).map((p) =>
+                // A guide sets a constructed line's direction; a constructed point follows others.
+                isGuide(p) ? null : p.rule ? (
+                  <p key={p.id} className="m-0 text-(length:--mc-text-sm) leading-snug">
+                    {describeVertex(geometry, p.id)}.
+                  </p>
+                ) : (
+                  <CornerRow
+                    key={p.id}
+                    kind="Vertex"
+                    point={p}
+                    onMove={(to) => actions.moveGeoPoint(geometry.id, p.id, to)}
+                  />
+                ),
+              )}
+            </Group>
+          </div>
         );
       })}
-      <p className="text-sm text-muted">
-        Corners are in the geometry's own units: x grows to the right, y grows upward.
-      </p>
     </div>
   );
 }

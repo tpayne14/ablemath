@@ -45,6 +45,42 @@ export function marksLayout(geometry: GeometryPicture, scale?: number): Map<stri
   return out;
 }
 
+/**
+ * Where a shape's lock and what it is kept as ("right triangle") are written: in its middle, or as near to it above or
+ * below as keeps clear of the measurements written in it; in a shape too small for that, under it. In drawing units,
+ * y down: the middle of the words.
+ */
+export function keptSpot({
+  corners,
+  middle,
+  labels,
+  size,
+}: {
+  corners: readonly Point[];
+  middle: Point;
+  /** The measurements written on it: their middles and sizes. */
+  labels: readonly Taken[];
+  size: { w: number; h: number };
+}): Point {
+  const inside = (p: Point) =>
+    corners.reduce((odd, a, i) => {
+      const b = corners[(i + 1) % corners.length]!;
+      const between = a.y > p.y !== b.y > p.y;
+      return between && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !odd : odd;
+    }, false);
+  const clear = (at: Point) =>
+    [-1, 1].every((end) =>
+      [-1, 1].every((up) => inside({ x: at.x + (end * size.w) / 2, y: at.y + (up * size.h) / 2 })),
+    ) && labels.every((l) => Math.abs(at.x - l.x) * 2 >= size.w + l.w || Math.abs(at.y - l.y) * 2 >= size.h + l.h);
+  const top = Math.min(...corners.map((c) => c.y));
+  const foot = Math.max(...corners.map((c) => c.y));
+  const step = size.h / 2;
+  for (let i = 0; i * step <= foot - top; i++)
+    for (const y of [middle.y + i * step, middle.y - i * step])
+      if (clear({ x: middle.x, y })) return { x: middle.x, y };
+  return { x: middle.x, y: Math.max(foot, ...labels.map((l) => l.y + l.h / 2)) + size.h };
+}
+
 /** One angle or length where lines cross, laid out in a geometry's box (drawing units, y down). */
 export interface CrossingSpot {
   readonly key: string;

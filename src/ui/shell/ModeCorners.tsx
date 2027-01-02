@@ -7,12 +7,21 @@ import { HistoryBar, ZoomBar, type HistoryBarProps, type ZoomBarProps } from "./
  * (ModeCorners, its sibling). Where its one row has no room between them (large text, a panel open) it is narrowed to
  * that room and scrolls, or, with hardly any, sits above undo and redo. On a phone the corners are in a row under it.
  */
-export function ModeDockRow({ phone, children }: { phone: boolean; children: ReactNode }) {
+export function ModeDockRow({
+  phone,
+  side = false,
+  children,
+}: {
+  phone: boolean;
+  /** The tools are in a column at the left (`useModeLayout`): in the middle of its height, over nothing. */
+  side?: boolean;
+  children: ReactNode;
+}) {
   const row = useRef<HTMLDivElement>(null);
   const [sides, setSides] = useState<{ marginLeft: number; marginRight: number; paddingBottom?: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
-    if (!el || phone || typeof ResizeObserver === "undefined") return;
+    if (!el || phone || side || typeof ResizeObserver === "undefined") return;
     const [zoom, history] = el.parentElement?.querySelector(":scope > [data-mode-corners]")?.children ?? [];
     const nav = el.querySelector("nav");
     const tools = nav?.querySelector<HTMLElement>('[role="group"]');
@@ -39,7 +48,13 @@ export function ModeDockRow({ phone, children }: { phone: boolean; children: Rea
     for (const part of [el.parentElement!, zoom, history, tools]) sizes.observe(part);
     measure();
     return () => sizes.disconnect();
-  }, [phone]);
+  }, [phone, side]);
+  if (side)
+    return (
+      <div ref={row} className="pointer-events-none absolute inset-y-0 start-0 z-[1] flex items-center ps-3 pb-3">
+        {children}
+      </div>
+    );
   return (
     <div
       ref={row}
@@ -59,7 +74,16 @@ const AROUND = 34;
  * view, undo and redo at the right. They replace the History islands the modes had in their headers. Undo and redo
  * sit side by side where the mode's dock leaves room for both, and one above the other where it doesn't.
  */
-export function ModeCorners({ zoom, history }: { zoom: ZoomBarProps; history: HistoryBarProps }) {
+export function ModeCorners({
+  zoom,
+  history,
+  side = false,
+}: {
+  zoom: ZoomBarProps;
+  history: HistoryBarProps;
+  /** The mode's tools are in a column at the left: zoom, and undo over redo, are in one at the right. */
+  side?: boolean;
+}) {
   const row = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(false);
 
@@ -87,10 +111,12 @@ export function ModeCorners({ zoom, history }: { zoom: ZoomBarProps; history: Hi
       ref={row}
       data-floating-bar=""
       data-mode-corners=""
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex items-end justify-between gap-2 p-3"
+      className={`pointer-events-none absolute bottom-0 z-[2] flex gap-2 p-3 ${
+        side ? "end-0 flex-col items-center" : "inset-x-0 items-end justify-between"
+      }`}
     >
       <ZoomBar {...zoom} />
-      <HistoryBar {...history} stacked={tight} />
+      <HistoryBar {...history} stacked={tight || side} />
     </div>
   );
 }

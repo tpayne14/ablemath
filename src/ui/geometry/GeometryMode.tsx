@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { CanvasController } from "../../canvas";
 import { FocusFrame } from "../shell/FocusFrame";
-import { FLYOUT_HINT } from "../hints";
+import { flyoutHint, ON_MAC, type Hint } from "../hints";
 import { KeyHint } from "../shell/KeyHint";
 import { announce } from "../../a11y/announcer";
 import type { WorkspaceActions } from "../../doc/actions";
@@ -140,10 +140,10 @@ import { geometryCommand } from "../../voice/geometryCommands";
 import { setModeCommands, type ModeCommands } from "../../voice/voice";
 import { Button, focusQuietly } from "../base";
 import { MODE_CARD } from "../base/styles";
+import { useModeLayout } from "../shell/modeLayout";
 import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem, type ModeTool } from "../shell/ModeDock";
 import { ModeTop } from "../shell/ModeTop";
-import { useDrawerInset } from "../shell/useDrawerInset";
 import { SnapPanel } from "./SnapPanel";
 import { spotAt, type Spot } from "../floatingMenu";
 import { ReadingStrip } from "../ReadingStrip";
@@ -161,6 +161,7 @@ import {
 import { compareFigures } from "../../math/geoCompare";
 import { transformFigures, type Transform } from "../../math/geoTransform";
 import { colorByName, SPOKEN_COLOR_EXAMPLES } from "../../doc/palette";
+import { besideShape, type MenuRoom } from "../shell/menuPlace";
 import { ExactPanel } from "./ExactPanel";
 import { FigureMenu } from "./FigureMenu";
 import { MoreShapes } from "./MoreShapes";
@@ -189,6 +190,8 @@ import { takesText } from "../keys";
 const TAP_SLOP = 6;
 /** How big each grab spot is on screen, in pixels (a comfortable touch target). */
 const HANDLE = 44;
+/** A whole shape's own grab spot, for the keyboard only (the shape takes the pointer anywhere inside it). */
+const BODY = 28;
 /** Room around the enlarged geometry, in pixels. */
 const MARGIN = 12;
 /** How round the figure's card is, on screen (`--mc-radius-lg`). */
@@ -642,7 +645,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   /** The figure's box over the stage: carried along the board's zoom, so it is the only copy seen while it runs. */
   const figure = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement | null>(null);
-  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  /** The stage as it was last measured: its size, and where it starts (a panel can move it without resizing it). */
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0, left: 0 });
   const name = displayName(geometry);
   const savedView: View = { center: geometry.center, unit: geometry.unit };
   const view: View = liveView ?? (tween ? tweenedView(tween.fromView, savedView, eased(tween.progress)) : savedView);
@@ -672,7 +676,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const measure = () => setStageSize({ width: el.offsetWidth, height: el.offsetHeight });
+    const measure = () => setStageSize({ width: el.offsetWidth, height: el.offsetHeight, left: el.offsetLeft });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -713,7 +717,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         bottom: board.bottom - area.bottom + MARGIN,
       },
     });
-  }, [canvas, geometry.id, stageSize.width, stageSize.height]);
+  }, [canvas, geometry.id, stageSize.width, stageSize.height, stageSize.left]);
   // While the board zooms to this geometry (its own drawing is hidden), the editable figure is carried along:
   // scaled and moved onto where the board's drawing is each frame, until the two meet. The zoom is seen once.
   useEffect(() => {
@@ -744,7 +748,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
     // The glide has begun (or there is none): the plot is no longer waiting to move.
     stage.current?.removeAttribute("data-layout-stale");
     return () => cancelAnimationFrame(frame);
-  }, [canvas, geometry.id, stageSize.width, stageSize.height]);
+  }, [canvas, geometry.id, stageSize.width, stageSize.height, stageSize.left]);
   useEffect(
     () => () => {
       canvas.current?.restoreView();
@@ -1053,8 +1057,19 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
     setPoly(null);
     setChips(null);
     const box = sidebar.current?.querySelector<HTMLElement>("[data-flyout=shapes]")?.getBoundingClientRect();
+    const dock = sidebar.current?.getBoundingClientRect();
+    // The tools stand in a column at the side, or in a row along the bottom.
+    const column = Boolean(dock && dock.height > dock.width);
     setMore({
-      anchor: box ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : spotAt({ x: 0, y: 0 }),
+      anchor:
+        box && dock
+          ? {
+              left: box.left,
+              top: column ? box.top : dock.top,
+              right: column ? dock.right : box.right,
+              bottom: box.bottom,
+            }
+          : spotAt({ x: 0, y: 0 }),
       byKeyboard,
     });
   };
@@ -1090,14 +1105,57 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
     spotOf(
       pointsOfFigures(content, ids)
         .map((id) => byId.get(id))
-        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+        .filter((p): p is NonNullable<typeof p> => Boolean(p))
+        .concat(edgesOfCircles(ids)),
     );
+  /** The four ends of circles: their points are their centers only. */
+  const edgesOfCircles = (ids: readonly string[]) =>
+    content.figures.flatMap((f) => {
+      const c = f.type === "circle" && ids.includes(f.id) ? byId.get(f.centerId) : undefined;
+      if (!c || f.type !== "circle") return [];
+      const r = f.radius;
+      return [
+        { ...c, x: c.x - r },
+        { ...c, x: c.x + r },
+        { ...c, y: c.y - r },
+        { ...c, y: c.y + r },
+      ];
+    });
+  /** Where the figure's card is on screen once it is still (it glides as a panel opens, and as the mode does). */
+  const cardBox = (): Spot | null => {
+    const area = stage.current?.getBoundingClientRect();
+    if (!area || !stageSize.width) return null;
+    const left = area.left + Math.max(MARGIN, (stageSize.width - W * scale) / 2);
+    const top = area.top + Math.max(MARGIN, (stageSize.height - H * scale) / 2);
+    return { left, top, right: left + W * scale, bottom: top + H * scale };
+  };
+  /** Where the options of a shape or a measurement may go: between the top row and the tools, clear of what stands there. */
+  const menuRoom = (): MenuRoom | null => {
+    const card = cardBox();
+    const area = stage.current?.getBoundingClientRect();
+    const dock = sidebar.current?.getBoundingClientRect();
+    const mode = root.current?.getBoundingClientRect();
+    if (!card || !area || !dock || !mode) return null;
+    const blocks = root.current!.querySelectorAll(
+      '[data-testid="snap-panel"], [data-testid="figure-exact-panel"], [data-mode-corners] > *',
+    );
+    return {
+      card,
+      bounds: {
+        left: side ? dock.right + 8 : mode.left + 8,
+        right: mode.right - 8,
+        top: area.top + 4,
+        bottom: side ? mode.bottom - 12 : dock.top - 8,
+      },
+      blocks: [...blocks].map((b) => b.getBoundingClientRect()),
+    };
+  };
   /** Where points (in the geometry's units) are on screen, with room for grab spots; with `seen`, as that view shows them. */
   const spotOf = (units: readonly Point[], seen?: View): Spot | null => {
-    const box = plot.current?.getBoundingClientRect();
-    if (!units.length || !box?.width) return null;
+    const box = cardBox();
+    if (!units.length || !box) return null;
     const shown = seen ? geoFrame({ size: geometry.size, ...seen }) : frame;
-    const k = box.width / W;
+    const k = scale;
     const points = units.map((p) => {
       const local = shown.toBox(p);
       return { x: box.left + local.x * k, y: box.top + local.y * k };
@@ -2821,13 +2879,15 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
    * spot is there, the first place toward a corner or a side that's clear.
    */
   const clearBodies = (list: Handle[], labels: readonly Pick<LabelSpot, "at" | "text">[]): Handle[] => {
-    const size = HANDLE / scale;
+    const size = BODY / scale;
     const boxes = [
       ...labels.map((l) => {
         const { width: w, height: h } = labelBox(l.text);
         return { x: l.at.x, y: l.at.y, w, h };
       }),
-      ...list.filter((h) => h.target.kind !== "body").map((h) => ({ ...frame.toBox(h.at), w: size, h: size })),
+      ...list
+        .filter((h) => h.target.kind !== "body")
+        .map((h) => ({ ...frame.toBox(h.at), w: HANDLE / scale, h: HANDLE / scale })),
     ];
     const clear = (p: { x: number; y: number }) =>
       boxes.every((b) => Math.abs(p.x - b.x) * 2 >= b.w + size || Math.abs(p.y - b.y) * 2 >= b.h + size);
@@ -2862,6 +2922,26 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   };
   const shown: GeometryPicture = { ...geometry, ...draft, ...view };
   const labelSpots = tool === "select" ? labelSpotsOf(shown, scale) : [];
+  /** Where shapes are on screen with the measurements written on them: what their options keep clear of. */
+  const withLabels = (ids: readonly string[]): Spot | null => {
+    const shape = onScreen(ids);
+    const card = cardBox();
+    if (!shape || !card) return shape;
+    const boxes = labelSpots
+      .filter((l) => ids.includes(l.figure.id))
+      .map((l) => {
+        const { width, height } = labelBox(l.text);
+        const [x, y] = [card.left + l.at.x * scale, card.top + l.at.y * scale];
+        const [w, h] = [(width * scale) / 2, (height * scale) / 2];
+        return { left: x - w, right: x + w, top: y - h, bottom: y + h };
+      });
+    return {
+      left: Math.min(shape.left, ...boxes.map((b) => b.left)),
+      right: Math.max(shape.right, ...boxes.map((b) => b.right)),
+      top: Math.min(shape.top, ...boxes.map((b) => b.top)),
+      bottom: Math.max(shape.bottom, ...boxes.map((b) => b.bottom)),
+    };
+  };
   // Where lines cross: a button on each angle and length (a grey + until it's shown).
   const crossLaid = tool === "select" ? crossingLayout(shown, scale) : [];
   const allHandles = handlesOf(draft, geometry.lengthUnit);
@@ -2936,16 +3016,17 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   /** Whole-number sides now: the setting, flipped while Ctrl (or ⌘) is held. */
   /** Ctrl (or ⌘) is held: nothing snaps for now. */
   const loose = drag?.kind === "move" ? drag.loose : ctrl;
-  /** What's written beside what's dragged: a corner's sides and angle, a side's neighbors, a shape's name. */
+  /** What's written beside what's dragged, unless it is on the shape already: a corner's sides and angle, a side's
+      neighbors, a shape's name. */
   const bubble = (() => {
     if (drag?.kind !== "move" || !drag.moved || drag.overSidebar) return null;
     const t = drag.target;
-    if (t.kind === "vertex") return vertexReadout(drag.current, t.pointId, drag.snap?.rightAt);
+    if (t.kind === "vertex") return vertexReadout(drag.current, t.pointId, drag.snap?.rightAt, true);
     const figure = drag.current.figures.find((f) => f.id === t.figureId);
     if (!figure) return null;
     if (t.kind === "radius" && figure.type === "circle") return `r = ${formatMeasure(figure.radius)}`;
     return t.kind === "side"
-      ? sideReadout(drag.current, figure, t.index)
+      ? sideReadout(drag.current, figure, t.index, true)
       : figureName(figure, pointsById(drag.current));
   })();
   /** A ring around a dragged corner that snapped, so it's clear where it lands. */
@@ -2956,43 +3037,71 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   const removing = drag?.kind === "move" && drag.moved && drag.overSidebar;
   const holdingShape = drag?.kind === "move" && drag.moved && drag.target.kind === "body";
   const shapeLabel = (t: GeometryTool) => GEOMETRY_TOOLS.find((i) => i.tool === t)!.label.toLowerCase();
-  const hint = removing
-    ? "Let go to delete it."
+  const keyed = (key: string, text: string): Hint => (touchOnly ? [] : [{ key, text }]);
+  /** What a construction has so far: "picked A and B". */
+  const pickedSoFar: Hint = pickedPoints.length
+    ? [{ text: `picked ${pickedPoints.map((p) => ("name" in p ? p.name : "a new point")).join(", ")}` }]
+    : [];
+  const takeBack = keyed("Backspace", "takes back the last one");
+  const hint: Hint = removing
+    ? [{ text: "Let go to delete it" }]
     : drag?.kind === "move" && drag.moved
       ? drag.loose
-        ? "Snapping is off while Ctrl is held: it goes just where you let go."
+        ? [{ text: "Snapping is off while Ctrl is held" }]
         : drag.target.kind === "body"
-          ? "Drop it on the tools below to delete it."
-          : "Only this corner or side moves; the rest of the shape stays put."
+          ? [{ text: "Drop it on the tools to delete it" }]
+          : [
+              { text: drag.target.kind === "side" ? "Only this side moves" : "The rest of the shape stays put" },
+              ...keyed(ON_MAC ? "⌘" : "Ctrl", "turns snapping off"),
+            ]
       : tool === "circle"
-        ? "Tap where the circle's center goes. Then drag its edge to change its radius."
+        ? [{ text: "Tap where the circle's center goes" }, { text: "drag its edge to size it" }]
         : tool === "line"
-          ? lineStart
-            ? "Now tap another point for the line to go through."
-            : "Tap a point for the line to go through, then another. Drag its points to turn it."
+          ? [
+              {
+                text: lineStart
+                  ? "Now tap another point for it to go through"
+                  : "Tap two points for a line through them",
+              },
+            ]
           : tool === "measure"
-            ? pickedPoints.length >= 2
-              ? pickedPoints.length === 2
-                ? "Tap a third point for the angle at the second, or anywhere else to start again."
-                : "Tap another point, or anywhere else, to start again."
-              : pickedPoints.length
-                ? "Tap another point."
-                : `${MEASURE_TOOL.hint}.`
+            ? pickedPoints.length > 2
+              ? [{ text: "Tap another point to start again" }]
+              : pickedPoints.length === 2
+                ? [{ text: "Tap a third point for the angle at the second" }]
+                : pickedPoints.length
+                  ? [{ text: "Tap another point" }]
+                  : [{ text: "Tap two points for how far apart they are" }, { text: "three for an angle" }]
             : isConstruction(tool)
-              ? `${toolInfo(tool).label}: ${toolInfo(tool).hint}.${pickedPoints.length ? ` Picked ${pickedPoints.map((p) => ("name" in p ? p.name : "a new point")).join(", ")}.` : ""}`
+              ? [{ text: toolInfo(tool).hint }, ...pickedSoFar]
               : tool === "pan"
-                ? "Drag to move the view. Pinch or scroll to zoom. Arrow keys move it too, and + and − zoom."
+                ? [{ text: "Drag to move the view" }, { text: "pinch or scroll to zoom" }]
                 : tool === "polygon" && poly?.cursor
-                  ? "Arrow keys move the cursor; Enter puts a corner there. Enter on the first corner closes the shape; Backspace takes back the last corner."
+                  ? [
+                      { key: "Arrows", text: "move" },
+                      { key: "Enter", text: "puts a corner, and on the first closes the shape" },
+                      ...takeBack,
+                    ]
                   : tool === "polygon"
                     ? poly?.corners.length
-                      ? poly.corners.length >= POLYGON_MIN
-                        ? "Tap the next corner, or tap the first corner (or press Enter) to close the shape. Backspace takes back the last corner."
-                        : "Tap the next corner. Backspace takes back the last one."
-                      : "Tap where the first corner goes."
+                      ? [
+                          { text: "Tap the next corner" },
+                          ...(poly.corners.length >= POLYGON_MIN ? [{ text: "the first one closes the shape" }] : []),
+                          ...takeBack,
+                        ]
+                      : [{ text: "Tap where the first corner goes" }]
                     : isShapeTool(tool)
-                      ? `Tap where the ${shapeLabel(tool)} goes, or drag it from the tools below.`
-                      : "Drag a shape in from below. Drag its corner to reshape it, its middle to move it or a side to slide it. Tap it for options.";
+                      ? [
+                          { text: `Tap where the ${shapeLabel(tool)} goes` },
+                          ...(flyoutOpen ? [] : [{ text: "or drag it in from the tools" }]),
+                        ]
+                      : content.figures.length
+                        ? [
+                            { text: "Drag a shape, its corner or its side" },
+                            { text: "tap it to change it" },
+                            { text: "drag a box around several" },
+                          ]
+                        : [{ text: "Choose a shape, then tap where it goes" }];
 
   // The readout goes beside what's held, never over it or under the pointer (see dragReadout.ts).
   const readout = useRef<HTMLDivElement>(null);
@@ -3037,11 +3146,13 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         }
       }
     }
+    const within = (b: Spot) => ({ left: b.left + 4, top: b.top + 4, right: b.right - 4, bottom: b.bottom - 4 });
     const place = placeReadout({
       size: { width: el.offsetWidth, height: el.offsetHeight },
       anchor,
       shapes,
-      bounds: { left: area.left + 4, top: area.top + 4, right: area.right - 4, bottom: area.bottom - 4 },
+      // On the card, where its words read on the figure's own paper; a shape's name goes with it to the tools.
+      bounds: within((t.kind !== "body" && cardBox()) || area),
       side: readoutSide.current,
     });
     readoutSide.current = place.side;
@@ -3051,9 +3162,27 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
 
   // ------------------------------------------------------------ the mode's own controls
 
-  // An open List or Details drawer covers the board's edge: the mode keeps clear of it.
-  const drawerInset = useDrawerInset();
   const [panelOpen, setPanelOpen] = useState(false);
+  // On a laptop the tools are at the side; an open panel has its room at the right.
+  const root = useRef<HTMLDivElement>(null);
+  const layout = useModeLayout({
+    root,
+    stage,
+    content: { width: W, height: H },
+    panel: (panelOpen || exactShown) && !phone,
+    margin: MARGIN,
+  });
+  const { side } = layout;
+  // The stage's new size is known the moment its margins change, before anything is painted: the figure is never drawn
+  // (nor the board zoomed) for the room it had.
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (el) setStageSize({ width: el.offsetWidth, height: el.offsetHeight, left: el.offsetLeft });
+  }, [layout]);
+  // On a phone a panel is under the figure, which moves up for it, so what it changes is seen.
+  const panelPlace = `pointer-events-none z-[3] flex flex-col ${
+    phone ? "relative order-last mx-3 mb-2 max-h-1/2 min-h-0 shrink-0" : "absolute top-1 bottom-3 w-[300px]"
+  }`;
   const panelButton = useRef<HTMLButtonElement | null>(null);
   /** Lengths or angles are on for every polygon (the selected ones, or all). */
   const marksOn = (kind: "lengths" | "angles") => {
@@ -3195,17 +3324,16 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
 
   const chipsFigure = chips ? content.figures.find((f) => f.id === chips.figureId) : undefined;
   const chipsPreset = chips ? presetById(chips.presetId) : undefined;
-  const chipsAnchor = chipsFigure ? chips?.anchor : null;
 
   return (
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="geometry-mode"
       data-keeps-editing=""
-      className="absolute inset-y-0 start-0 z-(--mc-z-dialog) flex flex-col text-fg"
-      style={{ right: drawerInset }}
+      className="absolute inset-0 z-(--mc-z-dialog) flex flex-col text-fg"
     >
       {/* The editable figure here is the one to see: the board's own drawing of it (which is still zooming into
           place under this) is hidden, in every theme, so a copy never shows moving behind it. */}
@@ -3223,10 +3351,9 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         name={name}
         onDone={onClose}
         doneProps={{ "data-geometry-done": "" }}
-        // The Snap and labels or Exact… panel takes the right side: the hint is centered over what's left.
-        hintInset={(panelOpen || exactShown) && !phone ? 312 : 0}
+        hintInset={side ? 0 : layout.margins.marginRight}
         hint={
-          <KeyHint hint={[{ text: hint }, ...(flyoutOpen && !touchOnly ? FLYOUT_HINT : [])]} testId="geometry-hint" />
+          <KeyHint hint={[...hint, ...(flyoutOpen && !touchOnly ? flyoutHint(side) : [])]} testId="geometry-hint" />
         }
         actionsLabel="Describe, voice and labels"
         actions={
@@ -3276,7 +3403,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         <ReadingStrip />
       </div>
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div data-mode-area="" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <div
           className="relative flex min-h-0 min-w-0 flex-1 flex-col"
           onPointerDown={(e) => {
@@ -3286,9 +3413,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         >
           <VoiceStrip className="absolute inset-x-0 bottom-0 z-10 pb-2" />
           {panelOpen ? (
-            <div
-              className={`pointer-events-none absolute z-[3] ${phone ? "inset-x-3 top-0" : "end-3 top-0 w-[300px]"}`}
-            >
+            <div className={panelPlace} style={phone ? undefined : { right: layout.panelEnd }}>
               <SnapPanel
                 snapping={{ grid: snapGrid, edges: snapEdges, sides: snapSides, angles: snapAngles }}
                 suspended={loose}
@@ -3316,9 +3441,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             </div>
           ) : null}
           {exactShown ? (
-            <div
-              className={`pointer-events-none absolute bottom-[calc(var(--mc-size-target-key)+1.75rem)] top-0 z-[3] flex flex-col ${phone ? "inset-x-3" : "end-3 w-[300px]"}`}
-            >
+            <div className={panelPlace} style={phone ? undefined : { right: layout.panelEnd }}>
               <ExactPanel
                 name={groupName(selected, byId).replace(/^./, (c) => c.toUpperCase())}
                 onClose={() => setExactOpen(false)}
@@ -3330,9 +3453,9 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
           ) : null}
           <div
             ref={stage}
-            // The Snap and labels panel takes the stage's right side while it is open, so it never covers the plot.
-            style={{ marginRight: (panelOpen || exactShown) && !phone ? 312 : 0 }}
-            className="relative min-h-0 min-w-0 flex-1 overflow-hidden"
+            // An open panel has its room at the right, so it never covers the plot.
+            style={layout.margins}
+            className="relative min-h-0 min-w-0 flex-1"
             onPointerDown={(e) => {
               if (e.target === e.currentTarget) onClose();
             }}
@@ -3403,7 +3526,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
                 >
                   {handles.map((h) => {
                     const local = frame.toBox(h.at);
-                    const size = HANDLE / scale;
+                    const size = (h.target.kind === "body" ? BODY : HANDLE) / scale;
                     const key = targetKey(h.target);
                     return (
                       <button
@@ -3562,8 +3685,9 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             ) : null}
           </div>
         </div>
-        {/* The dock sits under the plot, centered; the corners' buttons are at its sides (above it on a phone). */}
-        <ModeDockRow phone={phone}>
+        {/* The dock is a column at the left on a laptop, or sits under the plot, centered, with the corners' buttons at
+            its sides (above it on a phone). */}
+        <ModeDockRow phone={phone} side={side}>
           <ModeDock
             label="Geometry tools"
             testId="geometry-sidebar"
@@ -3571,6 +3695,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             active={tool}
             onSelect={(id, byKeyboard) => chooseTool(id as GeometryTool, byKeyboard)}
             resetSignal={dockReset}
+            side={side}
+            trayNames={layout.names}
             onFlyoutChange={setFlyoutOpen}
             navRef={sidebar}
             drop={
@@ -3581,6 +3707,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
           />
         </ModeDockRow>
         <ModeCorners
+          side={side}
           zoom={{
             canvasReady: true,
             percent: view.unit / DEFAULT_GEOMETRY_UNIT,
@@ -3638,7 +3765,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
               ? sideOverride(marksOf(editing), labelEdit.index)
               : angleOverride(marksOf(editing), labelEdit.index)
           }
-          anchor={labelEdit.anchor}
+          spot={() => withLabels([editing.id]) ?? labelEdit.anchor}
+          room={menuRoom}
           onSolve={(typed, keepCenter) => {
             const read = labelEdit.which === "side" ? parseLength(typed) : parseAngle(typed);
             if ("error" in read) return read.error;
@@ -3689,7 +3817,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
                 which={spot.which === "angle" ? "angle" : "side"}
                 value={spot.value}
                 override={mark?.text ? { text: mark.text } : mark?.value ? undefined : { hidden: true }}
-                anchor={crossEdit.anchor}
+                spot={() => crossEdit.anchor}
+                room={menuRoom}
                 onHide={() => {
                   markCrossing(spot, mark?.marks === undefined ? null : keep, `Hid ${spot.name}`);
                   closeCrossEdit();
@@ -3723,17 +3852,22 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         : null}
       {more ? (
         <MoreShapes
-          anchor={more.anchor}
+          place={(size) => {
+            // Beside the tools' column, level with its button, or over the tools along the bottom.
+            const area = menuRoom();
+            return area && besideShape(size, more.anchor, { ...area, blocks: [] }, side ? ["right"] : ["over"]);
+          }}
           onPick={(id, byKeyboard) => void placePreset(id, byKeyboard || more.byKeyboard)}
           onClose={closeMore}
         />
       ) : null}
-      {chips && chipsFigure && chipsPreset && chipsAnchor ? (
+      {chips && chipsFigure && chipsPreset ? (
         <DimensionChips
           key={chips.figureId}
           preset={chipsPreset}
           name={figureName(chipsFigure, byId)}
-          anchor={chipsAnchor}
+          spot={() => withLabels([chipsFigure.id]) ?? chips.anchor}
+          room={menuRoom}
           onApply={applyChips}
           onClose={closeChips}
         />
@@ -3742,7 +3876,8 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
         <FigureMenu
           selected={selected}
           byId={byId}
-          anchor={menu.anchor}
+          spot={() => withLabels(menu.ids) ?? menu.anchor}
+          room={menuRoom}
           onChange={(change: Partial<FigureStyle>) =>
             save(
               restyleFigures(

@@ -159,8 +159,9 @@ test.describe("Geometry: whole numbers and marks", () => {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x + 30, from.y - 40, { steps: 8 });
-    // While it's dragged, its sides and angle are written beside it.
-    await expect(page.getByTestId("geometry-readout")).toHaveText(/^BC \d+ · CD \d+ · ∠C [\d.]+°/);
+    // While it's dragged, its sides are written on it as they change, and not a second time beside it.
+    for (const length of await written(page, "side-length")) expect(length).toMatch(/^\d+$/);
+    await expect(page.getByTestId("geometry-readout")).toHaveCount(0);
     // Ctrl held: snapping is off for the moment, and the switches and the hint say so.
     await page.keyboard.down("Control");
     await expect(page.getByTestId("snap-switches")).toHaveAccessibleName("Snapping, off while Ctrl is held");
@@ -171,6 +172,20 @@ test.describe("Geometry: whole numbers and marks", () => {
     await page.mouse.up();
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^Moved Vertex C /);
     for (const side of await sidesSaid(page)) expect(Number.isInteger(side)).toBe(true);
+
+    // With no measurements on the shape, the corner's sides and angle are written beside it while it's dragged.
+    await marksToggle(page, "lengths").click();
+    await marksToggle(page, "angles").click();
+    await expect.poll(() => written(page, "side-length")).toEqual([]);
+    from = await middle(handle(page, /^Vertex C /));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + 20, { steps: 8 });
+    await expect(page.getByTestId("geometry-readout")).toHaveText(/^BC \d+ · CD \d+ · ∠C [\d.]+°/);
+    await page.mouse.up();
+    await marksToggle(page, "lengths").click();
+    await marksToggle(page, "angles").click();
+    await expect.poll(() => written(page, "side-length")).toHaveLength(4);
 
     // Integer angles (sides off): the angle at the corner is a whole number of degrees.
     await sides.click();
@@ -253,7 +268,7 @@ test.describe("Geometry: whole numbers and marks", () => {
     // Tab reaches the measurements; Enter opens one with its value ready to type over.
     await label(page, /^Side AB /).focus();
     await page.keyboard.press("Enter");
-    const input = editor(page).getByLabel("Length");
+    const input = editor(page).getByLabel("Length", { exact: true });
     await expect(input).toBeFocused();
     await expect(input).toHaveValue("6");
     await expectAccessible(page, testInfo, "a measurement's options");
@@ -270,9 +285,9 @@ test.describe("Geometry: whole numbers and marks", () => {
     // A whole number, keeping the side's middle still: both ends move.
     const before = (await handle(page, /^Vertex A /).getAttribute("aria-label"))!;
     await page.keyboard.press("Enter");
-    await editor(page).getByLabel("Length").fill("8");
+    await editor(page).getByLabel("Length", { exact: true }).fill("8");
     await editor(page).getByLabel("Keep its middle still").check();
-    await editor(page).getByLabel("Length").press("Enter");
+    await editor(page).getByLabel("Length", { exact: true }).press("Enter");
     await expect.poll(() => lastAnnouncement(page)).toBe("Made side AB of Triangle ABC 8 long");
     await expect(handle(page, /^Vertex A /)).not.toHaveAccessibleName(before);
     await expect(handle(page, /^Side AB /)).toHaveAccessibleName("Side AB of Triangle ABC, 8 long");

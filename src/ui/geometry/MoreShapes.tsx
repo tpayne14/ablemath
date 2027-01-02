@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { PRESETS, type Preset, type PresetGroup } from "../../math/geoPresets";
 import { CloseButton, SegmentedControl, Tooltip } from "../base";
-import { FOCUS_RING } from "../base/styles";
-import { useCloseOnOutsidePress, useUnderSpot, type Spot } from "../floatingMenu";
+import { focusQuietly } from "../base/quietFocus";
+import { FOCUS_RING, POPUP, PRESS, TRANSITION } from "../base/styles";
+import { useCloseOnOutsidePress } from "../floatingMenu";
+import { usePlaced, type Size } from "../shell/menuPlace";
 
 type Tab = "triangles" | "quadrilaterals" | "polygons";
 
@@ -179,30 +181,31 @@ function moveBetweenTiles(e: KeyboardEvent<HTMLElement>) {
 }
 
 /**
- * The More shapes panel (docs/geometry-spec.md, section 6), just above the dock beside its Shapes button:
+ * The More shapes panel (docs/geometry-spec.md, section 6), beside the dock's Shapes button (just above the dock on a phone):
  * ready-made shapes as picture tiles in three tabs. One press puts the shape in the middle of the view; a shape
  * with sizes to type opens its size boxes right after. Escape, the close button or pressing elsewhere closes it.
  */
 export function MoreShapes({
-  anchor,
+  place,
   onPick,
   onClose,
 }: {
-  anchor: Spot;
+  /** Where it goes, for its size. */
+  place(size: Size): { left: number; top: number } | null;
   onPick(presetId: string, byKeyboard: boolean): void;
   onClose(): void;
 }) {
-  const { menu, at } = useUnderSpot(anchor);
+  const { menu, placed, style } = usePlaced(place);
   useCloseOnOutsidePress(menu, onClose);
   const [tab, setTab] = useState<Tab>(lastTab);
   const grid = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   // Opens with its first shape focused.
   useEffect(() => {
-    if (!first.current) return;
+    if (!first.current || !placed) return;
     first.current = false;
-    grid.current?.querySelector<HTMLElement>("[data-preset]")?.focus();
-  }, []);
+    focusQuietly(grid.current?.querySelector<HTMLElement>("[data-preset]"));
+  }, [placed]);
 
   const groups = TABS.find((t) => t.value === tab)!.groups;
   return (
@@ -211,11 +214,12 @@ export function MoreShapes({
       role="dialog"
       aria-label="More shapes"
       data-testid="more-shapes"
-      className="fixed z-[40] flex max-h-[60vh] w-[min(30rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto rounded-lg border-2 border-accent bg-bg p-3 text-fg shadow-lg"
-      style={{ left: at.left, top: at.top }}
+      data-anim="pop"
+      className={`${POPUP} fixed z-[40] flex max-h-[calc(100dvh-10rem)] w-[min(23rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto overscroll-contain p-3`}
+      style={style}
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-(length:--mc-text-lg) font-bold">More shapes</h2>
+        <h2 className="m-0 ps-1 text-(length:--mc-text-lg) font-bold">More shapes</h2>
         <CloseButton aria-label="Close more shapes" onClick={onClose} />
       </div>
       <SegmentedControl
@@ -226,7 +230,7 @@ export function MoreShapes({
           lastTab = v;
           setTab(v);
         }}
-        className="self-start max-w-full"
+        className="w-full [&>button]:px-1"
         data-testid="more-shapes-tabs"
       />
       {/* Arrow keys on a tile are caught here as they bubble. */}
@@ -235,7 +239,7 @@ export function MoreShapes({
         ref={grid}
         key={tab}
         onKeyDown={moveBetweenTiles}
-        className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2"
+        className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-(--mc-size-gap)"
       >
         {PRESETS.filter((p) => groups.includes(p.group)).map((p) => (
           <Tooltip key={p.id} label={p.hint}>
@@ -244,7 +248,7 @@ export function MoreShapes({
               data-preset={p.id}
               aria-label={tileName(p)}
               onClick={(e) => onPick(p.id, e.detail === 0)}
-              className={`flex min-h-(--mc-size-target) flex-col items-center justify-center gap-1 rounded-(--mc-radius) border border-line bg-surface px-1 py-2 text-center text-(length:--mc-text-sm) leading-tight text-fg hover:bg-surface-2 ${FOCUS_RING}`}
+              className={`flex min-h-(--mc-size-target) flex-col items-center justify-center gap-1 rounded-(--mc-radius) border border-solid border-(--mc-tray-edge,transparent) bg-surface px-1 py-2.5 text-center font-sans text-(length:--mc-text-sm) leading-tight text-fg hover:bg-selected ${TRANSITION} ${PRESS} ${FOCUS_RING}`}
             >
               <ShapePicture preset={p} />
               <span>{p.id.startsWith("right-") ? p.label : p.label.replace("…", "")}</span>

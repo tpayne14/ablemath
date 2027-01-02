@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeCrossings, type CrossingSpot } from "./marksLayout";
+import { keptSpot, placeCrossings, type CrossingSpot } from "./marksLayout";
 
 const spot = (
   key: string,
@@ -60,5 +60,32 @@ describe("placeCrossings", () => {
   it("never moves a value that's shown", () => {
     const laid = [spot("a", { x: 0, y: -40 }, { x: 0, y: 0 }, false)];
     expect(placeCrossings(laid, [{ x: 0, y: -40, w: 44, h: 44 }], size, 8, 16)).toEqual(laid);
+  });
+});
+
+describe("keptSpot", () => {
+  const corners = [
+    { x: 0, y: 200 },
+    { x: 300, y: 200 },
+    { x: 150, y: 0 },
+  ];
+  const middle = { x: 150, y: 133 };
+  const size = { w: 90, h: 16 };
+
+  it("is the shape's middle when nothing is written there", () => {
+    expect(keptSpot({ corners, middle, labels: [], size })).toEqual(middle);
+  });
+
+  it("moves up or down past a measurement, staying in the shape", () => {
+    const at = keptSpot({ corners, middle, labels: [{ x: 150, y: 133, w: 40, h: 20 }], size });
+    expect(at.x).toBe(150);
+    expect(Math.abs(at.y - 133)).toBeGreaterThanOrEqual(18);
+    expect(at.y + 8).toBeLessThanOrEqual(200);
+  });
+
+  it("goes under a shape too small for it, and under the length written there", () => {
+    const small = corners.map((c) => ({ x: c.x / 5, y: c.y / 5 }));
+    const at = keptSpot({ corners: small, middle: { x: 30, y: 27 }, labels: [{ x: 30, y: 60, w: 12, h: 20 }], size });
+    expect(at).toEqual({ x: 30, y: 86 });
   });
 });

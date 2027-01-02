@@ -57,7 +57,12 @@ test.describe("the context bars", () => {
     expect(after.height).toBeCloseTo(before.height, 0);
     // The menu is next to the bar, not over it.
     const panel = (await list.boundingBox())!;
-    expect(panel.y >= after.y + after.height - 1 || panel.y + panel.height <= after.y + 1).toBe(true);
+    expect(
+      panel.y >= after.y + after.height - 1 ||
+        panel.y + panel.height <= after.y + 1 ||
+        panel.x >= after.x + after.width - 1 ||
+        panel.x + panel.width <= after.x + 1,
+    ).toBe(true);
     // A press on the bar's own empty edge closes the menu (item 8) and nothing else.
     await page.mouse.click(after.x + 2, after.y + 2);
     await expect(list).toHaveCount(0);

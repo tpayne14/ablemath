@@ -208,7 +208,9 @@ function FigureShape({
     strokeLinecap: "round" as const,
   };
   // Selected: a soft glow under a thicker outline (never color alone).
-  const halo = picked ? { stroke: color, strokeOpacity: 0.25, strokeWidth: width + 12, fill: "none" } : null;
+  const halo = picked
+    ? { stroke: color, strokeOpacity: 0.25, strokeWidth: width + 12, strokeLinejoin: "round" as const, fill: "none" }
+    : null;
   const press = pressable ? { "data-figure": figure.id, style: { cursor: "move" as const } } : {};
   const corners = figurePoints(figure, byId).map(toBox);
 
@@ -560,7 +562,14 @@ export const GeometryView = memo(function GeometryView({
       />
       <BisectorHalves figures={geometry.figures} byId={byId} toBox={toBox} textScale={textScale} />
       {kept ? (
-        <KeptBadges figures={geometry.figures} byId={byId} toBox={toBox} scale={scale ?? 1} textSize={textSize} />
+        <KeptBadges
+          figures={geometry.figures}
+          byId={byId}
+          toBox={toBox}
+          layout={layout}
+          scale={scale ?? 1}
+          textSize={textSize}
+        />
       ) : null}
       {(board ? used.filter((p) => dotted.has(p.id)) : used).map((p) => {
         const at = toBox(p);

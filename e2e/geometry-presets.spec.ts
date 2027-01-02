@@ -170,7 +170,7 @@ test.describe("Geometry mode: presets, resets and whole sides", () => {
       .getByRole("button", { name: /^Side AB of Quadrilateral ABCD, 5 long/ })
       .last()
       .click();
-    const length = page.getByTestId("label-editor").getByLabel("Length");
+    const length = page.getByTestId("label-editor").getByLabel("Length", { exact: true });
     await length.fill("7");
     await page.keyboard.press("Enter");
     await expect(body).toHaveAccessibleName(/sides AB 7, BC 3, CD 7 and DA 3; .*a rectangle/);

@@ -201,7 +201,7 @@ test.describe("Geometry: on the board, sizes, lines, marks and text", () => {
     } = await geometries(page);
 
     await label(page, /^Side AB of Triangle ABC/).click();
-    await page.getByTestId("label-editor").getByLabel("Length").fill("40");
+    await page.getByTestId("label-editor").getByLabel("Length", { exact: true }).fill("40");
     await page.getByTestId("label-editor").getByRole("button", { name: "Set length" }).click();
     await expect.poll(() => lastAnnouncement(page)).toMatch(/^Made side AB of Triangle ABC 40 long/);
     // Ten times as long, and drawn the same size: the view zoomed out ten times, in the same undo step.

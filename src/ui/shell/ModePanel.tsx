@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { CloseButton } from "../base/CloseButton";
-import { ISLAND } from "../base/styles";
+import { POPUP } from "../base/styles";
 
 /**
  * A small panel in a mode (docs/modes-plan.md, Step 1; the design's Snap and labels and Sliders panels): an
@@ -42,7 +42,8 @@ export function ModePanel({
       data-floating-bar=""
       data-testid={testId}
       onKeyDown={onKeyDown}
-      className={`${ISLAND} pointer-events-auto flex-col items-stretch gap-3 p-3 w-full max-w-[300px] max-md:max-w-none ${className}`}
+      data-anim="pop"
+      className={`${POPUP} pointer-events-auto flex flex-col items-stretch gap-3 p-3 w-full max-w-[300px] max-md:max-w-none ${className}`}
     >
       {largeTitle ? (
         <div className="flex items-center justify-between gap-2">

@@ -18,8 +18,8 @@ export type TooltipProps = {
   label: string | undefined;
   /** Its key, if it has one ("P", "Ctrl + Z"), shown after the name. */
   shortcut?: string;
-  /** Where it appears: above (for the dock at the bottom) or below the control. */
-  placement?: "top" | "bottom";
+  /** Where it appears: above (for the dock at the bottom), below the control, or beside it (a column of tools). */
+  placement?: "top" | "bottom" | "side";
   /** The one control it names. It gets `aria-describedby` while the tooltip shows. */
   children: ReactElement<Record<string, unknown>>;
 };
@@ -135,6 +135,13 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
       if (!onShow(anchor, a)) return setSpot(null);
       // Its own size, whatever size it is drawn at as it arrives (motion.ts).
       const t = { width: tip.current.offsetWidth, height: tip.current.offsetHeight };
+      if (placement === "side") {
+        const after = a.right + GAP;
+        const fits = after + t.width <= window.innerWidth - EDGE;
+        const top = Math.min(Math.max(a.top + a.height / 2 - t.height / 2, EDGE), window.innerHeight - t.height - EDGE);
+        const left = fits ? after : Math.max(EDGE, a.left - GAP - t.width);
+        return setSpot((was) => (was && was.left === left && was.top === top ? was : { left, top }));
+      }
       const fitsAbove = a.top - GAP - t.height >= EDGE;
       const fitsBelow = a.bottom + GAP + t.height <= window.innerHeight - EDGE;
       const above = placement === "top" ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;

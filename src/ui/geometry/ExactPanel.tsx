@@ -25,7 +25,7 @@ export function ExactPanel({
       data-keeps-menu=""
       onClose={onClose}
       returnFocus={returnFocus}
-      className="max-h-full overflow-y-auto"
+      className="max-h-full min-h-0 overflow-y-auto"
     >
       {children}
     </ModePanel>

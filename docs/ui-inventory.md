@@ -80,7 +80,7 @@ Everything else is drawn from these, so fix them first: a change here changes ev
 - [x] **ButtonGroup** · All · bars · `src/ui/base/ButtonGroup.tsx` · wrap behavior
 - [x] **CloseButton** · All · dialogs, drawers · `src/ui/base/CloseButton.tsx` · size at Largest
 - [x] **Dialog** · All · e.g. Settings, Print · `src/ui/base/Dialog.tsx` · focus trap, Esc, footer buttons, long content scrolls, phone (full height), title wraps · SW: every level ends with Back
-- [x] **Drawer** · All · Board panel, Class panel · `src/ui/base/Drawer.tsx`, `src/ui/shell/useDrawerInset.ts`, `panelPlacement.ts` · docked, floating, cramped, phone sheet, inert while covered
+- [x] **Drawer** · All · Board panel, Class panel · `src/ui/base/Drawer.tsx`, `panelPlacement.ts` · docked, floating, cramped, phone sheet, out of sight while a mode has the window
 - [x] **Menu (menu button)** · All · More, Arrange, Pages · `src/ui/base/Menu.tsx`, `menuStyles.ts`, `behaviour.ts` · check and radio items, submenu headings, keep-open, disabled, shortcut labels, scrolls when tall
 - [x] **ContextMenu (right-click / long-press)** · All · board and objects · `src/ui/base/ContextMenu.tsx` · position near edges, separators, danger item
 - [x] **SearchMenu** · All · Add object · `src/ui/base/SearchMenu.tsx` · typing filters, "No choices fit", grouped list · VO: names spoken
@@ -267,26 +267,26 @@ Everything about plotting, including the full-screen graphing mode.
 
 ## Batch 7: Geometry mode
 
-- [ ] **Batch 7 done** (all items ticked and its checks pass)
+- [x] **Batch 7 done** (all items ticked and its checks pass)
 
 A large mode of its own (biggest single file), with its own dock and panels.
 **Shared:** mode shell from Batch 6; `src/ui/geometry/*`. **Depends on:** 1 to 3, 6.
-**Check:** e2e `geometry*`, `modes`; unit `src/ui/geometry/marksLayout.test.ts`, `src/math/geo*.test.ts`, `src/voice/geometryCommands.test.ts`.
+**Check:** e2e `geometry*`, `modes`, `mode-flyouts`, `graphs-laptop`; unit `src/ui/shell/modeLayout.test.ts`, `menuPlace.test.ts`, `src/ui/base/menuBeside.test.ts`, `src/ui/geometry/marksLayout.test.ts`, `src/math/geo*.test.ts`, `src/voice/geometryCommands.test.ts`.
 
-- [ ] **Geometry placement and geometry on the board** · All · dock → Geometry, double-click · `src/ui/geometry/GeometryView.tsx` · shown with or without grid
-- [ ] **Geometry mode shell (heading, Done, Read shape/shapes, Snap and labels)** · All · double-click a geometry, Details → Open geometry · `src/ui/geometry/GeometryMode.tsx`
-- [ ] **Geometry dock: Select, Move and zoom, Triangle, Quadrilateral, Pentagon, Hexagon, Polygon, Circle, Line, Measure** · All · in the mode · `geometry/geometryTools.tsx`, `shell/ModeDock.tsx` · flyouts. **Known issue, 1 Jan 2027:** on a phone the zoom buttons at the bottom left cover the dock's first tools
-- [ ] **Constructions flyout (midpoint, perpendicular, parallel, angle bisector, center, foot, square)** · All · dock → Construct · `geometryTools.tsx`, `ModeDock.tsx`
-- [ ] **More shapes panel (Triangles, Quadrilaterals, Polygons)** · All · dock → More shapes · `src/ui/geometry/MoreShapes.tsx`
-- [ ] **Figure actions bar (Show, Style, Reset, Exact…, Duplicate, Delete)** · All · select a shape · `src/ui/geometry/FigureMenu.tsx` · reset angles/sides/snap, free shape
-- [ ] **Exact sizes popup ("Sizes of …", "Make it")** · All · Exact… · `src/ui/geometry/DimensionChips.tsx`, `ExactPanel.tsx` · invalid input help
-- [ ] **Side and angle label editor** · All · Enter or tap a measurement · `src/ui/geometry/LabelEditor.tsx` · set length/angle, write instead, hide/show, arcs, ticks, keep middle still
-- [ ] **Snap and labels panel** · All · button · `src/ui/geometry/SnapPanel.tsx` · Snap to grid, whole sides, whole angles, edges; letters, sides, angles, coordinates, bold axes, text size; Ctrl suspends
-- [ ] **Scale, Measures, Marks by hand panel sections** · All · Details/figure panel · `src/ui/geometry/FigureTools.tsx`
-- [ ] **Turn, flip, slide, dilate section** · All · · `FigureTools.tsx` (`TransformSection`)
-- [ ] **Corners, circle radius/arc and Compare sections** · All · · `FigureTools.tsx`
-- [ ] **Canvas overlays (measurements, angle marks, badges, bisector halves, crossings)** · All · · `GeometryMarks.tsx`, `GeometryExtras.tsx` · overlapping labels, text size
-- [ ] **Details: geometry (background, units, vertices, Open geometry)** · All · Details · `src/ui/inspector/GeometryDetails.tsx` · no shapes yet
+- [x] **Geometry placement and geometry on the board** · All · dock → Geometry, double-click · `src/ui/geometry/GeometryView.tsx` · shown with or without grid
+- [x] **Geometry mode shell (heading, Done, Read shape/shapes, Snap and labels)** · All · double-click a geometry, Details → Open geometry · `src/ui/geometry/GeometryMode.tsx`
+- [x] **Geometry dock: Select, Move and zoom, Triangle, Quadrilateral, Pentagon, Hexagon, Polygon, Circle, Line, Measure** · All · in the mode · `geometry/geometryTools.tsx`, `shell/ModeDock.tsx` · flyouts; at the side on a laptop
+- [x] **Constructions flyout (midpoint, perpendicular, parallel, angle bisector, center, foot, square)** · All · dock → Construct · `geometryTools.tsx`, `ModeDock.tsx`
+- [x] **More shapes panel (Triangles, Quadrilaterals, Polygons)** · All · dock → More shapes · `src/ui/geometry/MoreShapes.tsx`
+- [x] **Figure actions bar (Show, Style, Reset, Exact…, Duplicate, Delete)** · All · select a shape · `src/ui/geometry/FigureMenu.tsx` · reset angles/sides/snap, free shape
+- [x] **Exact sizes popup ("Sizes of …", "Make it")** · All · Exact… · `src/ui/geometry/DimensionChips.tsx`, `ExactPanel.tsx` · invalid input help
+- [x] **Side and angle label editor** · All · Enter or tap a measurement · `src/ui/geometry/LabelEditor.tsx` · set length/angle, write instead, hide/show, arcs, ticks, keep middle still
+- [x] **Snap and labels panel** · All · button · `src/ui/geometry/SnapPanel.tsx` · Snap to grid, whole sides, whole angles, edges; letters, sides, angles, coordinates, bold axes, text size; Ctrl suspends
+- [x] **Scale, Measures, Marks by hand panel sections** · All · Details/figure panel · `src/ui/geometry/FigureTools.tsx`
+- [x] **Turn, flip, slide, dilate section** · All · · `FigureTools.tsx` (`TransformSection`)
+- [x] **Corners, circle radius/arc and Compare sections** · All · · `FigureTools.tsx`
+- [x] **Canvas overlays (measurements, angle marks, badges, bisector halves, crossings)** · All · · `GeometryMarks.tsx`, `GeometryExtras.tsx` · overlapping labels, text size
+- [x] **Details: geometry (background, units, vertices, Open geometry)** · All · Details · `src/ui/inspector/GeometryDetails.tsx` · no shapes yet
 
 ## Batch 8: Step-by-step solving, algebra tiles, X-box
 

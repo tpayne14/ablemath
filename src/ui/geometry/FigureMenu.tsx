@@ -1,5 +1,5 @@
-import { ChevronDown, Copy, Trash } from "lucide-react";
-import { useEffect, type ReactNode, type Ref } from "react";
+import { ChevronDown, Copy, Trash2 } from "lucide-react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import {
   CIRCLE_MEASURES,
   type Figure,
@@ -14,10 +14,13 @@ import { constraintNoun, constraintOf } from "../../math/geoConstraints";
 import { groupName } from "../../math/geoDescribe";
 import { marksOf } from "../../math/geoMarks";
 import { Button, Menu, type MenuItem } from "../base";
+import { focusQuietly } from "../base/quietFocus";
 import { ISLAND } from "../base/styles";
-import { useCloseOnOutsidePress, useUnderSpot, type Spot } from "../floatingMenu";
+import { useCloseOnOutsidePress, type Spot } from "../floatingMenu";
 import { ColorMenu } from "../shell/ColorMenu";
+import { UNDER_OR_OVER, usePlacedBeside, type MenuRoom } from "../shell/menuPlace";
 import { BarSeparator } from "../shell/StyleControls";
+import { useScrollEdges } from "../shell/useScrollEdges";
 import { PIECE_COLORS } from "../graphing/pieceEdits";
 import { UNIT_OPTIONS } from "./units";
 
@@ -39,7 +42,8 @@ const Worded = ({ children }: { children: ReactNode }) => (
 export function FigureMenu({
   selected,
   byId,
-  anchor,
+  spot,
+  room,
   unit,
   onUnit,
   onChange,
@@ -62,7 +66,9 @@ export function FigureMenu({
 }: {
   selected: readonly Figure[];
   byId: ReadonlyMap<string, GeoPoint>;
-  anchor: Spot;
+  /** Where the shapes are on screen, and the room there is round the figure. */
+  spot(): Spot | null;
+  room(): MenuRoom | null;
   /** The geometry's length unit (the whole geometry's), and choosing another. */
   unit: LengthUnit | undefined;
   onUnit(unit: LengthUnit | null): void;
@@ -92,21 +98,21 @@ export function FigureMenu({
   onDelete(): void;
   onClose(): void;
 }) {
-  const { menu, at } = useUnderSpot(anchor);
+  const { menu, placed, style } = usePlacedBeside(spot, room, UNDER_OR_OVER);
+  const row = useRef<HTMLDivElement>(null);
+  useScrollEdges(row);
   const name = groupName(selected, byId);
   const title = name.charAt(0).toUpperCase() + name.slice(1);
   const all = (test: (f: Figure) => boolean) => selected.length > 0 && selected.every(test);
   const color = all((f) => f.style.color === selected[0]?.style.color) ? selected[0]?.style.color : null;
-  // Its menus open away from the shape: below the bar when the bar is under it, above when the bar is over it.
-  const barOverShape = at.top < anchor.top;
 
   // Opens with its first choice focused, so the keyboard and screen readers land in it (unless focus is already in
   // it: a choice that changes what is selected, such as a copy, mustn't take the focus from the menu being used).
   const ids = selected.map((f) => f.id).join(" ");
   useEffect(() => {
-    if (menu.current?.contains(document.activeElement)) return;
-    menu.current?.querySelector<HTMLElement>("button, [role=radio]")?.focus();
-  }, [ids, menu]);
+    if (!placed || menu.current?.contains(document.activeElement)) return;
+    focusQuietly(menu.current?.querySelector<HTMLElement>("button, [role=radio]"));
+  }, [ids, menu, placed]);
   useCloseOnOutsidePress(menu, onClose);
 
   const polygons = selected.every((f) => f.type === "polygon");
@@ -294,62 +300,70 @@ export function FigureMenu({
       });
   }
 
-  const placing = { preferAbove: barOverShape, beside: true, avoid: { top: anchor.top, bottom: anchor.bottom } };
+  const placing = { beside: true, avoid: spot };
   return (
     <div
       ref={menu}
       role="group"
       aria-label={`${title} options`}
       data-testid="figure-menu"
-      className="fixed z-[40] flex w-max max-w-[calc(100vw-1rem)] flex-col items-center gap-2 text-fg"
-      style={{ left: at.left, top: at.top }}
+      data-anim="pop"
+      className="fixed z-[40] flex w-max text-fg"
+      style={style}
     >
-      <div role="toolbar" aria-label="Shape actions" className={`${ISLAND} flex-nowrap gap-x-1`}>
-        <ColorMenu
-          {...placing}
-          colors={PIECE_COLORS}
-          color={color ?? null}
-          onPick={(c) => onChange({ color: c })}
-          data-testid="figure-color"
-        />
-        <BarSeparator />
-        {showItems.length ? (
-          <Menu {...placing} variant="quiet" items={showItems} data-testid="figure-show">
-            <Worded>Show</Worded>
-          </Menu>
-        ) : null}
-        {styleItems.length ? (
-          <Menu {...placing} variant="quiet" items={styleItems} data-testid="figure-style">
-            <Worded>Style</Worded>
-          </Menu>
-        ) : null}
-        {resetItems.length ? (
-          <Menu {...placing} variant="quiet" items={resetItems} data-testid="figure-reset">
-            <Worded>Reset</Worded>
-          </Menu>
-        ) : null}
-        <BarSeparator />
-        <Button
-          ref={exactRef}
-          variant="quiet"
-          aria-pressed={exactOpen}
-          aria-expanded={exactOpen}
-          data-testid="figure-exact"
-          className="aria-pressed:border-accent"
-          onClick={onExact}
+      <div role="toolbar" aria-label="Shape actions" className={`${ISLAND} min-w-0`}>
+        {/* Too wide for a phone: it scrolls sideways, fading at the end that has more. */}
+        <div
+          ref={row}
+          className="mc-scroll-fade -m-1.5 flex min-w-0 flex-1 touch-pan-x items-center gap-x-1 overflow-x-auto overflow-y-hidden overscroll-x-contain p-1.5 max-md:[&_button]:px-2.5 [&>*]:shrink-0"
         >
-          Exact…
-        </Button>
-        <Button variant="quiet" iconOnly icon={<Copy size={20} />} aria-label="Duplicate" onClick={onDuplicate} />
-        <BarSeparator />
-        <Button
-          variant="danger"
-          iconOnly
-          icon={<Trash size={20} />}
-          aria-label={`Delete ${selected.length === 1 ? name : `${selected.length} shapes`}`}
-          tooltip={selected.length > 1 ? "Delete or Backspace removes them all" : undefined}
-          onClick={onDelete}
-        />
+          <ColorMenu
+            {...placing}
+            colors={PIECE_COLORS}
+            color={color ?? null}
+            onPick={(c) => onChange({ color: c })}
+            data-testid="figure-color"
+          />
+          <BarSeparator />
+          {showItems.length ? (
+            <Menu {...placing} variant="quiet" items={showItems} data-testid="figure-show">
+              <Worded>Show</Worded>
+            </Menu>
+          ) : null}
+          {styleItems.length ? (
+            <Menu {...placing} variant="quiet" items={styleItems} data-testid="figure-style">
+              <Worded>Style</Worded>
+            </Menu>
+          ) : null}
+          {resetItems.length ? (
+            <Menu {...placing} variant="quiet" items={resetItems} data-testid="figure-reset">
+              <Worded>Reset</Worded>
+            </Menu>
+          ) : null}
+          <BarSeparator />
+          <Button
+            ref={exactRef}
+            variant="quiet"
+            aria-pressed={exactOpen}
+            aria-expanded={exactOpen}
+            data-testid="figure-exact"
+            className="aria-pressed:border-accent"
+            onClick={onExact}
+          >
+            Exact…
+          </Button>
+          <Button variant="quiet" iconOnly icon={<Copy size={20} />} aria-label="Duplicate" onClick={onDuplicate} />
+          <BarSeparator />
+          <Button
+            variant="quiet"
+            iconOnly
+            icon={<Trash2 size={20} />}
+            className="text-muted not-aria-disabled:hover:text-danger"
+            aria-label={`Delete ${selected.length === 1 ? name : `${selected.length} shapes`}`}
+            tooltip={selected.length > 1 ? "Delete or Backspace removes them all" : undefined}
+            onClick={onDelete}
+          />
+        </div>
       </div>
     </div>
   );

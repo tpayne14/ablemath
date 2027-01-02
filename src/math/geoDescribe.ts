@@ -378,6 +378,8 @@ export function vertexReadout(
   content: Pick<Geometry, "geoPoints" | "figures">,
   pointId: string,
   rightAt?: string,
+  /** Only what isn't written on the shape already (its side lengths or angles are hidden). */
+  unwritten = false,
 ): string {
   const byId = pointsById(content);
   const figure = content.figures.find((f) => f.type === "polygon" && f.vertexIds.includes(pointId));
@@ -391,11 +393,14 @@ export function vertexReadout(
   const marks = marksOf(figure);
   const lengths = sideLengths(corners);
   const angle = interiorAngles(corners)[i]!;
-  const parts = [
-    `${prev.name}${point.name} ${readoutValue(sideOverride(marks, (i - 1 + n) % n), formatMeasure(lengths[(i - 1 + n) % n]!))}`,
-    `${point.name}${next.name} ${readoutValue(sideOverride(marks, i), formatMeasure(lengths[i]!))}`,
-    `∠${point.name} ${readoutValue(angleOverride(marks, i), `${formatMeasure(angle)}°`)}`,
-  ];
+  const parts: string[] = [];
+  if (!unwritten || marks.lengths === "none")
+    parts.push(
+      `${prev.name}${point.name} ${readoutValue(sideOverride(marks, (i - 1 + n) % n), formatMeasure(lengths[(i - 1 + n) % n]!))}`,
+      `${point.name}${next.name} ${readoutValue(sideOverride(marks, i), formatMeasure(lengths[i]!))}`,
+    );
+  if (!unwritten || marks.angles === "none")
+    parts.push(`∠${point.name} ${readoutValue(angleOverride(marks, i), `${formatMeasure(angle)}°`)}`);
   if (rightAt) {
     const at = byId.get(rightAt);
     parts.push(rightAt === pointId || !at ? "right angle" : `right angle at ${at.name}`);
@@ -404,8 +409,14 @@ export function vertexReadout(
 }
 
 /** What's written while a side slides: the lengths of the two sides either side of it, which change. */
-export function sideReadout(content: Pick<Geometry, "geoPoints">, figure: Figure, index: number): string {
-  if (figure.type !== "polygon") return "";
+export function sideReadout(
+  content: Pick<Geometry, "geoPoints">,
+  figure: Figure,
+  index: number,
+  /** Nothing, when the lengths are written on the shape already. */
+  unwritten = false,
+): string {
+  if (figure.type !== "polygon" || (unwritten && marksOf(figure).lengths !== "none")) return "";
   const byId = pointsById(content);
   const corners = figurePoints(figure, byId);
   const n = corners.length;

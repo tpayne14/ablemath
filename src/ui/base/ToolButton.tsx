@@ -31,8 +31,8 @@ export type ToolButtonProps = Omit<ComponentPropsWithRef<"button">, "children" |
   nameBySize?: boolean;
   /** The tool's key ("P"), shown in its tooltip. */
   shortcut?: string;
-  /** Where its tooltip opens when there is room: above (default), or below for a row at the top of the screen. */
-  tooltipPlacement?: "top" | "bottom";
+  /** Where its tooltip opens: above (default), below for a row at the top of the screen, beside it for a column. */
+  tooltipPlacement?: "top" | "bottom" | "side";
   /**
    * The bottom dock's look: the tool in use sits on an `accent` marker with its icon in `accent-fg`, as well as
    * `aria-pressed`. The marker slides from tool to tool (Thumb; simply there with Reduce motion).

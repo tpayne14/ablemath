@@ -231,8 +231,14 @@ const MODE_HINTS: Record<ModeKind, Hint> = {
   background: [words("Select and change the background like anything else")],
 };
 
-/** Added to Geometry's and Interactive graphing's line while a tool's flyout of options shows above the dock. */
-export const FLYOUT_HINT: Hint = [key("↑", "for its options"), key("Esc", "closes them")];
+/** Added to Geometry's and Interactive graphing's line while a tool's flyout of options shows by the dock. */
+const FLYOUT_HINT: Hint = [key("↑", "for its options"), key("Esc", "closes them")];
+/** A Mac or an iPhone or iPad keyboard: ⌘ where others have Ctrl. */
+export const ON_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** The same with the tools in a column at the side, where the options open to its right. */
+const SIDE_FLYOUT_HINT: Hint = [key("→", "for its options"), key("Esc", "closes them")];
+export const flyoutHint = (side: boolean): Hint => (side ? SIDE_FLYOUT_HINT : FLYOUT_HINT);
 
 const SELECTION: Hint = [key("Enter", "to edit"), key("Del", "to delete"), key("Arrows", "to nudge, Shift for more")];
 

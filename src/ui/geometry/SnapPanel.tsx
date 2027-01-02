@@ -64,7 +64,7 @@ export function SnapPanel(props: SnapPanelProps) {
       testId="snap-panel"
       onClose={props.onClose}
       returnFocus={props.returnFocus}
-      className="max-h-full overflow-y-auto"
+      className="max-h-full min-h-0 gap-0! overflow-y-auto pt-1.5! pb-2! overscroll-contain"
     >
       <div
         role="group"
@@ -72,7 +72,7 @@ export function SnapPanel(props: SnapPanelProps) {
         data-testid="snap-switches"
         className={`flex flex-col ${suspended ? "opacity-50" : ""}`}
       >
-        <p id={snapId} className="px-3 text-(length:--mc-text-sm) font-bold text-muted">
+        <p id={snapId} className="m-0 px-2 text-(length:--mc-text-sm) leading-tight text-muted">
           Snapping{suspended ? ", off while Ctrl is held" : ""}
         </p>
         {SNAPS.map((s) => (
@@ -83,12 +83,13 @@ export function SnapPanel(props: SnapPanelProps) {
             onCheckedChange={(on) => props.onSnap(s.which, on)}
             title={`${s.hint}. Hold Ctrl (⌘ on a Mac) while dragging to turn snapping off for a moment.`}
             data-testid={`snap-${s.which}`}
+            className="px-2!"
           />
         ))}
       </div>
-      <hr className="border-t border-line" />
+      <hr className="mx-2 my-1 w-auto border-0 border-t border-solid border-line" />
       <div role="group" aria-labelledby={showId} className="flex flex-col">
-        <p id={showId} className="px-3 text-(length:--mc-text-sm) font-bold text-muted">
+        <p id={showId} className="m-0 px-2 text-(length:--mc-text-sm) leading-tight text-muted">
           Show on the figure
         </p>
         <Switch
@@ -97,6 +98,7 @@ export function SnapPanel(props: SnapPanelProps) {
           onCheckedChange={props.onLetters}
           title="Write each corner's letter beside it"
           data-testid="letters-on-points"
+          className="px-2!"
         />
         <Switch
           label="Side lengths"
@@ -104,6 +106,7 @@ export function SnapPanel(props: SnapPanelProps) {
           onCheckedChange={props.onLengths}
           title={`Write the side lengths on the shapes${props.keys ? " (L)" : ""}`}
           data-geometry-marks="lengths"
+          className="px-2!"
         />
         <Switch
           label="Angles"
@@ -111,6 +114,7 @@ export function SnapPanel(props: SnapPanelProps) {
           onCheckedChange={props.onAngles}
           title={`Write the angles on the shapes${props.keys ? " (A)" : ""}`}
           data-geometry-marks="angles"
+          className="px-2!"
         />
         <Switch
           label="Coordinates"
@@ -118,6 +122,7 @@ export function SnapPanel(props: SnapPanelProps) {
           onCheckedChange={props.onCoordinates}
           title={`Write each point's coordinates beside it${props.keys ? " (C)" : ""}`}
           data-testid="show-coordinates"
+          className="px-2!"
         />
         <Switch
           label="Bold axes"
@@ -125,9 +130,10 @@ export function SnapPanel(props: SnapPanelProps) {
           onCheckedChange={props.onAxes}
           title="Bold axes: draw the x and y axes dark and thick"
           data-testid="bold-axes"
+          className="px-2!"
         />
-        <div className="flex flex-col gap-1 px-3 py-1">
-          <span id={textId} className="text-(length:--mc-text-base)">
+        <div className="flex flex-col gap-0.5 px-2">
+          <span id={textId} className="text-(length:--mc-text-sm) leading-tight text-muted">
             Text size
           </span>
           <Tooltip label="How big the letters and measurements are written">

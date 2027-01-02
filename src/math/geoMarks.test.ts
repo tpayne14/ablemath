@@ -202,6 +202,20 @@ describe("readouts while dragging", () => {
     expect(vertexReadout(content, b!.id, a!.id)).toBe("AB 4 · BC 3 · ∠B 90° · right angle at A");
   });
 
+  it("leave out what is written on the shape already, and keep what isn't", () => {
+    const { content, figure } = addPolygon(geo, rightTriangle, style, ids, ALL_MEASUREMENTS);
+    const b = content.geoPoints.at(-2)!;
+    const now = (c: typeof content) => c.figures.find((f) => f.id === figure.id)!;
+    expect(vertexReadout(content, b.id, undefined, true)).toBe("");
+    expect(vertexReadout(content, b.id, b.id, true)).toBe("right angle");
+    expect(sideReadout(content, now(content), 0, true)).toBe("");
+    const noAngles = setMarks(content, [figure.id], { angles: "none" });
+    expect(vertexReadout(noAngles, b.id, undefined, true)).toBe("∠B 90°");
+    const noLengths = setMarks(content, [figure.id], { lengths: "none" });
+    expect(vertexReadout(noLengths, b.id, undefined, true)).toBe("AB 4 · BC 3");
+    expect(sideReadout(noLengths, now(noLengths), 0, true)).toBe("CA 5 · BC 3");
+  });
+
   it("don't give away a hidden measurement", () => {
     const { content, figure } = addPolygon(geo, rightTriangle, style, ids, ALL_MEASUREMENTS);
     const puzzle = setLabel(setLabel(content, figure.id, "side", 1, { hidden: true }), figure.id, "angle", 1, {

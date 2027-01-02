@@ -1,7 +1,8 @@
 import type { Figure, GeoPoint, Point } from "../../doc/types";
 import { constraintNoun, constraintOf } from "../../math/geoConstraints";
-import { ARC_MAX, ARC_MIN, degreesText, marksOf } from "../../math/geoMarks";
+import { ARC_MAX, ARC_MIN, degreesText, marksOf, type PolygonMarks } from "../../math/geoMarks";
 import { angleBetween, centroid, distanceBetween, figurePoints, formatMeasure } from "../../math/geoMeasure";
+import { keptSpot } from "./marksLayout";
 
 const INK = "#1e1e1e";
 
@@ -70,12 +71,15 @@ export function KeptBadges({
   figures,
   byId,
   toBox,
+  layout,
   scale,
   textSize,
 }: {
   figures: readonly Figure[];
   byId: ReadonlyMap<string, GeoPoint>;
   toBox: ToBox;
+  /** Where the measurements are written: the words keep clear of them. */
+  layout: ReadonlyMap<string, PolygonMarks>;
   scale: number;
   textSize: number;
 }) {
@@ -89,12 +93,23 @@ export function KeptBadges({
         if (corners.length < 3) return null;
         const noun = constraintNoun(c, corners.length);
         const middle = toBox(centroid(corners));
-        // Below what's already written in the middle (its angle sum, or its area).
         const marks = marksOf(f);
-        const below = marks.angleSum || marks.areaShown ? textSize * 0.9 + size : 0;
-        const at = { x: middle.x, y: middle.y + below };
         const width = noun.length * size * 0.52;
         const icon = size * 0.95;
+        const own = layout.get(f.id);
+        const written = [...(own?.sides ?? []), ...(own?.angles ?? [])].flatMap(({ label, labelAt }) =>
+          label
+            ? [{ ...labelAt, w: ("text" in label ? label.text.length : 1) * textSize * 0.62, h: textSize * 1.2 }]
+            : [],
+        );
+        // Its angle sum, or its area.
+        if (marks.angleSum || marks.areaShown) written.push({ ...middle, w: textSize * 8, h: textSize * 1.4 });
+        const at = keptSpot({
+          corners: corners.map(toBox),
+          middle,
+          labels: written,
+          size: { w: width + icon * 1.15, h: size * 1.3 },
+        });
         const left = at.x - (width + icon * 1.15) / 2;
         return (
           <g key={f.id} data-testid="kept-badge" data-kept={c.kind} opacity={0.75}>
