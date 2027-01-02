@@ -280,7 +280,10 @@ test.describe("graphs", () => {
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.press("Backspace");
     for (const ch of "2>=y>=-3") await page.keyboard.insertText(ch);
-    await expect(field).toHaveJSProperty("value", "2\\ge y\\ge-3");
+    // MathLive writes the same math as "\\ge-3" or "\\ge -3", by how quickly the characters came.
+    await expect
+      .poll(async () => (await field.evaluate((el) => (el as unknown as { value: string }).value)).replace(/ -/g, "-"))
+      .toBe("2\\ge y\\ge-3");
     await expect(panel).not.toContainText("Shaded between the boundaries");
   });
 
