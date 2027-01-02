@@ -41,7 +41,8 @@ Nothing at the moment.
 
 ## Up next
 
-From 22 December 2026 (the owner's decision) an Opus session plans and Sonnet subagents build: simple tasks go straight to a subagent; for complex ones Opus writes a full plan and hands it over.
+- **The next pull request from `redesign` to `main` waits until the UI overhaul is done** (the owner, 2 January 2027), so ablemath.app never shows half the new look. Until then, test on the preview. The braille test sheet's checklist is at https://claude.ai/artifact/TMQZTw12cKSMGcoB7npRBA; the owner says when it's filled in, and the marks are read from the page's database (collection `checks`).
+  From 22 December 2026 (the owner's decision) an Opus session plans and Sonnet subagents build: simple tasks go straight to a subagent; for complex ones Opus writes a full plan and hands it over.
 
 **The steps, in order, with what each one is and how to pick up unfinished work, are in [`phase3-handoff.md`](phase3-handoff.md).** The owner's decision of 24 December 2026: everything working and tested first, the new look later with Claude Design.
 
