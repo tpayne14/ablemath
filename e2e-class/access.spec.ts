@@ -13,7 +13,7 @@ import {
   test,
 } from "./helpers";
 import type { BenchSet } from "../server/test/bench/types";
-import { choose } from "../e2e/scan";
+import { choose, labelText } from "../e2e/scan";
 
 async function student(page: Page, people: BenchSet, browser: import("@playwright/test").Browser, settings: object) {
   await signedIn(page, people, "staff");
@@ -49,6 +49,8 @@ test("two switches reach every control, type into a box and sign in", async ({ p
   await expect(box).toBeFocused();
   await choose(s, "Keyboard");
   await expect(s.getByTestId("big-keyboard")).toBeVisible();
+  // The ring goes to its keys by itself, a moment after it comes in.
+  await expect.poll(() => labelText(s)).toBe("On-screen keyboard");
   await choose(s, "On-screen keyboard");
   await choose(s, "Letters, first row");
   await choose(s, "q");
