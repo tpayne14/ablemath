@@ -36,7 +36,7 @@ test.describe("on a phone", () => {
     const sidebar = page.getByTestId("geometry-sidebar");
     // The row of tools scrolls inside its island, and fades at the end where there are more.
     const bar = await sidebar.evaluate((el) => {
-      const row = el.querySelector(".mc-scroll-fade")!;
+      const row = el.querySelector("[data-tools-row]")!;
       return {
         scrolls: row.scrollWidth > row.clientWidth,
         more: row.getAttribute("data-more"),

@@ -227,11 +227,16 @@ export function ModeDock({
           aria-label={label}
           data-floating-bar=""
           data-testid={testId}
-          className={`${ISLAND} ${side ? "max-h-full flex-col overflow-y-auto" : "max-w-full"} ${drop ? "pointer-events-none" : ""} ${className}`}
+          className={`${ISLAND} ${side ? "max-h-full flex-col overflow-y-auto" : "max-w-full grid! grid-cols-[minmax(0,1fr)] *:[grid-area:1/1]"} ${drop ? "pointer-events-none" : ""} ${className}`}
         >
           {/* Along the bottom, tools that don't fit are one row that scrolls sideways and fades where there is more. The
-              scroller's own padding keeps the chosen tool's glow and the focus ring from being cut off. */}
-          <div ref={scroller} className={side ? "contents" : "mc-scroll-fade -m-1.5 min-w-0 overflow-x-auto p-1.5"}>
+              scroller's own padding keeps the chosen tool's glow and the focus ring from being cut off. (The fades lie
+              over the row: a mask on it would hide the options that open above it.) */}
+          <div
+            ref={scroller}
+            data-tools-row=""
+            className={side ? "contents" : "-m-1.5 min-w-0 scroll-px-8 overflow-x-auto p-1.5"}
+          >
             <div
               role="group"
               aria-label={label}
@@ -273,6 +278,12 @@ export function ModeDock({
               ))}
             </div>
           </div>
+          {side ? null : (
+            <>
+              <span aria-hidden="true" data-row-edge="start" className="justify-self-start" />
+              <span aria-hidden="true" data-row-edge="end" className="justify-self-end" />
+            </>
+          )}
         </nav>
         {drop ? (
           <div

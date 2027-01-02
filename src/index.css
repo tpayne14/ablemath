@@ -617,6 +617,30 @@ html[data-motion="reduce"] .mc-key-hint {
   mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
+/* The same for a mode's tools (ModeDock), as two slips of the island's own color over the row's ends. */
+[data-row-edge] {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  width: 2.5rem;
+  /* To the island's own edge, as the row goes. */
+  margin: -0.375rem;
+  border-radius: var(--mc-radius-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--mc-duration-fast) var(--mc-ease);
+}
+[data-row-edge="start"] {
+  background: linear-gradient(to left, transparent, var(--mc-raised));
+}
+[data-row-edge="end"] {
+  background: linear-gradient(to right, transparent, var(--mc-raised));
+}
+[data-more~="start"] ~ [data-row-edge="start"],
+[data-more~="end"] ~ [data-row-edge="end"] {
+  opacity: 1;
+}
+
 /* Out of room (large text and buttons on a short or narrow screen; src/ui/shell/useCramped.ts sets
    data-cramped): the top row and the bottom controls are two trays that wrap and scroll up and down, never
    sideways, with the Board panel between them. A tray shows its own edge and scroll bar, so it's plain there's
