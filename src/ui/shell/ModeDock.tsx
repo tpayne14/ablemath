@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -82,6 +83,8 @@ export interface ModeDockProps {
   /** The dock's own props, such as a ref for the sidebar's drop target. */
   navProps?: ModeButtonProps;
   navRef?: React.Ref<HTMLElement>;
+  /** While something that can be thrown away is dragged: the dock is where it goes, and says so. */
+  drop?: { label: string; over: boolean } | null;
 }
 
 /**
@@ -105,6 +108,7 @@ export function ModeDock({
   onFlyoutChange,
   navProps,
   navRef,
+  drop = null,
 }: ModeDockProps) {
   // The member each flyout stands for: the last one used, the first to start.
   const [last, setLast] = useState<Record<string, string>>({});
@@ -165,51 +169,68 @@ export function ModeDock({
           ))}
         </div>
       ) : null}
-      <nav
-        {...navProps}
-        ref={(el) => {
-          nav.current = el;
-          setRef(navRef, el);
-        }}
-        aria-label={label}
-        data-floating-bar=""
-        data-testid={testId}
-        className={`${ISLAND} max-w-full overflow-x-auto ${className}`}
-      >
-        <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
-          {groups.map((group, g) => (
-            <Fragment key={g}>
-              {g ? divider : null}
-              {group.map((item) =>
-                isFlyout(item) ? (
-                  <FlyoutButton
-                    key={item.flyout}
-                    item={item}
-                    active={active}
-                    chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
-                    onSelect={onSelect}
-                    shown={shown === item.flyout}
-                    beside={short}
-                    takeFocus={focusIn === item.flyout}
-                    onFocused={() => setFocusIn(null)}
-                    onOpen={(focus) => open(item.flyout, focus)}
-                    onClose={close}
-                  />
-                ) : (
-                  <ToolItem
-                    key={item.id}
-                    tool={item}
-                    active={active}
-                    onSelect={onSelect}
-                    // A toggle (Sliders) is not another kind of tool.
-                    onChoose={item.pressed === undefined ? () => setPeek(null) : undefined}
-                  />
-                ),
-              )}
-            </Fragment>
-          ))}
-        </div>
-      </nav>
+      {/* One cell for both: where to drop lies over the dock. (Not a positioned box: a flyout is placed from above.) */}
+      <div className="grid max-w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center *:[grid-area:1/1]">
+        <nav
+          {...navProps}
+          ref={(el) => {
+            nav.current = el;
+            setRef(navRef, el);
+          }}
+          aria-label={label}
+          data-floating-bar=""
+          data-testid={testId}
+          className={`${ISLAND} max-w-full overflow-x-auto ${drop ? "pointer-events-none" : ""} ${className}`}
+        >
+          <div role="group" aria-label={label} className="flex w-max items-center gap-(--mc-size-gap)">
+            {groups.map((group, g) => (
+              <Fragment key={g}>
+                {g ? divider : null}
+                {group.map((item) =>
+                  isFlyout(item) ? (
+                    <FlyoutButton
+                      key={item.flyout}
+                      item={item}
+                      active={active}
+                      chosen={item.members.find((m) => m.id === last[item.flyout]) ?? item.members[0]!}
+                      onSelect={onSelect}
+                      shown={shown === item.flyout}
+                      beside={short}
+                      takeFocus={focusIn === item.flyout}
+                      onFocused={() => setFocusIn(null)}
+                      onOpen={(focus) => open(item.flyout, focus)}
+                      onClose={close}
+                    />
+                  ) : (
+                    <ToolItem
+                      key={item.id}
+                      tool={item}
+                      active={active}
+                      onSelect={onSelect}
+                      // A toggle (Sliders) is not another kind of tool.
+                      onChoose={item.pressed === undefined ? () => setPeek(null) : undefined}
+                    />
+                  ),
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </nav>
+        {drop ? (
+          <div
+            aria-hidden="true"
+            data-anim="fade"
+            data-testid="mode-drop"
+            data-over={drop.over ? "" : undefined}
+            className={`pointer-events-none relative z-10 flex w-full items-center justify-center gap-2 rounded-(--mc-radius-lg) border-2 border-danger px-2 text-center leading-tight font-semibold transition-colors ${
+              drop.over ? "border-solid bg-danger text-bg" : "border-dashed bg-danger-bg text-danger"
+            }`}
+          >
+            <Trash2 size={20} className="shrink-0" />
+            {drop.label}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

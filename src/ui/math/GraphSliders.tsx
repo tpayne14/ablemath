@@ -9,8 +9,8 @@ export interface GraphSlidersProps {
   onChange(name: string, value: number): void;
   /** A value typed exactly (one outside the range widens it). */
   onType(name: string, value: number): void;
-  /** Keeps its room but can't be seen or used (the editor beside the graph has the same sliders). */
-  idle?: boolean;
+  /** The editor beside the graph is open, with the same sliders: these are its twins, not found a second time by a test. */
+  editing?: boolean;
 }
 
 /**
@@ -23,7 +23,7 @@ export interface GraphSlidersProps {
  * They're a pointer shortcut, hidden from screen readers and the tab order like
  * the plot itself: the details panel has the same sliders and exact-value fields.
  */
-export function GraphSliders({ parameters, onChange, onType, idle }: GraphSlidersProps) {
+export function GraphSliders({ parameters, onChange, onType, editing }: GraphSlidersProps) {
   const strip = useRef<HTMLDivElement>(null);
 
   // Keys pressed in the strip belong to its sliders and fields, not the board
@@ -40,17 +40,16 @@ export function GraphSliders({ parameters, onChange, onType, idle }: GraphSlider
     <div
       ref={strip}
       aria-hidden="true"
-      data-testid={idle ? undefined : "graph-sliders"}
-      inert={idle}
-      className={`${idle ? "invisible " : ""}mc-graph-sliders flex shrink-0 flex-col border-t border-[#ced4da] bg-white px-3 py-1 text-[#1e1e1e]`}
+      data-testid={editing ? undefined : "graph-sliders"}
+      className="mc-graph-sliders flex shrink-0 flex-col border-0 border-t border-solid border-[#dfe4ec] bg-white px-3 py-1.5 text-[#1e1e1e]"
     >
       {parameters.map((p) => (
         <div
           key={p.name}
-          className="grid min-h-8 grid-cols-[minmax(2.25em,auto)_4.5em_minmax(0,1fr)] items-center gap-1.5 text-sm"
+          className="grid min-h-8 grid-cols-[minmax(2.25em,auto)_3.5em_minmax(0,1fr)] items-center gap-2 text-base"
         >
           <span className="whitespace-nowrap">
-            <i className="font-serif text-base">{p.name}</i> =
+            <i className="font-serif text-lg leading-none">{p.name}</i> =
           </span>
           <ValueField param={p} onType={onType} />
           <input
@@ -133,7 +132,7 @@ function ValueField({ param, onType }: { param: GraphParameter; onType(name: str
         }}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={(e) => finish(e.currentTarget.value)}
-        className="w-full min-w-0 cursor-text tabular-nums"
+        className="w-full min-w-0 cursor-text rounded-md border border-solid border-transparent bg-transparent px-1 py-0.5 font-medium tabular-nums hover:border-[#c3cad6] focus:border-[#1b56dc] focus:bg-white"
       />
     </Tooltip>
   );

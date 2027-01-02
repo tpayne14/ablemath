@@ -49,6 +49,22 @@ describe("ModeDock", () => {
     expect(screen.getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("says where to drop something to take it away, over the tools, and nothing otherwise", () => {
+    const dock = (drop: { label: string; over: boolean } | null) => (
+      <ModeDock label="Geometry tools" groups={groups} active="select" onSelect={() => {}} drop={drop} />
+    );
+    const { rerender } = render(dock(null));
+    expect(screen.queryByTestId("mode-drop")).toBeNull();
+    rerender(dock({ label: "Drop here to remove", over: false }));
+    expect(screen.getByTestId("mode-drop").textContent).toBe("Drop here to remove");
+    expect(screen.getByTestId("mode-drop").hasAttribute("data-over")).toBe(false);
+    rerender(dock({ label: "Let go to remove it", over: true }));
+    expect(screen.getByTestId("mode-drop").textContent).toBe("Let go to remove it");
+    expect(screen.getByTestId("mode-drop").hasAttribute("data-over")).toBe(true);
+    // The tools are still there for a screen reader: the words are announced by the mode.
+    expect(screen.getByRole("button", { name: "Select" })).toBeTruthy();
+  });
+
   const flyout = () => screen.queryByRole("group", { name: "Constructions" });
 
   it("choosing a flyout's tool opens it, and it stays through its options until another kind is chosen", async () => {

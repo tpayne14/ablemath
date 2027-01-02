@@ -1,17 +1,4 @@
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Hand,
-  Maximize2,
-  Plus,
-  Square,
-  Trash,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
-import { useId } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand, Maximize2, Square, ZoomIn, ZoomOut } from "lucide-react";
 import type { WorkspaceActions } from "../../doc/actions";
 import {
   GRAPH_LINE_WIDTHS,
@@ -20,80 +7,24 @@ import {
   graphLineWidth,
   graphTextSize,
 } from "../../doc/factories";
-import type { Graph, GraphParameter } from "../../doc/types";
+import type { Graph } from "../../doc/types";
 import { formatNumber } from "../../math/format";
 import { describeFunction, functionProblem } from "../../math/graph";
 import { showsNumberLine } from "../../math/numberLine";
 import { Button } from "../base";
-import { NumberField, TextField } from "../fields";
+import { TRAY } from "../base/styles";
+import { NumberField } from "../fields";
 import { ChoiceField } from "./ChoiceField";
 import { TextSizeControl } from "./TextSizeControl";
 import { FunctionRow } from "../math/FunctionRow";
 import { isSquareGraph, makeGraphSquare } from "../math/squareGraph";
 import { GraphSound, NumberLineSound } from "./GraphSound";
-import { NumberLinePiecesEditor, PlanePiecesEditor, PointLookFields } from "./PiecesEditor";
+import { Group } from "./Group";
+import { SliderRow } from "../math/SliderRow";
+import { NumberLinePiecesEditor, PlanePiecesEditor, PointsEditor } from "./PiecesEditor";
 import { rememberTextSize } from "../../settings/settings";
-import { GROUP, GROUP_TITLE } from "./sections";
 
 const ICON = 20;
-
-function Section({ title, hidden, children }: { title: string; hidden?: boolean; children: React.ReactNode }) {
-  if (hidden) return null;
-  return (
-    // min-w-0: a fieldset is never narrower than its contents by default, which pushed it past the sidebar's edge.
-    <fieldset className={GROUP}>
-      <legend className={GROUP_TITLE}>{title}</legend>
-      {children}
-    </fieldset>
-  );
-}
-
-function Slider({ graph, param, actions }: { graph: Graph; param: GraphParameter; actions: WorkspaceActions }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="font-semibold">
-        {param.name} = <span className="tabular-nums">{formatNumber(param.value)}</span>
-      </label>
-      <input
-        id={id}
-        type="range"
-        min={param.min}
-        max={param.max}
-        step={param.step}
-        value={param.value}
-        aria-valuetext={`${param.name} equals ${formatNumber(param.value)}`}
-        onChange={(e) => actions.setParameter(graph.id, param.name, Number(e.target.value))}
-        className="mc-range"
-      />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <NumberField
-          label={`${param.name} exactly`}
-          value={param.value}
-          step={param.step}
-          onCommit={(v) => actions.typeParameter(graph.id, param.name, v)}
-        />
-        <NumberField
-          label="Lowest"
-          value={param.min}
-          onCommit={(min) => actions.setParameterRange(graph.id, param.name, { min })}
-        />
-        <NumberField
-          label="Highest"
-          value={param.max}
-          onCommit={(max) => actions.setParameterRange(graph.id, param.name, { max })}
-        />
-        <NumberField
-          label="Step"
-          value={param.step}
-          min={0}
-          step={0.1}
-          onCommit={(step) => actions.setParameterRange(graph.id, param.name, { step })}
-        />
-      </div>
-    </div>
-  );
-}
 
 /** Size choices for a select, with the graph's own value added if it isn't one of them (from a file). */
 function sizeOptions(choices: readonly { value: number; label: string }[], current: number) {
@@ -121,15 +52,16 @@ export function GraphEditor({
 }) {
   const v = graph.viewport;
   const numberLine = showsNumberLine(graph.display, graph.functions);
+  const several = graph.functions.length > 1;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {onInteractive ? (
         <Button variant="primary" icon={<Hand size={ICON} />} onClick={onInteractive} className="self-start">
           Move points
         </Button>
       ) : null}
-      <Section title="Functions">
+      <Group heading="Functions">
         {graph.functions.map((fn, i) => (
           <FunctionRow
             key={fn.id}
@@ -144,7 +76,8 @@ export function GraphEditor({
             onColor={(color) => actions.updateGraphFunction(graph.id, fn.id, { color })}
             onDash={(dash) => actions.updateGraphFunction(graph.id, fn.id, { dash })}
             // At least one function always remains.
-            onDelete={graph.functions.length > 1 ? () => actions.removeGraphFunction(graph.id, fn.id) : undefined}
+            keepRoom={several}
+            onDelete={several ? () => actions.removeGraphFunction(graph.id, fn.id) : undefined}
           />
         ))}
         {/* The empty row: typing a function into it adds one (and it starts over, empty, below). */}
@@ -154,70 +87,30 @@ export function GraphEditor({
           latex=""
           color={nextPieceColor(graph.functions.length)}
           isNew
+          keepRoom={several}
           placeholder="Type a function"
           register={graph.functions.length === 0 ? registerFirstField : undefined}
           onCommit={(latex) => {
             if (latex.trim()) actions.addGraphFunction(graph.id, latex);
           }}
         />
-      </Section>
+      </Group>
 
       {graph.parameters.length ? (
-        <Section title="Sliders">
-          <p className="text-sm text-muted">Letters other than x in your functions become sliders.</p>
+        <Group heading="Sliders">
           {graph.parameters.map((p) => (
-            <Slider key={p.name} graph={graph} param={p} actions={actions} />
+            <SliderRow
+              key={p.name}
+              param={p}
+              onChange={(value) => actions.setParameter(graph.id, p.name, value)}
+              onType={(value) => actions.typeParameter(graph.id, p.name, value)}
+              onRange={(range) => actions.setParameterRange(graph.id, p.name, range)}
+            />
           ))}
-        </Section>
+        </Group>
       ) : null}
 
-      <Section title="Points" hidden={numberLine}>
-        {graph.plotPoints.length === 0 ? <p className="text-muted">No points yet.</p> : null}
-        {graph.plotPoints.map((p) => (
-          <div key={p.id} className="flex flex-col gap-2">
-            <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-              <TextField
-                label={`Name of point ${p.name}`}
-                value={p.name}
-                onCommit={(name) => actions.renamePlotPoint(graph.id, p.id, name)}
-              />
-              <NumberField
-                label={`${p.name}: x`}
-                value={p.x}
-                step={0.5}
-                onCommit={(x) => actions.movePlotPoint(graph.id, p.id, { x, y: p.y })}
-              />
-              <NumberField
-                label={`${p.name}: y`}
-                value={p.y}
-                step={0.5}
-                onCommit={(y) => actions.movePlotPoint(graph.id, p.id, { x: p.x, y })}
-              />
-              <Button
-                variant="danger"
-                icon={<Trash size={ICON} />}
-                iconOnly
-                aria-label={`Remove point ${p.name}`}
-                onClick={() => actions.removePlotPoint(graph.id, p.id)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <PointLookFields graph={graph} actions={actions} pointId={p.id} />
-            </div>
-          </div>
-        ))}
-        <Button
-          icon={<Plus size={ICON} />}
-          onClick={() =>
-            actions.addPlotPoint(graph.id, {
-              x: Math.round((v.xMin + v.xMax) / 2),
-              y: Math.round((v.yMin + v.yMax) / 2),
-            })
-          }
-        >
-          Add point
-        </Button>
-      </Section>
+      {numberLine ? null : <PointsEditor graph={graph} actions={actions} />}
 
       {numberLine ? (
         <NumberLinePiecesEditor graph={graph} actions={actions} />
@@ -225,26 +118,59 @@ export function GraphEditor({
         <PlanePiecesEditor graph={graph} actions={actions} />
       )}
 
-      <Section title="View">
-        <div className="grid grid-cols-2 gap-2">
+      <Group
+        heading="View"
+        actions={
+          <>
+            {numberLine || isSquareGraph(graph) ? null : (
+              <Button
+                variant="quiet"
+                className="px-2.5"
+                icon={<Square size={18} />}
+                title="Square the graph, with the same scale on both axes, so circles look round"
+                onClick={() => makeGraphSquare(actions, graph)}
+              >
+                Make square
+              </Button>
+            )}
+            <Button
+              variant="quiet"
+              className="px-2.5"
+              icon={<Maximize2 size={18} />}
+              onClick={() => actions.resetGraphView(graph.id)}
+            >
+              Reset view
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
+          <Span axis="x" />
           <NumberField
+            compact
             label={numberLine ? "From" : "x from"}
             value={v.xMin}
             onCommit={(xMin) => actions.setViewport(graph.id, { ...v, xMin })}
           />
+          <To />
           <NumberField
+            compact
             label={numberLine ? "To" : "x to"}
             value={v.xMax}
             onCommit={(xMax) => actions.setViewport(graph.id, { ...v, xMax })}
           />
           {numberLine ? null : (
             <>
+              <Span axis="y" />
               <NumberField
+                compact
                 label="y from"
                 value={v.yMin}
                 onCommit={(yMin) => actions.setViewport(graph.id, { ...v, yMin })}
               />
+              <To />
               <NumberField
+                compact
                 label="y to"
                 value={v.yMax}
                 onCommit={(yMax) => actions.setViewport(graph.id, { ...v, yMax })}
@@ -252,58 +178,53 @@ export function GraphEditor({
             </>
           )}
         </div>
-        <div role="group" aria-label="Zoom and move the graph" className="flex flex-wrap gap-1">
-          <Button icon={<ZoomIn size={ICON} />} onClick={() => actions.zoomGraph(graph.id, 2)}>
-            Zoom in
-          </Button>
-          <Button icon={<ZoomOut size={ICON} />} onClick={() => actions.zoomGraph(graph.id, 0.5)}>
-            Zoom out
-          </Button>
-          <Button icon={<Maximize2 size={ICON} />} onClick={() => actions.resetGraphView(graph.id)}>
-            Reset view
-          </Button>
-          {numberLine || isSquareGraph(graph) ? null : (
+        {/* One joined control: closer and farther, then which way to look. */}
+        <div
+          role="group"
+          aria-label="Zoom and move the graph"
+          className={`flex flex-wrap justify-around gap-(--mc-size-gap) ${TRAY}`}
+        >
+          {(
+            [
+              ["Zoom out", ZoomOut, () => actions.zoomGraph(graph.id, 0.5)],
+              ["Zoom in", ZoomIn, () => actions.zoomGraph(graph.id, 2)],
+              ["Show more to the left", ArrowLeft, () => actions.panGraph(graph.id, -0.25, 0)],
+              ["Show more to the right", ArrowRight, () => actions.panGraph(graph.id, 0.25, 0)],
+              ...(numberLine
+                ? []
+                : ([
+                    ["Show more above", ArrowUp, () => actions.panGraph(graph.id, 0, 0.25)],
+                    ["Show more below", ArrowDown, () => actions.panGraph(graph.id, 0, -0.25)],
+                  ] as const)),
+            ] as const
+          ).map(([label, Icon, run]) => (
             <Button
-              icon={<Square size={ICON} />}
-              title="Square the graph, with the same scale on both axes, so circles look round"
-              onClick={() => makeGraphSquare(actions, graph)}
-            >
-              Make square
-            </Button>
-          )}
-          <Button
-            icon={<ArrowLeft size={ICON} />}
-            iconOnly
-            aria-label="Show more to the left"
-            onClick={() => actions.panGraph(graph.id, -0.25, 0)}
-          />
-          <Button
-            icon={<ArrowRight size={ICON} />}
-            iconOnly
-            aria-label="Show more to the right"
-            onClick={() => actions.panGraph(graph.id, 0.25, 0)}
-          />
-          {numberLine ? null : (
-            <>
-              <Button
-                icon={<ArrowUp size={ICON} />}
-                iconOnly
-                aria-label="Show more above"
-                onClick={() => actions.panGraph(graph.id, 0, 0.25)}
-              />
-              <Button
-                icon={<ArrowDown size={ICON} />}
-                iconOnly
-                aria-label="Show more below"
-                onClick={() => actions.panGraph(graph.id, 0, -0.25)}
-              />
-            </>
-          )}
+              key={label}
+              variant="quiet"
+              iconOnly
+              className="flex-1"
+              icon={<Icon size={20} />}
+              aria-label={label}
+              onClick={run}
+            />
+          ))}
         </div>
-      </Section>
+      </Group>
     </div>
   );
 }
+
+/** The axis a row of the view is about, as it is written in math. */
+const Span = ({ axis }: { axis: string }) => (
+  <i aria-hidden="true" className="w-4 font-serif text-[1.25em] leading-none">
+    {axis}
+  </i>
+);
+const To = () => (
+  <span aria-hidden="true" className="text-(length:--mc-text-sm) text-muted">
+    to
+  </span>
+);
 
 /** What equations and tables linked to this graph add to it, in words: Details' Links section. */
 export function GraphLinked({ linked }: { linked: string }) {

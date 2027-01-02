@@ -96,9 +96,9 @@ test.describe("graphs", () => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Graph", latex: "y=mx+b" });
     await openDetails(page);
-    const slider = page.getByRole("slider", { name: /^m =/ });
+    const slider = page.getByRole("slider", { name: "m", exact: true });
     await expect(slider).toHaveAttribute("aria-valuetext", "m equals 1");
-    await expect(page.getByRole("slider", { name: /^b =/ })).toBeVisible();
+    await expect(page.getByRole("slider", { name: "b", exact: true })).toBeVisible();
 
     await slider.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");

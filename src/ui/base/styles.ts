@@ -82,6 +82,13 @@ export const POPUP =
   "mc-popup rounded-(--mc-radius-lg) border border-solid border-line bg-raised text-fg shadow-(--mc-shadow)";
 
 /**
+ * The card a mode works on (the graph, the figure, the tile mat), on the board's veil. It goes on a box round what is
+ * drawn, not on the drawing itself, which the dark themes invert (a shadow would glow).
+ */
+export const MODE_CARD =
+  "mc-mode-card rounded-(--mc-radius-lg) shadow-(--mc-shadow) outline-1 outline-solid outline-line";
+
+/**
  * A short message that floats over the board: what went wrong, or what the board is doing. Its icon and words say which;
  * NOTICE_DANGER adds the color and a stronger edge. Give it `data-anim="drop"` at the top, `"rise"` at the bottom.
  */

@@ -10,6 +10,9 @@ import type { Viewport } from "../doc/types";
 /** A curve as runs of points (graph units); each run is drawn as one unbroken line. */
 export type Runs = { x: number; y: number }[][];
 
+/** A change of less than this part of the view's height from one pixel to the next can't be seen as a gap. */
+const VISIBLE = 60;
+
 /** How many times the step across a big gap is halved to tell a jump from a steep stretch. */
 const BISECTIONS = 24;
 
@@ -63,8 +66,10 @@ export function sample(
       prev = null;
       continue;
     }
-    // A change bigger than the view itself might be a jump: look closer before drawing across it.
-    if (prev && Math.abs(v - prev.v) > span && jumps(f, prev.t, prev.v, t, v, span / 4)) {
+    // A change that could be seen as a gap might be a jump (a piecewise function's pieces need not meet): look closer
+    // before drawing across it. A steep stretch closes as the step is halved; a jump keeps its whole height.
+    const change = prev ? Math.abs(v - prev.v) : 0;
+    if (prev && change > span / VISIBLE && jumps(f, prev.t, prev.v, t, v, Math.min(span, change) / 4)) {
       if (run.length) runs.push(run);
       run = [];
     }

@@ -1,12 +1,13 @@
 import type { MathfieldElement } from "mathlive";
-import { Keyboard, Minus, MoreHorizontal, Trash } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, type MouseEventHandler } from "react";
+import { Keyboard, Minus, Trash2, Volume2 } from "lucide-react";
+import { useEffect, useId, useRef, type MouseEventHandler } from "react";
 import { FUNCTION_COLORS } from "../../doc/factories";
 import { plainLetters } from "../../math/mathlive-setup";
-import { Button, Menu, type MenuItem } from "../base";
+import { Button, type MenuItem } from "../base";
+import { FIELD } from "../base/styles";
 import { focusField } from "../focusField";
 import { ColorMenu, Swatch } from "../shell/ColorMenu";
-import { bigKeyboardChosen, manageKeyboard, showMathKeyboard } from "./keyboardPolicy";
+import { hideMathKeyboard, manageKeyboard, mathKeyboardShowing, showMathKeyboard } from "./keyboardPolicy";
 import { mathPlaceholder } from "./mathPlaceholder";
 import { onVirtualReturn } from "./virtualReturn";
 import { sayWhereAmI } from "./whereAmI";
@@ -41,6 +42,8 @@ export interface FunctionRowProps {
   onDash?(dash: boolean): void;
   /** Without it the row has no trash button (the only function, or the empty row). */
   onDelete?(): void;
+  /** No trash button, but the room of one is kept, so its box ends where the others in the list do. */
+  keepRoom?: boolean;
   /** Pressing a button keeps focus where it is until the click lands (the floating panel's fields). */
   keepFocus?: boolean;
 }
@@ -49,8 +52,8 @@ const hold: MouseEventHandler = (e) => e.preventDefault();
 
 /**
  * One function of a graph, the same in the floating Functions panel and in Details (docs/design-system.md, section
- * 9): a swatch button (the color, opening a menu of colors), the math field with its keyboard button, a ··· menu
- * (solid or dashed, read it out) and a quiet trash button, with the short description under the field.
+ * 9): a swatch button (how its curve looks: the color, and solid or dashed), the math field in a frame that holds its
+ * keyboard and read-out buttons too, and a quiet trash button, with the short description under the field.
  */
 export function FunctionRow(props: FunctionRowProps) {
   const { index, latex, color, dash = false, isNew = false, summary, error = false, keepFocus = false } = props;
@@ -118,44 +121,38 @@ export function FunctionRow(props: FunctionRowProps) {
     handlers.current.onFocused?.();
   }, [props.focusNow]);
 
-  const readOut = useCallback(() => {
-    const el = field.current;
-    if (!el) return;
-    el.focus();
-    sayWhereAmI(el);
-  }, []);
   const { onDash } = props;
-  const options: MenuItem[] = [
-    ...(onDash
-      ? [
-          {
-            label: "Solid line",
-            icon: <Minus size={20} />,
-            check: { on: !dash, kind: "radio" as const },
-            onSelect: () => onDash(false),
-            data: { "data-dash": "solid" },
-          },
-          {
-            label: "Dashed line",
-            icon: <DashedLine />,
-            check: { on: dash, kind: "radio" as const },
-            onSelect: () => onDash(true),
-            data: { "data-dash": "dashed" },
-          },
-        ]
-      : []),
-    { label: "Read the formula out", groupStart: Boolean(onDash), onSelect: readOut },
-  ];
+  const line: MenuItem[] = onDash
+    ? [
+        {
+          label: "Solid line",
+          icon: <Minus size={20} />,
+          groupStart: true,
+          check: { on: !dash, kind: "radio" },
+          onSelect: () => onDash(false),
+          data: { "data-dash": "solid" },
+        },
+        {
+          label: "Dashed line",
+          icon: <DashedLine />,
+          check: { on: dash, kind: "radio" },
+          onSelect: () => onDash(true),
+          data: { "data-dash": "dashed" },
+        },
+      ]
+    : [];
 
   return (
     <div className="flex flex-col gap-1" data-function-row="">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {props.onColor ? (
           <ColorMenu
             label={`Color of function ${n}`}
             colors={FUNCTION_COLORS}
             color={color}
             onPick={props.onColor}
+            look={dash ? "dashed" : "solid"}
+            more={line}
             {...press}
           />
         ) : (
@@ -163,53 +160,71 @@ export function FunctionRow(props: FunctionRowProps) {
             <Swatch color={color} />
           </span>
         )}
-        <math-field
-          ref={field}
-          aria-label={isNew ? "New function" : `Function ${n}`}
-          aria-describedby={summary ? summaryId : undefined}
-          data-testid="graph-function"
-          data-new={isNew ? "" : undefined}
-          className="mc-inline-math min-h-(--mc-size-target) min-w-0 flex-1 rounded-(--mc-radius) border border-border bg-bg px-2 text-[1.0625rem] text-fg focus-within:border-accent focus-within:outline-2 focus-within:outline-accent"
-        />
-        <Button
-          variant="quiet"
-          iconOnly
-          icon={<Keyboard size={20} />}
-          aria-label={`Math keyboard for function ${n}`}
-          tooltip="Show the math keyboard"
-          {...press}
-          onClick={() => {
-            const el = field.current;
-            const keyboard = window.mathVirtualKeyboard;
-            if (keyboard && el) keyboard.container = el.closest("dialog") ?? document.body;
-            el?.focus();
-            showMathKeyboard(bigKeyboardChosen());
-          }}
-        />
-        <Menu
-          variant="quiet"
-          iconOnly
-          icon={<MoreHorizontal size={20} />}
-          aria-label={`Options for function ${n}`}
-          items={options}
-          align="end"
-          {...press}
-        />
+        <div className={`flex min-w-0 flex-1 items-center ${FIELD}`}>
+          <math-field
+            ref={field}
+            aria-label={isNew ? "New function" : `Function ${n}`}
+            aria-describedby={summary ? summaryId : undefined}
+            data-testid="graph-function"
+            data-new={isNew ? "" : undefined}
+            className="mc-function-field min-h-(--mc-size-target) min-w-0 flex-1 border-0 bg-transparent ps-2.5 pe-1 py-0 text-[1.1875em] text-fg outline-none"
+          />
+          <span className="flex shrink-0 items-center self-end">
+            <Button
+              variant="quiet"
+              iconOnly
+              icon={<Keyboard size={20} />}
+              aria-label={`Math keyboard for function ${n}`}
+              tooltip="Show or hide the math keyboard"
+              // The press leaves the cursor in the box, so the keyboard isn't put away just before it is asked about.
+              onMouseDown={hold}
+              onClick={() => {
+                const el = field.current;
+                if (!el) return;
+                const up = mathKeyboardShowing() && document.activeElement === el;
+                const keyboard = window.mathVirtualKeyboard;
+                if (keyboard) keyboard.container = el.closest("dialog") ?? document.body;
+                el.focus();
+                if (up) hideMathKeyboard();
+                else showMathKeyboard();
+              }}
+            />
+            {isNew ? null : (
+              <Button
+                variant="quiet"
+                iconOnly
+                icon={<Volume2 size={20} />}
+                aria-label={`Read function ${n} out`}
+                tooltip="Read the formula out, and say where the cursor is (Alt + W)"
+                onMouseDown={hold}
+                onClick={() => {
+                  const el = field.current;
+                  if (!el) return;
+                  el.focus();
+                  sayWhereAmI(el);
+                }}
+              />
+            )}
+          </span>
+        </div>
         {props.onDelete ? (
           <Button
             variant="quiet"
             iconOnly
-            icon={<Trash size={20} />}
+            icon={<Trash2 size={18} />}
+            className="text-muted not-aria-disabled:hover:text-danger"
             aria-label={`Delete function ${n}`}
             {...press}
             onClick={props.onDelete}
           />
+        ) : props.keepRoom ? (
+          <span aria-hidden="true" className="w-(--mc-size-target) shrink-0" />
         ) : null}
       </div>
       {summary ? (
         <p
           id={summaryId}
-          className={`ps-[calc(var(--mc-size-target)+0.5rem)] text-(length:--mc-text-sm) ${error ? "text-danger" : "text-muted"}`}
+          className={`m-0 ps-[calc(var(--mc-size-target)+0.375rem)] text-(length:--mc-text-sm) ${error ? "text-danger" : "text-muted"}`}
         >
           {summary}
         </p>

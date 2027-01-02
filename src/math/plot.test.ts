@@ -40,6 +40,21 @@ describe("sampling curves", () => {
     expect(Math.max(...steep.flat().map((p) => p.y))).toBe(10 + 20 * 4);
   });
 
+  it("leaves the gap between the pieces of a piecewise function, however small, and joins pieces that meet", () => {
+    const steps = (gap: number) => plotY((x) => (x < 0 ? x : x + gap), view, 400);
+    for (const gap of [0.5, 2, 9]) {
+      const runs = steps(gap);
+      expect(runs, `${gap}`).toHaveLength(2);
+      expect(runs[0]!.at(-1)!.x).toBeLessThanOrEqual(0);
+      expect(runs[1]![0]!.x).toBeGreaterThanOrEqual(0);
+    }
+    expect(steps(0)).toHaveLength(1);
+    // Steep, but one piece: nothing is cut.
+    expect(plotY((x) => 40 * x, view, 400)).toHaveLength(1);
+    expect(plotY((x) => 8 * Math.sin(20 * x), view, 300)).toHaveLength(1);
+    expect(plotY((x) => x ** 7, view, 200)).toHaveLength(1);
+  });
+
   it("keeps a steep, unbroken line in one run", () => {
     expect(plotY((x) => 1000 * x, view, 400)).toHaveLength(1);
     expect(plotY((x) => Math.exp(x), view, 400)).toHaveLength(1);

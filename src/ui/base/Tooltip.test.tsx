@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../../test/axe";
 import { Button } from "./Button";
 import { Tooltip, TOOLTIP_DELAY_MS } from "./Tooltip";
+import { focusQuietly } from "./quietFocus";
 import { ToolButton } from "./ToolButton";
 
 const Icon = () => <svg />;
@@ -28,6 +29,26 @@ describe("Tooltip", () => {
     await user.tab();
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(screen.getByRole("button")).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("stays away for a focus the app gives (a mode opening), and shows once the person comes back to it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Tooltip label="Select">
+          <button type="button">S</button>
+        </Tooltip>
+        <button type="button">Next</button>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "S" });
+    act(() => focusQuietly(button));
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(button).toHaveFocus();
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Select");
   });
 
   it("shows on hover after 400 ms, and goes when the pointer leaves", () => {

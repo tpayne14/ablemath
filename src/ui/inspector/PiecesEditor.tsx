@@ -1,15 +1,15 @@
-import { Plus, Trash } from "lucide-react";
-import { GROUP, GROUP_TITLE } from "./sections";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { announce } from "../../a11y/announcer";
 import type { WorkspaceActions } from "../../doc/actions";
 import { newId } from "../../doc/factories";
 import { displayName } from "../../doc/naming";
-import { colorName } from "../../doc/palette";
 import type { Graph, GraphLine, NumberLinePiece } from "../../doc/types";
 import { describeLine, describeNumberLinePiece, describeRegion, endOpen, pieceNames } from "../../math/pieces";
-import { Button } from "../base";
-import { NumberField } from "../fields";
-import { ChoiceField } from "./ChoiceField";
+import { Button, type MenuItem } from "../base";
+import { NumberField, TextField } from "../fields";
+import { ColorMenu } from "../shell/ColorMenu";
+import { Group } from "./Group";
+import { DotToggle, PieceRow, PointFields } from "./PieceRow";
 import {
   addedLabel,
   movedLabel,
@@ -26,18 +26,17 @@ import {
   type Restyle,
 } from "../graphing/pieceEdits";
 
-const ICON = 20;
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const COLOR_OPTIONS = PIECE_COLORS.map((c) => ({ value: c, label: capital(colorName(c)) }));
-const colorOptions = (current: string) =>
-  COLOR_OPTIONS.some((o) => o.value === current)
-    ? COLOR_OPTIONS
-    : [...COLOR_OPTIONS, { value: current, label: capital(colorName(current)) }];
-/** An end's look: a closed dot (that number or point included) or an open circle (left out). */
-const DOT_OPTIONS = [
-  { value: "closed", label: "Closed dot (included)" },
-  { value: "open", label: "Open circle (not included)" },
+/** A radio item of a look menu. */
+const choice = (label: string, on: boolean, onSelect: () => void, groupStart = false): MenuItem => ({
+  label,
+  groupStart,
+  check: { on, kind: "radio" },
+  onSelect,
+});
+/** A dot's two looks: closed (that number or point included) or open (left out). */
+const dotChoices = (open: boolean, change: (open: boolean) => void): MenuItem[] => [
+  choice("Closed dot (included)", !open, () => change(false), true),
+  choice("Open circle (not included)", open, () => change(true)),
 ];
 
 /** Changes to placed pieces typed in the details panel: each its own undo step, announced like a drag. */
@@ -71,19 +70,24 @@ function usePieceEdits(graph: Graph, actions: WorkspaceActions) {
   };
 }
 
-function Row({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2 border-0 border-b border-solid border-line pb-3 last:border-b-0 last:pb-0">
-      {children}
-    </div>
-  );
-}
+/** An Add button at the end of a group's title: a plus and what it adds ("+ Segment", named "Add segment"). */
+const Add = ({ what, onClick }: { what: string; onClick(): void }) => (
+  <Button
+    variant="quiet"
+    icon={<Plus size={18} />}
+    className="gap-1! px-2!"
+    aria-label={`Add ${what}`}
+    onClick={onClick}
+  >
+    {what.charAt(0).toUpperCase() + what.slice(1)}
+  </Button>
+);
 
 /**
  * The lines, segments and shading placed on a coordinate plane, typed instead
  * of dragged: each line's two points, how it's drawn (and whether a segment's
  * ends are open), its color, and the point each shaded region is around.
- * (Points are in the Points section.)
+ * (Points are in the Points group.)
  */
 export function PlanePiecesEditor({ graph, actions }: { graph: Graph; actions: WorkspaceActions }) {
   const edits = usePieceEdits(graph, actions);
@@ -102,182 +106,211 @@ export function PlanePiecesEditor({ graph, actions }: { graph: Graph; actions: W
 
   return (
     <>
-      <fieldset className={GROUP}>
-        <legend className={GROUP_TITLE}>Lines and segments</legend>
-        {plotLines.length === 0 ? <p className="text-muted">No lines yet.</p> : null}
+      <Group
+        heading="Lines"
+        name="Lines and segments"
+        actions={
+          <>
+            <Add what="line" onClick={() => edits.add("line", false)} />
+            <Add what="segment" onClick={() => edits.add("segment", false)} />
+          </>
+        }
+      >
         {plotLines.map((line) => {
           const name = names.get(line.id) ?? "Line";
           const piece: Piece = { list: "plotLines", value: line };
-          return (
-            <Row key={line.id}>
-              <p className="text-sm text-muted">{describeLine(line, name)}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <NumberField
-                  label={`${name}: first point x`}
-                  value={line.a.x}
-                  onCommit={(v) => moveEnd(line, "a", "x", v)}
-                />
-                <NumberField
-                  label={`${name}: first point y`}
-                  value={line.a.y}
-                  onCommit={(v) => moveEnd(line, "a", "y", v)}
-                />
-                <NumberField
-                  label={`${name}: second point x`}
-                  value={line.b.x}
-                  onCommit={(v) => moveEnd(line, "b", "x", v)}
-                />
-                <NumberField
-                  label={`${name}: second point y`}
-                  value={line.b.y}
-                  onCommit={(v) => moveEnd(line, "b", "y", v)}
-                />
-                <ChoiceField
-                  label={`${name}: goes`}
-                  value={line.kind}
-                  options={[
-                    { value: "line", label: "Across the graph" },
-                    { value: "segment", label: "Between its points" },
-                  ]}
-                  onChange={(kind) => edits.restyle(piece, { kind })}
-                />
-                <ChoiceField
-                  label={`${name}: drawn`}
-                  value={line.dashed ? "dashed" : "solid"}
-                  options={[
-                    { value: "solid", label: "Solid" },
-                    { value: "dashed", label: "Dashed" },
-                  ]}
-                  onChange={(look) => edits.restyle(piece, { dashed: look === "dashed" })}
-                />
+          const end = (e: "a" | "b") => {
+            const which = e === "a" ? "first" : "second";
+            const open = endOpen(line, e);
+            return (
+              <div className={`flex flex-1 items-center gap-0.5 ${line.kind === "segment" ? "min-w-48" : "min-w-36"}`}>
                 {line.kind === "segment" ? (
-                  <>
-                    <ChoiceField
-                      label={`${name}: first point`}
-                      value={endOpen(line, "a") ? "open" : "closed"}
-                      options={DOT_OPTIONS}
-                      onChange={(look) => edits.restyle(piece, { aOpen: look === "open" })}
-                    />
-                    <ChoiceField
-                      label={`${name}: second point`}
-                      value={endOpen(line, "b") ? "open" : "closed"}
-                      options={DOT_OPTIONS}
-                      onChange={(look) => edits.restyle(piece, { bOpen: look === "open" })}
-                    />
-                  </>
+                  <DotToggle
+                    label={`${name}: ${which} point`}
+                    open={open}
+                    color={line.color}
+                    onToggle={(next) => edits.restyle(piece, e === "a" ? { aOpen: next } : { bOpen: next })}
+                  />
                 ) : null}
-                <ChoiceField
-                  label={`${name}: color`}
-                  value={line.color}
-                  options={colorOptions(line.color)}
-                  onChange={(color) => edits.restyle(piece, { color })}
+                <PointFields
+                  x={
+                    <NumberField
+                      compact
+                      label={`${name}: ${which} point x`}
+                      value={line[e].x}
+                      onCommit={(v) => moveEnd(line, e, "x", v)}
+                    />
+                  }
+                  y={
+                    <NumberField
+                      compact
+                      label={`${name}: ${which} point y`}
+                      value={line[e].y}
+                      onCommit={(v) => moveEnd(line, e, "y", v)}
+                    />
+                  }
                 />
               </div>
-              <Button
-                variant="danger"
-                icon={<Trash size={ICON} />}
-                className="self-start"
-                onClick={() => edits.remove(piece)}
-              >
-                Remove {name}
-              </Button>
-            </Row>
+            );
+          };
+          return (
+            <PieceRow
+              key={line.id}
+              name={name}
+              description={describeLine(line, name)}
+              onDelete={() => edits.remove(piece)}
+              look={
+                <ColorMenu
+                  label={`Look of ${name}`}
+                  colors={PIECE_COLORS}
+                  color={line.color}
+                  look={line.dashed ? "dashed" : "solid"}
+                  onPick={(color) => edits.restyle(piece, { color })}
+                  more={[
+                    choice("Solid line", !line.dashed, () => edits.restyle(piece, { dashed: false }), true),
+                    choice("Dashed line", line.dashed, () => edits.restyle(piece, { dashed: true })),
+                    choice(
+                      "Across the graph",
+                      line.kind === "line",
+                      () => edits.restyle(piece, { kind: "line" }),
+                      true,
+                    ),
+                    choice("Between its points", line.kind === "segment", () =>
+                      edits.restyle(piece, { kind: "segment" }),
+                    ),
+                  ]}
+                />
+              }
+              where={
+                <>
+                  {end("a")}
+                  {end("b")}
+                </>
+              }
+            />
           );
         })}
-        <div className="flex flex-wrap gap-2">
-          <Button icon={<Plus size={ICON} />} onClick={() => edits.add("line", false)}>
-            Add line
-          </Button>
-          <Button icon={<Plus size={ICON} />} onClick={() => edits.add("segment", false)}>
-            Add segment
-          </Button>
-        </div>
-      </fieldset>
+      </Group>
 
-      <fieldset className={GROUP}>
-        <legend className={GROUP_TITLE}>Shading</legend>
-        <p className="text-sm text-muted">
-          Shading fills the region between the whole lines that holds its point. Move the point to shade another region.
-        </p>
-        {shadedRegions.length === 0 ? <p className="text-muted">No shading yet.</p> : null}
+      <Group heading="Shading" actions={<Add what="shading" onClick={() => edits.add("shade", false)} />}>
         {shadedRegions.map((region) => {
           const name = names.get(region.id) ?? "Shaded region";
           const piece: Piece = { list: "shadedRegions", value: region };
           return (
-            <Row key={region.id}>
-              <p className="text-sm text-muted">{describeRegion(region, name, graph)}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <NumberField
-                  label={`${name}: point x`}
-                  value={region.at.x}
-                  step={0.5}
-                  onCommit={(x) => edits.move({ ...piece, value: { ...region, at: { ...region.at, x } } })}
+            <PieceRow
+              key={region.id}
+              name={name}
+              description={describeRegion(region, name, graph)}
+              onDelete={() => edits.remove(piece)}
+              look={
+                <ColorMenu
+                  label={`Look of ${name}`}
+                  colors={PIECE_COLORS}
+                  color={region.color}
+                  onPick={(color) => edits.restyle(piece, { color })}
                 />
-                <NumberField
-                  label={`${name}: point y`}
-                  value={region.at.y}
-                  step={0.5}
-                  onCommit={(y) => edits.move({ ...piece, value: { ...region, at: { ...region.at, y } } })}
-                />
-                <ChoiceField
-                  label={`${name}: color`}
-                  value={region.color}
-                  options={colorOptions(region.color)}
-                  onChange={(color) => edits.restyle(piece, { color })}
-                />
-              </div>
-              <Button
-                variant="danger"
-                icon={<Trash size={ICON} />}
-                className="self-start"
-                onClick={() => edits.remove(piece)}
-              >
-                Remove {name}
-              </Button>
-            </Row>
+              }
+            >
+              <span aria-hidden="true" className="shrink-0 text-(length:--mc-text-sm) text-muted">
+                around
+              </span>
+              <PointFields
+                x={
+                  <NumberField
+                    compact
+                    label={`${name}: point x`}
+                    value={region.at.x}
+                    step={0.5}
+                    onCommit={(x) => edits.move({ ...piece, value: { ...region, at: { ...region.at, x } } })}
+                  />
+                }
+                y={
+                  <NumberField
+                    compact
+                    label={`${name}: point y`}
+                    value={region.at.y}
+                    step={0.5}
+                    onCommit={(y) => edits.move({ ...piece, value: { ...region, at: { ...region.at, y } } })}
+                  />
+                }
+              />
+            </PieceRow>
           );
         })}
-        <Button icon={<Plus size={ICON} />} className="self-start" onClick={() => edits.add("shade", false)}>
-          Add shading
-        </Button>
-      </fieldset>
+      </Group>
     </>
   );
 }
 
-/** A point's look, for the Points section: closed or open, and its color. */
-export function PointLookFields({
-  graph,
-  actions,
-  pointId,
-}: {
-  graph: Graph;
-  actions: WorkspaceActions;
-  pointId: string;
-}) {
+/** The points placed on a coordinate plane: each its name, where it is, and its look (closed or open, and its color). */
+export function PointsEditor({ graph, actions }: { graph: Graph; actions: WorkspaceActions }) {
   const edits = usePieceEdits(graph, actions);
-  const point = graph.plotPoints.find((p) => p.id === pointId);
-  if (!point) return null;
-  const piece: Piece = { list: "plotPoints", value: point };
-  const color = point.color ?? "#1e1e1e";
+  const v = graph.viewport;
   return (
-    <>
-      <ChoiceField
-        label={`${point.name}: look`}
-        value={point.open ? "open" : "closed"}
-        options={[
-          { value: "closed", label: "Closed dot" },
-          { value: "open", label: "Open circle" },
-        ]}
-        onChange={(look) => edits.restyle(piece, { open: look === "open" })}
-      />
-      <ChoiceField
-        label={`${point.name}: color`}
-        value={color}
-        options={colorOptions(color)}
-        onChange={(c) => edits.restyle(piece, { color: c })}
-      />
-    </>
+    <Group
+      heading="Points"
+      actions={
+        <Add
+          what="point"
+          onClick={() =>
+            actions.addPlotPoint(graph.id, {
+              x: Math.round((v.xMin + v.xMax) / 2),
+              y: Math.round((v.yMin + v.yMax) / 2),
+            })
+          }
+        />
+      }
+    >
+      {graph.plotPoints.map((p) => {
+        const piece: Piece = { list: "plotPoints", value: p };
+        return (
+          <PieceRow
+            key={p.id}
+            name={`point ${p.name}`}
+            onDelete={() => actions.removePlotPoint(graph.id, p.id)}
+            look={
+              <ColorMenu
+                label={`Look of point ${p.name}`}
+                colors={PIECE_COLORS}
+                color={p.color ?? "#1e1e1e"}
+                look={p.open ? "open" : "solid"}
+                onPick={(color) => edits.restyle(piece, { color })}
+                more={dotChoices(Boolean(p.open), (open) => edits.restyle(piece, { open }))}
+              />
+            }
+          >
+            <div className="w-13 shrink-0">
+              <TextField
+                compact
+                label={`Name of point ${p.name}`}
+                value={p.name}
+                onCommit={(name) => actions.renamePlotPoint(graph.id, p.id, name)}
+              />
+            </div>
+            <PointFields
+              x={
+                <NumberField
+                  compact
+                  label={`${p.name}: x`}
+                  value={p.x}
+                  step={0.5}
+                  onCommit={(x) => actions.movePlotPoint(graph.id, p.id, { x, y: p.y })}
+                />
+              }
+              y={
+                <NumberField
+                  compact
+                  label={`${p.name}: y`}
+                  value={p.y}
+                  step={0.5}
+                  onCommit={(y) => actions.movePlotPoint(graph.id, p.id, { x: p.x, y })}
+                />
+              }
+            />
+          </PieceRow>
+        );
+      })}
+    </Group>
   );
 }
 
@@ -286,14 +319,6 @@ export function NumberLinePiecesEditor({ graph, actions }: { graph: Graph; actio
   const edits = usePieceEdits(graph, actions);
   const names = pieceNames(graph);
   const placed = edits.pieces.numberLinePieces;
-  const dot = (label: string, open: boolean, change: (open: boolean) => Restyle, piece: Piece) => (
-    <ChoiceField
-      label={label}
-      value={open ? "open" : "closed"}
-      options={DOT_OPTIONS}
-      onChange={(look) => edits.restyle(piece, change(look === "open"))}
-    />
-  );
   const moveTo = (p: NumberLinePiece, change: Partial<NumberLinePiece>) => {
     const next = { ...p, ...change } as NumberLinePiece;
     if (next.kind === "segment" && !(next.from < next.to)) {
@@ -302,71 +327,91 @@ export function NumberLinePiecesEditor({ graph, actions }: { graph: Graph; actio
     }
     edits.move({ list: "numberLinePieces", value: next });
   };
+  const word = (text: string) => (
+    <span aria-hidden="true" className="shrink-0 text-(length:--mc-text-sm) text-muted">
+      {text}
+    </span>
+  );
 
   return (
-    <fieldset className={GROUP}>
-      <legend className={GROUP_TITLE}>Placed on the line</legend>
-      {placed.length === 0 ? <p className="text-muted">Nothing placed yet.</p> : null}
+    <Group
+      heading="On the line"
+      name="Placed on the line"
+      actions={
+        <>
+          <Add what="point" onClick={() => edits.add("closedPoint", true)} />
+          <Add what="segment" onClick={() => edits.add("lineSegment", true)} />
+          <Add what="ray" onClick={() => edits.add("ray", true)} />
+        </>
+      }
+    >
       {placed.map((p) => {
         const name = names.get(p.id) ?? "Piece";
         const piece: Piece = { list: "numberLinePieces", value: p };
+        const box = (label: string, value: number, onCommit: (v: number) => void) => (
+          <div className="min-w-12 flex-1">
+            <NumberField compact label={`${name}: ${label}`} value={value} onCommit={onCommit} />
+          </div>
+        );
         return (
-          <Row key={p.id}>
-            <p className="text-sm text-muted">{describeNumberLinePiece(p, name)}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {p.kind === "segment" ? (
-                <>
-                  <NumberField label={`${name}: from`} value={p.from} onCommit={(from) => moveTo(p, { from })} />
-                  <NumberField label={`${name}: to`} value={p.to} onCommit={(to) => moveTo(p, { to })} />
-                  {dot(`${name}: left end`, p.fromOpen, (fromOpen) => ({ fromOpen }), piece)}
-                  {dot(`${name}: right end`, p.toOpen, (toOpen) => ({ toOpen }), piece)}
-                </>
-              ) : (
-                <>
-                  <NumberField label={`${name}: at`} value={p.at} onCommit={(at) => moveTo(p, { at })} />
-                  {dot(p.kind === "ray" ? `${name}: end` : `${name}: look`, p.open, (open) => ({ open }), piece)}
-                </>
-              )}
-              {p.kind === "ray" ? (
-                <ChoiceField
-                  label={`${name}: points`}
-                  value={p.toward}
-                  options={[
-                    { value: "right", label: "Right" },
-                    { value: "left", label: "Left" },
-                  ]}
-                  onChange={(toward) => edits.restyle(piece, { toward })}
-                />
-              ) : null}
-              <ChoiceField
-                label={`${name}: color`}
-                value={p.color}
-                options={colorOptions(p.color)}
-                onChange={(color) => edits.restyle(piece, { color })}
+          <PieceRow
+            key={p.id}
+            name={name}
+            description={describeNumberLinePiece(p, name)}
+            onDelete={() => edits.remove(piece)}
+            look={
+              <ColorMenu
+                label={`Look of ${name}`}
+                colors={PIECE_COLORS}
+                color={p.color}
+                look={p.kind !== "segment" && p.open ? "open" : "solid"}
+                onPick={(color) => edits.restyle(piece, { color })}
+                more={p.kind === "segment" ? [] : dotChoices(p.open, (open) => edits.restyle(piece, { open }))}
               />
-            </div>
-            <Button
-              variant="danger"
-              icon={<Trash size={ICON} />}
-              className="self-start"
-              onClick={() => edits.remove(piece)}
-            >
-              Remove {name}
-            </Button>
-          </Row>
+            }
+            where={
+              p.kind === "segment" ? (
+                <>
+                  <DotToggle
+                    label={`${name}: left end`}
+                    open={p.fromOpen}
+                    color={p.color}
+                    onToggle={(fromOpen) => edits.restyle(piece, { fromOpen })}
+                  />
+                  {box("from", p.from, (from) => moveTo(p, { from }))}
+                  {word("to")}
+                  {box("to", p.to, (to) => moveTo(p, { to }))}
+                  <DotToggle
+                    label={`${name}: right end`}
+                    open={p.toOpen}
+                    color={p.color}
+                    onToggle={(toOpen) => edits.restyle(piece, { toOpen })}
+                  />
+                </>
+              ) : undefined
+            }
+          >
+            {p.kind === "segment" ? undefined : (
+              <>
+                {word(p.kind === "ray" ? "from" : "at")}
+                {box("at", p.at, (at) => moveTo(p, { at }))}
+                {p.kind === "ray" ? (
+                  <Button
+                    variant="quiet"
+                    className="shrink-0 px-2.5"
+                    icon={p.toward === "right" ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
+                    aria-label={`${name}: points ${p.toward}`}
+                    title={`Press to point it ${p.toward === "right" ? "left" : "right"}`}
+                    onClick={() => edits.restyle(piece, { toward: p.toward === "right" ? "left" : "right" })}
+                  >
+                    {p.toward === "right" ? "Right" : "Left"}
+                  </Button>
+                ) : null}
+              </>
+            )}
+          </PieceRow>
         );
       })}
-      <div className="flex flex-wrap gap-2">
-        <Button icon={<Plus size={ICON} />} onClick={() => edits.add("closedPoint", true)}>
-          Add point
-        </Button>
-        <Button icon={<Plus size={ICON} />} onClick={() => edits.add("lineSegment", true)}>
-          Add segment
-        </Button>
-        <Button icon={<Plus size={ICON} />} onClick={() => edits.add("ray", true)}>
-          Add ray
-        </Button>
-      </div>
-    </fieldset>
+    </Group>
   );
 }

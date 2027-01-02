@@ -570,7 +570,8 @@ dialog .ML__keyboard .MLK__plate {
 /* Shows a light-drawn thing (a graph or figure card, a color swatch) as the dark board draws it: the same
    inversion as the board's layers. The class stayed in the code after the old board went, but its rule
    didn't, so those showed light in the dark theme (the owner's report on Interactive graphing). */
-.mc-embed-dark {
+.mc-embed-dark,
+:root:is([data-theme="dark"], [data-theme="high-contrast"]) .mc-as-drawn {
   filter: invert(93%) hue-rotate(180deg);
 }
 
@@ -859,10 +860,40 @@ math-field::part(menu-toggle) {
     0 0 0 6px color-mix(in srgb, var(--mc-danger) 14%, transparent);
 }
 
+/* The graph in Interactive graphing is cut to its card's round corners, so the ring that says it has the keyboard goes
+   round the card. */
+.mc-mode-card:has([data-mode-plot]:focus-visible) {
+  outline: var(--mc-focus-width) solid var(--mc-focus);
+  outline-offset: var(--mc-focus-offset);
+}
+
+/* On a phone the graph's editor lies over the buttons along the bottom: they are away meanwhile, not behind its edges. */
+@media (width < 48rem) {
+  [data-canvas-bar="bottom"] {
+    transition: opacity var(--mc-duration) var(--mc-ease);
+  }
+  body:has([data-graph-edit]) [data-canvas-bar="bottom"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* A function row's math field (the floating Functions panel, Details): its placeholder ("Type a function") in the muted text color. */
-.mc-inline-math::part(placeholder) {
+.mc-function-field::part(placeholder) {
+  font-family: var(--mc-font);
+  font-size: var(--mc-text-base);
   color: var(--mc-muted);
   opacity: 1;
+}
+
+/* A short number box in a row of them (fields.tsx): the browser's up and down arrows are left out. */
+.mc-compact-input {
+  appearance: textfield;
+}
+.mc-compact-input::-webkit-outer-spin-button,
+.mc-compact-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 /* The slider look (every <input type="range">): a track in `surface-2` with a `border` edge, an `accent` thumb

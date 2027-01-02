@@ -55,8 +55,7 @@ export function GraphSound({ graph }: { graph: Graph }) {
   return (
     <div className="flex flex-col gap-3" data-testid="graph-sound">
       <p className="text-sm text-muted">
-        Play a function to hear it from left to right: the higher it is on the graph, the higher the sound, with a tick
-        where it crosses the x-axis. Or step along it with the arrow keys on its slider.
+        Higher on the graph sounds higher, and a tick marks where it crosses the x-axis.
       </p>
       {!supported ? <p className="font-semibold">This browser can't play sounds.</p> : null}
       <Switch
@@ -71,9 +70,75 @@ export function GraphSound({ graph }: { graph: Graph }) {
       {linesOf(graph).map((line) => (
         <LineSound key={line.id} graph={graph} line={line} supported={supported} />
       ))}
+      <KeysLine />
     </div>
   );
 }
+
+/** Where the slider is, in words, between the buttons that jump to the special places on either side of it. */
+function PointRow({
+  point,
+  testId,
+  group,
+  previous,
+  next,
+  none,
+  onJump,
+}: {
+  point: string;
+  testId: string;
+  group: string;
+  previous: string;
+  next: string;
+  /** Said instead of the buttons when there is nowhere to jump to. */
+  none: string | undefined;
+  onJump(direction: "next" | "previous"): void;
+}) {
+  const words = (
+    <p
+      className="m-0 min-w-0 flex-1 text-center font-medium tabular-nums wrap-anywhere"
+      aria-hidden="true"
+      data-testid={testId}
+    >
+      {point}
+    </p>
+  );
+  if (none)
+    return (
+      <>
+        {words}
+        <p className="m-0 text-center text-(length:--mc-text-sm) text-muted">{none}</p>
+      </>
+    );
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label={group}>
+      <Button
+        iconOnly
+        icon={<ChevronLeft size={20} />}
+        aria-label={previous}
+        shortcut="["
+        data-testid="special-previous"
+        onClick={() => onJump("previous")}
+      />
+      {words}
+      <Button
+        iconOnly
+        icon={<ChevronRight size={20} />}
+        aria-label={next}
+        shortcut="]"
+        data-testid="special-next"
+        onClick={() => onJump("next")}
+      />
+    </div>
+  );
+}
+
+/** What the keys do on any of the sliders above, once for them all. */
+const KeysLine = () => (
+  <p aria-hidden="true" className="m-0 text-(length:--mc-text-sm) text-muted">
+    On a slider: arrow keys step along it, [ and ] jump between special points, Enter says the point again.
+  </p>
+);
 
 function stopIfPlaying(graphId: string) {
   const { playing, cursor } = useGraphSound.getState();
@@ -166,11 +231,16 @@ function SoundRow({
   }
 
   return (
-    <div role="group" aria-label={`${title}, ${name}`} className="flex flex-col gap-2 border-t-2 border-border pt-3">
+    <div
+      role="group"
+      aria-label={`${title}, ${name}`}
+      className="flex flex-col gap-1 border-0 border-t border-solid border-line pt-2.5"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: color }} />
-        <span className="font-semibold">{title}</span>
+        <span className="me-auto font-semibold">{title}</span>
         <Button
+          aria-label={`${playing ? "Stop" : "Play"} ${label}`}
           icon={playing ? <Square size={20} /> : <Play size={20} />}
           disabled={!supported}
           onClick={() => {
@@ -182,7 +252,7 @@ function SoundRow({
             if (!result.ok) announce(result.message);
           }}
         >
-          {playing ? `Stop ${label}` : `Play ${label}`}
+          {playing ? "Stop" : "Play"}
         </Button>
       </div>
       <Explorer graph={graph} color={color} trace={trace} label={label} first={first} />
@@ -295,7 +365,7 @@ function Explorer({
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className="sr-only">
         {`Explore ${label}${axis === "y" ? ", bottom to top" : ""}`}
       </label>
       <input
@@ -353,22 +423,16 @@ function Explorer({
         }}
         className="mc-range"
       />
-      <p className="text-lg tabular-nums" aria-hidden="true" data-testid="graph-explore-point">
-        {point}
-      </p>
-      {special.length ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={`Special points of ${label}`}>
-          <Button icon={<ChevronLeft size={20} />} data-testid="special-previous" onClick={() => jump("previous")}>
-            Previous special point
-          </Button>
-          <Button icon={<ChevronRight size={20} />} data-testid="special-next" onClick={() => jump("next")}>
-            Next special point
-          </Button>
-        </div>
-      ) : (
-        <p className="text-sm text-muted">No intercepts or turning points in view.</p>
-      )}
-      <p id={hintId} className="text-sm text-muted">
+      <PointRow
+        point={point}
+        testId="graph-explore-point"
+        group={`Special points of ${label}`}
+        previous="Previous special point"
+        next="Next special point"
+        none={special.length ? undefined : "No intercepts or turning points in view."}
+        onJump={jump}
+      />
+      <p id={hintId} className="sr-only">
         {`Arrow keys step along ${axis} by ${stops.step}; Home and End go to the ends; Enter says the point again; [ and ] jump to the previous or next special point (an intercept or a turning point).`}
       </p>
     </div>
@@ -388,8 +452,7 @@ export function NumberLineSound({ graph }: { graph: Graph }) {
   return (
     <div className="flex flex-col gap-3" data-testid="graph-sound">
       <p className="text-sm text-muted">
-        Play a number line from left to right: a steady tone where it is shaded and a quiet hum where it is not, a
-        bright ding at a closed dot, and a hollow double blip at an open circle. The sound goes higher to the right.
+        A steady tone is shaded and a quiet hum is not. A closed dot dings; an open circle blips twice.
       </p>
       {!supported ? <p className="font-semibold">This browser can't play sounds.</p> : null}
       {rows.map((row, index) => (
@@ -402,6 +465,7 @@ export function NumberLineSound({ graph }: { graph: Graph }) {
           first={index === 0}
         />
       ))}
+      <KeysLine />
     </div>
   );
 }
@@ -427,12 +491,13 @@ function NumberLineRowSound({
     <div
       role="group"
       aria-label={`${row.title}, ${row.name}`}
-      className="flex flex-col gap-2 border-t-2 border-border pt-3"
+      className="flex flex-col gap-1 border-0 border-t border-solid border-line pt-2.5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: row.color }} />
         <span className="font-semibold">{row.title}</span>
         <Button
+          aria-label={`${playing ? "Stop" : "Play"} ${label}`}
           icon={playing ? <Square size={20} /> : <Play size={20} />}
           disabled={!supported}
           onClick={() => {
@@ -444,7 +509,7 @@ function NumberLineRowSound({
             if (!result.ok) announce(result.message);
           }}
         >
-          {playing ? `Stop ${label}` : `Play ${label}`}
+          {playing ? "Stop" : "Play"}
         </Button>
       </div>
       <p className="text-sm text-muted" data-testid="number-line-words">
@@ -551,7 +616,7 @@ function NumberLineExplorer({
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-semibold">{`Explore ${label}`}</label>
+      <label htmlFor={id} className="sr-only">{`Explore ${label}`}</label>
       <input
         id={id}
         type="range"
@@ -599,22 +664,16 @@ function NumberLineExplorer({
         }}
         className="mc-range"
       />
-      <p className="text-lg tabular-nums" aria-hidden="true" data-testid="number-line-explore-point">
-        {point}
-      </p>
-      {marks.length ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={`Dots and circles of ${label}`}>
-          <Button icon={<ChevronLeft size={20} />} data-testid="special-previous" onClick={() => jump("previous")}>
-            Previous dot or circle
-          </Button>
-          <Button icon={<ChevronRight size={20} />} data-testid="special-next" onClick={() => jump("next")}>
-            Next dot or circle
-          </Button>
-        </div>
-      ) : (
-        <p className="text-sm text-muted">No dots or circles in view.</p>
-      )}
-      <p id={hintId} className="text-sm text-muted">
+      <PointRow
+        point={point}
+        testId="number-line-explore-point"
+        group={`Dots and circles of ${label}`}
+        previous="Previous dot or circle"
+        next="Next dot or circle"
+        none={marks.length ? undefined : "No dots or circles in view."}
+        onJump={jump}
+      />
+      <p id={hintId} className="sr-only">
         {`Arrow keys step along the line by ${stops.step}; Home and End go to the ends; Enter says the place again; [ and ] jump to the previous or next dot or circle.`}
       </p>
     </div>

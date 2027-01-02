@@ -48,3 +48,22 @@ export function setEquationDraft(id: ObjectId, latex: string | null) {
     return { equationDraft: Object.keys(next).length ? next : null };
   });
 }
+
+/**
+ * A slider on a graph that is being edited moved (its strip on the board), or a value was typed there: the editor beside
+ * the graph, which holds the values until the edit is done, takes it. `widen`: a typed value past the end widens it.
+ */
+export interface EditedParameter {
+  readonly graph: ObjectId;
+  readonly name: string;
+  readonly value: number;
+  readonly widen: boolean;
+}
+const PARAMETER_EVENT = "mc-edited-parameter";
+export const sendEditedParameter = (detail: EditedParameter) =>
+  window.dispatchEvent(new CustomEvent(PARAMETER_EVENT, { detail }));
+export function onEditedParameter(take: (moved: EditedParameter) => void): () => void {
+  const on = (e: Event) => take((e as CustomEvent<EditedParameter>).detail);
+  window.addEventListener(PARAMETER_EVENT, on);
+  return () => window.removeEventListener(PARAMETER_EVENT, on);
+}

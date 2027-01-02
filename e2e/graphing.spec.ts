@@ -13,7 +13,6 @@ import {
   typeMath,
   boardPanelButton,
   openDetails,
-  chooseOption,
   openDetailsSection,
 } from "./helpers";
 
@@ -423,7 +422,8 @@ test.describe("Interactive graphing", () => {
     await expect(page.locator('[data-testid=graph-pieces] [data-line-point][data-end="open"]')).toHaveCount(1);
     await expect(details(page).getByRole("button", { name: /^Line 1: first point/ })).toHaveCount(0);
     await openDetails(page);
-    await chooseOption(details(page), "Segment 1: second point", /^Open/);
+    await details(page).getByRole("button", { name: "Segment 1: second point: closed dot" }).click();
+    await expect(details(page).getByRole("button", { name: "Segment 1: second point: open circle" })).toBeVisible();
     await expect(details(page)).toContainText("from (0, 0), open, to (2, 2), open, length");
     await expect(page.locator('[data-testid=graph-pieces] [data-line-point][data-end="open"]')).toHaveCount(2);
     await page.getByRole("button", { name: "Undo" }).click();
@@ -501,7 +501,8 @@ test.describe("Interactive graphing", () => {
     await x.fill("4");
     await x.press("Enter");
     await expect(details(page)).toContainText("Line 1, solid red, through (0, 0) and (4, 2): slope ");
-    await chooseOption(details(page), "Line 1: drawn", "Dashed");
+    await details(page).getByRole("button", { name: "Look of Line 1: red" }).click();
+    await page.getByRole("menuitemradio", { name: "Dashed line" }).click();
     await expect(details(page)).toContainText("Line 1, dashed red");
     // Lines play like functions.
     await openDetailsSection(page, "Listen and read");

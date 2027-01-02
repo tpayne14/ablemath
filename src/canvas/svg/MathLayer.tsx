@@ -20,7 +20,7 @@ import { crossingPoints, linkedFunctions, stableFunctions } from "../../doc/link
 import { pointsPlottedOn, stablePoints } from "../../doc/tablePoints";
 import { parametersFor } from "../../math/graph";
 import { showsNumberLine } from "../../math/numberLine";
-import { useCanvasEditing } from "../../ui/canvasEditing";
+import { sendEditedParameter, useCanvasEditing } from "../../ui/canvasEditing";
 import { workedLatex, workedSpeech } from "../../math/solving";
 import { describeSystem, readAloudText } from "../../doc/describe";
 import { systemDrawnLatex } from "../../doc/system";
@@ -308,11 +308,19 @@ function GraphBox({
       {graph.parameters.length ? (
         <GraphSliders
           parameters={graph.parameters}
-          // While it's edited the same sliders are in the editor's panel; these keep their room so the graph
-          // doesn't change size, but can't be used or found twice.
-          idle={editing}
-          onChange={(name, value) => onSetParameter(obj.id, name, value)}
-          onType={(name, value) => onTypeParameter(obj.id, name, value)}
+          // While it's edited the same sliders are in the editor beside it, which holds their values until it is done:
+          // these move with them, and move them.
+          editing={editing}
+          onChange={(name, value) =>
+            editing
+              ? sendEditedParameter({ graph: obj.id, name, value, widen: false })
+              : onSetParameter(obj.id, name, value)
+          }
+          onType={(name, value) =>
+            editing
+              ? sendEditedParameter({ graph: obj.id, name, value, widen: true })
+              : onTypeParameter(obj.id, name, value)
+          }
         />
       ) : null}
     </div>

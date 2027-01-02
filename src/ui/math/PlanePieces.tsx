@@ -382,6 +382,7 @@ export function PlanePieces({
       parts.push(
         <text
           key={`name-${point.id}`}
+          data-point-name=""
           x={cx + sizes.point + 4}
           y={cy - sizes.point - 4}
           fontSize={textSize}

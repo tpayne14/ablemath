@@ -240,30 +240,30 @@ The in-place math editors and their Details sections. They share the math field,
 
 ## Batch 6: Graphs, number lines and interactive graphing
 
-- [ ] **Batch 6 done** (all items ticked and its checks pass)
+- [x] **Batch 6 done** (all items ticked and its checks pass)
 
 Everything about plotting, including the full-screen graphing mode.
 **Shared:** Batch 5 math fields, `src/ui/math/*`, `src/ui/graphing/*`, mode shell (`ModeCorners`, `ModeDock`, `ModePanel`, `ModeTop`). **Depends on:** 1 to 5.
-**Check:** e2e `graphing`, `graphing-gaps`, `graph-grid`, `special-points`, `sound`, `read-aloud`, `function-row`, `link-function`, `modes`; unit `src/ui/graphing/*.test.ts`, `src/math/plot.test.ts`, `pieces`, `sonify`, `numberLine*`, `src/ui/inspector/GraphSound.test.tsx`.
+**Check:** e2e `graphing`, `graphing-gaps`, `graph-grid`, `special-points`, `sound`, `read-aloud`, `function-row`, `link-function`, `mode-flyouts`, `graphs-laptop`; unit `src/ui/graphing/*.test.ts`, `src/math/plot.test.ts`, `pieces`, `sonify`, `numberLine*`, `src/ui/inspector/GraphSound.test.tsx`.
 
-- [ ] **Graph placement and graph edit panel** · All · dock → Graph, double-click a graph · `src/ui/GraphEditPanel.tsx` · function rows, x>, y=, Listen/Stop, "Move points", sliders appear; phone centers the graph
-- [ ] **Function rows (color, solid/dashed, options menu, delete, keyboard)** · All · in graph editor · `src/ui/math/FunctionRow.tsx` · color never the only cue
-- [ ] **Sliders and exact value box** · All · graph editor and graph · `src/ui/math/GraphSliders.tsx`, `SliderRow.tsx`
-- [ ] **Graph on the board (axes, curves, points, shading)** · All · · `src/ui/math/GraphView.tsx`, `GraphPlot.tsx`, `PlanePieces.tsx`, `PiecewiseMarks.tsx` · axis numbers, sound cursor, dark theme text (a known weak spot)
-- [ ] **Number line on the board** · All · dock → Number line · `src/ui/math/NumberLineView.tsx`
-- [ ] **Details: graph functions, sliders, points** · All · Details · `src/ui/inspector/GraphEditor.tsx` · no points yet
-- [ ] **Details: graph view (range, zoom, move, Make square) and look (line width, numbers)** · All · Details · `GraphEditor.tsx`
-- [ ] **Details: graph linked items ("Unlink from graph")** · All · Details · `GraphEditor.tsx` (`GraphLinked`)
-- [ ] **Graph sounds: play each function, say each point** · All · Details → Listen · `src/ui/inspector/GraphSound.tsx`, `src/audio/graphSound.ts` · "can't play sounds", "Can't be played"
-- [ ] **Graph explorer and special points (keyboard)** · All · Details · `GraphSound.tsx` · SR
-- [ ] **Number line sounds and explorer** · All · Details · `GraphSound.tsx`
-- [ ] **Details: pieces editor for lines, segments, shading** · All · Details · `src/ui/inspector/PiecesEditor.tsx` · none-yet states, closed/open dot
-- [ ] **Details: number line pieces (points, segments, rays)** · All · Details · `PiecesEditor.tsx`
-- [ ] **Interactive graphing mode: top bar, Done, Read graph, Stop** · All · Graph menu/panel "Move points" or command · `src/ui/graphing/InteractiveGraphing.tsx`, `shell/ModeTop.tsx`, `ModeCorners.tsx` · Escape also goes back
-- [ ] **Interactive graphing dock (Select, Move and zoom, points, lines, shade, segment, ray)** · All · in the mode · `graphing/graphingTools.tsx`, `shell/ModeDock.tsx` · descriptions under tool names
-- [ ] **Interactive graphing piece options menu** · All · tap a piece or Enter · `src/ui/graphing/PieceMenu.tsx` · Closed/Open, Solid/Dashed, ends, color, delete
-- [ ] **Interactive graphing sliders panel** · All · Sliders button · `InteractiveGraphing.tsx`, `shell/ModePanel.tsx`
-- [ ] **Interactive graphing drag readout** · All · while dragging · `graphing/dragReadout.ts` · announced and shown
+- [x] **Graph placement and graph edit panel** · All · dock → Graph, double-click a graph · `src/ui/GraphEditPanel.tsx` · function rows, x>, y=, Listen/Stop, "Move points", sliders appear; phone centers the graph
+- [x] **Function rows (color with solid/dashed, keyboard, read out, delete)** · All · in graph editor · `src/ui/math/FunctionRow.tsx` · color never the only cue
+- [x] **Sliders and exact value box** · All · graph editor and graph · `src/ui/math/GraphSliders.tsx`, `SliderRow.tsx`
+- [x] **Graph on the board (axes, curves, points, shading)** · All · · `src/ui/math/GraphView.tsx`, `GraphPlot.tsx`, `PlanePieces.tsx`, `PiecewiseMarks.tsx` · axis numbers, sound cursor, dark theme text (a known weak spot)
+- [x] **Number line on the board** · All · dock → Number line · `src/ui/math/NumberLineView.tsx`
+- [x] **Details: graph functions, sliders, points** · All · Details · `src/ui/inspector/GraphEditor.tsx` · no points yet
+- [x] **Details: graph view (range, zoom, move, Make square) and look (line width, numbers)** · All · Details · `GraphEditor.tsx`
+- [x] **Details: graph linked items ("Unlink from graph")** · All · Details · `GraphEditor.tsx` (`GraphLinked`)
+- [x] **Graph sounds: play each function, say each point** · All · Details → Listen · `src/ui/inspector/GraphSound.tsx`, `src/audio/graphSound.ts` · "can't play sounds", "Can't be played"
+- [x] **Graph explorer and special points (keyboard)** · All · Details · `GraphSound.tsx` · SR
+- [x] **Number line sounds and explorer** · All · Details · `GraphSound.tsx`
+- [x] **Details: pieces editor for lines, segments, shading** · All · Details · `src/ui/inspector/PiecesEditor.tsx` · none-yet states, closed/open dot
+- [x] **Details: number line pieces (points, segments, rays)** · All · Details · `PiecesEditor.tsx`
+- [x] **Interactive graphing mode: top bar, Done, Read graph, Stop** · All · Graph menu/panel "Move points" or command · `src/ui/graphing/InteractiveGraphing.tsx`, `shell/ModeTop.tsx`, `ModeCorners.tsx` · Escape also goes back
+- [x] **Interactive graphing dock (Select, Move and zoom, points, lines, shade, segment, ray)** · All · in the mode · `graphing/graphingTools.tsx`, `shell/ModeDock.tsx` · descriptions under tool names
+- [x] **Interactive graphing piece options menu** · All · tap a piece or Enter · `src/ui/graphing/PieceMenu.tsx` · Closed/Open, Solid/Dashed, ends, color, delete
+- [x] **Interactive graphing sliders panel** · All · Sliders button · `InteractiveGraphing.tsx`, `shell/ModePanel.tsx`
+- [x] **Interactive graphing drag readout** · All · while dragging · `graphing/dragReadout.ts` · announced and shown
 
 ## Batch 7: Geometry mode
 

@@ -5,7 +5,7 @@ import { ISLAND } from "../base/styles";
 import { useShortWindow } from "./useShortWindow";
 
 /** The room the hint needs between the two ends, in rem, to sit between them; less, and it has a row of its own. */
-const BETWEEN_REM = 20;
+const BETWEEN_REM = 28;
 /** The space kept between the hint and each end, and the row's padding at both sides together, in pixels. */
 const BESIDE = 12;
 const PADDING = 24;
@@ -89,8 +89,8 @@ export function ModeTop({
       data-floating-bar=""
       // With the hint between them, the two ends get columns of the same width, so it is centered.
       style={side === null ? undefined : { gridTemplateColumns: `${side}px minmax(0, 1fr) ${side + hintInset}px` }}
-      className={`pointer-events-none relative z-[1] p-3 ${
-        side === null ? "flex flex-wrap items-start gap-x-3 gap-y-1" : "grid items-start"
+      className={`pointer-events-none relative z-[1] px-3 pt-3 pb-1 ${
+        side === null ? "flex flex-wrap items-center gap-x-3 gap-y-1" : "grid items-center"
       }`}
     >
       <h2 id={titleId} className="sr-only">
@@ -110,14 +110,15 @@ export function ModeTop({
           Editing {name}
         </p>
       </div>
-      {/* The hint's room is kept for three lines (two from tablet up), so a longer one never moves what's below. */}
+      {/* The hint's room is kept: three lines on a phone, two from tablet up, none of its own beside Done. So a longer
+          one never moves what's below. */}
       <div
         data-testid="mode-hint-area"
         style={side === null ? { paddingRight: hintInset } : undefined}
-        className={`flex min-w-0 items-center justify-center text-(length:--mc-text-sm) ${
+        className={`flex min-w-0 items-center justify-center text-(length:--mc-text-sm) leading-snug ${
           side === null
             ? "order-last min-h-[calc(3lh+0.5rem)] basis-full md:min-h-[calc(2lh+0.5rem)]"
-            : "min-h-[calc(3lh+0.5rem)] self-center"
+            : "min-h-[calc(2lh+0.5rem)]"
         }`}
       >
         {/* A solid strip the size of the words, so the hint is read on the board's own color. */}

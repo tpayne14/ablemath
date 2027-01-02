@@ -31,7 +31,8 @@ test.describe("the function row", () => {
       await expect(row.getByRole("button", { name: "Color of function 1: blue" })).toBeVisible();
       await expect(row.getByTestId("graph-function")).toBeVisible();
       await expect(row.getByRole("button", { name: "Delete function 1" })).toBeVisible();
-      await expect(row.getByRole("button", { name: "Options for function 1" })).toBeVisible();
+      await expect(row.getByRole("button", { name: "Read function 1 out" })).toBeVisible();
+      await expect(row.getByRole("button", { name: "Math keyboard for function 1" })).toBeVisible();
     };
     await parts(details(page));
     const panel = await editOnBoard(page);
@@ -82,14 +83,14 @@ test.describe("the function row", () => {
     await expect(panel.getByRole("button", { name: /^Delete function/ })).toHaveCount(0);
   });
 
-  test("a function's color is chosen from the swatch menu, and its line from the options menu", async ({ page }) => {
+  test("a function's color and its line are chosen from the swatch menu", async ({ page }) => {
     await openApp(page);
     await addWithKeyboard(page, { kind: "Graph", latex: "y=x", x: 100, y: 100 });
     await openDetails(page);
     await details(page).getByRole("button", { name: "Color of function 1: blue" }).click();
     await page.getByRole("menuitemcheckbox", { name: "red", exact: true }).click();
     await expect(details(page).getByRole("button", { name: "Color of function 1: red" })).toBeVisible();
-    await details(page).getByRole("button", { name: "Options for function 1" }).click();
+    await details(page).getByRole("button", { name: "Color of function 1: red" }).click();
     await page.getByRole("menuitemradio", { name: "Dashed line" }).click();
 
     // The same menus in the panel, kept when it closes.
@@ -98,7 +99,7 @@ test.describe("the function row", () => {
     await panel.getByRole("button", { name: "Color of function 1: red" }).click();
     await page.getByRole("menuitemcheckbox", { name: "green", exact: true }).click();
     await expect(panel).toBeVisible();
-    await panel.getByRole("button", { name: "Options for function 1" }).click();
+    await panel.getByRole("button", { name: "Color of function 1: green" }).click();
     await expect(page.getByRole("menuitemradio", { name: "Dashed line" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
     await panel.getByRole("button", { name: /^Close/ }).click();

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import type { CanvasController } from "../canvas";
 import type { ObjectId, Point } from "../doc/types";
 import { useKeyboardInset } from "./math/useKeyboardInset";
-import { areaForField, visibleBoardArea } from "./visibleBoard";
+import { areaForField, boardSides, visibleBoardArea } from "./visibleBoard";
 
 /**
  * Keeps a math field that is typed on the board, its menu and its object where they can be seen above the math
@@ -64,7 +64,9 @@ export function useKeepAboveKeyboard(options: {
         right: Math.max(here.x + el.getBoundingClientRect().width, object ? object.left + object.width : 0),
         bottom: Math.max(here.y + lower + height, object ? object.top + object.height : 0) + spare,
       };
-      const area = keyboardInset ? visibleBoardArea() : areaForField(box);
+      // The controls at the two sides don't count: what is typed lies over them, so it never jumps sideways for them.
+      const seen = keyboardInset ? visibleBoardArea() : null;
+      const area = seen ? { ...seen, ...boardSides() } : areaForField(box);
       if (area) c.bringIntoView(box, area, { zoom: false, atOnce: true });
       const now = c.toClient(position);
       setPos((was) => (Math.abs(was.x - now.x) < 0.5 && Math.abs(was.y - now.y) < 0.5 ? was : now));

@@ -54,7 +54,7 @@ test.describe("axe: no serious or critical violations", () => {
       await expectAccessible(page, testInfo, `equation-${theme}`);
       await addWithKeyboard(page, { kind: "Graph", latex: "y=mx+b", x: 300, y: 0 });
       await page.getByRole("button", { name: "Add point" }).click();
-      await expect(page.getByRole("slider", { name: /^m =/ })).toBeVisible();
+      await expect(page.getByRole("slider", { name: "m", exact: true })).toBeVisible();
       await expectAccessible(page, testInfo, `graph-${theme}`);
     });
 

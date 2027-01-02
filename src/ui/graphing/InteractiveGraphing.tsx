@@ -19,16 +19,18 @@ import type { Graph, Point, Viewport } from "../../doc/types";
 import type { Grid } from "../../math/pieces";
 import { showsNumberLine } from "../../math/numberLine";
 import { useMediaQuery, useSettings } from "../../settings/settings";
-import { Button } from "../base";
+import { Button, focusQuietly } from "../base";
+import { MODE_CARD } from "../base/styles";
 import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem, type ModeTool } from "../shell/ModeDock";
 import { ModePanel } from "../shell/ModePanel";
 import { ModeTop } from "../shell/ModeTop";
 import { useDrawerInset } from "../shell/useDrawerInset";
 import { FocusFrame } from "../shell/FocusFrame";
-import { FLYOUT_HINT } from "../hints";
+import { FLYOUT_HINT, type Hint } from "../hints";
 import { KeyHint } from "../shell/KeyHint";
 import { SliderRow } from "../math/SliderRow";
+import { EquationView } from "../math/EquationView";
 import { GraphView } from "../math/GraphView";
 import { gridSpacing } from "../math/gridSteps";
 import { numberLineGeometry, numberLineRowsFor, numberLineSteps } from "../math/numberLineGeometry";
@@ -64,17 +66,24 @@ import {
   type PieceTool,
   type Pieces,
 } from "./pieceEdits";
+import type { MenuRoom } from "./menuPlace";
 import { PieceMenu, type Spot } from "./PieceMenu";
 import { takesText } from "../keys";
 import { graphingCommand } from "../../voice/graphingCommands";
 import { setModeCommands, type ModeCommands } from "../../voice/voice";
+
+const ON_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** A press that moves less than this (screen pixels) is a tap. */
 const TAP_SLOP = 6;
 /** How big each piece's grab spot is on screen, in pixels (a comfortable touch target). */
 const HANDLE = 44;
 /** Room around the enlarged graph, in pixels. */
-const MARGIN = 16;
+const MARGIN = 12;
+/** What the Sliders panel takes at the right, with the space beside it. */
+const SLIDERS_ROOM = 312;
+/** How round the graph's card is, on screen (`--mc-radius-lg`). */
+const CARD_RADIUS = 16;
 /** Room kept clear around the pointer or finger for the coordinates shown while dragging, in pixels. */
 const POINTER_ROOM = 22;
 
@@ -249,6 +258,7 @@ export function InteractiveGraphing({
   } | null>(null);
   const [liveView, setLiveView] = useState<Viewport | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string; part?: Part } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const plot = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement | null>(null);
@@ -262,6 +272,7 @@ export function InteractiveGraphing({
     return () => clearTimeout(timer);
   }, []);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const [modeWidth, setModeWidth] = useState(() => window.innerWidth);
   const [plotSize, setPlotSize] = useState({ width: 0, height: 0 });
   const name = displayName(graph);
   const view = liveView ?? graph.viewport;
@@ -280,27 +291,14 @@ export function InteractiveGraphing({
     };
     const a = observe(stage.current, setStageSize);
     const b = observe(plot.current, setPlotSize);
+    const c = observe(root.current, (s) => setModeWidth(s.width));
     return () => {
       a();
       b();
+      c();
     };
   }, []);
 
-  // The board zooms to this graph so it lies under its card (the stage's size fits it the same way), and goes
-  // back to where it was when this closes.
-  useEffect(() => {
-    const board = document.getElementById("canvas-region")?.getBoundingClientRect();
-    const area = stage.current?.getBoundingClientRect();
-    if (!board || !area || !stageSize.width) return;
-    canvas.current?.zoomToObject(graph.id, {
-      margin: {
-        left: area.left - board.left + MARGIN,
-        right: board.right - area.right + MARGIN,
-        top: area.top - board.top + MARGIN,
-        bottom: board.bottom - area.bottom + MARGIN,
-      },
-    });
-  }, [canvas, graph.id, stageSize.width, stageSize.height]);
   useEffect(
     () => () => {
       canvas.current?.restoreView();
@@ -315,10 +313,31 @@ export function InteractiveGraphing({
       ? numberLineRow(graphTextSize(graph))
       : 0;
   const content = { width: graph.size.width, height: graph.size.height + extraRow };
-  const scale = Math.max(
-    0.1,
-    Math.min((stageSize.width - 2 * MARGIN) / content.width, (stageSize.height - 2 * MARGIN) / content.height),
-  );
+  const fit = (width: number) =>
+    Math.max(0.1, Math.min((width - 2 * MARGIN) / content.width, (stageSize.height - 2 * MARGIN) / content.height));
+  const scale = fit(stageSize.width);
+  // The Sliders panel stands at the right. Where the graph, in the middle, leaves it that room, nothing moves for it;
+  // where it doesn't, the graph gives it its side.
+  const besideSliders = (modeWidth - content.width * fit(modeWidth)) / 2 >= SLIDERS_ROOM + MARGIN;
+  // On a phone it stands a little higher than the middle: a piece's options then have room under it.
+  const lift = phone ? Math.max(0, stageSize.height - content.height * scale) / 6 : 0;
+  const slidersInset = graph.parameters.length && slidersOpen && !phone && !besideSliders ? SLIDERS_ROOM : 0;
+
+  // The board zooms to this graph so it lies under its card (the stage's size fits it the same way), and goes
+  // back to where it was when this closes.
+  useEffect(() => {
+    const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+    const area = stage.current?.getBoundingClientRect();
+    if (!board || !area || !stageSize.width) return;
+    canvas.current?.zoomToObject(graph.id, {
+      margin: {
+        left: area.left - board.left + MARGIN,
+        right: board.right - area.right + MARGIN,
+        top: area.top - board.top + MARGIN,
+        bottom: board.bottom - area.bottom + MARGIN + 2 * lift,
+      },
+    });
+  }, [canvas, graph.id, stageSize.width, stageSize.height, lift]);
 
   // ------------------------------------------------------------ where things are
 
@@ -431,6 +450,21 @@ export function InteractiveGraphing({
     };
   };
   const selected = menu ? menu.ids.map((id) => findPiece(pieces, id)).filter((p): p is Piece => p !== null) : [];
+
+  /** Where a piece's options may go: round the graph, clear of the top row, the tools, the panel and the corners. */
+  const menuRoom = (): MenuRoom | null => {
+    const card = plot.current?.getBoundingClientRect();
+    const area = stage.current?.getBoundingClientRect();
+    const dock = sidebar.current?.getBoundingClientRect();
+    const mode = root.current?.getBoundingClientRect();
+    if (!card?.width || !area || !dock || !mode) return null;
+    const blocks = [...root.current!.querySelectorAll('[data-testid="graph-sliders"], [data-mode-corners] > *')];
+    return {
+      card,
+      bounds: { left: mode.left + 8, right: mode.right - 8, top: area.top + 4, bottom: dock.top - 8 },
+      blocks: blocks.map((b) => b.getBoundingClientRect()),
+    };
+  };
 
   /** The pieces wholly inside a box on screen, from one corner to the other: all their points and ends. */
   const inBox = (a: { x: number; y: number }, b: { x: number; y: number }): Piece[] => {
@@ -776,7 +810,7 @@ export function InteractiveGraphing({
   // Starts on the chosen tool, and gives focus back where it was when it closes.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    sidebar.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+    focusQuietly(sidebar.current?.querySelector<HTMLElement>("[aria-pressed=true]"));
     announce(
       `Interactive graphing for ${name}. Drag a piece from the sidebar onto the graph, or tap one and then tap the graph. Press Escape when you're done.`,
     );
@@ -861,17 +895,25 @@ export function InteractiveGraphing({
       : drag.kind === "box" || drag.overSidebar || drag.current.list === "shadedRegions"
         ? null
         : { original: drag.original, current: drag.current, part: drag.part };
-  const bubble =
-    drag?.kind === "move" && drag.moved && drag.overSidebar ? "Let go to remove it" : holding && readoutText(holding);
-  const hint = holding
+  // Over the dock it says nothing: the dock itself does.
+  const bubble = holding && readoutText(holding);
+  const hint: Hint = holding
     ? drag?.free
-      ? "Snapping is off while Ctrl is held: it goes just where you let go."
-      : "Hold Ctrl (⌘ on a Mac) while dragging to place it between gridlines."
+      ? [{ text: "Snapping is off: it goes just where you let go" }]
+      : touchOnly
+        ? [{ text: "It snaps to the gridlines" }]
+        : [{ key: ON_MAC ? "⌘" : "Ctrl", text: "places it between the gridlines" }]
     : tool === "pan"
-      ? "Drag the graph to move its view. Pinch or scroll to zoom."
+      ? [{ text: "Drag to move the view" }, { text: "pinch or scroll to zoom" }]
       : isPieceTool(tool)
-        ? `Tap the graph to place a ${tools.find((t) => t.tool === tool)!.label.toLowerCase()}, or drag it from the tools below.`
-        : "Drag a piece onto the graph from below. Drag it to move it, tap it for options, or drag a box around several.";
+        ? [{ text: tools.find((t) => t.tool === tool)?.place ?? "" }]
+        : allPieces(pieces).length
+          ? [
+              { text: "Drag a piece to move it" },
+              { text: "tap it to change it" },
+              { text: "drag a box around several" },
+            ]
+          : [{ text: `Choose a point or a ${numberLine ? "segment" : "line"} below, then tap the graph` }];
 
   // The coordinates go beside what's held, never over it, nor under the pointer
   // (see dragReadout.ts): placed here, once their size is known, before they're painted.
@@ -900,8 +942,9 @@ export function InteractiveGraphing({
         const local = toLocal(p);
         return { x: box.left + local.left * k, y: box.top + local.top * k };
       };
-      // The graph's own numbers are better left uncovered too, where there's room.
-      const numbers = plot.current?.querySelectorAll("[data-axis-number], [data-testid=number-line] text") ?? [];
+      // The graph's own numbers and its points' names are better left uncovered too, where there's room.
+      const numbers =
+        plot.current?.querySelectorAll("[data-axis-number], [data-point-name], [data-testid=number-line] text") ?? [];
       const avoid = [...numbers].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
       place = placeHeldReadout(
         holding,
@@ -956,7 +999,7 @@ export function InteractiveGraphing({
   };
   const toolButtonProps = (t: GraphingTool, label: string, hint: string) => ({
     "data-graphing-tool": t,
-    title: `${label}: ${hint}`,
+    title: hint ? `${label}: ${hint}` : label,
     onPointerDown: (e: React.PointerEvent) => onToolPointerDown(e, t),
     onContextMenu: (e: React.MouseEvent) => {
       if (e.ctrlKey) e.preventDefault();
@@ -995,6 +1038,7 @@ export function InteractiveGraphing({
 
   return (
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -1003,8 +1047,8 @@ export function InteractiveGraphing({
       className="absolute inset-y-0 start-0 z-(--mc-z-dialog) flex flex-col text-fg"
       style={{ right: drawerInset }}
     >
-      {/* The rest of the board, dimmed. The zoom below puts this graph under its card. */}
-      <FocusFrame id={graph.id} canvas={canvas} onDone={onClose} catchPresses={false} />
+      {/* The rest of the board, veiled. The zoom below puts this graph under its card. */}
+      <FocusFrame id={graph.id} canvas={canvas} onDone={onClose} catchPresses={false} radius={CARD_RADIUS} />
       <ModeTop
         titleId={titleId}
         heading={
@@ -1016,11 +1060,8 @@ export function InteractiveGraphing({
         name={name}
         onDone={onClose}
         doneProps={{ "data-graphing-done": "" }}
-        // The Sliders panel takes the right side of the graph's room: the hint is centered over what's left.
-        hintInset={graph.parameters.length && slidersOpen && !phone ? 312 : 0}
-        hint={
-          <KeyHint hint={[{ text: hint }, ...(flyoutOpen && !touchOnly ? FLYOUT_HINT : [])]} testId="graphing-hint" />
-        }
+        hintInset={slidersInset}
+        hint={<KeyHint hint={[...hint, ...(flyoutOpen && !touchOnly ? FLYOUT_HINT : [])]} testId="graphing-hint" />}
         actionsLabel="Read aloud and voice"
         actions={
           <>
@@ -1056,13 +1097,20 @@ export function InteractiveGraphing({
         {/* Voice input's pill floats at the bottom of the graph's area, so the graph never moves for it. */}
         <VoiceStrip className="absolute inset-x-0 bottom-0 z-10 pb-2" />
         {graph.parameters.length && slidersOpen ? (
-          <div className={`pointer-events-none absolute z-[3] ${phone ? "inset-x-3 top-0" : "end-3 top-0 w-[300px]"}`}>
+          <div
+            // Beside the graph, or over it on a phone, in a row of its own: never on the graph.
+            className={`pointer-events-none z-[3] ${phone ? "shrink-0 px-3 pt-1" : "absolute end-3 top-1 w-[300px]"}`}
+          >
             <ModePanel
               title={
-                <>
+                <span className="flex min-w-0 items-baseline gap-2">
                   Sliders
-                  {graph.functions[0]?.latex ? <> · {graph.functions[0].latex.replace(/\\/g, "")}</> : null}
-                </>
+                  {graph.functions[0]?.latex ? (
+                    <span className="truncate text-(length:--mc-text-base) text-fg">
+                      <EquationView latex={graph.functions[0].latex} fontSize="1.1em" />
+                    </span>
+                  ) : null}
+                </span>
               }
               testId="graph-sliders"
               onClose={() => setSlidersOpen(false)}
@@ -1081,31 +1129,34 @@ export function InteractiveGraphing({
         ) : null}
         <div
           ref={stage}
-          // The Sliders panel takes the stage's right side while it is open, so it never covers the graph.
-          style={{ marginRight: graph.parameters.length && slidersOpen && !phone ? 312 : 0 }}
-          className="relative min-h-0 min-w-0 flex-1 overflow-hidden"
+          style={{ marginRight: slidersInset }}
+          className="relative min-h-0 min-w-0 flex-1"
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
         >
           <div
-            className="absolute transition-opacity duration-300"
+            // Once it shows, it glides to a new place (a panel opening); before that it is put there at once.
+            className={`absolute duration-300 ease-(--mc-ease) ${MODE_CARD} ${
+              settled ? "transition-[opacity,left,top]" : "transition-opacity"
+            }`}
             style={{
               opacity: settled ? 1 : 0,
               width: content.width * scale,
               height: content.height * scale,
               left: Math.max(MARGIN, (stageSize.width - content.width * scale) / 2),
-              top: Math.max(MARGIN, (stageSize.height - content.height * scale) / 2),
+              top: Math.max(MARGIN, (stageSize.height - content.height * scale) / 2 - lift),
             }}
           >
             <div
               data-testid="graphing-card"
-              className={`flex flex-col rounded-md bg-white shadow-md ${dark ? "mc-embed-dark" : ""}`}
+              className={`flex flex-col overflow-clip bg-white ${dark ? "mc-embed-dark" : ""}`}
               style={{
                 width: content.width,
                 height: content.height,
                 transform: `scale(${scale})`,
                 transformOrigin: "0 0",
+                borderRadius: CARD_RADIUS / scale,
                 color: "#1e1e1e",
               }}
             >
@@ -1114,6 +1165,7 @@ export function InteractiveGraphing({
                 tabIndex={-1}
                 role="group"
                 data-testid="graphing-plot"
+                data-mode-plot=""
                 aria-label={`${name}. ${isPieceTool(tool) ? "Press Enter to place one in the middle." : ""}`}
                 className={`relative min-h-0 flex-1 outline-none ${tool === "pan" ? "cursor-grab" : isPieceTool(tool) ? "cursor-crosshair" : ""}`}
                 style={{ touchAction: "none", ["--mc-handle-ring" as string]: `${3 / scale}px` }}
@@ -1237,8 +1289,10 @@ export function InteractiveGraphing({
             onFlyoutChange={setFlyoutOpen}
             navRef={sidebar}
             navProps={{ "data-removing": drag?.kind === "move" && drag.overSidebar ? "" : undefined }}
-            className={
-              drag?.kind === "move" && drag.moved ? "outline-4 -outline-offset-4 outline-danger outline-dashed" : ""
+            drop={
+              drag?.kind === "move" && drag.moved
+                ? { label: drag.overSidebar ? "Let go to remove it" : "Drop here to remove", over: drag.overSidebar }
+                : null
             }
           />
         </ModeDockRow>
@@ -1269,6 +1323,9 @@ export function InteractiveGraphing({
           selected={selected}
           pieces={pieces}
           anchor={menu.anchor}
+          room={menuRoom}
+          phone={phone}
+          dark={dark}
           onChange={(change) =>
             save(
               withPieces(

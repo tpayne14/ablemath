@@ -25,13 +25,15 @@ export function visibleBoardArea(): PixelRect | null {
   // zoom bar and the undo bar at the left and right edges take it off that side (so the area does not depend on
   // where the thing to be shown is, and the view cannot go back and forth).
   const third = board.width / 3;
+  const foot = screenFoot();
   for (const box of bottomControls()) {
-    if (box.top <= top) continue;
+    // One that a math keyboard lies over is put away meanwhile: it takes no room.
+    if (box.top <= top || box.bottom > foot + GAP) continue;
     if (box.right <= board.left + third) left = Math.max(left, box.right + GAP);
     else if (box.left >= board.right - third) right = Math.min(right, box.left - GAP);
     else bottom = Math.min(bottom, box.top - GAP);
   }
-  return { left, top, right, bottom: Math.max(top, Math.min(bottom, screenFoot())) };
+  return { left, top, right, bottom: Math.max(top, Math.min(bottom, foot)) };
 }
 
 /** The lowest a thing can reach on screen and be seen: above the math keyboard (either one) and the device's own. */

@@ -11,8 +11,9 @@ export const DONE_INSET = 12;
 export const DONE_ROOM = 48 + DONE_INSET;
 
 /**
- * What surrounds an object being edited in place (Phase 1, 1.3): the rest of the board dimmed, a press on
- * the dimmed part leaving, and Done in the board's top left corner at every screen size, with a hint beside
+ * What surrounds an object being edited in place (Phase 1, 1.3): the rest of the board under a veil of its own color
+ * (`--mc-veil`), so it is still there but asks for nothing; a press on
+ * the veil leaving, and Done in the board's top left corner at every screen size, with a hint beside
  * it. The object itself is left undimmed and takes the pointer: only four strips around it catch presses.
  *
  * It lies over the board (`area`: the board's client box, read each frame) and follows the object as the
@@ -25,6 +26,7 @@ export function FocusFrame({
   onDone,
   compact,
   catchPresses = true,
+  radius = 0,
 }: {
   id: ObjectId;
   /** "Quadrilateral ABCD": the hint says "Editing the …". Left out, there is no Done: the editor has its own. */
@@ -35,6 +37,8 @@ export function FocusFrame({
   compact?: boolean;
   /** A press on the dimmed board finishes (default). Off, the editor over it takes the press itself. */
   catchPresses?: boolean;
+  /** How round the corners left clear are, in screen pixels: the card's over the object. */
+  radius?: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const strips = useRef<(HTMLDivElement | null)[]>([]);
@@ -82,12 +86,12 @@ export function FocusFrame({
 
   return (
     <div ref={root} data-testid="focus-frame" data-anim="fade" className="pointer-events-none fixed z-0">
-      {/* The dim: a shadow thrown outward from the object's box, so the object stays clear. */}
+      {/* The veil: a shadow thrown outward from the object's box, so the object stays clear. */}
       <div
         ref={hole}
         aria-hidden="true"
         className="absolute"
-        style={{ boxShadow: "0 0 0 100vmax color-mix(in srgb, var(--mc-fg) 45%, transparent)" }}
+        style={{ boxShadow: "0 0 0 100vmax var(--mc-veil)", borderRadius: radius }}
       />
       {[0, 1, 2, 3].map((i) => (
         <div

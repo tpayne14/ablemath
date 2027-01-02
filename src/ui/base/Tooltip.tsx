@@ -11,6 +11,7 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
+import { focusedQuietly } from "./quietFocus";
 
 export type TooltipProps = {
   /** The control's name, as in its aria-label ("Pen"). */
@@ -196,6 +197,7 @@ function TooltipWithWords({ label, shortcut, placement = "top", children }: Tool
     },
     onFocus: (e: FocusEvent<HTMLElement>) => {
       call(child.onFocus, e);
+      if (focusedQuietly()) return;
       let visible = true;
       try {
         visible = e.currentTarget.matches(":focus-visible");

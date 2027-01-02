@@ -979,7 +979,8 @@ export function TileMode({ mat, link, actions, dark, onClose, canvas, read, hist
             <div
               ref={cardRef}
               data-testid="tile-card"
-              className={`relative mx-auto rounded-md bg-white shadow-md ${dark ? "mc-embed-dark" : ""}`}
+              // In the dark themes it is drawn inverted, where a shadow would glow.
+              className={`relative mx-auto rounded-md bg-white ${dark ? "mc-embed-dark" : "shadow-(--mc-shadow)"}`}
               style={{ width: cardW, height: cardH, color: "#1e1e1e" }}
             >
               <svg

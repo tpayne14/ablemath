@@ -6,6 +6,8 @@ export const FIELD_LOOK = FIELD;
 /** Where the field sits: at least --mc-size-target tall, padded. Add a width. */
 export const FIELD_SIZE = "min-h-(--mc-size-target) px-3 py-1";
 const INPUT = `${FIELD_SIZE} w-full ${FIELD_LOOK}`;
+/** A short box among others: no arrows of its own, which would take the room of the number. */
+const COMPACT_INPUT = `mc-compact-input min-h-(--mc-size-target) w-full min-w-0 px-1 py-1 text-center tabular-nums ${FIELD_LOOK}`;
 
 /**
  * A field whose value only reaches the document when the student finishes
@@ -31,15 +33,20 @@ function useCommitted(value: string, commit: (draft: string) => void) {
 interface FieldShellProps {
   label: string;
   hint?: string;
+  /** The label is for screen readers: what stands beside the box says it to everyone else. */
+  labelHidden?: boolean;
   children: (ids: { inputId: string; hintId?: string }) => ReactNode;
 }
 
-function FieldShell({ label, hint, children }: FieldShellProps) {
+function FieldShell({ label, hint, labelHidden, children }: FieldShellProps) {
   const inputId = useId();
   const hintId = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-(length:--mc-text-sm) leading-tight font-medium text-fg">
+      <label
+        htmlFor={inputId}
+        className={labelHidden ? "sr-only" : "text-(length:--mc-text-sm) leading-tight font-medium text-fg"}
+      >
         {label}
       </label>
       {children({ inputId, hintId: hint ? hintId : undefined })}
@@ -64,6 +71,8 @@ export function TextField(props: {
   maxLength?: number;
   /** Can be reached and read, not typed in. */
   readOnly?: boolean;
+  /** One of several short boxes in a row: its label is for screen readers, and what is in it is centered. */
+  compact?: boolean;
 }) {
   const field = useCommitted(props.value, props.onCommit);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -77,13 +86,13 @@ export function TextField(props: {
     }
   };
   return (
-    <FieldShell label={props.label} hint={props.hint}>
+    <FieldShell label={props.label} hint={props.hint} labelHidden={props.compact}>
       {({ inputId, hintId }) => (
         <input
           id={inputId}
           ref={props.inputRef}
           type="text"
-          className={INPUT}
+          className={props.compact ? COMPACT_INPUT : INPUT}
           maxLength={props.maxLength}
           readOnly={props.readOnly}
           placeholder={props.placeholder}
@@ -143,6 +152,8 @@ export function NumberField(
     step?: number;
     hint?: string;
     inputRef?: (el: HTMLInputElement | null) => void;
+    /** One of several short boxes in a row: its label is for screen readers, and what is in it is centered. */
+    compact?: boolean;
   } & Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode">,
 ) {
   const shown = String(Math.round(props.value * 100) / 100);
@@ -151,14 +162,14 @@ export function NumberField(
     if (draft.trim() !== "" && Number.isFinite(n)) props.onCommit(n);
   });
   return (
-    <FieldShell label={props.label} hint={props.hint}>
+    <FieldShell label={props.label} hint={props.hint} labelHidden={props.compact}>
       {({ inputId, hintId }) => (
         <input
           id={inputId}
           ref={props.inputRef}
           type="number"
           inputMode={props.inputMode ?? "decimal"}
-          className={INPUT}
+          className={props.compact ? COMPACT_INPUT : INPUT}
           min={props.min}
           max={props.max}
           step={props.step ?? 1}

@@ -51,17 +51,22 @@ export const BarDivider = ({ className = "" }: { className?: string }) => (
 /** How wide a row of things is when nothing in it is squeezed or wrapped, with `gap` between them. */
 function naturalWidth(row: HTMLElement | null, gap: number): number {
   const things = ([...(row?.children ?? [])] as HTMLElement[]).filter((el) => el.offsetWidth > 0);
-  return things.reduce((n, el, i) => {
+  // Those that share out a row of their own now are measured at their own width, so the bar can go back to one row.
+  for (const el of things) el.style.flex = "none";
+  const width = things.reduce((n, el, i) => {
     const { marginLeft, marginRight } = getComputedStyle(el);
     return n + el.offsetWidth + (parseFloat(marginLeft) || 0) + (parseFloat(marginRight) || 0) + (i ? gap : 0);
   }, 0);
+  for (const el of things) el.style.flex = "";
+  return width;
 }
 
 /**
  * The one bar every math editor has under it (a formula, a system, the calculator, a table, grid math): what is hard to
  * type, then what belongs to that editor (`more`), then Done at its end. Where that is wider than the screen it is two
  * rows: Done goes up to the end of the first, so it is always in the same place and in sight, and `more` shares out the
- * second. With the largest buttons on a phone, where the first would not fit either, its buttons wrap.
+ * second. On a phone, where Done doesn't fit beside the keys, it ends the second row; and with the largest buttons,
+ * where no row fits, they wrap.
  * Pressing it never takes the focus from the field.
  */
 export function EditorBar({
@@ -88,7 +93,7 @@ export function EditorBar({
   const first = useRef<HTMLDivElement>(null);
   const second = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<"row" | "rows" | "wrap">("row");
+  const [fit, setFit] = useState<"row" | "rows" | "foot" | "wrap">("row");
   // Measured from the buttons themselves, so it holds for every button size, text size and number of actions.
   useLayoutEffect(() => {
     const measure = () => {
@@ -103,7 +108,15 @@ export function EditorBar({
       // The line between two parts, with its margins and a gap on each side.
       const line = 5 + 2 * gap;
       const top = keys + (done ? line + done : 0);
-      setFit(top + (own ? line + own : 0) <= room ? "row" : top <= room ? "rows" : "wrap");
+      setFit(
+        top + (own ? line + own : 0) <= room
+          ? "row"
+          : top <= room
+            ? "rows"
+            : own && done && keys <= room && own + line + done <= room
+              ? "foot"
+              : "wrap",
+      );
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -137,7 +150,7 @@ export function EditorBar({
           className={
             fit === "wrap"
               ? "contents"
-              : `flex min-w-0 items-center *:shrink-0 ${gap} ${fit === "rows" ? "flex-1" : ""}`
+              : `flex min-w-0 items-center *:shrink-0 ${gap} ${fit === "rows" ? "flex-1" : fit === "foot" ? "basis-full justify-between" : ""}`
           }
         >
           {children}
@@ -147,7 +160,13 @@ export function EditorBar({
             {fit === "row" ? <BarDivider /> : null}
             <div
               ref={second}
-              className={`flex items-center ${gap} ${fit === "row" ? "*:shrink-0" : "order-last basis-full flex-wrap border-0 border-t border-solid border-line pt-(--mc-inset) *:flex-1"}`}
+              className={`flex items-center ${gap} ${
+                fit === "row"
+                  ? "*:shrink-0"
+                  : fit === "foot"
+                    ? "min-w-0 flex-1 *:flex-1"
+                    : "order-last basis-full flex-wrap border-0 border-t border-solid border-line pt-(--mc-inset) *:flex-1"
+              }`}
             >
               {more}
             </div>

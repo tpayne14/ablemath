@@ -11,7 +11,11 @@ import { functionProblem, parametersFor } from "../math/graph";
 import { showsNumberLine } from "../math/numberLine";
 import { ADD_FUNCTION_EVENT } from "../voice/voice";
 import { Button, CloseButton } from "./base";
-import { startEditing, stopEditing } from "./canvasEditing";
+import { POPUP } from "./base/styles";
+import { useMediaQuery } from "../settings/settings";
+import { useKeyboardInset } from "./math/useKeyboardInset";
+import { screenFoot } from "./visibleBoard";
+import { onEditedParameter, startEditing, stopEditing } from "./canvasEditing";
 import { GAP, makeRoom, placePanel, type Box, type Side } from "./panelPlacement";
 import { FunctionRow } from "./math/FunctionRow";
 import { SliderRow } from "./math/SliderRow";
@@ -32,12 +36,13 @@ export interface GraphEditPanelProps {
 
 /**
  * The part of the screen the panel may use: the canvas, between the toolbars
- * along its top and the zoom and undo buttons along its bottom.
+ * along its top and the zoom and undo buttons along its bottom, above the math keyboard. On a phone it lies over the
+ * buttons along the bottom, which are of no use meanwhile.
  */
-function editingArea(): Box {
+function editingArea(phone: boolean): Box {
   const region = document.getElementById("canvas-region")?.getBoundingClientRect();
   // The top bar sits above the board; the tools float over its top edge, so those are what to clear.
-  const top = document.querySelector("[data-canvas-bar=tools]")?.getBoundingClientRect();
+  const top = document.querySelector(`[data-canvas-bar=${phone ? "top" : "tools"}]`)?.getBoundingClientRect();
   const bottom = document.querySelector("[data-canvas-bar=bottom]")?.getBoundingClientRect();
   // An open drawer covers the board's right edge: the panel stays clear of it.
   const drawerLeft = Math.min(
@@ -47,9 +52,17 @@ function editingArea(): Box {
     left: (region?.left ?? 0) + GAP,
     top: Math.max(region?.top ?? 0, top?.bottom ?? 0) + GAP,
     right: Math.min(region?.right ?? window.innerWidth, drawerLeft) - GAP,
-    bottom: Math.min(region?.bottom ?? window.innerHeight, bottom?.top ?? Number.POSITIVE_INFINITY) - GAP,
+    bottom: phone
+      ? screenFoot()
+      : Math.min(
+          Math.min(region?.bottom ?? window.innerHeight, bottom?.top ?? Number.POSITIVE_INFINITY) - GAP,
+          screenFoot(),
+        ),
   };
 }
+
+/** The most of a phone's screen the panel takes: its rows scroll in it, and the graph keeps the rest. */
+const PHONE_SHARE = 0.6;
 
 /**
  * Pressing a row's buttons or Move points keeps focus where it is
@@ -60,7 +73,8 @@ const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
 
 /**
  * Edits a graph right on the board: its functions as math fields just above it
- * (below it if there's no room), plotted as they're typed. Meanwhile the graph
+ * (below it if there's no room; on a phone along the bottom of the screen, with the graph filling what is above), plotted
+ * as they're typed. Meanwhile the graph
  * takes the pointer, so its points can be dragged. Enter, Escape, Done or
  * clicking away finishes; the change is one undo step.
  */
@@ -120,6 +134,16 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
   // that frame is drawn), so a row being added or removed never shows it for a
   // frame at its old place with its new size.
   const side = useRef<Side | null>(null);
+  const phone = useMediaQuery("(width < 48rem)");
+  const keyboard = useKeyboardInset();
+  // On a phone the board zooms to the graph, and goes back when it's done (Interactive graphing does that itself).
+  const zoomedTo = useRef(false);
+  useEffect(
+    () => () => {
+      if (zoomedTo.current) canvas.current?.restoreView();
+    },
+    [canvas],
+  );
   useLayoutEffect(() => {
     let frame = 0;
     let wantRoom = true;
@@ -127,6 +151,35 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
       const view = canvas.current;
       const el = panel.current;
       if (!view || !el) return;
+      const area = editingArea(phone);
+      const put = (left: number, top: number) => {
+        const [x, y] = [`${Math.round(left)}px`, `${Math.round(top)}px`];
+        if (el.style.left !== x) el.style.left = x;
+        if (el.style.top !== y) el.style.top = y;
+        // Drawn only once it has its place: until then it would be a frame at the top left of the screen.
+        el.style.visibility = "visible";
+      };
+      // Never taller than the room there is: its rows scroll.
+      const most = `${Math.floor((area.bottom - area.top) * (phone ? PHONE_SHARE : 1))}px`;
+      if (el.style.maxHeight !== most) el.style.maxHeight = most;
+      if (phone) {
+        const top = area.bottom - el.offsetHeight;
+        put((area.left + area.right - el.offsetWidth) / 2, top);
+        const board = document.getElementById("canvas-region")?.getBoundingClientRect();
+        if (wantRoom && board) {
+          zoomedTo.current = true;
+          view.zoomToObject(graph.id, {
+            margin: {
+              left: area.left - board.left,
+              right: board.right - area.right,
+              top: area.top - board.top,
+              bottom: board.bottom - top + GAP,
+            },
+          });
+        }
+        wantRoom = false;
+        return;
+      }
       const zoom = view.getZoom();
       const corner = view.toClient(graph.position);
       const object = {
@@ -136,50 +189,23 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
         bottom: corner.y + graph.size.height * zoom,
       };
       const size = { width: el.offsetWidth, height: el.offsetHeight };
-      const area = editingArea();
       let placed = placePanel(object, size, area, side.current);
-      // On a phone the graph is centered across the screen while it's edited, not left where it was.
-      const centering = wantRoom && window.matchMedia("(width < 48rem)").matches;
-      const toCenter = (left: number, right: number) =>
-        centering && right - left <= area.right - area.left ? (area.left + area.right) / 2 - (left + right) / 2 : 0;
-      let centered = false;
       if (!placed.clear && wantRoom) {
         const room = makeRoom(object, size, area);
         if (room) {
           // Where the graph will be: the board only reports its new view on its next render.
-          const moved = (x: number, y: number, dx: number) => ({
-            x: room.around.x + (x - room.around.x) * room.scale + dx,
+          const moved = (x: number, y: number) => ({
+            x: room.around.x + (x - room.around.x) * room.scale + room.dx,
             y: room.around.y + (y - room.around.y) * room.scale + room.dy,
           });
-          const first = [moved(object.left, object.top, room.dx), moved(object.right, object.bottom, room.dx)];
-          const dx = room.dx + toCenter(first[0]!.x, first[1]!.x);
-          view.setZoom(zoom * room.scale, room.around, { x: dx, y: room.dy });
-          const [from, to] = [moved(object.left, object.top, dx), moved(object.right, object.bottom, dx)];
+          view.setZoom(zoom * room.scale, room.around, { x: room.dx, y: room.dy });
+          const [from, to] = [moved(object.left, object.top), moved(object.right, object.bottom)];
           placed = placePanel({ left: from.x, top: from.y, right: to.x, bottom: to.y }, size, area, side.current);
-          centered = true;
-        }
-      }
-      if (!centered) {
-        const dx = toCenter(object.left, object.right);
-        if (Math.abs(dx) > 1) {
-          view.setZoom(
-            zoom,
-            { x: (object.left + object.right) / 2, y: (object.top + object.bottom) / 2 },
-            { x: dx, y: 0 },
-          );
-          placed = placePanel(
-            { ...object, left: object.left + dx, right: object.right + dx },
-            size,
-            area,
-            side.current,
-          );
         }
       }
       wantRoom = false;
       side.current = placed.side;
-      el.style.transform = `translate(${Math.round(placed.box.left)}px, ${Math.round(placed.box.top)}px)`;
-      // Drawn only once it has its place: until then it would be a frame at the top left of the screen.
-      el.style.visibility = "visible";
+      put(placed.box.left, placed.box.top);
     };
     const everyFrame = () => {
       place();
@@ -209,7 +235,8 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
       resized.disconnect();
       window.removeEventListener("resize", onWindowResize);
     };
-  }, [canvas, graph.position, graph.size]);
+    // The keyboard coming or going changes the room there is.
+  }, [canvas, graph.id, graph.position, graph.size, phone, keyboard]);
 
   // "plot …" said in one of the fields adds the function as a new row, to check.
   useEffect(() => {
@@ -297,6 +324,21 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
     setMoved((all) => ({ ...all, [p.name]: next }));
   };
 
+  // The sliders on the graph itself are the same ones: what is moved there is moved here.
+  const take = useRef(setParameter);
+  useEffect(() => {
+    take.current = setParameter;
+  });
+  useEffect(
+    () =>
+      onEditedParameter((e) => {
+        const p = e.graph === graph.id ? latest.current.parameters.find((x) => x.name === e.name) : undefined;
+        if (p) take.current(p, e.value, e.widen);
+      }),
+    [graph.id],
+  );
+
+  const several = rows.filter((r) => r.latex.trim()).length > 1;
   return (
     <div
       ref={panel}
@@ -305,56 +347,63 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
       data-testid="graph-edit"
       data-graph-edit=""
       data-floating-bar=""
+      data-anim={phone ? "sheet-bottom" : "pop"}
       {...consumePointer}
-      className="fixed top-0 left-0 z-[7] flex w-[min(26rem,calc(100vw-1rem))] flex-col gap-3 rounded-(--mc-radius-lg) border border-line bg-raised p-4 text-fg shadow-(--mc-shadow)"
+      className={`${POPUP} fixed top-0 left-0 z-[7] flex w-[min(28rem,calc(100vw-1rem))] flex-col gap-2.5 p-3 max-md:z-(--mc-z-drawer)`}
       style={{ visibility: "hidden" }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-(length:--mc-text-base) font-bold">{name}</h3>
+      <div className="flex items-center justify-between gap-2 ps-2">
+        <h3 className="m-0 text-(length:--mc-text-base) font-semibold">{name}</h3>
         <CloseButton shortcut="Esc" data-graph-done="" onMouseDown={keepFocus} onClick={() => finish(true)} />
       </div>
-      <div className="flex flex-col gap-2">
-        {rows.map((fn, i) => {
-          const isNew = i === rows.length - 1 && !fn.latex.trim();
-          const update = (change: Partial<GraphFunction>) =>
-            setRows((all) => withEmptyRow(all.map((r) => (r.id === fn.id ? { ...r, ...change } : r))));
-          return (
-            <FunctionRow
-              key={fn.id}
-              index={i}
-              latex={fn.latex}
-              color={fn.color}
-              dash={fn.dash}
-              isNew={isNew}
-              keepFocus
-              summary={summaryOf(fn, draftGraph)}
-              error={Boolean(fn.latex.trim()) && functionProblem(fn.latex, draftGraph) !== ""}
-              placeholder={isNew ? "Type a function" : numberLine ? "x>" : "y="}
-              focusNow={fn.id === focusId}
-              onFocused={() => setFocusId(null)}
-              register={(el) => (el ? fields.current.set(fn.id, el) : fields.current.delete(fn.id))}
-              onInput={(latex) => update({ latex })}
-              onColor={(color) => update({ color })}
-              onDash={(dash) => update({ dash })}
-              onEnter={() => finish(true)}
-              // The only function can't be deleted, and the empty row has nothing to delete.
-              onDelete={
-                isNew || rows.filter((r) => r.latex.trim()).length < 2
-                  ? undefined
-                  : () => {
-                      const next = withEmptyRow(rows.filter((r) => r.id !== fn.id));
-                      setRows(next);
-                      // Keep focus in the panel: on the row that took this one's place.
-                      setFocusId(next[Math.min(i, next.length - 1)]?.id ?? null);
-                    }
-              }
-            />
-          );
-        })}
-      </div>
-      {parameters.length ? (
+      {/* The rows and sliders scroll where there are more than fit; the padding keeps their focus rings whole. */}
+      <div className="-mx-3 -my-1 flex min-h-0 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 py-1">
         <div className="flex flex-col gap-2">
-          <div data-testid="graph-sliders" className="flex flex-col gap-1.5 rounded-(--mc-radius-lg) bg-surface p-2">
+          {rows.map((fn, i) => {
+            const isNew = i === rows.length - 1 && !fn.latex.trim();
+            const update = (change: Partial<GraphFunction>) =>
+              setRows((all) => withEmptyRow(all.map((r) => (r.id === fn.id ? { ...r, ...change } : r))));
+            return (
+              <FunctionRow
+                key={fn.id}
+                index={i}
+                latex={fn.latex}
+                color={fn.color}
+                dash={fn.dash}
+                isNew={isNew}
+                keepFocus
+                keepRoom={several}
+                summary={summaryOf(fn, draftGraph)}
+                error={Boolean(fn.latex.trim()) && functionProblem(fn.latex, draftGraph) !== ""}
+                placeholder={isNew ? "Type a function" : numberLine ? "x>" : "y="}
+                focusNow={fn.id === focusId}
+                onFocused={() => setFocusId(null)}
+                register={(el) => (el ? fields.current.set(fn.id, el) : fields.current.delete(fn.id))}
+                onInput={(latex) => update({ latex })}
+                onColor={(color) => update({ color })}
+                onDash={(dash) => update({ dash })}
+                onEnter={() => finish(true)}
+                // The only function can't be deleted, and the empty row has nothing to delete.
+                onDelete={
+                  isNew || !several
+                    ? undefined
+                    : () => {
+                        const next = withEmptyRow(rows.filter((r) => r.id !== fn.id));
+                        setRows(next);
+                        // Keep focus in the panel: on the row that took this one's place.
+                        setFocusId(next[Math.min(i, next.length - 1)]?.id ?? null);
+                      }
+                }
+              />
+            );
+          })}
+        </div>
+        {parameters.length ? (
+          <div
+            data-testid="graph-sliders"
+            data-anim="collapse"
+            className="flex flex-col gap-1 rounded-(--mc-radius) bg-surface px-3 py-1.5"
+          >
             {parameters.map((p) => (
               <SliderRow
                 key={p.name}
@@ -364,12 +413,9 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
               />
             ))}
           </div>
-          <p className="text-(length:--mc-text-sm) text-muted">
-            A slider appears by itself for each letter other than x and y.
-          </p>
-        </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2 border-0 border-t border-solid border-line pt-2.5">
         <Button
           onMouseDown={keepFocus}
           icon={sounding ? <Square size={18} /> : <AudioLines size={20} />}
@@ -387,6 +433,7 @@ export function GraphEditPanel({ graph, canvas, onDone, addFunction, onInteracti
             onClick={() => {
               if (finished.current) return;
               finished.current = true;
+              zoomedTo.current = false;
               onInteractive(typedRows(), latest.current.parameters);
             }}
           >

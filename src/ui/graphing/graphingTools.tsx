@@ -95,26 +95,52 @@ export interface GraphingToolInfo {
   readonly label: string;
   /** What it does, for its tooltip and for screen readers. */
   readonly hint: string;
+  /** How to put one on the graph, once it's chosen: the mode's hint line. */
+  readonly place?: string;
   readonly icon: ReactNode;
   /** Its key: S and M like the board's Select and Move, numbers for what can be placed. */
   readonly key: string;
 }
 
-const INFO: Record<GraphingTool, { label: string; hint: string }> = {
+const INFO: Record<GraphingTool, { label: string; hint: string; place?: string }> = {
   select: {
     label: "Select",
     hint: "Drag what's placed to move it; tap it for its options; drag a box to select several",
   },
   pan: { label: "Move and zoom", hint: "Drag to move the graph's view; pinch or scroll to zoom" },
-  closedPoint: { label: "Closed point", hint: "A filled dot" },
-  openPoint: { label: "Open point", hint: "An open circle" },
-  line: { label: "Line", hint: "A solid line through two points, across the whole graph" },
-  dashedLine: { label: "Dashed line", hint: "A dashed line through two points, across the whole graph" },
-  segment: { label: "Segment", hint: "A solid line segment between two points" },
-  dashedSegment: { label: "Dashed segment", hint: "A dashed line segment between two points" },
-  shade: { label: "Shade", hint: "Shades the area between lines where you tap" },
-  lineSegment: { label: "Segment", hint: "A thick stretch between two numbers" },
-  ray: { label: "Ray", hint: "A thick stretch from a number off to one side" },
+  closedPoint: { label: "Closed point", hint: "A filled dot", place: "Tap where the point goes" },
+  openPoint: { label: "Open point", hint: "An open circle", place: "Tap where the point goes" },
+  line: {
+    label: "Line",
+    hint: "A solid line through two points, across the whole graph",
+    place: "Tap where the line goes, then drag its two points",
+  },
+  dashedLine: {
+    label: "Dashed line",
+    hint: "A dashed line through two points, across the whole graph",
+    place: "Tap where the line goes, then drag its two points",
+  },
+  segment: {
+    label: "Segment",
+    hint: "A solid line segment between two points",
+    place: "Tap where the segment goes, then drag its ends",
+  },
+  dashedSegment: {
+    label: "Dashed segment",
+    hint: "A dashed line segment between two points",
+    place: "Tap where the segment goes, then drag its ends",
+  },
+  shade: { label: "Shade", hint: "Shades the area between lines where you tap", place: "Tap the part to shade" },
+  lineSegment: {
+    label: "Segment",
+    hint: "A thick stretch between two numbers",
+    place: "Tap where the segment goes, then drag its ends",
+  },
+  ray: {
+    label: "Ray",
+    hint: "A thick stretch from a number off to one side",
+    place: "Press where the ray starts and drag the way it points",
+  },
 };
 
 /** The sidebar's items, in order, for a coordinate plane or a number line. */

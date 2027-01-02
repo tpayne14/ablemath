@@ -2353,6 +2353,7 @@ export function App({ workspace: given = defaultWorkspace, db = null, keeper }: 
                     canvas={canvas}
                     at={inlineEdit.at}
                     zoom={inlineEdit.zoom}
+                    dark={resolved.canvasTheme === "dark"}
                     onDone={(latex, byKeyboard) => finishInlineEdit(inlineEdit.edit as InlineEdit, latex, byKeyboard)}
                     onInteractive={(latex) => finishInlineEdit(inlineEdit.edit as InlineEdit, latex, false, true)}
                   />

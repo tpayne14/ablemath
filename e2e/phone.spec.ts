@@ -276,8 +276,8 @@ test.describe("on a phone, with a coarse pointer", () => {
     expect(await visible()).toBe(false);
     await panel.locator("math-field").first().tap();
     await expect.poll(visible).toBe(true);
-    // A setting in the panel (a function's options menu) takes the keyboard away.
-    await panel.getByRole("button", { name: /^Options for function 1/ }).tap();
+    // A setting in the panel (a function's color and line menu) takes the keyboard away.
+    await panel.getByRole("button", { name: /^Color of function 1/ }).tap();
     await expect.poll(visible, { timeout: 4000 }).toBe(false);
     // And it stays away: it used to come back on its own, and again after every press elsewhere.
     await page.waitForTimeout(1200);

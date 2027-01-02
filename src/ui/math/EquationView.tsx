@@ -9,7 +9,8 @@ import { useTermPalette } from "./termPalette";
 
 export interface EquationViewProps {
   latex: string;
-  fontSize: number;
+  /** In pixels, or as CSS says it ("1.15em": with the words round it). */
+  fontSize: number | string;
   color?: string;
   /** Hide from assistive tech when a nearby element already speaks the equation. */
   decorative?: boolean;

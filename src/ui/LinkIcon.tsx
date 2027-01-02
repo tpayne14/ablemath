@@ -35,6 +35,14 @@ function clearOfBars(el: HTMLElement, region: HTMLElement, left: number, top: nu
   );
 }
 
+/** Whether a graph's "Show equations" label stands in the square at `left`, `top`: they sit beside the graph too. */
+function onLabel({ left, top }: Spot, size: number): boolean {
+  return [...document.querySelectorAll("[data-function-label]")].some((label) => {
+    const b = label.getBoundingClientRect();
+    return b.width > 0 && left < b.right && left + size > b.left && top < b.bottom && top + size > b.top;
+  });
+}
+
 /**
  * The small button beside the selected object, which opens its details: the
  * Board panel's own icon, since that is where they open. Every kind of object has a Details panel, so it shows for any one
@@ -42,7 +50,7 @@ function clearOfBars(el: HTMLElement, region: HTMLElement, left: number, top: nu
  * aren't selected; see scripts/excalidraw-link-icon.ts), just past its
  * top-right corner, following it as it's dragged, resized or the board moves.
  * Where there is no room for it there (a wide object on a phone) it goes
- * above the corner, so it is never on a resize handle; it steps to the other
+ * above the corner, so it is never on a resize handle (or, beside a graph, on one of its equations); it steps to the other
  * corner when a bar is there, and it isn't shown where a bar is at both. The context bar's More > Details and the outline are the
  * keyboard's way to the same place, so it isn't in the tab order.
  */
@@ -95,7 +103,7 @@ export function LinkIcon({
           /** Beside the corner; or over it, where the edge of the board would push it onto the corner's handle. */
           const spot = (x: number, onHandle: (x: number) => boolean): Spot => {
             const left = clampX(x);
-            return { left, top: onHandle(left) ? above : level };
+            return { left, top: onHandle(left) || onLabel({ left, top: level }, size) ? above : level };
           };
           const corners = [
             spot(box.left + box.width + OFFSET, (x) => x < box.left + box.width + NEAR),

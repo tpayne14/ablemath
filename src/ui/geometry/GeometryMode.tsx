@@ -138,7 +138,8 @@ import { clean, geoGridStep, shapeCorners, type ShapeTool } from "../../math/geo
 import { rememberTextSize, useMediaQuery, useSettings } from "../../settings/settings";
 import { geometryCommand } from "../../voice/geometryCommands";
 import { setModeCommands, type ModeCommands } from "../../voice/voice";
-import { Button } from "../base";
+import { Button, focusQuietly } from "../base";
+import { MODE_CARD } from "../base/styles";
 import { ModeCorners, ModeDockRow } from "../shell/ModeCorners";
 import { ModeDock, type ModeDockItem, type ModeTool } from "../shell/ModeDock";
 import { ModeTop } from "../shell/ModeTop";
@@ -189,7 +190,9 @@ const TAP_SLOP = 6;
 /** How big each grab spot is on screen, in pixels (a comfortable touch target). */
 const HANDLE = 44;
 /** Room around the enlarged geometry, in pixels. */
-const MARGIN = 16;
+const MARGIN = 12;
+/** How round the figure's card is, on screen (`--mc-radius-lg`). */
+const CARD_RADIUS = 16;
 /** How close (screen pixels) a polygon's corner must be put to a gridline crossing to land on it. */
 const CAPTURE = 14;
 /** How far (in units) a dragged corner reaches for a place where its sides are whole numbers. */
@@ -2270,7 +2273,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
   // Starts on Select, and gives focus back where it was when it closes.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    sidebar.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+    focusQuietly(sidebar.current?.querySelector<HTMLElement>("[aria-pressed=true]"));
     announce(
       `Geometry mode for ${name}. Drag a shape from the sidebar onto the grid, or tap one and then tap where it goes. Press Escape when you're done.`,
     );
@@ -3208,7 +3211,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
           place under this) is hidden, in every theme, so a copy never shows moving behind it. */}
       <style>{`.mc-board [data-object-id="${CSS.escape(geometry.id)}"] { visibility: hidden !important; }`}</style>
       {/* The rest of the board, dimmed; a press on it finishes. The zoom below puts this geometry under the plot. */}
-      <FocusFrame id={geometry.id} canvas={canvas} onDone={onClose} catchPresses={false} />
+      <FocusFrame id={geometry.id} canvas={canvas} onDone={onClose} catchPresses={false} radius={CARD_RADIUS} />
       <ModeTop
         titleId={titleId}
         heading={
@@ -3337,7 +3340,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             <div
               ref={figure}
               data-zooming=""
-              className="pointer-events-auto absolute"
+              className={`pointer-events-auto absolute ${MODE_CARD}`}
               style={{
                 transformOrigin: "0 0",
                 width: W * scale,
@@ -3360,7 +3363,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
                         ? "Arrow keys move the view; plus and minus zoom."
                         : ""
                 }`}
-                className={`relative rounded-md bg-white shadow-md outline-none ${dark ? "mc-embed-dark" : ""} ${
+                className={`relative bg-white outline-none ${dark ? "mc-embed-dark" : ""} ${
                   tool === "pan" ? "cursor-grab" : tool === "select" ? "" : "cursor-crosshair"
                 }`}
                 style={{
@@ -3369,6 +3372,7 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
                   transform: `scale(${scale})`,
                   transformOrigin: "0 0",
                   touchAction: "none",
+                  borderRadius: CARD_RADIUS / scale,
                   color: "#1e1e1e",
                   ["--mc-handle-ring" as string]: `${3 / scale}px`,
                 }}
@@ -3569,7 +3573,11 @@ export function GeometryMode({ geometry, actions, dark, onClose, canvas, read, h
             resetSignal={dockReset}
             onFlyoutChange={setFlyoutOpen}
             navRef={sidebar}
-            className={holdingShape ? "outline-4 -outline-offset-4 outline-danger outline-dashed" : ""}
+            drop={
+              holdingShape || removing
+                ? { label: removing ? "Let go to delete it" : "Drop here to delete", over: Boolean(removing) }
+                : null
+            }
           />
         </ModeDockRow>
         <ModeCorners

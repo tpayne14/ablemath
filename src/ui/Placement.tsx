@@ -1,6 +1,13 @@
 import type { MathfieldElement } from "mathlive";
 import { Hand } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 import type { CanvasController } from "../canvas";
 import {
   DEFAULT_EQUATION_FONT_SIZE,
@@ -17,19 +24,26 @@ import { rememberedTextSize } from "../settings/settings";
 import { setEquationDraft } from "./canvasEditing";
 import { newSystemEdit, type InlineEdit, type Placed } from "./inlineEdit";
 import { functionKind } from "./system/functionKind";
+import { NewGraphPreview, useNewGraph } from "./NewGraphPreview";
 import { GhostDrawing } from "./PlacementGhost";
 import type { PlacementTool } from "./tools";
 import { onVirtualReturn } from "./math/virtualReturn";
 import { bigKeyboardChosen } from "./math/keyboardPolicy";
 import { EditorBar, useStayOnBoard } from "./math/EditorBar";
 import { MathInsertKeys } from "./math/InsertKeys";
+import { useKeyboardInset } from "./math/useKeyboardInset";
 import { useKeepAboveKeyboard } from "./useKeepAboveKeyboard";
+import { areaForField, boardSides, screenFoot } from "./visibleBoard";
 
 /** A drag shorter than this (screen pixels) is a click: the graph gets its default size. */
 const CLICK_SLOP = 8;
 /** A press this soon after the field opens is the second click of a double-click, not clicking away. */
 const DOUBLE_CLICK_MS = 500;
 const MIN_GRAPH = 120;
+/** What a tapped graph keeps from the screen's sides. */
+const EDGE = 16;
+/** Between a new graph's box and the field and buttons round it. */
+const APART = 8;
 
 /**
  * Covers the canvas while the Formula, Graph or Geometry tool is chosen. A click
@@ -128,7 +142,16 @@ export function PlacementLayer(props: {
         : ({ kind: "graph", display: line ? "numberLine" : "plane" } as const);
     if (Math.abs(dx) < CLICK_SLOP && Math.abs(dy) < CLICK_SLOP) {
       const size = tool === "geometry" ? DEFAULT_GEOMETRY_SIZE : line ? DEFAULT_NUMBER_LINE_SIZE : DEFAULT_GRAPH_SIZE;
-      onPlace({ ...what, position: start, size });
+      if (e.pointerType !== "touch") return onPlace({ ...what, position: start, size });
+      // A finger shows no outline of it beforehand: it goes where it was tapped, moved and made smaller as it takes to
+      // be on the screen from side to side.
+      const sides = boardSides();
+      const room = sides.right - sides.left - 2 * EDGE;
+      const width = Math.max(MIN_GRAPH, Math.min(size.width, Math.floor(room / zoom)));
+      const left = Math.max(sides.left + EDGE, Math.min(e.clientX, sides.right - EDGE - width * zoom));
+      // A number line keeps its height; the others keep their shape.
+      const height = line ? size.height : Math.round((size.height * width) / size.width);
+      onPlace({ ...what, position: view.toScene(left, e.clientY), size: { width, height } });
       return;
     }
     const corner = view.toScene(Math.min(drag.x0, e.clientX), Math.min(drag.y0, e.clientY));
@@ -169,8 +192,8 @@ export function PlacementLayer(props: {
 
 /**
  * Types math right where it will go, like Excalidraw's text: Enter, Escape or
- * clicking away finishes. For a graph, its box is outlined and the field takes
- * its first function.
+ * clicking away finishes. For a graph, the field takes its first function, and the
+ * graph is drawn in its outlined box as it's typed.
  */
 export function InlineMathEditor(props: {
   edit: InlineEdit;
@@ -183,6 +206,8 @@ export function InlineMathEditor(props: {
   onInteractive?(latex: string): void;
   /** The board, so the view can move to keep the formula above the keyboard (`bringIntoView`, T48). */
   canvas?: RefObject<CanvasController | null>;
+  /** The board is dark: a new graph is drawn as it will be. */
+  dark?: boolean;
 }) {
   const { edit, zoom, canvas } = props;
   const { at } = props;
@@ -194,6 +219,44 @@ export function InlineMathEditor(props: {
   const bar = useRef<HTMLDivElement>(null);
   const fieldShift = useStayOnBoard(field, pos.x);
   const barShift = useStayOnBoard(bar, pos.x);
+  const [typed, setTyped] = useState(edit.latex ?? "");
+  const graph = useNewGraph(edit, typed);
+  // A new graph's field stands over its box and its buttons under it (or over them both, low on the board, or else
+  // under it across the tools, which are of no use meanwhile), so neither hides the plot. `offset`: how far each is moved from where it starts, in the box's top left corner.
+  const keyboard = useKeyboardInset();
+  const [offset, setOffset] = useState({ field: 0, bar: 0 });
+  const graphHeight = graph ? graph.size.height * zoom : 0;
+  useLayoutEffect(() => {
+    const [el, buttons] = [field.current, bar.current];
+    if (!el || !buttons || !graphHeight) return;
+    const measure = () => {
+      const [typing, keys] = [el.offsetHeight + APART, buttons.offsetHeight + APART];
+      const under = pos.y + graphHeight + keys;
+      const area = areaForField({ left: pos.x, right: pos.x + buttons.offsetWidth, top: pos.y, bottom: under });
+      if (!area) return;
+      const foot = screenFoot();
+      const lift = pos.y - typing >= area.top ? -typing : 0;
+      const below = graphHeight - el.offsetHeight;
+      const over = lift - keys - typing;
+      const next = {
+        field: lift,
+        bar:
+          under <= Math.min(area.bottom, foot)
+            ? below
+            : lift && pos.y - typing - keys >= area.top
+              ? over
+              : under <= foot
+                ? below
+                : lift && APART - typing,
+      };
+      setOffset((was) => (was.field === next.field && was.bar === next.bar ? was : next));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(buttons);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [keyboard, graphHeight, pos]);
   const finished = useRef(false);
   const finishRef = useRef<(byKeyboard: boolean) => void>(() => {});
   const [openedAt] = useState(() => performance.now());
@@ -244,6 +307,7 @@ export function InlineMathEditor(props: {
     };
     // An equation being edited tells the graph linked to it what's typed, as it's typed.
     const onInput = () => {
+      setTyped(el.value);
       if (edit.kind === "formula" && edit.id) setEquationDraft(edit.id, el.value);
     };
     el.addEventListener("input", onInput);
@@ -292,13 +356,7 @@ export function InlineMathEditor(props: {
         }}
         onMouseDown={(e) => e.preventDefault()}
       />
-      {isGraph ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed z-[6] rounded-sm border-2 border-dashed border-accent"
-          style={{ left: pos.x, top: pos.y, width: edit.size.width * zoom, height: edit.size.height * zoom }}
-        />
-      ) : null}
+      {graph ? <NewGraphPreview graph={graph} at={pos} zoom={zoom} dark={props.dark ?? false} /> : null}
       {/* Escape is caught here for the island's buttons; the div itself isn't a control. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
@@ -320,7 +378,7 @@ export function InlineMathEditor(props: {
           className={INLINE_FIELD}
           style={{
             fontSize: isGraph ? undefined : Math.max(16, edit.fontSize * zoom),
-            translate: fieldShift ? `${fieldShift}px` : undefined,
+            translate: fieldShift || offset.field ? `${fieldShift}px ${offset.field}px` : undefined,
           }}
         />
         {/* What's hard to type, and Done. No Cancel: clicking away or Escape does that. */}
@@ -328,7 +386,10 @@ export function InlineMathEditor(props: {
           ref={bar}
           data-anim="rise"
           className="w-max max-w-[calc(100vw-1rem)]"
-          style={{ marginTop: overhang || undefined, translate: barShift ? `${barShift}px` : undefined }}
+          style={{
+            marginTop: overhang || undefined,
+            translate: barShift || offset.bar ? `${barShift}px ${offset.bar}px` : undefined,
+          }}
         >
           <EditorBar
             label="Formula"
