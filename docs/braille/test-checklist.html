@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Braille test sheet checklist</title>
+    <meta
+      name="claude:search"
+      content="A checklist for checking AbleMath's braille output line by line. A reader marks each Nemeth math line, UEB word line and open question as right, wrong or not sure, with notes. Progress shows at the top and marks are saved."
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #121316);
+        --ink: light-dark(#16171a, #f2f3f5);
+        --soft: light-dark(#4b4f57, #b9bec8);
+        --line: light-dark(#d5d8de, #383c45);
+        --edge: light-dark(#767b85, #8a909b);
+        --panel: light-dark(#f6f7f9, #1b1d22);
+        --accent: #1d4ed8;
+        --accent-ink: light-dark(#1d4ed8, #93b4ff);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          400 17px/1.5 Lexend,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.25;
+        margin: 24px 0 8px;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 32px 0 4px;
+        font-weight: 600;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .small {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      a {
+        color: var(--accent-ink);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent-ink);
+        outline-offset: 2px;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      .bar p {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      .track {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 16px 0 8px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 8px;
+      }
+      button {
+        font: inherit;
+        font-size: 16px;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        background: var(--bg);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      .banner {
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 15px;
+      }
+      .row {
+        border-top: 1px solid var(--line);
+        padding: 20px 0;
+        scroll-margin-top: 80px;
+      }
+      .no {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--soft);
+      }
+      .print {
+        font-size: 23px;
+        line-height: 1.4;
+        margin: 4px 0;
+        overflow-wrap: anywhere;
+      }
+      .row[data-s="q"] .print {
+        font-size: 18px;
+      }
+      .latex {
+        display: block;
+        font:
+          14px/1.5 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .cells {
+        background: var(--panel);
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 10px 0;
+      }
+      .cells h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--soft);
+      }
+      .braille {
+        margin: 4px 0;
+        font:
+          28px/1.6 "Segoe UI Symbol",
+          "Apple Braille",
+          "DejaVu Sans",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      .dots {
+        margin: 0;
+        font-size: 14px;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 12px 0 8px;
+      }
+      .choices button {
+        padding: 8px 4px;
+      }
+      .g {
+        display: inline-block;
+        margin-right: 6px;
+        font-weight: 600;
+      }
+      .addnote {
+        border: 0;
+        padding: 8px 0;
+        color: var(--accent-ink);
+        text-decoration: underline;
+        background: none;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        color: var(--soft);
+        margin: 4px 0;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        font: inherit;
+        font-size: 17px;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        background: var(--bg);
+        color: var(--ink);
+        resize: vertical;
+      }
+      .status {
+        min-height: 21px;
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 24px;
+        padding: 20px 0 48px;
+      }
+      @media (max-width: 420px) {
+        .choices {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Braille test sheet: check each line</h1>
+        <p>Mark each line Right, Wrong or Not sure, and write the correct braille or a note where it needs one.</p>
+        <p class="small">
+          AbleMath is an accessible math workspace for students. It writes a formula in Nemeth braille with the Speech
+          Rule Engine, and words in Unified English Braille (UEB), contracted and uncontracted, with liblouis. Both are
+          open-source programs. No braille transcriber has checked what comes out yet.
+        </p>
+        <p class="small">
+          Every example is made up. In the dot numbers, each group is one cell, and “space” is a blank cell. In the note
+          boxes you can type braille cells or dot numbers. 1 January 2027. AbleMath 0.1.0, commit bc61471.
+        </p>
+        <p class="banner" id="banner" role="status" hidden></p>
+      </header>
+    </div>
+    <div class="bar">
+      <div class="wrap">
+        <p id="count" role="status"></p>
+        <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+      </div>
+    </div>
+    <main class="wrap">
+      <div class="controls" role="group" aria-label="Show">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="todo" aria-pressed="false">Not checked yet</button>
+        <button type="button" data-filter="bad" aria-pressed="false">Wrong or unsure</button>
+      </div>
+      <nav aria-label="Sections"><a href="#math">Math</a><a href="#words">Words</a><a href="#q">Questions</a></nav>
+      <section id="math">
+        <h2>Math (Nemeth)</h2>
+        <p class="small empty" hidden>No lines here match this filter.</p>
+      </section>
+      <section id="words">
+        <h2>Words (Unified English Braille)</h2>
+        <p class="small empty" hidden>No lines here match this filter.</p>
+      </section>
+      <section id="q">
+        <h2>Questions we are unsure about</h2>
+        <p class="small empty" hidden>No lines here match this filter.</p>
+      </section>
+      <footer>
+        <button type="button" id="copy">Copy a summary</button>
+        <p class="small" id="copied" role="status"></p>
+        <textarea id="summary" rows="10" readonly aria-label="Summary text" hidden></textarea>
+        <p>When you're done, tell Claude in the chat; it reads your marks from here.</p>
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      [
+        {
+          "id": "m1",
+          "s": "math",
+          "no": "1",
+          "print": "3/4 (a simple fraction)",
+          "latex": "\\frac{3}{4}",
+          "braille": "⠹⠒⠌⠲⠼",
+          "dots": "1456, 25, 34, 256, 3456"
+        },
+        {
+          "id": "m2",
+          "s": "math",
+          "no": "2",
+          "print": "(x + 1)/(x − 2), a fraction with sums",
+          "latex": "\\frac{x+1}{x-2}",
+          "braille": "⠹⠭⠬⠂⠌⠭⠤⠆⠼",
+          "dots": "1456, 1346, 346, 2, 34, 1346, 36, 23, 3456"
+        },
+        {
+          "id": "m3",
+          "s": "math",
+          "no": "3",
+          "print": "(1/2)/3, a fraction inside a fraction",
+          "latex": "\\frac{\\frac{1}{2}}{3}",
+          "braille": "⠠⠹⠹⠂⠌⠆⠼⠠⠌⠒⠠⠼",
+          "dots": "6, 1456, 1456, 2, 34, 23, 3456, 6, 34, 25, 6, 3456"
+        },
+        {
+          "id": "m4",
+          "s": "math",
+          "no": "4",
+          "print": "2 3/5, a mixed number",
+          "latex": "2\\frac{3}{5}",
+          "braille": "⠼⠆⠸⠹⠒⠌⠢⠸⠼",
+          "dots": "3456, 23, 456, 1456, 25, 34, 26, 456, 3456"
+        },
+        {
+          "id": "m5",
+          "s": "math",
+          "no": "5",
+          "print": "x² + 1",
+          "latex": "x^2+1",
+          "braille": "⠭⠘⠆⠐⠬⠂",
+          "dots": "1346, 45, 23, 5, 346, 2"
+        },
+        {
+          "id": "m6",
+          "s": "math",
+          "no": "6",
+          "print": "x⁻², a negative exponent",
+          "latex": "x^{-2}",
+          "braille": "⠭⠘⠤⠆",
+          "dots": "1346, 45, 36, 23"
+        },
+        {
+          "id": "m7",
+          "s": "math",
+          "no": "7",
+          "print": "x₁ (x sub 1)",
+          "latex": "x_1",
+          "braille": "⠭⠂",
+          "dots": "1346, 2"
+        },
+        {
+          "id": "m8",
+          "s": "math",
+          "no": "8",
+          "print": "x₁², a subscript and an exponent on one letter",
+          "latex": "x_1^2",
+          "braille": "⠭⠂⠘⠆",
+          "dots": "1346, 2, 45, 23"
+        },
+        {
+          "id": "m9",
+          "s": "math",
+          "no": "9",
+          "print": "2 to the power x + 1",
+          "latex": "2^{x+1}",
+          "braille": "⠼⠆⠘⠭⠬⠂",
+          "dots": "3456, 23, 45, 1346, 346, 2"
+        },
+        {
+          "id": "m10",
+          "s": "math",
+          "no": "10",
+          "print": "√4",
+          "latex": "\\sqrt{4}",
+          "braille": "⠜⠲⠻",
+          "dots": "345, 256, 12456"
+        },
+        {
+          "id": "m11",
+          "s": "math",
+          "no": "11",
+          "print": "√(x² + 9)",
+          "latex": "\\sqrt{x^2+9}",
+          "braille": "⠜⠭⠘⠆⠐⠬⠔⠻",
+          "dots": "345, 1346, 45, 23, 5, 346, 35, 12456"
+        },
+        {
+          "id": "m12",
+          "s": "math",
+          "no": "12",
+          "print": "∛8, a cube root",
+          "latex": "\\sqrt[3]{8}",
+          "braille": "⠣⠒⠜⠦⠻",
+          "dots": "126, 25, 345, 236, 12456"
+        },
+        {
+          "id": "m13",
+          "s": "math",
+          "no": "13",
+          "print": "√(3/4), the root of a fraction",
+          "latex": "\\sqrt{\\frac{3}{4}}",
+          "braille": "⠜⠹⠒⠌⠲⠼⠻",
+          "dots": "345, 1456, 25, 34, 256, 3456, 12456"
+        },
+        {
+          "id": "m14",
+          "s": "math",
+          "no": "14",
+          "print": "−2 \u003c x ≤ 5",
+          "latex": "-2\u003cx\\le5",
+          "braille": "⠤⠼⠆⠀⠐⠅⠀⠭⠀⠐⠅⠱⠀⠼⠢",
+          "dots": "36, 3456, 23, space, 5, 13, space, 1346, space, 5, 13, 156, space, 3456, 26"
+        },
+        {
+          "id": "m15",
+          "s": "math",
+          "no": "15",
+          "print": "y ≥ 2x − 1",
+          "latex": "y\\ge2x-1",
+          "braille": "⠽⠀⠨⠂⠱⠀⠼⠆⠭⠤⠂",
+          "dots": "13456, space, 46, 2, 156, space, 3456, 23, 1346, 36, 2"
+        },
+        {
+          "id": "m16",
+          "s": "math",
+          "no": "16",
+          "print": "x ≠ 0",
+          "latex": "x\\ne0",
+          "braille": "⠭⠀⠌⠨⠅⠀⠼⠴",
+          "dots": "1346, space, 34, 46, 13, space, 3456, 356"
+        },
+        {
+          "id": "m17",
+          "s": "math",
+          "no": "17",
+          "print": "x = 3 ± √2",
+          "latex": "x=3\\pm\\sqrt{2}",
+          "braille": "⠭⠀⠨⠅⠀⠼⠒⠬⠤⠜⠆⠻",
+          "dots": "1346, space, 46, 13, space, 3456, 25, 346, 36, 345, 23, 12456"
+        },
+        {
+          "id": "m18",
+          "s": "math",
+          "no": "18",
+          "print": "6 × 4 ÷ 2 = 12",
+          "latex": "6\\times4\\div2=12",
+          "braille": "⠼⠖⠈⠡⠲⠨⠌⠆⠀⠨⠅⠀⠼⠂⠆",
+          "dots": "3456, 235, 4, 16, 256, 46, 34, 23, space, 46, 13, space, 3456, 2, 23"
+        },
+        {
+          "id": "m19",
+          "s": "math",
+          "no": "19",
+          "print": "−3.5 + 0.25, negatives and decimals",
+          "latex": "-3.5+0.25",
+          "braille": "⠤⠼⠒⠨⠢⠬⠴⠨⠆⠢",
+          "dots": "36, 3456, 25, 46, 26, 346, 356, 46, 23, 26"
+        },
+        {
+          "id": "m20",
+          "s": "math",
+          "no": "20",
+          "print": "0.333… with a bar over the last 3",
+          "latex": "0.\\overline{3}",
+          "braille": "⠼⠴⠨⠒⠱",
+          "dots": "3456, 356, 46, 25, 156"
+        },
+        {
+          "id": "m21",
+          "s": "math",
+          "no": "21",
+          "print": "f(x) = 2x + 3",
+          "latex": "f(x)=2x+3",
+          "braille": "⠋⠷⠭⠾⠀⠨⠅⠀⠼⠆⠭⠬⠒",
+          "dots": "124, 12356, 1346, 23456, space, 46, 13, space, 3456, 23, 1346, 346, 25"
+        },
+        {
+          "id": "m22",
+          "s": "math",
+          "no": "22",
+          "print": "|x − 4| ≤ 7, absolute value",
+          "latex": "\\left|x-4\\right|\\le7",
+          "braille": "⠳⠭⠤⠲⠳⠀⠐⠅⠱⠀⠼⠶",
+          "dots": "1256, 1346, 36, 256, 1256, space, 5, 13, 156, space, 3456, 2356"
+        },
+        {
+          "id": "m23",
+          "s": "math",
+          "no": "23",
+          "print": "2(a + b) − [c − 1], parentheses and brackets",
+          "latex": "2\\left(a+b\\right)-\\left[c-1\\right]",
+          "braille": "⠼⠆⠷⠁⠬⠃⠾⠤⠈⠷⠉⠤⠂⠈⠾",
+          "dots": "3456, 23, 12356, 1, 346, 12, 23456, 36, 4, 12356, 14, 36, 2, 4, 23456"
+        },
+        {
+          "id": "m24",
+          "s": "math",
+          "no": "24",
+          "print": "A = πr²",
+          "latex": "A=\\pi r^2",
+          "braille": "⠠⠁⠀⠨⠅⠀⠨⠏⠗⠘⠆",
+          "dots": "6, 1, space, 46, 13, space, 46, 1234, 1235, 45, 23"
+        },
+        {
+          "id": "m25",
+          "s": "math",
+          "no": "25",
+          "print": "α + β = θ, Greek letters",
+          "latex": "\\alpha+\\beta=\\theta",
+          "braille": "⠨⠁⠬⠨⠃⠀⠨⠅⠀⠨⠹",
+          "dots": "46, 1, 346, 46, 12, space, 46, 13, space, 46, 1456"
+        },
+        {
+          "id": "m26",
+          "s": "math",
+          "no": "26",
+          "print": "∠ABC = 90°",
+          "latex": "\\angle ABC=90^\\circ",
+          "braille": "⠫⠪⠀⠠⠁⠠⠃⠠⠉⠀⠨⠅⠀⠼⠔⠴⠘⠨⠡",
+          "dots": "1246, 246, space, 6, 1, 6, 12, 6, 14, space, 46, 13, space, 3456, 35, 356, 45, 46, 16"
+        },
+        {
+          "id": "m27",
+          "s": "math",
+          "no": "27",
+          "print": "△ABC ≅ △DEF",
+          "latex": "\\triangle ABC\\cong\\triangle DEF",
+          "braille": "⠫⠞⠀⠠⠁⠠⠃⠠⠉⠀⠈⠱⠨⠅⠫⠞⠀⠠⠙⠠⠑⠠⠋",
+          "dots": "1246, 2345, space, 6, 1, 6, 12, 6, 14, space, 4, 156, 46, 13, 1246, 2345, space, 6, 145, 6, 15, 6, 124"
+        },
+        {
+          "id": "m28",
+          "s": "math",
+          "no": "28",
+          "print": "segment AB ∥ segment CD",
+          "latex": "\\overline{AB}\\parallel\\overline{CD}",
+          "braille": "⠐⠠⠁⠠⠃⠣⠱⠻⠫⠇⠐⠠⠉⠠⠙⠣⠱⠻",
+          "dots": "5, 6, 1, 6, 12, 126, 156, 12456, 1246, 123, 5, 6, 14, 6, 145, 126, 156, 12456"
+        },
+        {
+          "id": "m29",
+          "s": "math",
+          "no": "29",
+          "print": "ray AB ⊥ line CD",
+          "latex": "\\overrightarrow{AB}\\perp\\overleftrightarrow{CD}",
+          "braille": "⠐⠠⠁⠠⠃⠣⠫⠕⠻⠫⠏⠐⠠⠉⠠⠙⠣⠫⠪⠒⠒⠕⠻",
+          "dots": "5, 6, 1, 6, 12, 126, 1246, 135, 12456, 1246, 1234, 5, 6, 14, 6, 145, 126, 1246, 246, 25, 25, 135, 12456"
+        },
+        {
+          "id": "m30",
+          "s": "math",
+          "no": "30",
+          "print": "(−∞, 4], an interval with infinity",
+          "latex": "\\left(-\\infty,4\\right]",
+          "braille": "⠷⠤⠠⠿⠠⠀⠲⠈⠾",
+          "dots": "12356, 36, 6, 123456, 6, space, 256, 4, 23456"
+        },
+        {
+          "id": "m31",
+          "s": "math",
+          "no": "31",
+          "print": "sin²θ + cos²θ = 1",
+          "latex": "\\sin^2\\theta+\\cos^2\\theta=1",
+          "braille": "⠎⠊⠝⠘⠆⠀⠨⠹⠬⠉⠕⠎⠘⠆⠀⠨⠹⠀⠨⠅⠀⠼⠂",
+          "dots": "234, 24, 1345, 45, 23, space, 46, 1456, 346, 14, 135, 234, 45, 23, space, 46, 1456, space, 46, 13, space, 3456, 2"
+        },
+        {
+          "id": "m32",
+          "s": "math",
+          "no": "32",
+          "print": "log₂ 8 = 3",
+          "latex": "\\log_2 8=3",
+          "braille": "⠇⠕⠛⠆⠀⠼⠦⠀⠨⠅⠀⠼⠒",
+          "dots": "123, 135, 1245, 23, space, 3456, 236, space, 46, 13, space, 3456, 25"
+        },
+        {
+          "id": "m33",
+          "s": "math",
+          "no": "33",
+          "print": "x = (−b ± √(b² − 4ac)) / 2a, a long expression",
+          "latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+          "braille": "⠭⠀⠨⠅⠀⠹⠤⠃⠬⠤⠜⠃⠘⠆⠐⠤⠲⠁⠉⠻⠌⠆⠁⠼",
+          "dots": "1346, space, 46, 13, space, 1456, 36, 12, 346, 36, 345, 12, 45, 23, 5, 36, 256, 1, 14, 12456, 34, 23, 1, 3456"
+        },
+        {
+          "id": "m34",
+          "s": "math",
+          "no": "34",
+          "print": "a system of two equations: 2x + y = 5 and x − y = 1",
+          "latex": "\\begin{cases}2x+y=5\\\\x-y=1\\end{cases}",
+          "braille": "⠼⠆⠭⠬⠽⠀⠨⠅⠀⠼⠢⠀⠭⠤⠽⠀⠨⠅⠀⠼⠂⠐",
+          "dots": "3456, 23, 1346, 346, 13456, space, 46, 13, space, 3456, 26, space, 1346, 36, 13456, space, 46, 13, space, 3456, 2, 5"
+        },
+        {
+          "id": "w1",
+          "s": "words",
+          "no": "W1",
+          "print": "The cat sat on the mat.",
+          "g1": "⠠⠞⠓⠑⠀⠉⠁⠞⠀⠎⠁⠞⠀⠕⠝⠀⠞⠓⠑⠀⠍⠁⠞⠲",
+          "g1dots": "6, 2345, 125, 15, space, 14, 1, 2345, space, 234, 1, 2345, space, 135, 1345, space, 2345, 125, 15, space, 134, 1, 2345, 256",
+          "g2": "⠠⠮⠀⠉⠁⠞⠀⠎⠁⠞⠀⠕⠝⠀⠮⠀⠍⠁⠞⠲",
+          "g2dots": "6, 2346, space, 14, 1, 2345, space, 234, 1, 2345, space, 135, 1345, space, 2346, space, 134, 1, 2345, 256"
+        },
+        {
+          "id": "w2",
+          "s": "words",
+          "no": "W2",
+          "print": "Sam has 12 apples and 3 pears.",
+          "g1": "⠠⠎⠁⠍⠀⠓⠁⠎⠀⠼⠁⠃⠀⠁⠏⠏⠇⠑⠎⠀⠁⠝⠙⠀⠼⠉⠀⠏⠑⠁⠗⠎⠲",
+          "g1dots": "6, 234, 1, 134, space, 125, 1, 234, space, 3456, 1, 12, space, 1, 1234, 1234, 123, 15, 234, space, 1, 1345, 145, space, 3456, 14, space, 1234, 15, 1, 1235, 234, 256",
+          "g2": "⠠⠎⠁⠍⠀⠓⠁⠎⠀⠼⠁⠃⠀⠁⠏⠏⠇⠑⠎⠀⠯⠀⠼⠉⠀⠏⠑⠜⠎⠲",
+          "g2dots": "6, 234, 1, 134, space, 125, 1, 234, space, 3456, 1, 12, space, 1, 1234, 1234, 123, 15, 234, space, 12346, space, 3456, 14, space, 1234, 15, 345, 234, 256"
+        },
+        {
+          "id": "w3",
+          "s": "words",
+          "no": "W3",
+          "print": "Can you find the slope of this line?",
+          "g1": "⠠⠉⠁⠝⠀⠽⠕⠥⠀⠋⠊⠝⠙⠀⠞⠓⠑⠀⠎⠇⠕⠏⠑⠀⠕⠋⠀⠞⠓⠊⠎⠀⠇⠊⠝⠑⠦",
+          "g1dots": "6, 14, 1, 1345, space, 13456, 135, 136, space, 124, 24, 1345, 145, space, 2345, 125, 15, space, 234, 123, 135, 1234, 15, space, 135, 124, space, 2345, 125, 24, 234, space, 123, 24, 1345, 15, 236",
+          "g2": "⠠⠉⠀⠽⠀⠋⠔⠙⠀⠮⠀⠎⠇⠕⠏⠑⠀⠷⠀⠹⠀⠇⠔⠑⠦",
+          "g2dots": "6, 14, space, 13456, space, 124, 35, 145, space, 2346, space, 234, 123, 135, 1234, 15, space, 12356, space, 1456, space, 123, 35, 15, 236"
+        },
+        {
+          "id": "w4",
+          "s": "words",
+          "no": "W4",
+          "print": "We will meet on Friday, March 5, at 2:30.",
+          "g1": "⠠⠺⠑⠀⠺⠊⠇⠇⠀⠍⠑⠑⠞⠀⠕⠝⠀⠠⠋⠗⠊⠙⠁⠽⠂⠀⠠⠍⠁⠗⠉⠓⠀⠼⠑⠂⠀⠁⠞⠀⠼⠃⠒⠼⠉⠚⠲",
+          "g1dots": "6, 2456, 15, space, 2456, 24, 123, 123, space, 134, 15, 15, 2345, space, 135, 1345, space, 6, 124, 1235, 24, 145, 1, 13456, 2, space, 6, 134, 1, 1235, 14, 125, space, 3456, 15, 2, space, 1, 2345, space, 3456, 12, 25, 3456, 14, 245, 256",
+          "g2": "⠠⠺⠑⠀⠺⠀⠍⠑⠑⠞⠀⠕⠝⠀⠠⠋⠗⠊⠐⠙⠂⠀⠠⠍⠜⠡⠀⠼⠑⠂⠀⠁⠞⠀⠼⠃⠒⠼⠉⠚⠲",
+          "g2dots": "6, 2456, 15, space, 2456, space, 134, 15, 15, 2345, space, 135, 1345, space, 6, 124, 1235, 24, 5, 145, 2, space, 6, 134, 345, 16, space, 3456, 15, 2, space, 1, 2345, space, 3456, 12, 25, 3456, 14, 245, 256"
+        },
+        {
+          "id": "w5",
+          "s": "words",
+          "no": "W5",
+          "print": "Add $4.50 to $10; then take 25% off.",
+          "g1": "⠠⠁⠙⠙⠀⠈⠎⠼⠙⠲⠑⠚⠀⠞⠕⠀⠈⠎⠼⠁⠚⠆⠀⠞⠓⠑⠝⠀⠞⠁⠅⠑⠀⠼⠃⠑⠨⠴⠀⠕⠋⠋⠲",
+          "g1dots": "6, 1, 145, 145, space, 4, 234, 3456, 145, 256, 15, 245, space, 2345, 135, space, 4, 234, 3456, 1, 245, 23, space, 2345, 125, 15, 1345, space, 2345, 1, 13, 15, space, 3456, 12, 15, 46, 356, space, 135, 124, 124, 256",
+          "g2": "⠠⠁⠙⠙⠀⠈⠎⠼⠙⠲⠑⠚⠀⠞⠕⠀⠈⠎⠼⠁⠚⠆⠀⠮⠝⠀⠞⠁⠅⠑⠀⠼⠃⠑⠨⠴⠀⠷⠋⠲",
+          "g2dots": "6, 1, 145, 145, space, 4, 234, 3456, 145, 256, 15, 245, space, 2345, 135, space, 4, 234, 3456, 1, 245, 23, space, 2346, 1345, space, 2345, 1, 13, 15, space, 3456, 12, 15, 46, 356, space, 12356, 124, 256"
+        },
+        {
+          "id": "w6",
+          "s": "words",
+          "no": "W6",
+          "print": "Rosa said, “I know the answer!”",
+          "g1": "⠠⠗⠕⠎⠁⠀⠎⠁⠊⠙⠂⠀⠦⠠⠊⠀⠅⠝⠕⠺⠀⠞⠓⠑⠀⠁⠝⠎⠺⠑⠗⠖⠴",
+          "g1dots": "6, 1235, 135, 234, 1, space, 234, 1, 24, 145, 2, space, 236, 6, 24, space, 13, 1345, 135, 2456, space, 2345, 125, 15, space, 1, 1345, 234, 2456, 15, 1235, 235, 356",
+          "g2": "⠠⠗⠕⠎⠁⠀⠎⠙⠂⠀⠦⠠⠊⠀⠐⠅⠀⠮⠀⠁⠝⠎⠺⠻⠖⠴",
+          "g2dots": "6, 1235, 135, 234, 1, space, 234, 145, 2, space, 236, 6, 24, space, 5, 13, space, 2346, space, 1, 1345, 234, 2456, 12456, 235, 356"
+        },
+        {
+          "id": "w7",
+          "s": "words",
+          "no": "W7",
+          "print": "Your brother and your friend went to the children’s library.",
+          "g1": "⠠⠽⠕⠥⠗⠀⠃⠗⠕⠞⠓⠑⠗⠀⠁⠝⠙⠀⠽⠕⠥⠗⠀⠋⠗⠊⠑⠝⠙⠀⠺⠑⠝⠞⠀⠞⠕⠀⠞⠓⠑⠀⠉⠓⠊⠇⠙⠗⠑⠝⠄⠎⠀⠇⠊⠃⠗⠁⠗⠽⠲",
+          "g1dots": "6, 13456, 135, 136, 1235, space, 12, 1235, 135, 2345, 125, 15, 1235, space, 1, 1345, 145, space, 13456, 135, 136, 1235, space, 124, 1235, 24, 15, 1345, 145, space, 2456, 15, 1345, 2345, space, 2345, 135, space, 2345, 125, 15, space, 14, 125, 24, 123, 145, 1235, 15, 1345, 3, 234, space, 123, 24, 12, 1235, 1, 1235, 13456, 256",
+          "g2": "⠠⠽⠗⠀⠃⠗⠕⠮⠗⠀⠯⠀⠽⠗⠀⠋⠗⠀⠺⠢⠞⠀⠞⠕⠀⠮⠀⠡⠝⠄⠎⠀⠇⠊⠃⠗⠜⠽⠲",
+          "g2dots": "6, 13456, 1235, space, 12, 1235, 135, 2346, 1235, space, 12346, space, 13456, 1235, space, 124, 1235, space, 2456, 26, 2345, space, 2345, 135, space, 2346, space, 16, 1345, 3, 234, space, 123, 24, 12, 1235, 345, 13456, 256"
+        },
+        {
+          "id": "w8",
+          "s": "words",
+          "no": "W8",
+          "print": "STOP and check: is every step right?",
+          "g1": "⠠⠠⠎⠞⠕⠏⠀⠁⠝⠙⠀⠉⠓⠑⠉⠅⠒⠀⠊⠎⠀⠑⠧⠑⠗⠽⠀⠎⠞⠑⠏⠀⠗⠊⠛⠓⠞⠦",
+          "g1dots": "6, 6, 234, 2345, 135, 1234, space, 1, 1345, 145, space, 14, 125, 15, 14, 13, 25, space, 24, 234, space, 15, 1236, 15, 1235, 13456, space, 234, 2345, 15, 1234, space, 1235, 24, 1245, 125, 2345, 236",
+          "g2": "⠠⠠⠌⠕⠏⠀⠯⠀⠡⠑⠉⠅⠒⠀⠊⠎⠀⠑⠀⠌⠑⠏⠀⠐⠗⠦",
+          "g2dots": "6, 6, 34, 135, 1234, space, 12346, space, 16, 15, 14, 13, 25, space, 24, 234, space, 15, space, 34, 15, 1234, space, 5, 1235, 236"
+        },
+        {
+          "id": "w9",
+          "s": "words",
+          "no": "W9",
+          "print": "Word problem 1: A bus holds 48 people. How many buses are needed for 130 people?",
+          "g1": "⠠⠺⠕⠗⠙⠀⠏⠗⠕⠃⠇⠑⠍⠀⠼⠁⠒⠀⠠⠁⠀⠃⠥⠎⠀⠓⠕⠇⠙⠎⠀⠼⠙⠓⠀⠏⠑⠕⠏⠇⠑⠲⠀⠠⠓⠕⠺⠀⠍⠁⠝⠽⠀⠃⠥⠎⠑⠎⠀⠁⠗⠑⠀⠝⠑⠑⠙⠑⠙⠀⠋⠕⠗⠀⠼⠁⠉⠚⠀⠏⠑⠕⠏⠇⠑⠦",
+          "g1dots": "6, 2456, 135, 1235, 145, space, 1234, 1235, 135, 12, 123, 15, 134, space, 3456, 1, 25, space, 6, 1, space, 12, 136, 234, space, 125, 135, 123, 145, 234, space, 3456, 145, 125, space, 1234, 15, 135, 1234, 123, 15, 256, space, 6, 125, 135, 2456, space, 134, 1, 1345, 13456, space, 12, 136, 234, 15, 234, space, 1, 1235, 15, space, 1345, 15, 15, 145, 15, 145, space, 124, 135, 1235, space, 3456, 1, 14, 245, space, 1234, 15, 135, 1234, 123, 15, 236",
+          "g2": "⠠⠘⠺⠀⠏⠗⠕⠃⠇⠑⠍⠀⠼⠁⠒⠀⠠⠁⠀⠃⠥⠎⠀⠓⠕⠇⠙⠎⠀⠼⠙⠓⠀⠏⠲⠀⠠⠓⠪⠀⠸⠍⠀⠃⠥⠎⠑⠎⠀⠜⠑⠀⠝⠑⠫⠫⠀⠿⠀⠼⠁⠉⠚⠀⠏⠦",
+          "g2dots": "6, 45, 2456, space, 1234, 1235, 135, 12, 123, 15, 134, space, 3456, 1, 25, space, 6, 1, space, 12, 136, 234, space, 125, 135, 123, 145, 234, space, 3456, 145, 125, space, 1234, 256, space, 6, 125, 246, space, 456, 134, space, 12, 136, 234, 15, 234, space, 345, 15, space, 1345, 15, 1246, 1246, space, 123456, space, 3456, 1, 14, 245, space, 1234, 236"
+        },
+        {
+          "id": "w10",
+          "s": "words",
+          "no": "W10",
+          "print": "Solve 2x+3=7 and check your answer.",
+          "g1": "⠠⠎⠕⠇⠧⠑⠀⠸⠩⠀⠼⠆⠭⠬⠒⠀⠨⠅⠀⠼⠶⠀⠸⠱⠀⠁⠝⠙⠀⠉⠓⠑⠉⠅⠀⠽⠕⠥⠗⠀⠁⠝⠎⠺⠑⠗⠲",
+          "g1dots": "6, 234, 135, 123, 1236, 15, space, 456, 146, space, 3456, 23, 1346, 346, 25, space, 46, 13, space, 3456, 2356, space, 456, 156, space, 1, 1345, 145, space, 14, 125, 15, 14, 13, space, 13456, 135, 136, 1235, space, 1, 1345, 234, 2456, 15, 1235, 256",
+          "g2": "⠠⠎⠕⠇⠧⠑⠀⠸⠩⠀⠼⠆⠭⠬⠒⠀⠨⠅⠀⠼⠶⠀⠸⠱⠀⠯⠀⠡⠑⠉⠅⠀⠽⠗⠀⠁⠝⠎⠺⠻⠲",
+          "g2dots": "6, 234, 135, 123, 1236, 15, space, 456, 146, space, 3456, 23, 1346, 346, 25, space, 46, 13, space, 3456, 2356, space, 456, 156, space, 12346, space, 16, 15, 14, 13, space, 13456, 1235, space, 1, 1345, 234, 2456, 12456, 256"
+        },
+        {
+          "id": "q1",
+          "s": "q",
+          "no": "1",
+          "print": "∥ (parallel) and ⊥ (perpendicular) are written with no spaces around them, and in △ABC ≅ △DEF there is no space before the second triangle. Should there be spaces?"
+        },
+        {
+          "id": "q2",
+          "s": "q",
+          "no": "2",
+          "print": "The angle sign: AbleMath puts a space after it in ∠ABC alone, but not in m∠ABC. Which is right?"
+        },
+        {
+          "id": "q3",
+          "s": "q",
+          "no": "3",
+          "print": "A bar, ray or line over two letters (segment AB, ray AB, line CD), and a repeating decimal: are these right?"
+        },
+        {
+          "id": "q4",
+          "s": "q",
+          "no": "4",
+          "print": "An arc over two letters: AbleMath says it can’t write it. What should the cells be?"
+        },
+        {
+          "id": "q5",
+          "s": "q",
+          "no": "5",
+          "print": "A number with a comma for thousands (1,000): AbleMath reads the comma as one between list items, with a space."
+        },
+        {
+          "id": "q6",
+          "s": "q",
+          "no": "6",
+          "print": "Words inside math (“x and y”, “if x”) lose the spaces around them."
+        },
+        {
+          "id": "q7",
+          "s": "q",
+          "no": "7",
+          "print": "Long arrows are written as short ones (⟶ as →, ⟹ as ⇒). Is that right?"
+        },
+        {
+          "id": "q8",
+          "s": "q",
+          "no": "8",
+          "print": "The set names ℝ, ℤ, ℕ, ℚ and the empty set ∅: are these the cells you would use?"
+        },
+        { "id": "q9", "s": "q", "no": "9", "print": "Double and triple primes (f″, f‴): are these right?" },
+        {
+          "id": "q10",
+          "s": "q",
+          "no": "10",
+          "print": "A system of equations: is this layout acceptable, or must it be laid out on separate lines?"
+        },
+        {
+          "id": "q11",
+          "s": "q",
+          "no": "11",
+          "print": "AbleMath says it can’t write the product sign ∏, “not” (¬) or a star (⋆). What should the cells be?"
+        },
+        {
+          "id": "q12",
+          "s": "q",
+          "no": "12",
+          "print": "Words: are the Nemeth opening and terminator indicators around math in a sentence (W10) placed and spaced correctly?"
+        },
+        {
+          "id": "q13",
+          "s": "q",
+          "no": "13",
+          "print": "Words: bold, italic and underlined text are not marked in the braille. Is that acceptable?"
+        }
+      ]
+    </script>
+    <script>
+      {
+        const rows = JSON.parse(document.getElementById("data").textContent);
+        const KEY = "ablemath-braille-checks";
+        const $ = (id) => document.getElementById(id);
+        const el = (tag, cls, text) => {
+          const n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text != null) n.textContent = text;
+          return n;
+        };
+        const VERDICTS = ["right", "wrong", "unsure"];
+        const GLYPH = { right: "✓", wrong: "✗", unsure: "?" };
+        const label = (r, v) =>
+          (r.s === "q"
+            ? { right: "Yes, fine", wrong: "Change it", unsure: "Not sure" }
+            : { right: "Right", wrong: "Wrong", unsure: "Not sure" })[v];
+        const title = (r) => (r.s === "math" ? "Math " + r.no : r.s === "words" ? "Words " + r.no : "Question " + r.no);
+
+        let db = null;
+        let mode = "connecting"; // connecting | db | local
+        const state = {};
+
+        let stored = {};
+        try {
+          stored = JSON.parse(localStorage.getItem(KEY)) || {};
+        } catch {}
+        const clean = (d) => ({
+          verdict: VERDICTS.includes(d && d.verdict) ? d.verdict : null,
+          note: d && typeof d.note === "string" ? d.note : "",
+          at: (d && Number(d.at)) || 0,
+        });
+        for (const r of rows) {
+          const s = stored[r.id] || {};
+          state[r.id] = {
+            ...clean(s),
+            dirty: Array.isArray(s.dirty) ? s.dirty : [],
+            read: false,
+            busy: false,
+            timer: 0,
+            error: false,
+          };
+        }
+        function saveLocal() {
+          try {
+            const out = {};
+            for (const r of rows) {
+              const s = state[r.id];
+              if (s.at || s.dirty.length) out[r.id] = { verdict: s.verdict, note: s.note, at: s.at, dirty: s.dirty };
+            }
+            localStorage.setItem(KEY, JSON.stringify(out));
+            return true;
+          } catch {
+            return false;
+          }
+        }
+
+        const ui = {};
+        function braille(text) {
+          // break lines at blank cells; <wbr> adds nothing to the copied text
+          const p = el("p", "braille");
+          p.lang = "en-Brai";
+          text.split("\u2800").forEach((part, i, all) => {
+            p.append(part + (i < all.length - 1 ? "\u2800" : ""), el("wbr"));
+          });
+          return p;
+        }
+        function cells(heading, text, dots) {
+          const box = el("div", "cells");
+          box.append(el("h3", "", heading), braille(text), el("p", "dots", "Dots: " + dots));
+          return box;
+        }
+        for (const r of rows) {
+          const row = el("article", "row");
+          row.id = "row-" + r.id;
+          row.dataset.s = r.s;
+          row.append(el("p", "no", title(r)), el("p", "print", r.print));
+          if (r.s === "math") row.append(el("code", "latex", r.latex), cells("AbleMath’s Nemeth", r.braille, r.dots));
+          if (r.s === "words")
+            row.append(cells("Uncontracted (grade 1)", r.g1, r.g1dots), cells("Contracted (grade 2)", r.g2, r.g2dots));
+          const group = el("div", "choices");
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", "Your answer for " + title(r));
+          const buttons = {};
+          for (const v of VERDICTS) {
+            const b = el("button");
+            b.type = "button";
+            const g = el("span", "g", GLYPH[v]);
+            g.setAttribute("aria-hidden", "true");
+            b.append(g, label(r, v));
+            b.addEventListener("click", () => {
+              const s = state[r.id];
+              edit(r.id, "verdict", s.verdict === v ? null : v);
+              if (s.verdict === "wrong" || s.verdict === "unsure") ui[r.id].open = true;
+              paint(r.id);
+              progress();
+              flush(r.id);
+            });
+            buttons[v] = b;
+            group.append(b);
+          }
+          const add = el("button", "addnote", "Add a note");
+          add.type = "button";
+          const box = el("div");
+          const lab = el("label", "", r.s === "q" ? "Your answer or notes" : "Correct braille or notes");
+          const note = el("textarea");
+          note.rows = 3;
+          note.id = "note-" + r.id;
+          lab.htmlFor = note.id;
+          box.append(lab, note);
+          const status = el("p", "status");
+          status.setAttribute("role", "status");
+          add.addEventListener("click", () => {
+            ui[r.id].open = true;
+            paint(r.id);
+            note.focus();
+          });
+          note.addEventListener("input", () => {
+            edit(r.id, "note", note.value);
+            const s = state[r.id];
+            clearTimeout(s.timer);
+            s.timer = setTimeout(() => {
+              s.timer = 0;
+              flush(r.id);
+            }, 600);
+            paintStatus(r.id);
+          });
+          note.addEventListener("blur", () => {
+            const s = state[r.id];
+            if (s.timer) {
+              clearTimeout(s.timer);
+              s.timer = 0;
+              flush(r.id);
+            }
+          });
+          row.append(group, add, box, status);
+          ui[r.id] = { row, buttons, add, box, note, status, open: false };
+          $(r.s).append(row);
+        }
+
+        function edit(id, field, value) {
+          const s = state[id];
+          s[field] = value;
+          s.at = Date.now();
+          s.error = false;
+          if (!s.dirty.includes(field)) s.dirty.push(field);
+          s.version = (s.version || 0) + 1;
+          s.local = saveLocal();
+        }
+        function paintStatus(id) {
+          const s = state[id];
+          let t = "";
+          if (s.error)
+            t =
+              s.local === false ? "Not saved. Copy a summary before you leave." : "Couldn’t save; kept on this device";
+          else if (s.dirty.length)
+            t =
+              mode === "db"
+                ? "Saving…"
+                : s.local === false
+                  ? "Not saved. Copy a summary before you leave."
+                  : "Saved on this device";
+          else if (s.at) t = "Saved";
+          if (ui[id].status.textContent !== t) ui[id].status.textContent = t;
+        }
+        function paint(id) {
+          const s = state[id],
+            u = ui[id];
+          for (const v of VERDICTS) u.buttons[v].setAttribute("aria-pressed", String(s.verdict === v));
+          if (document.activeElement !== u.note && u.note.value !== s.note) u.note.value = s.note;
+          const open =
+            u.open || !!s.note || s.verdict === "wrong" || s.verdict === "unsure" || document.activeElement === u.note;
+          u.box.hidden = !open;
+          u.add.hidden = open;
+          paintStatus(id);
+        }
+        function progress() {
+          let done = 0,
+            wrong = 0,
+            unsure = 0;
+          for (const r of rows) {
+            const v = state[r.id].verdict;
+            if (v) done++;
+            if (v === "wrong") wrong++;
+            if (v === "unsure") unsure++;
+          }
+          $("count").textContent = `${done} of ${rows.length} checked · ✗ ${wrong} wrong · ? ${unsure} not sure`;
+          $("fill").style.width = (100 * done) / rows.length + "%";
+        }
+
+        // The filter is applied when a chip is chosen, so a row never vanishes while it is being marked.
+        function filter(f) {
+          for (const b of document.querySelectorAll("[data-filter]"))
+            b.setAttribute("aria-pressed", String(b.dataset.filter === f));
+          for (const r of rows) {
+            const v = state[r.id].verdict;
+            ui[r.id].row.hidden = f === "todo" ? !!v : f === "bad" ? !(v === "wrong" || v === "unsure") : false;
+          }
+          for (const sec of document.querySelectorAll("section"))
+            sec.querySelector(".empty").hidden = !!sec.querySelector(".row:not([hidden])");
+        }
+        for (const b of document.querySelectorAll("[data-filter]"))
+          b.addEventListener("click", () => filter(b.dataset.filter));
+        for (const a of document.querySelectorAll("nav a"))
+          a.addEventListener("click", (e) => {
+            e.preventDefault();
+            $(a.hash.slice(1)).scrollIntoView();
+          });
+        for (const s of document.querySelectorAll("section")) s.style.scrollMarginTop = "72px";
+
+        // Takes in what the database holds. Fields changed here and not yet saved win.
+        function merge(id, data) {
+          const s = state[id];
+          s.read = true;
+          if (!data) return;
+          const d = clean(data);
+          for (const f of ["verdict", "note"]) {
+            if (s.dirty.includes(f)) continue;
+            if (f === "note" && document.activeElement === ui[id].note) continue;
+            s[f] = d[f];
+          }
+          if (!s.dirty.length) s.at = d.at;
+        }
+        async function flush(id) {
+          const s = state[id];
+          if (!db || s.busy || !s.dirty.length) {
+            paintStatus(id);
+            return;
+          }
+          s.busy = true;
+          s.error = false;
+          try {
+            const ref = db.doc("checks/" + id);
+            while (s.dirty.length) {
+              // set() replaces the whole doc, so never write before a read has answered
+              if (!s.read) {
+                const snap = await ref.get();
+                merge(id, snap.exists ? snap.data() : null);
+                paint(id);
+                progress();
+              }
+              const version = s.version;
+              paintStatus(id);
+              await ref.set({ verdict: s.verdict, note: s.note, at: s.at || Date.now() });
+              if (s.version === version) s.dirty = [];
+              else if (s.timer) break; // still typing: the debounce writes next
+            }
+          } catch {
+            s.error = true;
+          }
+          s.busy = false;
+          s.local = saveLocal();
+          paintStatus(id);
+        }
+
+        function banner(text) {
+          $("banner").textContent = text || "";
+          $("banner").hidden = !text;
+        }
+        function localOnly(text) {
+          mode = "local";
+          banner(text);
+          for (const r of rows) paintStatus(r.id);
+        }
+        async function connect() {
+          const slow = setTimeout(() => localOnly("Couldn’t reach saving; your marks stay on this device"), 10000);
+          try {
+            const got = await window.claude?.use?.("db");
+            if (!got) {
+              clearTimeout(slow);
+              localOnly("Saving on this device only");
+              return;
+            }
+            db = got;
+            db.collection("checks").onSnapshot(
+              (qs) => {
+                // an empty cached answer doesn't show that nothing is stored
+                const cached = !!qs.metadata?.fromCache;
+                if (!cached) {
+                  clearTimeout(slow);
+                  mode = "db";
+                  banner("");
+                }
+                qs.docs.forEach((s) => {
+                  if (state[s.id] && !cached) merge(s.id, s.data());
+                });
+                for (const r of rows) {
+                  paint(r.id);
+                  if (!cached && state[r.id].dirty.length && !state[r.id].timer) flush(r.id);
+                }
+                progress();
+              },
+              () => {
+                clearTimeout(slow);
+                localOnly("Couldn’t reach saving; your marks stay on this device");
+              },
+            );
+          } catch {
+            clearTimeout(slow);
+            localOnly("Couldn’t reach saving; your marks stay on this device");
+          }
+        }
+
+        function summary() {
+          const block = (r) => {
+            const s = state[r.id];
+            return (
+              `${title(r)} [${s.verdict ? label(r, s.verdict) : "not marked"}] ${r.print}` +
+              (s.note.trim() ? `\n  Note: ${s.note.trim()}` : "")
+            );
+          };
+          const isBad = (r) => ["wrong", "unsure"].includes(state[r.id].verdict);
+          const bad = rows.filter(isBad);
+          const other = rows.filter((r) => !isBad(r) && state[r.id].note.trim());
+          const done = rows.filter((r) => state[r.id].verdict).length;
+          return [
+            `Braille test sheet: ${done} of ${rows.length} checked`,
+            "",
+            bad.length ? bad.map(block).join("\n") : "No lines are marked wrong or not sure.",
+            ...(other.length ? ["", "Other notes:", other.map(block).join("\n")] : []),
+          ].join("\n");
+        }
+        $("copy").addEventListener("click", async () => {
+          const text = summary();
+          try {
+            await navigator.clipboard.writeText(text);
+            $("summary").hidden = true;
+            $("copied").textContent = "Copied.";
+          } catch {
+            $("summary").value = text;
+            $("summary").hidden = false;
+            $("summary").select();
+            $("copied").textContent = "Couldn’t copy by itself. Select the text below and copy it.";
+          }
+        });
+
+        for (const r of rows) paint(r.id);
+        progress();
+        connect();
+      }
+    </script>
+  </body>
+</html>
