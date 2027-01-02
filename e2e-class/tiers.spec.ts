@@ -7,6 +7,7 @@ import {
   api,
   button,
   checkScreen,
+  choose,
   expect,
   heading,
   link,
@@ -145,10 +146,10 @@ test("a teacher's own class has no co-teachers or case managers, and can move in
   await checkEverywhere(page, testInfo, "people-own");
   await page.goto(`/class/${made.id}`);
   await press(page, button(page, "Actions for Bo K."));
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Supports" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Case managers" })).toHaveCount(0);
-  await expect(dialog).toContainText("school or district license");
+  await expect(page.getByRole("menuitem", { name: "Supports" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Case managers" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("come with a school or district license")).toBeVisible();
   // The server refuses it too.
   const refused = await page.evaluate(
     async ([classId, email]) => {
@@ -263,8 +264,9 @@ test("an admin opens a student, read-only, and it is written in the admin log", 
   await checkEverywhere(page, testInfo, "admin-goals");
   await press(page, link(page, "Students"));
   await press(page, button(page, "Actions for Leo S."));
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Delete the student" })).toHaveCount(0);
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Supports" }));
+  await expect(page.getByRole("menuitem", { name: "Delete the student" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await choose(page, button(page, "Actions for Leo S."), "Supports");
   await expect(page.getByRole("dialog").getByText("You can look at these, not change them.")).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Save" })).toHaveCount(0);
   await press(page, page.getByRole("dialog").getByRole("button", { name: "Close" }).last());

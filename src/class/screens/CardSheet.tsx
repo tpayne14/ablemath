@@ -2,12 +2,13 @@
  * Cards to print, one student or a whole class. They exist only while this is on screen: the secrets in them can't be
  * asked for again, and are kept nowhere. Printing shows the sheet alone (src/index.css).
  */
+import { Printer } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "../../ui/base";
 import { FOCUS_RING } from "../../ui/base/styles";
 import type { PrintedCard } from "../logic/joining";
 import { QrPicture } from "./QrPicture";
-import { WRAP } from "./ui";
+import { Banner, WRAP } from "./ui";
 
 const WHOSE = {
   own: "For your own device. It works once.",
@@ -20,28 +21,37 @@ export function CardSheet({ cards, className, onDone }: { cards: PrintedCard[]; 
   return (
     <section data-card-sheet aria-labelledby="sheet-heading" className="flex flex-col gap-3">
       <div data-print="hide" className="flex flex-col gap-3">
-        <h2 id="sheet-heading" ref={heading} tabIndex={-1} className={`m-0 text-(length:--mc-text-lg) ${FOCUS_RING}`}>
-          Cards to print
-        </h2>
-        <p className="m-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2
+            id="sheet-heading"
+            ref={heading}
+            tabIndex={-1}
+            className={`m-0 text-(length:--mc-text-lg) font-semibold ${FOCUS_RING}`}
+          >
+            Cards to print
+          </h2>
+          <span className="flex flex-wrap gap-2">
+            <Button variant="quiet" onClick={onDone}>
+              Done
+            </Button>
+            <Button variant="primary" icon={<Printer size={18} />} onClick={() => window.print()}>
+              Print
+            </Button>
+          </span>
+        </div>
+        <Banner tone="info">
           Print these now: they can't be shown again. Any older card of the same kind has stopped working.
-        </p>
-        <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
-          <Button variant="primary" onClick={() => window.print()}>
-            Print
-          </Button>
-          <Button onClick={onDone}>Done</Button>
-        </p>
+        </Banner>
       </div>
-      {cards.length === 0 ? <p>There are no students in this class yet.</p> : null}
+      {cards.length === 0 ? <p className="m-0">There are no students in this class yet.</p> : null}
       <ul
         aria-label="Cards"
-        className="mc-cards m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-0 p-0"
+        className={`mc-cards m-0 list-none ${cards.length ? "grid" : "hidden"} grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-0 rounded-(--mc-radius-lg) border border-solid border-line bg-raised p-5 shadow-(--mc-shadow-card)`}
       >
         {cards.map((card) => (
           <li
             key={card.studentId}
-            className={`flex break-inside-avoid flex-col items-center gap-2 border-2 border-dashed border-border p-4 text-center ${WRAP}`}
+            className={`flex break-inside-avoid flex-col items-center gap-2 border border-dashed border-border p-5 text-center leading-snug ${WRAP}`}
           >
             <b className="text-(length:--mc-text-lg)">{card.name}</b>
             <span>{className}</span>

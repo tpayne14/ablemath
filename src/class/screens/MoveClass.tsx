@@ -14,7 +14,7 @@ import { focusHeading } from "./focus";
 import { Hint } from "./goals/fields";
 import { useAction, type Loaded } from "./hooks";
 import { setNotice } from "./notice";
-import { Confirm, Select, STACK, WRAP } from "./ui";
+import { Card, Confirm, Select, WRAP } from "./ui";
 
 export function MoveClass({ me, c, loaded }: { me: MeBody; c: ClassBody; loaded: Loaded<ClassBody> }) {
   const schools = schoolsToMoveTo(me);
@@ -24,23 +24,25 @@ export function MoveClass({ me, c, loaded }: { me: MeBody; c: ClassBody; loaded:
   if (c.role !== "teacher" || !isOwnSpace(me, c.organizationId) || !schools.length) return null;
   const school = schools.find((o) => o.id === chosen) ?? schools[0]!;
   return (
-    <section aria-labelledby="move-heading" className={`${STACK} w-full min-w-0`}>
-      <h2 id="move-heading" className="m-0 text-(length:--mc-text-lg)">
-        Move to a school
-      </h2>
+    <Card
+      heading="Move to a school"
+      headingId="move-heading"
+      about="This class is your own. You can move it into a school you belong to."
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        {schools.length > 1 ? (
+          <Select
+            label="School"
+            value={school.id}
+            onChange={setChosen}
+            options={schools.map((o) => ({ value: o.id, label: o.name }))}
+          />
+        ) : null}
+        <Button aria-haspopup="dialog" onClick={() => setAsking(true)} className={`max-w-full ${WRAP}`}>
+          Move into {school.name}
+        </Button>
+      </div>
       <Hint context={{ kind: "mode", mode: "moveClass" }} />
-      <p className={`m-0 ${WRAP}`}>This class is your own. You can move it into a school you belong to.</p>
-      {schools.length > 1 ? (
-        <Select
-          label="School"
-          value={school.id}
-          onChange={setChosen}
-          options={schools.map((o) => ({ value: o.id, label: o.name }))}
-        />
-      ) : null}
-      <Button aria-haspopup="dialog" onClick={() => setAsking(true)} className={`max-w-full ${WRAP}`}>
-        Move into {school.name}
-      </Button>
       {asking ? (
         <Confirm
           heading="Move this class into the school?"
@@ -71,6 +73,6 @@ export function MoveClass({ me, c, loaded }: { me: MeBody; c: ClassBody; loaded:
           </p>
         </Confirm>
       ) : null}
-    </section>
+    </Card>
   );
 }

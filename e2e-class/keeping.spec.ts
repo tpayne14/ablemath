@@ -9,6 +9,7 @@ import {
   api,
   button,
   checkScreen,
+  choose,
   expect,
   heading,
   link,
@@ -120,8 +121,7 @@ test("a teacher downloads one student's record, and it is in the log", async ({ 
     questions: [{ prompt: "What is x if 2x = 8?", answer: "4" }],
   });
   await page.goto(`/class/${made.id}`);
-  await press(page, button(page, "Actions for Tobiah Marsh"));
-  await press(page, button(page, "Download their record"));
+  await choose(page, button(page, "Actions for Tobiah Marsh"), "Download their record");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("The download is written in the access log.");
   await checkScreen(page, testInfo, "record-ask");

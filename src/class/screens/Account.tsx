@@ -11,24 +11,8 @@ import { currentPath, subscribe } from "../logic/router";
 import { signOut } from "../logic/session";
 import { Payment } from "./Billing";
 import { useAction } from "./hooks";
-import { initials } from "./initials";
+import { Initials } from "./Person";
 import { Banner, Go, Problem, WRAP } from "./ui";
-
-/**
- * A person, as the first letters of their name in a circle. Drawn only (the letters are no text of the page): their name
- * is beside it, or its button says what it is for.
- */
-export function Initials({ name, large = false }: { name: string; large?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-initials={initials(name)}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-accent bg-(image:--mc-accent-fill) font-semibold text-accent-fg before:content-[attr(data-initials)] ${
-        large ? "size-12 text-(length:--mc-text-lg)" : "size-8 text-(length:--mc-text-sm)"
-      }`}
-    />
-  );
-}
 
 const ITEM = `flex w-full items-center gap-3 rounded-(--mc-radius) border-0 bg-transparent px-3 py-2 text-start font-sans text-(length:--mc-text-base) leading-snug font-medium text-fg no-underline hover:bg-surface-2 ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
 
@@ -79,7 +63,7 @@ export function AccountButton({ me }: { me: MeBody }) {
       >
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <Initials name={me.user.name} large />
+            <Initials name={me.user.name} look="large" />
             <p className={`m-0 leading-snug ${WRAP}`}>
               <b className="font-semibold">{me.user.name}</b>
               <br />

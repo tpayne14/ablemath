@@ -1,8 +1,10 @@
 /** The list of classes, and making one. */
-import { useState, type FormEvent } from "react";
+import { ArrowRight, Archive, Plus, Users } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { MeBody } from "../../../shared/auth";
 import type { ClassBody } from "../../../shared/classes";
 import { Button, Field } from "../../ui/base";
+import { FOCUS_RING, ICON } from "../../ui/base/styles";
 import { checkForm, emptyForm, formOf, type ClassForm, type FormProblem } from "../logic/classForm";
 import { api } from "../logic/endpoints";
 import { classesImIn, studentOnly } from "../logic/account";
@@ -17,24 +19,26 @@ import { Hint } from "./goals/fields";
 import { useLoad } from "./hooks";
 import { YearEndWarning } from "./keeping/Warning";
 import {
+  Banner,
+  Card,
+  CARD,
   CHECK,
   CHECKBOX,
+  Empty,
   Go,
   LINK,
-  LIST,
+  Loading,
   NameField,
   PRIMARY_LINK,
   Problem,
-  ROW,
   Screen,
+  QUIET_LINK,
   Select,
-  STACK,
   WRAP,
 } from "./ui";
 import { day, ROLES } from "./words";
 
 function when(c: ClassBody): string {
-  if (!isOpen(c)) return "Ended";
   if (c.startsOn && c.endsOn) return `${day(c.startsOn)} to ${day(c.endsOn)}`;
   return c.endsOn ? `Until ${day(c.endsOn)}` : "";
 }
@@ -49,87 +53,160 @@ export function Classes({ me }: { me: MeBody }) {
   const several = me.organizations.length > 1;
   const imIn = classesImIn(me);
   const none = !imIn.length && (student || data?.classes.length === 0);
+  const sections = (student ? 0 : 1) + (imIn.length ? 1 : 0);
+  const open = data?.classes.filter(isOpen) ?? [];
+  const ended = data?.classes.filter((c) => !isOpen(c)) ?? [];
   return (
-    <Screen heading="Your classes">
+    <Screen
+      heading="Your classes"
+      actions={
+        !student && placesForClasses(me).length ? (
+          <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
+            <Plus size={20} aria-hidden="true" />
+            New class
+          </Go>
+        ) : null
+      }
+    >
       <YearEndWarning me={me} />
       <TierNotice me={me} />
       <Problem failure={failure} onRetry={() => void reload()} />
-      {imIn.length || !none ? <Hint context={{ kind: "mode", mode: "myClasses" }} /> : null}
       {student ? null : (
-        <section aria-labelledby="teach-heading" className={`${STACK} items-stretch!`}>
-          <h2 id="teach-heading" className="m-0 text-(length:--mc-text-lg)">
+        <section aria-labelledby="teach-heading" className="flex flex-col gap-3">
+          {/* Alone on the page it says no more than the page's own heading. */}
+          <h2 id="teach-heading" className={sections > 1 ? HEADING : "sr-only"}>
             Classes I teach
           </h2>
-          {placesForClasses(me).length ? (
-            <p className="m-0">
-              <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
-                New class
-              </Go>
-            </p>
+          {!data && !failure ? <Loading rows={2} /> : null}
+          {data && data.classes.length === 0 ? (
+            <Empty icon={<Users />}>
+              <p className="m-0 font-semibold">No classes yet.</p>
+              <p className="m-0 mt-1 text-muted">
+                A class holds its students, the work you give them and how they are doing.
+              </p>
+            </Empty>
           ) : null}
-          {data && data.classes.length === 0 ? <p className="m-0">No classes yet.</p> : null}
-          <ul className={LIST} aria-labelledby="teach-heading">
-            {data?.classes.map((c) => (
-              <li key={c.id} className={ROW}>
-                <Go to={{ name: "students", classId: c.id }}>{c.name}</Go>
-                <span className={`text-muted ${WRAP}`}>
-                  {[
-                    c.role ? ROLES[c.role] : c.as === "admin" ? "Admin" : "Case manager",
-                    several ? me.organizations.find((o) => o.id === c.organizationId)?.name : "",
-                    when(c),
-                  ]
+          <ul className={`${GRID} ${data?.classes.length ? "" : "hidden"}`} aria-labelledby="teach-heading">
+            {[...open, ...ended].map((c) => (
+              <ClassCard
+                key={c.id}
+                ended={!isOpen(c)}
+                name={c.name}
+                link={(look, inside) => (
+                  <Go to={{ name: "students", classId: c.id }} className={look}>
+                    {inside}
+                  </Go>
+                )}
+                lines={[
+                  [isOpen(c) ? "" : "Ended", c.role ? ROLES[c.role] : c.as === "admin" ? "Admin" : "Case manager"]
                     .filter(Boolean)
-                    .join(". ")}
-                </span>
-              </li>
+                    .join(" · "),
+                  several ? (me.organizations.find((o) => o.id === c.organizationId)?.name ?? "") : "",
+                  isOpen(c) ? when(c) : "",
+                ]}
+              />
             ))}
           </ul>
         </section>
       )}
       {imIn.length ? (
-        <section aria-labelledby="in-heading" className={`${STACK} items-stretch!`}>
-          <h2 id="in-heading" className="m-0 text-(length:--mc-text-lg)">
+        <section aria-labelledby="in-heading" className="flex flex-col gap-3">
+          <h2 id="in-heading" className={HEADING}>
             Classes I'm in
           </h2>
-          <ul className={LIST} aria-labelledby="in-heading">
+          <ul className={GRID} aria-labelledby="in-heading">
             {imIn.map((c) => (
-              <li key={`${c.studentId}:${c.id}`} className={ROW}>
-                {/* A whole page load, so nothing of another class stays in memory. */}
-                <a href={`${inDemo() ? "/class/demo" : "/class"}/as/${c.studentId}`} className={LINK}>
-                  {c.name}
-                </a>
-                <span className={`text-muted ${WRAP}`}>{c.school}</span>
-              </li>
+              <ClassCard
+                key={`${c.studentId}:${c.id}`}
+                // A whole page load, so nothing of another class stays in memory.
+                name={c.name}
+                link={(look, inside) => (
+                  <a href={`${inDemo() ? "/class/demo" : "/class"}/as/${c.studentId}`} className={look}>
+                    {inside}
+                  </a>
+                )}
+                lines={[c.school]}
+              />
             ))}
           </ul>
         </section>
       ) : null}
       {student && mayStartTeaching(me) ? (
-        <section aria-labelledby="start-heading" className={STACK}>
-          <h2 id="start-heading" className="m-0 text-(length:--mc-text-lg)">
-            Teach with AbleMath
-          </h2>
-          {me.trial?.used ? (
-            <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
-              See plans
-            </Go>
-          ) : (
-            <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
-              Start a free 30-day trial
-            </Go>
-          )}
-          <p className={`m-0 ${WRAP}`}>Make real classes. No card needed.</p>
-        </section>
+        <Card
+          heading="Teach with AbleMath"
+          about="Make real classes. No card needed."
+          className="mt-3"
+          actions={
+            me.trial?.used ? (
+              <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
+                See plans
+              </Go>
+            ) : (
+              <Go to={{ name: "new-class" }} className={PRIMARY_LINK}>
+                Start a free 30-day trial
+              </Go>
+            )
+          }
+        />
       ) : null}
       {none ? (
-        <p className="m-0">
-          To join a class, get a class code from your teacher and type it at{" "}
+        <div className="mt-2 flex flex-wrap items-center gap-x-2">
+          <p className="m-0 text-muted">To join a class, get a class code from your teacher.</p>
           <a href="/join" className={LINK}>
             Join your class
           </a>
-        </p>
+        </div>
       ) : null}
+      {imIn.length || !none ? <Hint context={{ kind: "mode", mode: "myClasses" }} /> : null}
     </Screen>
+  );
+}
+
+const HEADING = "m-0 text-(length:--mc-text-lg) leading-snug font-semibold";
+const GRID = "m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";
+/** One class to open. The whole card is the link, so it is what a press, a switch or the keyboard's ring lands on. */
+function ClassCard({
+  name,
+  link,
+  lines,
+  ended = false,
+}: {
+  name: string;
+  link(look: string, inside: ReactNode): ReactNode;
+  lines: readonly string[];
+  ended?: boolean;
+}) {
+  return (
+    <li className="flex">
+      {link(
+        `group flex w-full min-w-0 items-start gap-3 rounded-(--mc-radius-lg) border border-solid border-line p-4 text-fg no-underline transition-[border-color,box-shadow,translate] duration-(--mc-duration-fast) ease-(--mc-ease) hover:border-accent ${FOCUS_RING} ${
+          ended
+            ? "bg-transparent"
+            : "bg-raised shadow-(--mc-shadow-card) hover:-translate-y-0.5 hover:shadow-(--mc-shadow)"
+        }`,
+        <>
+          <span
+            aria-hidden="true"
+            className={`${ICON} size-10 rounded-(--mc-radius) ${ended ? "bg-surface-2 text-muted" : "bg-selected text-accent"}`}
+          >
+            {ended ? <Archive /> : <Users />}
+          </span>
+          <span className={`flex flex-1 flex-col gap-0.5 leading-snug ${WRAP}`}>
+            <span className="font-semibold group-hover:text-accent">{name}</span>
+            {lines.filter(Boolean).map((line) => (
+              <span key={line} className="text-(length:--mc-text-sm) text-muted">
+                {line}
+              </span>
+            ))}
+          </span>
+          <ArrowRight
+            size={18}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-muted transition-[translate,color] duration-(--mc-duration-fast) ease-(--mc-ease) group-hover:translate-x-0.5 group-hover:text-accent rtl:-scale-x-100"
+          />
+        </>,
+      )}
+    </li>
   );
 }
 
@@ -152,27 +229,29 @@ export function ClassFields({
   const error = (field: "name" | "endsOn") =>
     problem && FORM_PROBLEMS[problem].field === field ? FORM_PROBLEMS[problem].words : "";
   return (
-    <div className="flex w-full max-w-md flex-col gap-3">
-      <NameField
-        label="Class name"
-        value={form.name}
-        maxLength={200}
-        error={error("name")}
-        onChange={(name) => onChange({ ...form, name })}
-      />
-      <Field
-        label="First day (optional)"
-        type="date"
-        value={form.startsOn}
-        onChange={(e) => onChange({ ...form, startsOn: e.target.value })}
-      />
-      <Field
-        label="Last day (optional)"
-        type="date"
-        value={form.endsOn}
-        error={error("endsOn")}
-        onChange={(e) => onChange({ ...form, endsOn: e.target.value })}
-      />
+    <div className="@container w-full">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] @max-4xl:[&>:first-child]:col-span-full">
+        <NameField
+          label="Class name"
+          value={form.name}
+          maxLength={200}
+          error={error("name")}
+          onChange={(name) => onChange({ ...form, name })}
+        />
+        <Field
+          label="First day (optional)"
+          type="date"
+          value={form.startsOn}
+          onChange={(e) => onChange({ ...form, startsOn: e.target.value })}
+        />
+        <Field
+          label="Last day (optional)"
+          type="date"
+          value={form.endsOn}
+          error={error("endsOn")}
+          onChange={(e) => onChange({ ...form, endsOn: e.target.value })}
+        />
+      </div>
     </div>
   );
 }
@@ -231,14 +310,14 @@ export function NewClass({ me }: { me: MeBody }) {
   if (!places.length && !ownOnly) {
     return (
       <Screen heading="New class">
-        <p>You can't make classes. Ask your school's admin.</p>
+        <Banner tone="locked">You can't make classes. Ask your school's admin.</Banner>
       </Screen>
     );
   }
   return (
     <Screen heading="New class">
       {/* The page's policy blocks form submission; this is handled here. */}
-      <form noValidate className={STACK} onSubmit={(e) => void submit(e)}>
+      <form noValidate className={`flex flex-col items-start gap-5 ${CARD}`} onSubmit={(e) => void submit(e)}>
         {places.length > 1 ? (
           <Select
             label="School"
@@ -252,7 +331,7 @@ export function NewClass({ me }: { me: MeBody }) {
         ) : null}
         <ClassFields form={form} onChange={setForm} problem={problem} />
         {trial ? (
-          <>
+          <div>
             <p className={`m-0 ${WRAP}`}>Your free 30-day trial starts when you make this class. No card is needed.</p>
             <label className={CHECK}>
               <input
@@ -269,13 +348,18 @@ export function NewClass({ me }: { me: MeBody }) {
                 Tick the box first.
               </p>
             ) : null}
-          </>
+          </div>
         ) : null}
         <p className="m-0 text-muted">The class and everything in it is deleted on the August 31 that ends its year.</p>
         <Problem failure={failure} />
-        <Button type="submit" variant="primary" aria-disabled={busy}>
-          Make the class
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" aria-disabled={busy}>
+            Make the class
+          </Button>
+          <Go to={{ name: "classes" }} className={QUIET_LINK}>
+            Cancel
+          </Go>
+        </div>
       </form>
     </Screen>
   );

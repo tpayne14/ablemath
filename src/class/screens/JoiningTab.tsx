@@ -2,19 +2,22 @@
  * How students join a class: cards, personal codes and the class code as equal choices, who is waiting to be let in,
  * and when each student last joined.
  */
-import { useEffect, useRef, useState } from "react";
+import { Hash, KeyRound, Maximize2, QrCode, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CardKind } from "../../../shared/join";
 import type { ClassBody } from "../../../shared/classes";
-import { Button, Dialog, SegmentedControl } from "../../ui/base";
+import { Button, Dialog } from "../../ui/base";
+import { ICON } from "../../ui/base/styles";
 import { failureOf, type Failure } from "../logic/api";
 import { api } from "../logic/endpoints";
 import { inHalves, makeClassCards, watchWaitingList, type Asking, type PrintedCard } from "../logic/joining";
 import { may } from "../logic/permissions";
 import { CardSheet } from "./CardSheet";
-import { focusHeading, focusHeadingIfLost } from "./focus";
+import { focusHeading, focusIfLost } from "./focus";
 import { useAction, useLoad } from "./hooks";
 import { useReadOnly } from "./keeping/useReadOnly";
-import { Confirm, Go, LIST, Problem, ROW, Select, STACK, WRAP } from "./ui";
+import { Person, UNDER_NAME } from "./Person";
+import { Banner, Card, CARD, Confirm, Go, CONTROL_LINK, Problem, Said, Select, WRAP } from "./ui";
 import { dayOf } from "./words";
 
 const WAYS = {
@@ -24,11 +27,10 @@ const WAYS = {
   "class-code": "with the class code",
 } as const;
 
-const CARD = `flex flex-col items-start gap-2 rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-line p-3`;
-
 export function JoiningTab({ c }: { c: ClassBody }) {
   const [sheet, setSheet] = useState<PrintedCard[] | null>(null);
-  if (!may(c).change) return <p>Only teachers and co-teachers of an open class can let students join.</p>;
+  if (!may(c).change)
+    return <Banner tone="info">Only teachers and co-teachers of an open class can let students join.</Banner>;
   if (sheet) {
     return (
       <CardSheet
@@ -43,47 +45,76 @@ export function JoiningTab({ c }: { c: ClassBody }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0">All three ways work the same. Use whichever suits each student.</p>
-      <ClassCards c={c} onCards={setSheet} />
-      <section className={CARD} aria-labelledby="personal-heading">
-        <h2 id="personal-heading" className="m-0 text-(length:--mc-text-lg)">
-          Personal codes
-        </h2>
-        <p className="m-0">Each student can have a short code of their own, which they type.</p>
-        <p className="m-0">
-          Make one from the student's actions on the <Go to={{ name: "students", classId: c.id }}>Students tab</Go>
-        </p>
-      </section>
-      <ClassCode classId={c.id} />
+      <p className="m-0 text-muted">All three ways work the same. Use whichever suits each student.</p>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ClassCards c={c} onCards={setSheet} />
+        <WayCard
+          icon={<KeyRound />}
+          heading="Personal codes"
+          id="personal-heading"
+          about="Each student can have a short code of their own, which they type."
+        >
+          <p className="m-0 leading-snug">Make one from a student's menu.</p>
+          <Go to={{ name: "students", classId: c.id }} className={CONTROL_LINK}>
+            Go to the students
+          </Go>
+        </WayCard>
+        <ClassCode classId={c.id} />
+      </div>
       <Waiting classId={c.id} />
       <LastJoined classId={c.id} />
     </div>
   );
 }
 
+/** One of the three ways to join, as equals: its picture, what it is, and what is done with it at the bottom. */
+function WayCard({
+  icon,
+  heading,
+  id,
+  about,
+  children,
+}: {
+  icon: ReactNode;
+  heading: string;
+  id: string;
+  about: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className={`flex flex-col gap-3 ${CARD}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`${ICON} size-10 rounded-(--mc-radius) bg-selected text-accent`}>
+          {icon}
+        </span>
+        <div className={`leading-snug ${WRAP}`}>
+          <h2 id={id} className="m-0 text-(length:--mc-text-lg) leading-snug font-semibold">
+            {heading}
+          </h2>
+          <p className="m-0 mt-0.5 text-muted">{about}</p>
+        </div>
+      </div>
+      <div className="mt-auto flex flex-col gap-3">{children}</div>
+    </section>
+  );
+}
+
 function ClassCards({ c, onCards }: { c: ClassBody; onCards(cards: PrintedCard[]): void }) {
-  const [kind, setKind] = useState<CardKind>("shared");
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<CardKind | null>(null);
   const action = useAction();
   const { off } = useReadOnly();
   return (
-    <section className={CARD} aria-labelledby="cards-heading">
-      <h2 id="cards-heading" className="m-0 text-(length:--mc-text-lg)">
-        QR cards
-      </h2>
-      <p className="m-0">A printed card the student shows to the camera.</p>
-      <SegmentedControl<CardKind>
-        label="Kind of card"
-        className="seg w-full"
-        options={[
-          { value: "shared", label: "Shared computers" },
-          { value: "own", label: "Own devices" },
-        ]}
-        value={kind}
-        onValueChange={setKind}
-      />
-      <Button aria-haspopup="dialog" onClick={() => setAsking(true)} {...off}>
-        Make cards for the class
+    <WayCard
+      icon={<QrCode />}
+      heading="QR cards"
+      id="cards-heading"
+      about="A printed card the student shows to the camera."
+    >
+      <Button aria-haspopup="dialog" onClick={() => setAsking("shared")} {...off}>
+        Cards for shared computers
+      </Button>
+      <Button aria-haspopup="dialog" onClick={() => setAsking("own")} {...off}>
+        Cards for their own devices
       </Button>
       {asking ? (
         <Confirm
@@ -91,20 +122,20 @@ function ClassCards({ c, onCards }: { c: ClassBody; onCards(cards: PrintedCard[]
           confirm="Make the cards"
           keep="Keep the old ones"
           onClose={() => {
-            setAsking(false);
+            setAsking(null);
             action.clear();
           }}
           busy={action.busy}
           failure={action.failure}
-          onConfirm={() => void action.run(async () => onCards(await makeClassCards(c.id, kind)))}
+          onConfirm={() => void action.run(async () => onCards(await makeClassCards(c.id, asking)))}
         >
           <p>
-            Every student in {c.name} gets a new card for {kind === "own" ? "their own device" : "shared computers"}.
+            Every student in {c.name} gets a new card for {asking === "own" ? "their own device" : "shared computers"}.
             Cards of that kind they already have stop working.
           </p>
         </Confirm>
       ) : null}
-    </section>
+    </WayCard>
   );
 }
 
@@ -115,30 +146,37 @@ function ClassCode({ classId }: { classId: string }) {
   const { off } = useReadOnly();
   const open = data?.open;
   return (
-    <section className={CARD} aria-labelledby="code-heading">
-      <h2 id="code-heading" className="m-0 text-(length:--mc-text-lg)">
-        Class code
-      </h2>
-      <p className="m-0">The student types the code and their name, and you let them in.</p>
+    <WayCard
+      icon={<Hash />}
+      heading="Class code"
+      id="code-heading"
+      about="The student types the code and their name, and you let them in."
+    >
       <Problem failure={failure ?? action.failure} />
-      <p role="status" className={`m-0 ${WRAP}`}>
+      <div role="status" className={WRAP}>
         {open ? (
-          <>
-            The class code is{" "}
-            <b className="font-mono text-(length:--mc-text-xl)" data-testid="class-code">
+          <div className="rounded-(--mc-radius) bg-selected px-4 py-2.5 text-center leading-snug">
+            <b className="block font-mono text-(length:--mc-text-xl) tracking-wider" data-testid="class-code">
               {inHalves(open.code)}
             </b>
-            . It works until{" "}
-            {new Date(open.closesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}.
-          </>
+            <span className="text-(length:--mc-text-sm)">
+              It works until{" "}
+              {new Date(open.closesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}.
+            </span>
+          </div>
         ) : data ? (
-          "No class code is running."
+          <p className="m-0 text-muted">No class code is running.</p>
         ) : null}
-      </p>
-      <p className="m-0 flex flex-wrap gap-(--mc-size-gap)">
+      </div>
+      <div className="flex flex-wrap gap-2 *:flex-auto">
         {open ? (
           <>
-            <Button variant="primary" aria-haspopup="dialog" onClick={() => setLarge(true)}>
+            <Button
+              variant="primary"
+              icon={<Maximize2 size={18} />}
+              aria-haspopup="dialog"
+              onClick={() => setLarge(true)}
+            >
               Show it large
             </Button>
             <Button
@@ -168,15 +206,15 @@ function ClassCode({ classId }: { classId: string }) {
             Start a class code
           </Button>
         )}
-      </p>
+      </div>
       {large && open ? (
         <Dialog open size="xl" title="Class code" onClose={() => setLarge(false)}>
-          <p className="m-0 text-center font-mono text-[min(14vw,7rem)] leading-tight font-bold">
+          <p className="m-0 flex h-full items-center justify-center text-center font-mono text-[min(14vw,9rem)] leading-tight font-bold tracking-wider">
             {inHalves(open.code)}
           </p>
         </Dialog>
       ) : null}
-    </section>
+    </WayCard>
   );
 }
 
@@ -211,50 +249,69 @@ function Waiting({ classId }: { classId: string }) {
     const watching = watch.current;
     if (!watching) return;
     setRefused(null);
+    const at = waiting?.findIndex((w) => w.id === person.id) ?? 0;
+    const next = waiting?.[at + 1] ?? waiting?.[at - 1];
     void watching.answer(person.id, admit, (admit && chosen[person.id]) || undefined).then(
       async (sent) => {
         if (!sent) return;
         setSaid(admit ? `${person.name} is in.` : `${person.name} was not let in.`);
         // A failed look says so itself.
         await watching.look().catch(() => {});
-        focusHeadingIfLost();
+        focusIfLost(`let-in-${next?.id}`, "waiting-heading");
       },
       (caught) => setRefused(failureOf(caught)),
     );
   };
 
   return (
-    <section className={CARD} aria-labelledby="waiting-heading">
-      <h2 id="waiting-heading" className="m-0 text-(length:--mc-text-lg)">
-        Waiting to join
-      </h2>
+    <Card
+      heading="Waiting to join"
+      headingId="waiting-heading"
+      actions={
+        waiting?.length ? (
+          <span className="rounded-full bg-warn-bg px-3 py-1 text-(length:--mc-text-sm) font-semibold tabular-nums">
+            {waiting.length === 1 ? "1 person" : `${waiting.length} people`}
+          </span>
+        ) : null
+      }
+    >
       <Problem failure={failure ?? refused} />
-      <p role="status" className="m-0 font-bold">
-        {said}
-      </p>
-      {waiting?.length === 0 ? <p className="m-0">Nobody is waiting.</p> : null}
-      <ul className={`${LIST} w-full`} aria-label="Waiting to join">
+      {waiting?.length === 0 ? <p className="m-0 text-muted">Nobody is waiting.</p> : null}
+      <ul
+        className={`mc-rows m-0 w-full list-none p-0 ${waiting?.length ? "" : "hidden"}`}
+        aria-label="Waiting to join"
+      >
         {waiting?.map((person) => (
-          <li key={person.id} className={ROW}>
-            <span className={`flex flex-col ${WRAP}`}>
-              <b>{person.name}</b>
-              {person.email ? <span className="text-(length:--mc-text-sm) text-muted">{person.email}</span> : null}
+          <li
+            key={person.id}
+            data-anim="collapse"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3"
+          >
+            <span className="min-w-0 flex-[1_1_12rem]">
+              <Person name={person.name}>
+                {person.email ? <span className={UNDER_NAME}>{person.email}</span> : null}
+              </Person>
             </span>
             {person.studentId ? (
-              <span className={WRAP}>Already a student of yours, asking to join this class too.</span>
+              <span className={`flex-[1_1_14rem] leading-snug text-muted ${WRAP}`}>
+                Already a student of yours, asking to join this class too.
+              </span>
             ) : (
-              <Select
-                label={`Who is ${person.name}?`}
-                value={chosen[person.id] ?? ""}
-                onChange={(value) => setChosen({ ...chosen, [person.id]: value })}
-                options={[
-                  { value: "", label: "A new student" },
-                  ...students.map((s) => ({ value: s.id, label: s.name })),
-                ]}
-              />
+              <span className="min-w-0 flex-[1_1_14rem]">
+                <Select
+                  label={`Who is ${person.name}?`}
+                  value={chosen[person.id] ?? ""}
+                  onChange={(value) => setChosen({ ...chosen, [person.id]: value })}
+                  options={[
+                    { value: "", label: "A new student" },
+                    ...students.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                />
+              </span>
             )}
             <span className="flex flex-wrap gap-(--mc-size-gap)">
               <Button
+                id={`let-in-${person.id}`}
                 variant="primary"
                 aria-label={`Let in ${person.name}`}
                 onClick={() => answer(person, true)}
@@ -262,14 +319,21 @@ function Waiting({ classId }: { classId: string }) {
               >
                 Let in
               </Button>
-              <Button aria-label={`Not this class: ${person.name}`} onClick={() => answer(person, false)} {...off}>
+              <Button
+                variant="quiet"
+                aria-label={`Not this class: ${person.name}`}
+                onClick={() => answer(person, false)}
+                {...off}
+              >
                 Not this class
               </Button>
             </span>
           </li>
         ))}
       </ul>
-    </section>
+      {/* Under the list: above it, its coming in would move the next button from under the pointer. */}
+      <Said>{said}</Said>
+    </Card>
   );
 }
 
@@ -278,26 +342,33 @@ function LastJoined({ classId }: { classId: string }) {
   const [said, setSaid] = useState("");
   const action = useAction();
   return (
-    <section className={CARD} aria-labelledby="joins-heading">
-      <h2 id="joins-heading" className="m-0 text-(length:--mc-text-lg)">
-        When each student last joined
-      </h2>
+    <Card
+      heading="When each student last joined"
+      headingId="joins-heading"
+      actions={
+        <Button variant="quiet" icon={<RefreshCw size={18} />} onClick={() => void reload()}>
+          Look again
+        </Button>
+      }
+    >
       <Problem failure={failure ?? action.failure} />
-      <Button onClick={() => void reload()}>Look again</Button>
-      <p role="status" className="m-0 font-bold">
-        {said}
-      </p>
-      {data && data.joins.length === 0 ? <p className="m-0">No students yet.</p> : null}
-      <ul className={`${LIST} w-full`} aria-label="When each student last joined">
+      <Said>{said}</Said>
+      {data && data.joins.length === 0 ? <p className="m-0 text-muted">No students yet.</p> : null}
+      <ul
+        className={`mc-rows m-0 w-full list-none p-0 ${data?.joins.length ? "" : "hidden"}`}
+        aria-label="When each student last joined"
+      >
         {data?.joins.map((student) => (
-          <li key={student.studentId} className={ROW}>
-            <span className={`${STACK} gap-1! ${WRAP}`}>
-              <b>{student.name}</b>
-              <span>
-                {student.joinedAt && student.way ? `${dayOf(student.joinedAt)}, ${WAYS[student.way]}` : "Not yet"}
-              </span>
+          <li
+            key={student.studentId}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5 leading-snug"
+          >
+            <b className={`flex-[1_1_10rem] font-semibold ${WRAP}`}>{student.name}</b>
+            <span className={`flex-[2_1_14rem] text-muted ${WRAP}`}>
+              {student.joinedAt && student.way ? `${dayOf(student.joinedAt)}, ${WAYS[student.way]}` : "Not yet"}
             </span>
             <Button
+              variant="quiet"
               aria-label={`Sign out everywhere: ${student.name}`}
               aria-disabled={action.busy}
               onClick={() =>
@@ -312,6 +383,6 @@ function LastJoined({ classId }: { classId: string }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

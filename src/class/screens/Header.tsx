@@ -15,13 +15,11 @@ import {
   UserRoundSearch,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { MeBody } from "../../../shared/auth";
 import { Tooltip } from "../../ui/base";
 import { FOCUS_RING, ICON, TARGET, TRANSITION } from "../../ui/base/styles";
-import { Thumb } from "../../ui/base/Thumb";
 import { Logo } from "../../ui/brand/Logo";
-import { useScrollEdges } from "../../ui/shell/useScrollEdges";
 import { studentOnly } from "../logic/account";
 import { actingStudent } from "../logic/acting";
 import { inDemo, type Route } from "../logic/router";
@@ -29,7 +27,7 @@ import type { Session } from "../logic/session";
 import { administered, inSchool } from "../logic/tiers";
 import { AccountButton } from "./Account";
 import { Display } from "./Display";
-import { Go } from "./ui";
+import { TabRow, type RowTab } from "./TabRow";
 
 interface Tab {
   to: Route;
@@ -112,47 +110,19 @@ function tabsFor(me: MeBody | null): Tab[] {
   ];
 }
 
-const TAB = `relative isolate inline-flex shrink-0 items-center gap-2 rounded-(--mc-radius) px-3 font-medium whitespace-nowrap @max-[48rem]:px-1.5 text-muted no-underline hover:text-fg not-aria-[current]:hover:bg-surface-2 aria-[current]:font-semibold aria-[current]:text-fg ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
-
-function Tabs({ tabs, route }: { tabs: readonly Tab[]; route: Route }) {
-  const row = useRef<HTMLUListElement>(null);
-  useScrollEdges(row);
-  const isHere = (tab: Tab) =>
-    tab.pages.includes(route.name) &&
-    (route.name !== "school" || tab.to.name !== "school" || tab.to.organizationId === route.organizationId);
-  const here = tabs.find(isHere);
-  // On a phone the tab shown can be past the end of the row.
-  useEffect(() => {
-    row.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [here?.label]);
-  return (
-    <ul
-      ref={row}
-      className="mc-scroll-fade m-0 flex list-none gap-(--mc-size-gap) overflow-x-auto p-0 [scrollbar-width:none] @max-[48rem]:-mx-4 @max-[48rem]:px-4"
-    >
-      {tabs.map((tab) => (
-        <li key={tab.to.name === "school" ? tab.to.organizationId : tab.to.name} className="flex shrink-0">
-          <Go
-            to={tab.to}
-            className={TAB}
-            label={tab.name}
-            current={tab === here ? (route.name === tab.to.name ? "page" : "true") : false}
-          >
-            {tab === here ? (
-              <Thumb
-                group="class-tabs"
-                className="inset-0 rounded-(--mc-radius) bg-selected after:absolute after:inset-x-3 after:bottom-0 @max-[48rem]:after:inset-x-1.5 after:h-[3px] after:rounded-full after:bg-accent"
-              />
-            ) : null}
-            <span aria-hidden="true" className={`${ICON} @max-[48rem]:hidden`}>
-              {tab.icon}
-            </span>
-            {tab.label}
-          </Go>
-        </li>
-      ))}
-    </ul>
-  );
+/** As the row shows it: marked on its own page, and on the pages under it. */
+function asRowTab(tab: Tab, route: Route): RowTab {
+  const school = tab.to.name === "school" ? tab.to.organizationId : "";
+  const here =
+    tab.pages.includes(route.name) && (route.name !== "school" || !school || route.organizationId === school);
+  return {
+    key: school || tab.to.name,
+    to: tab.to,
+    label: tab.label,
+    name: tab.name,
+    icon: tab.icon,
+    current: here && (route.name === tab.to.name ? "page" : "true"),
+  };
 }
 
 const PLAIN = `inline-flex shrink-0 items-center justify-center gap-2 rounded-(--mc-radius) px-3 font-medium text-fg no-underline hover:bg-control-hover @max-[48rem]:px-0 ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
@@ -181,7 +151,7 @@ export function Header({ session, route }: { session: Session | null; route: Rou
       data-print="hide"
       data-scan-region="page"
       aria-label="AbleMath"
-      className="@container border-0 border-b border-solid border-line bg-raised px-4"
+      className="@container border-0 border-b border-solid border-line bg-raised px-[min(1rem,4vw)]"
     >
       <div className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-(--mc-size-gap) py-1.5">
         <Logo size="1.75rem" className="me-3" />
@@ -189,7 +159,7 @@ export function Header({ session, route }: { session: Session | null; route: Rou
           aria-label="AbleMath"
           className={`min-w-0 flex-1 @max-[48rem]:order-last @max-[48rem]:basis-full ${tabs.length ? "" : "@max-[48rem]:hidden"}`}
         >
-          {tabs.length ? <Tabs tabs={tabs} route={route} /> : null}
+          {tabs.length ? <TabRow group="class-area" tabs={tabs.map((tab) => asRowTab(tab, route))} /> : null}
         </nav>
         <div className="ms-auto flex items-center gap-(--mc-size-gap)">
           {actingStudent() ? <Way href="/class" label="Back to my classes" icon={<Undo2 />} /> : null}

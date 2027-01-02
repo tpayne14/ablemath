@@ -174,7 +174,7 @@ function Pages() {
         />
       ) : null}
       <main
-        className={`mc-arrive mx-auto w-full max-w-5xl px-4 pt-6 pb-16 md:px-8 ${WRAP}`}
+        className={`mc-arrive mx-auto w-full max-w-5xl px-[min(1rem,4vw)] pt-6 pb-16 md:px-8 ${WRAP}`}
         key={path}
         data-scan-region="page"
         aria-label="Page"

@@ -239,10 +239,13 @@ test("a class code asks to join: let in as new, as a student already there, or t
   await checkScreen(page, testInfo, "joining-tab");
   await press(page, button(page, `Let in ${LONG_NAME}`));
   await expect(page.getByRole("status").filter({ hasText: `${LONG_NAME} is in.` })).toBeVisible();
+  // On to the next one, rather than back to the top of the page.
+  await expect(button(page, "Let in Mya")).toBeFocused();
   await page.getByLabel("Who is Mya?").selectOption({ label: "Maya R." });
   await press(page, button(page, "Let in Mya"));
   await press(page, button(page, "Not this class: Not Me"));
   await expect(page.getByText("Nobody is waiting.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Waiting to join" })).toBeFocused();
 
   await confirmNotice(fresh.student);
   await expect(heading(fresh.student, `Hello, ${LONG_NAME}`)).toBeFocused();

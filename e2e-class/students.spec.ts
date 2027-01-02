@@ -1,8 +1,10 @@
 // A class's students (handoff step F1): typing, pasting and CSV, possible matches, rename, take out, delete and case
 // managers.
+import { expectAccessible } from "../e2e/helpers";
 import {
   api,
   button,
+  checkMenu,
   checkScreen,
   choose,
   expect,
@@ -29,6 +31,8 @@ test("students are added by typing or pasting, then from a CSV file", async ({ p
   await expect(heading(page, `${LONG_CLASS}: Add students`)).toBeFocused();
   await type(page, page.getByLabel("Names, one on each line"), `${LONG_NAME}\n${LONGER_NAME}\nMaya R.\nMaya R.`);
   await expect(page.getByRole("status").filter({ hasText: "4 names." })).toContainText("twice");
+  const readAs = page.getByRole("list", { name: "They will be added as" });
+  await expect(readAs.getByRole("listitem")).toHaveCount(4);
   await checkScreen(page, testInfo, "add-students");
   await press(page, button(page, "Add students"));
   await expect(page.getByRole("note")).toContainText("4 students added.");
@@ -50,6 +54,11 @@ test("students are added by typing or pasting, then from a CSV file", async ({ p
   await type(page, page.getByLabel("Names, one on each line"), '"Unclosed\n');
   await expect(page.getByText("has a quote mark that is never closed")).toBeVisible();
   await expect(button(page, "Add students")).toHaveAttribute("aria-disabled", "true");
+
+  // What is no email is part of the name, and is seen to be before anything is sent.
+  await page.getByLabel("Names, one on each line").fill("Ada L., ada@school.test\nBea M., not-an-email");
+  await expect(readAs.getByRole("listitem").first()).toContainText("ada@school.test");
+  await expect(readAs.getByText("Bea M. not-an-email", { exact: true })).toBeVisible();
 });
 
 test("a student taught already is offered as the same person, never joined unasked", async ({
@@ -83,8 +92,10 @@ test("rename a student, without overwriting someone else's change", async ({ pag
   const [student] = made.students;
   await page.goto(`/class/${made.id}`);
   await press(page, actions(page, LONG_NAME));
-  await checkScreen(page, testInfo, "student-actions");
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Rename" }));
+  await expectAccessible(page, testInfo, "student-actions");
+  await page.keyboard.press("Escape");
+  await checkMenu(page, "student-actions", actions(page, LONG_NAME), page.getByRole("menu"));
+  await choose(page, actions(page, LONG_NAME), "Rename");
   const dialog = page.getByRole("dialog", { name: "Rename" });
   await expect(dialog.getByLabel("Name")).toBeFocused();
   await api(page, "PATCH", `students/${student!.id}`, { name: "Changed Elsewhere", version: 1 });

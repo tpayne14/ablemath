@@ -120,15 +120,17 @@ export function DownloadClass({
   c,
   userId,
   label = "Download the class",
+  variant = "primary",
 }: {
   c: Pick<ClassBody, "id" | "name">;
   userId: string;
   label?: string;
+  variant?: "primary" | "default";
 }) {
   const { state, start, close } = useDownload(c, userId);
   return (
     <>
-      <Button variant="primary" aria-haspopup="dialog" onClick={() => void start()}>
+      <Button variant={variant} aria-haspopup="dialog" onClick={() => void start()}>
         {label}
       </Button>
       {state ? (

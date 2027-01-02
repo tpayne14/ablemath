@@ -1,9 +1,21 @@
 /** A class's students: the list, and what can be done with one. */
-import { MoreHorizontal } from "lucide-react";
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  Download,
+  LogOut,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  QrCode,
+  SlidersHorizontal,
+  Trash2,
+  Unlink,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import type { ClassBody, StudentBody } from "../../../shared/classes";
 import { checkName } from "../../../shared/roster";
-import { Button, Dialog } from "../../ui/base";
+import { Button, Dialog, Menu, type MenuItem } from "../../ui/base";
 import { ApiFailure } from "../logic/api";
 import { save } from "../logic/changes";
 import { api } from "../logic/endpoints";
@@ -17,14 +29,26 @@ import { JoinWays } from "./JoinWays";
 import { Supports } from "./assignments/Supports";
 import { Hint } from "./goals/fields";
 import { useAction, useLoad } from "./hooks";
-import { Confirm, Go, LIST, NameField, PRIMARY_LINK, Problem, ROW, STACK, WRAP } from "./ui";
+import { Person, PERSON_ROW, UNDER_NAME } from "./Person";
+import { Banner, Confirm, Empty, Go, LIST, Loading, NameField, PRIMARY_LINK, Problem, Said, WRAP } from "./ui";
 import { focusHeading } from "./focus";
 import { NAME_PROBLEMS, sentence } from "./words";
 
 type Asking = {
-  what: "actions" | "join" | "rename" | "supports" | "helpers" | "record" | "unlink" | "take-out" | "delete";
+  what: "join" | "rename" | "supports" | "helpers" | "record" | "unlink" | "take-out" | "delete";
   student: StudentBody;
 };
+
+const ACTIONS: readonly { what: Asking["what"]; words: string; icon: ReactNode }[] = [
+  { what: "join", words: "Cards and code", icon: <QrCode /> },
+  { what: "supports", words: "Supports", icon: <SlidersHorizontal /> },
+  { what: "helpers", words: "Case managers", icon: <Users /> },
+  { what: "record", words: "Download their record", icon: <Download /> },
+  { what: "rename", words: "Rename", icon: <Pencil /> },
+  { what: "unlink", words: "Unlink Google account", icon: <Unlink /> },
+  { what: "take-out", words: "Take out of this class", icon: <LogOut /> },
+  { what: "delete", words: "Delete the student", icon: <Trash2 /> },
+];
 
 export function Students({ c, userId, own = false }: { c: ClassBody; userId: string; own?: boolean }) {
   const { data, failure, reload } = useLoad(c.id, () => api.students(c.id));
@@ -34,9 +58,6 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
   const allowed = may(c);
   const { ro, off } = useReadOnly();
   const reaches = caseManages(c) || onlyAdmin(c);
-  // The row's button, where focus goes back when a dialog about that student closes.
-  const opener = useRef<HTMLElement | null>(null);
-
   const [sheet, setSheet] = useState<PrintedCard[] | null>(null);
 
   const close = () => {
@@ -63,91 +84,83 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
       />
     );
   }
+  const actionsFor = (student: StudentBody): MenuItem[] =>
+    ACTIONS
+      // An ended class: only the download is left. Unlinking is for a student who has an email. A case manager changes
+      // supports, an admin reads them and says who the case managers are.
+      .filter(({ what }) => !caseManages(c) || what === "supports" || what === "record")
+      .filter(({ what }) => !onlyAdmin(c) || what === "supports" || what === "helpers" || what === "record")
+      .filter(({ what }) => reaches || allowed.change || what === "record")
+      .filter(({ what }) => what !== "helpers" || !own)
+      .filter(({ what }) => what !== "unlink" || student.email)
+      .map(({ what, words, icon }) => ({
+        label: what === "unlink" && !student.signsIn ? "Remove school email" : words,
+        icon,
+        disabled: what === "rename" && ro,
+        onSelect: () => setAsking({ what, student }),
+      }));
+  const count = data?.students.length ?? 0;
   return (
     <div className="flex flex-col gap-3">
-      {allowed.change ? (
-        <p className="m-0">
-          {ro ? (
-            <Button variant="primary" {...off}>
+      <div
+        className={`flex min-h-(--mc-size-target) flex-wrap items-center justify-between gap-x-4 gap-y-2 ${count || allowed.change ? "" : "hidden"}`}
+      >
+        <p className="m-0 font-medium text-muted">{count ? (count === 1 ? "1 student" : `${count} students`) : ""}</p>
+        {allowed.change ? (
+          ro ? (
+            <Button variant="primary" icon={<Plus size={20} />} {...off}>
               Add students
             </Button>
           ) : (
             <Go to={{ name: "add-students", classId: c.id }} className={PRIMARY_LINK}>
+              <Plus size={20} aria-hidden="true" />
               Add students
             </Go>
-          )}
-        </p>
-      ) : null}
-      <p role="status" className="m-0 font-bold">
-        {said}
-      </p>
+          )
+        ) : null}
+      </div>
+      <Said>{said}</Said>
       <Problem failure={failure} onRetry={() => void reload()} />
-      {data && data.students.length === 0 ? <p>No students yet.</p> : null}
-      <ul className={LIST} aria-label="Students">
+      {!data && !failure ? <Loading /> : null}
+      {data && count === 0 ? (
+        <Empty icon={<UserPlus />}>
+          <p className="m-0 font-semibold">{allowed.change ? "No students yet." : "No students in this class."}</p>
+          {allowed.change ? (
+            <p className="m-0 mt-1 text-muted">Type or paste their names. A first name and last initial is enough.</p>
+          ) : null}
+        </Empty>
+      ) : null}
+      <ul
+        className={`m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 ${count ? "" : "hidden"}`}
+        aria-label="Students"
+      >
         {data?.students.map((student) => (
-          <li key={student.id} className={ROW}>
-            <span className={`flex flex-col ${WRAP}`}>
-              <span className="font-bold">{student.name}</span>
+          <li key={student.id} className={PERSON_ROW}>
+            <Person name={student.name}>
               <SignsIn student={student} />
-            </span>
+            </Person>
             {allowed.manage || reaches ? (
-              <Button
+              <Menu
+                variant="quiet"
+                align="end"
                 iconOnly
                 icon={<MoreHorizontal size={20} />}
                 aria-label={`Actions for ${student.name}`}
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  opener.current = event.currentTarget;
-                  setAsking({ what: "actions", student });
-                }}
+                items={actionsFor(student)}
               />
             ) : null}
           </li>
         ))}
       </ul>
-
-      {asking?.what === "actions" ? (
-        <Dialog open title={asking.student.name} onClose={close} returnFocus={opener}>
-          <div className={`${STACK} items-stretch`}>
-            {(
-              [
-                ["join", "Cards and code"],
-                ["rename", "Rename"],
-                ["supports", "Supports"],
-                ["helpers", "Case managers"],
-                ["record", "Download their record"],
-                ["unlink", asking.student.signsIn ? "Unlink Google account" : "Remove school email"],
-                ["take-out", "Take out of this class"],
-                ["delete", "Delete the student"],
-              ] as const
-            )
-              // An ended class: only the download is left. Unlinking is for a student who has an email. A case manager
-              // changes supports, an admin reads them and says who the case managers are.
-              .filter(([what]) => !caseManages(c) || what === "supports" || what === "record")
-              .filter(([what]) => !onlyAdmin(c) || what === "supports" || what === "helpers" || what === "record")
-              .filter(([what]) => reaches || allowed.change || what === "record")
-              .filter(([what]) => what !== "helpers" || !own)
-              .filter(([what]) => what !== "unlink" || asking.student.email)
-              .map(([what, words]) => (
-                <Button
-                  key={what}
-                  variant={what === "delete" ? "danger" : "default"}
-                  onClick={() => setAsking({ what, student: asking.student })}
-                  {...(what === "rename" ? off : {})}
-                >
-                  {words}
-                </Button>
-              ))}
-            {own && allowed.change ? (
-              <p className={`m-0 ${WRAP}`}>
-                {NEEDS_SCHOOL} <Go to={{ name: "plans" }}>See plans</Go>
-              </p>
-            ) : null}
-          </div>
-        </Dialog>
+      {own && allowed.change && count ? (
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-(length:--mc-text-sm)">
+          <p className={`m-0 text-muted ${WRAP}`}>{NEEDS_SCHOOL}</p>
+          <Go to={{ name: "plans" }}>See plans</Go>
+        </div>
       ) : null}
+
       {asking?.what === "record" ? (
-        <DownloadRecord c={c} userId={userId} student={asking.student} returnFocus={opener} onClose={close} />
+        <DownloadRecord c={c} userId={userId} student={asking.student} onClose={close} />
       ) : null}
       {asking?.what === "supports" ? (
         <Supports student={asking.student} userId={userId} onClose={close} readOnly={onlyAdmin(c)} />
@@ -156,7 +169,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
         <JoinWays
           classId={c.id}
           student={asking.student}
-          returnFocus={opener}
+
           onClose={close}
           onCard={(card) => {
             close();
@@ -168,7 +181,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
         <Rename
           student={asking.student}
           classId={c.id}
-          returnFocus={opener}
+
           onClose={close}
           onSaved={async (name) => {
             close();
@@ -178,15 +191,13 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
           onReload={reload}
         />
       ) : null}
-      {asking?.what === "helpers" ? (
-        <CaseManagers student={asking.student} onClose={close} returnFocus={opener} />
-      ) : null}
+      {asking?.what === "helpers" ? <CaseManagers student={asking.student} onClose={close} /> : null}
       {asking?.what === "unlink" ? (
         <Confirm
           heading={asking.student.signsIn ? "Unlink this Google account?" : "Remove this school email?"}
           confirm={asking.student.signsIn ? "Unlink" : "Remove"}
           keep={asking.student.signsIn ? "Keep it linked" : "Keep it"}
-          returnFocus={opener}
+
           onClose={close}
           busy={action.busy}
           failure={action.failure}
@@ -213,7 +224,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
           heading="Take this student out of the class?"
           confirm="Take out"
           keep="Keep them"
-          returnFocus={opener}
+
           onClose={close}
           busy={action.busy}
           failure={action.failure}
@@ -235,7 +246,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
           heading="Delete this student?"
           confirm="Delete the student"
           keep="Keep them"
-          returnFocus={opener}
+
           onClose={close}
           busy={action.busy}
           failure={action.failure}
@@ -260,7 +271,7 @@ export function Students({ c, userId, own = false }: { c: ClassBody; userId: str
 function SignsIn({ student }: { student: StudentBody }) {
   if (!student.email) return null;
   return (
-    <span className="text-(length:--mc-text-sm) text-muted">
+    <span className={UNDER_NAME}>
       {student.signsIn ? "Signs in with Google: " : "School email (not signed in yet): "}
       {student.email}
     </span>
@@ -270,14 +281,12 @@ function SignsIn({ student }: { student: StudentBody }) {
 function Rename({
   student,
   classId,
-  returnFocus,
   onClose,
   onSaved,
   onReload,
 }: {
   student: StudentBody;
   classId: string;
-  returnFocus: RefObject<HTMLElement | null>;
   onClose(): void;
   onSaved(name: string): void;
   onReload(): Promise<unknown>;
@@ -317,11 +326,12 @@ function Rename({
     <Dialog
       open
       title="Rename"
-      returnFocus={returnFocus}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={action.busy} onClick={() => void submit()} {...off}>
             Save
           </Button>
@@ -372,19 +382,18 @@ export function CaseManagers({
 
   return (
     <Dialog open title={`Case managers for ${student.name}`} returnFocus={returnFocus} onClose={onClose}>
-      <div className={STACK}>
+      <div className="flex flex-col gap-4">
         <p className="m-0">A case manager sees the students on their caseload, in every class of theirs.</p>
         <Problem failure={failure} onRetry={() => void reload()} />
-        {data && data.caseManagers.length === 0 ? <p className="m-0">None yet.</p> : null}
-        <ul className={`${LIST} w-full`} aria-label="Case managers">
+        {data && data.caseManagers.length === 0 ? <p className="m-0 text-muted">None yet.</p> : null}
+        <ul className={`${LIST} w-full ${data?.caseManagers.length ? "" : "hidden"}`} aria-label="Case managers">
           {data?.caseManagers.map((person) => (
-            <li key={person.userId} className={ROW}>
-              <span className={WRAP}>
-                <b>{person.name}</b>
-                <br />
-                {person.email}
-              </span>
+            <li key={person.userId} className={PERSON_ROW}>
+              <Person name={person.name}>
+                <span className={UNDER_NAME}>{person.email}</span>
+              </Person>
               <Button
+                variant="quiet"
                 aria-label={`Remove ${person.name}`}
                 aria-disabled={action.busy}
                 onClick={() =>
@@ -400,26 +409,26 @@ export function CaseManagers({
             </li>
           ))}
         </ul>
-        <p role="status" className="m-0 font-bold">
-          {said}
-        </p>
-        <form noValidate className={STACK + " w-full"} onSubmit={(e) => void add(e)}>
-          <NameField
-            label="Their email address"
-            hint="Someone already in your school."
-            inputMode="email"
-            maxLength={320}
-            value={email}
-            onChange={setEmail}
-          />
+        <Said>{said}</Said>
+        <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)}>
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <NameField
+              label="Their email address"
+              hint="Someone already in your school."
+              inputMode="email"
+              maxLength={320}
+              value={email}
+              onChange={setEmail}
+            />
+          </div>
           <Button type="submit" variant="primary" aria-disabled={action.busy || !email.trim()} {...off}>
             Add
           </Button>
         </form>
         {action.failure === "not_found" ? (
-          <p role="alert" className="m-0 rounded-(--mc-radius) bg-warn-bg p-3">
+          <Banner tone="problem" role="alert">
             Nobody in your school has that address. They need to be invited and sign in first.
-          </p>
+          </Banner>
         ) : (
           <Problem failure={action.failure} />
         )}

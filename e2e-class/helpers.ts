@@ -161,19 +161,23 @@ export async function checkScreen(page: Page, testInfo: TestInfo, label: string)
 }
 
 /**
- * The board's open menu at the same widths and text sizes: what is in it holds its words and is big enough. (A menu lies
- * over the board, so what overlaps what is under it isn't a fault.)
+ * A button's open menu (the board's own, if none is given) at the same widths and text sizes: what is in it holds its
+ * words and is big enough. (A menu lies over the page, so what overlaps what is under it isn't a fault.)
  */
-export async function checkMenu(page: Page, label: string) {
+export async function checkMenu(
+  page: Page,
+  label: string,
+  menu = page.getByRole("button", { name: "Menu", exact: true }),
+  opened = page.getByTestId("main-menu"),
+) {
   const before = page.viewportSize()!;
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
   for (const width of [360, 768, 1366]) {
     await page.setViewportSize({ width, height: 800 });
     for (const scale of ["1", "2"]) {
       await page.locator("html").evaluate((el, scale) => el.style.setProperty("--mc-text-scale", scale), scale);
       // Opened anew at each size: the board lays itself out only while no menu is open (useCramped).
       await menu.click();
-      await expect(page.getByTestId("main-menu")).toBeVisible();
+      await expect(opened).toBeVisible();
       await expect
         .poll(
           async () =>
@@ -190,10 +194,15 @@ export async function checkMenu(page: Page, label: string) {
   await page.setViewportSize(before);
 }
 
-/** Chooses one of a row's actions, in the dialog its button opens. */
+/** Chooses one of a row's actions, in the menu its button opens, with the arrow keys. */
 export async function choose(page: Page, trigger: Locator, item: string) {
   await press(page, trigger);
-  await press(page, page.getByRole("dialog").getByRole("button", { name: item, exact: true }));
+  const wanted = page.getByRole("menuitem", { name: item, exact: true });
+  await expect(wanted).toBeVisible();
+  for (let i = 0; i < 12 && !(await wanted.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("ArrowDown");
+  await expect(wanted).toBeFocused();
+  await page.keyboard.press("Enter");
 }
 
 /** A student's own browser: not signed in, at an address of its own. */

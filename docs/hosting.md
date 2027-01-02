@@ -263,7 +263,7 @@ The preview is marked as a test site by `TEST_SITE` in `server/wrangler.jsonc` (
 1. Open https://redesign.ablemath.pages.dev/class → **Sign in with Google**, with the address in `OWNER_EMAILS`. You see **Your classes**.
 2. Making a class needs a live license. As the owner you switch one on yourself: open **Licenses** in the menu (https://redesign.ablemath.pages.dev/class/licenses), find your own space (it has your name) → **Switch a license on**, give a first and last day (for example today to 30 June 2027) → **Save**. Then go back to **Your classes**. Then **New class**, type a name, **Make the class**. The first time, the preview says it is a test site for made-up students only and asks you to tick **I will use only made-up students here**. What you confirmed is recorded with the date, under a name of its own: it never counts as your school's approval. (The real site asks about the school's approval instead.) The class pages say **Test site: made-up students only** at the top.
 3. **Add students**: type a few made-up names, one on each line.
-4. Open the **Joining** tab. **Start a class code**, or **Make cards for the class** and print them. For one student: **Students** tab → the **⋯** button → **Cards and code**.
+4. Open the **Joining** tab. **Start a class code**, or under **QR cards** choose the kind and print them. For one student: **Students** tab → the **⋯** button → **Cards and code**.
 
 **As a made-up student** (either way, at the same time)
 

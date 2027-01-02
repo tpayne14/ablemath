@@ -1,4 +1,5 @@
 /** Who teaches and helps in a class. */
+import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { MeBody } from "../../../shared/auth";
 import type { ClassBody, StaffBody } from "../../../shared/classes";
@@ -9,7 +10,8 @@ import { NEEDS_SCHOOL } from "./planWords";
 import { Requests } from "./Requests";
 import { useAction, useLoad } from "./hooks";
 import { useReadOnly } from "./keeping/useReadOnly";
-import { Confirm, Go, LINK, LIST, Problem, ROW, STACK, WRAP, NameField } from "./ui";
+import { Person, PERSON_ROW, UNDER_NAME } from "./Person";
+import { Banner, Confirm, Go, Loading, NameField, Problem, Said, WRAP } from "./ui";
 import { focusHeading } from "./focus";
 import { ROLES } from "./words";
 
@@ -30,46 +32,50 @@ export function People({ c, school }: { c: ClassBody; school: MeBody["organizati
   const [said, setSaid] = useState("");
   const action = useAction();
 
-  if (!allowed.see) return <p>Only teachers, co-teachers and admins see who else is in the class.</p>;
+  if (!allowed.see)
+    return <Banner tone="info">Only teachers, co-teachers and admins see who else is in the class.</Banner>;
   return (
     <div className="flex flex-col gap-3">
-      {own ? (
-        <p className="m-0">
-          {NEEDS_SCHOOL}{" "}
-          <Go to={{ name: "plans" }} className={LINK}>
-            See plans
-          </Go>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className={`m-0 flex-[1_1_20rem] leading-snug text-muted ${WRAP}`}>
+          {own
+            ? NEEDS_SCHOOL
+            : "A co-teacher can do everything the teacher does. A case manager sees the students on their caseload, in every class: add one from a student's menu."}
         </p>
-      ) : (
-        <p className="m-0">
-          A co-teacher can do everything the teacher does. A case manager sees the students on their caseload, in every
-          class: add one from a student's menu.
-        </p>
-      )}
-      {allowed.change && !own ? (
-        <p className="m-0">
-          <Button variant="primary" aria-haspopup="dialog" onClick={() => setAdding(true)} {...off}>
+        {own ? <Go to={{ name: "plans" }}>See plans</Go> : null}
+        {allowed.change && !own ? (
+          <Button
+            variant="primary"
+            icon={<Plus size={20} />}
+            aria-haspopup="dialog"
+            onClick={() => setAdding(true)}
+            {...off}
+          >
             Add a co-teacher
           </Button>
-        </p>
-      ) : null}
-      <p role="status" className="m-0 font-bold">
-        {said}
-      </p>
+        ) : null}
+      </div>
+      <Said>{said}</Said>
       <Problem failure={failure} onRetry={() => void reload()} />
       {requests.data ? <Requests requests={requests.data} onAnswered={requests.reload} /> : null}
-      <ul className={LIST} aria-label="Teachers and helpers">
+      {!data && !failure ? <Loading rows={2} /> : null}
+      <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-2" aria-label="Teachers and helpers">
         {data?.staff.map((person) => (
-          <li key={person.userId} className={ROW}>
-            <span className={WRAP}>
-              <b>{person.name}</b>
-              <br />
-              {person.email}
-              <br />
-              {ROLES[person.role]}
+          <li key={person.userId} className={`${PERSON_ROW} flex-wrap`}>
+            <span className="min-w-0 flex-[1_1_11rem]">
+              <Person name={person.name}>
+                <span className={UNDER_NAME}>{ROLES[person.role]}</span>
+                <span className={UNDER_NAME}>{person.email}</span>
+              </Person>
             </span>
             {allowed.manage ? (
-              <Button aria-label={`Remove ${person.name}`} aria-haspopup="dialog" onClick={() => setRemoving(person)}>
+              <Button
+                variant="quiet"
+                className="shrink-0"
+                aria-label={`Remove ${person.name}`}
+                aria-haspopup="dialog"
+                onClick={() => setRemoving(person)}
+              >
                 Remove
               </Button>
             ) : null}
@@ -137,14 +143,16 @@ function AddPerson({ c, onClose, onAdded }: { c: ClassBody; onClose(): void; onA
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="primary" aria-disabled={action.busy || !email.trim()} onClick={() => void submit()}>
             Add
           </Button>
         </>
       }
     >
-      <form noValidate className={STACK} onSubmit={(e) => void submit(e)}>
+      <form noValidate className="mb-3" onSubmit={(e) => void submit(e)}>
         <NameField
           label="Their email address"
           hint="Someone already in your school."
@@ -155,9 +163,9 @@ function AddPerson({ c, onClose, onAdded }: { c: ClassBody; onClose(): void; onA
         />
       </form>
       {action.failure === "not_found" ? (
-        <p role="alert" className="rounded-(--mc-radius) bg-warn-bg p-3">
+        <Banner tone="problem" role="alert">
           Nobody in your school has that address. They need to be invited and sign in first.
-        </p>
+        </Banner>
       ) : (
         <Problem failure={action.failure} />
       )}

@@ -5,7 +5,8 @@ import { Button } from "../../ui/base";
 import { api } from "../logic/endpoints";
 import { focusHeading } from "./focus";
 import { useAction } from "./hooks";
-import { LIST, Problem, ROW, STACK, WRAP } from "./ui";
+import { Person, UNDER_NAME } from "./Person";
+import { Card, Problem, Said } from "./ui";
 import { sentence } from "./words";
 
 export function Requests({
@@ -29,31 +30,31 @@ export function Requests({
       focusHeading();
     });
   return (
-    <div className={`${STACK} w-full`}>
-      <p role="status" className="m-0 font-bold">
-        {said}
-      </p>
+    <div className="flex w-full flex-col gap-3 empty:hidden">
+      <Said>{said}</Said>
       <Problem failure={action.failure} />
       {requests.length ? (
-        <section aria-labelledby="requests-heading" className={`${STACK} w-full`}>
-          <h2 id="requests-heading" className="m-0 text-(length:--mc-text-lg)">
-            Case manager requests
-          </h2>
-          <ul className={`${LIST} w-full`} aria-labelledby="requests-heading">
+        <Card heading="Case manager requests" headingId="requests-heading">
+          <ul className="mc-rows m-0 w-full list-none p-0" aria-labelledby="requests-heading">
             {requests.map((r) => (
-              <li key={r.id} className={ROW}>
-                <span className={WRAP}>
-                  <b>{r.userName}</b> ({r.userEmail}) asks to be the case manager of <b>{r.studentName}</b>
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+                <span className="min-w-0 flex-[1_1_18rem]">
+                  <Person name={r.userName}>
+                    <span className={UNDER_NAME}>{r.userEmail}</span>
+                    <span>
+                      Asks to be the case manager of <b className="font-semibold">{r.studentName}</b>
+                    </span>
+                  </Person>
                 </span>
                 <span className="flex flex-wrap gap-(--mc-size-gap)">
-                  <Button aria-disabled={action.busy} onClick={() => answer(r, true)}>
+                  <Button variant="primary" aria-disabled={action.busy} onClick={() => answer(r, true)}>
                     Approve
                     <span className="sr-only">
                       {" "}
                       {r.userName} for {r.studentName}
                     </span>
                   </Button>
-                  <Button aria-disabled={action.busy} onClick={() => answer(r, false)}>
+                  <Button variant="quiet" aria-disabled={action.busy} onClick={() => answer(r, false)}>
                     Decline
                     <span className="sr-only">
                       {" "}
@@ -64,7 +65,7 @@ export function Requests({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
     </div>
   );

@@ -1134,6 +1134,9 @@ input[type="range"].mc-range::-moz-range-thumb {
   }
   [data-card-sheet] .mc-cards {
     grid-template-columns: 1fr 1fr;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
   }
   [data-card-sheet] .mc-cards svg {
     width: 45mm;

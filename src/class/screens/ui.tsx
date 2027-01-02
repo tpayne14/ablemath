@@ -10,10 +10,18 @@ import { setNotice, useNotice } from "./notice";
 import { FAILURES } from "./words";
 
 export const LINK = `inline-flex items-center gap-2 rounded-(--mc-radius) px-2.5 font-medium text-accent underline decoration-[color-mix(in_srgb,currentColor_35%,transparent)] underline-offset-[0.22em] hover:bg-selected hover:decoration-current aria-[current=page]:bg-selected aria-[current=page]:font-bold aria-[current=page]:decoration-current [overflow-wrap:anywhere] ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
-export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-(--mc-radius) bg-accent bg-(image:--mc-accent-fill) px-4 font-medium text-accent-fg no-underline shadow-(--mc-shadow-sm) hover:bg-none hover:bg-accent-strong active:scale-(--mc-press) ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
+/** A link that stands where a quiet button would ("Cancel" beside Save). */
+export const QUIET_LINK = `inline-flex items-center justify-center gap-2 rounded-(--mc-radius) px-4 font-medium text-fg no-underline hover:bg-control-hover ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
+/** A link that looks like an ordinary button. */
+export const CONTROL_LINK = `inline-flex items-center justify-center gap-2 rounded-(--mc-radius) bg-control px-4 font-medium text-fg no-underline hover:bg-control-hover ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
+export const PRIMARY_LINK = `inline-flex items-center justify-center gap-2 rounded-(--mc-radius) bg-accent bg-(image:--mc-accent-fill) px-4 font-medium text-accent-fg no-underline shadow-(--mc-shadow-sm) hover:bg-none hover:bg-accent-strong active:scale-(--mc-press) ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
 export const LIST = "m-0 flex list-none flex-col gap-(--mc-size-gap) p-0";
 export const ROW =
   "flex flex-wrap items-center justify-between gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised px-4 py-3 shadow-(--mc-shadow-card)";
+/** A white card on the page. The room round what is in it follows a narrow screen, not only the text's size. */
+export const CARD_LOOK =
+  "min-w-0 rounded-(--mc-radius-lg) border border-solid border-line bg-raised shadow-(--mc-shadow-card)";
+export const CARD = `${CARD_LOOK} p-[min(1.25rem,5vw)]`;
 export const STACK = "flex flex-col items-start gap-4";
 export const WRAP = "min-w-0 [overflow-wrap:anywhere]";
 export const CHECK = "flex items-center gap-3 " + TARGET;
@@ -185,6 +193,79 @@ export function Banner({
         </div>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * What was just done on this page ("Renamed to Maya R."), seen and read out. Always on the page, empty or not, since a
+ * screen reader only says what changes in a region it already knows.
+ */
+export function Said({ children }: { children: string }) {
+  return (
+    <div role="status">
+      {children ? (
+        <div data-anim="collapse">
+          <Banner tone="done">{children}</Banner>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** A part of a page on a card of its own: its heading, what is done most there at the end of its line, and its content. */
+export function Card({
+  heading: title,
+  headingId,
+  about,
+  actions,
+  children,
+  className = "",
+}: {
+  heading: string;
+  /** The heading's id, where something else is named by it. */
+  headingId?: string;
+  /** A sentence under the heading. */
+  about?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const own = useId();
+  const id = headingId ?? own;
+  return (
+    <section aria-labelledby={id} className={`flex flex-col gap-3 ${CARD} ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className={WRAP}>
+          {/* Focused when what had the focus in the card is gone (focus.ts). */}
+          <h2
+            id={id}
+            tabIndex={-1}
+            className={`m-0 text-(length:--mc-text-lg) leading-snug font-semibold ${FOCUS_RING}`}
+          >
+            {title}
+          </h2>
+          {about ? <p className="m-0 mt-0.5 leading-snug text-muted">{about}</p> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Where a list would be when there is nothing in it: what it is for, and how to begin. */
+export function Empty({ icon, children, action }: { icon: ReactNode; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-(--mc-radius-lg) border-2 border-dashed border-line px-5 py-10 text-center">
+      <span
+        aria-hidden="true"
+        className="inline-flex size-12 items-center justify-center rounded-full bg-selected text-accent [&>svg]:size-6"
+      >
+        {icon}
+      </span>
+      <div className={`max-w-md ${WRAP}`}>{children}</div>
+      {action}
     </div>
   );
 }

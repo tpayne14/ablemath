@@ -386,42 +386,42 @@ The frame every class screen shares, and the few building blocks (Screen, Confir
 
 ## Batch 12: Teacher class pages: classes, students, joining, people, settings
 
-- [ ] **Batch 12 done** (all items ticked and its checks pass)
+- [x] **Batch 12 done** (all items ticked and its checks pass)
 
 The day-to-day roster work, all reached from the class tabs, sharing lists, dialogs and confirms.
 **Shared:** Batch 11; `JoinWays.tsx`, `CardSheet.tsx`. **Depends on:** 11.
 **Check:** e2e-class `classes`, `students`, `people`, `join`, `joining`, `keeping`, `retention`; unit `class/logic/joining.test.ts`, `keeping.test.ts`, `logic.test.ts`, `classDownload.test.ts`.
 
-- [ ] **Your classes list ("Classes I teach", "Classes I'm in")** · T, CM, S-with-account · `/class` · `Classes.tsx` · none yet, loading, ended classes, student-only, teach-with-AbleMath offer
-- [ ] **New class page and class form** · T · New class · `Classes.tsx` (`NewClass`, `ClassFields`), `logic/newClass.ts` · school picker or own space, trial note with "18 or older" box, "You can't make classes"
-- [ ] **Trial days left / access ended notice** · T in own space · on Classes · `TierNotice.tsx`, `planWords.ts` · subscribe button; "Thanks — your plan starts in a moment."
-- [ ] **Class page header and tabs (Work, Live, Goals, Students, Joining, People, Class settings, Access log)** · T, CoT, CM, Adm (fewer tabs) · `/class/:id` · `ClassPage.tsx` · ended class banner, admin-only banner with "Back to the admin page", could-not-open
-- [ ] **Read-only (license ended) and year-end warning banners** · T · class page · `keeping/readOnly.tsx`, `keeping/Warning.tsx` · Hide for today, Download
-- [ ] **Students tab (list, per-student actions menu)** · T · `/class/:id` · `Students.tsx` · none yet, Google-linked and school-email lines
-- [ ] **Student actions dialog (rename, supports, case managers, join ways, move/delete)** · T · row → actions · `Students.tsx`
-- [ ] **Rename student dialog** · T · · `Students.tsx` (`Rename`)
-- [ ] **Case managers for a student dialog** · T in a school or district · · `Students.tsx` (`CaseManagers`) · none yet, unknown email
-- [ ] **Unlink Google account / remove school email confirm** · T · · `Students.tsx` · key hint "unlink"
-- [ ] **Take out of class / Delete student confirms** · T · · `Students.tsx` · "only class" rule
-- [ ] **Add students (type names or CSV file)** · T · Students → Add students, `/class/:id/add` · `AddStudents.tsx` · layout help, count, duplicates, too many, refused emails, "can't be added". **Known issue, 31 Dec 2026:** "Sam T., not-an-email" is silently taken as part of the name
-- [ ] **Possible matches with students you already teach** · T · after Add · `AddStudents.tsx` · radio groups
-- [ ] **Supports dialog (time, hints, calculator, fewer questions)** · T, CM · student actions or caseload · `assignments/Supports.tsx` · read-only view, changed-by-someone-else
-- [ ] **Ways to join dialog (card, code, personal code)** · T · student → join ways · `JoinWays.tsx` · shown-once codes, stop old. **Known issue, 31 Dec 2026:** "Cancel" beside each "Make and show" reads like closing the dialog and shows when there is nothing to cancel
-- [ ] **Joining tab: intro and personal codes** · T · `/class/:id/joining` · `JoiningTab.tsx` · closed class: only teachers
-- [ ] **Joining tab: QR cards (kind Shared computers / Own devices, make cards)** · T · · `JoiningTab.tsx` (`ClassCards`) · confirm make new cards. **Known issue, 31 Dec 2026:** at 200% text on a phone the "Shared computers / Own devices" switch spills past its frame (found on the joining page; check the student `/join` "Shared device / My own device" switch too)
-- [ ] **Cards to print sheet and QR picture** · T · after making cards · `CardSheet.tsx`, `QrPicture.tsx` · "can't be shown again", "Making the code…", print layout, no students
-- [ ] **Class code (start, stop, show large dialog)** · T · Joining · `JoiningTab.tsx` (`ClassCode`) · none running, expiry
-- [ ] **Waiting to join list (Let in, Not this class)** · T · Joining · `JoiningTab.tsx` (`Waiting`) · nobody, already your student
-- [ ] **When each student last joined (Look again, Sign out everywhere)** · T · Joining · `JoiningTab.tsx` (`LastJoined`)
-- [ ] **People tab (co-teachers, remove)** · T, CoT, Adm · `/class/:id/people` · `People.tsx` · own space: "co-teachers need a school license", See plans
-- [ ] **Add a co-teacher dialog** · T · People · `People.tsx` (`AddPerson`) · unknown email
-- [ ] **Case manager requests (Approve / Decline)** · T, Adm · class page · `Requests.tsx`
-- [ ] **Class settings: name and dates** · T · `/class/:id/settings` · `ClassPage.tsx` (`Settings`) · conflict, saved
-- [ ] **Class settings: move to a school** · T with own class · · `MoveClass.tsx` · confirm
-- [ ] **Class settings: class list download, end, reopen, delete** · T · · `ClassPage.tsx` · three confirms
-- [ ] **Download the class (zip progress)** · T · settings, warnings · `keeping/Download.tsx` · progress, what couldn't be put in, failed, cancel
-- [ ] **Download one student's record** · T, CM · student actions, caseload · `keeping/Download.tsx` (`DownloadRecord`)
-- [ ] **Access log tab** · T, CoT, Adm · `/class/:id/access-log` · `ClassPage.tsx`, `keeping/AccessLog.tsx`, `keeping/words.ts` · filter, loading, empty, Load more
+- [x] **Your classes list ("Classes I teach", "Classes I'm in")** · T, CM, S-with-account · `/class` · `Classes.tsx` · none yet, loading, ended classes, student-only, teach-with-AbleMath offer
+- [x] **New class page and class form** · T · New class · `Classes.tsx` (`NewClass`, `ClassFields`), `logic/newClass.ts` · school picker or own space, trial note with "18 or older" box, "You can't make classes"
+- [x] **Trial days left / access ended notice** · T in own space · on Classes · `TierNotice.tsx`, `planWords.ts` · subscribe button; "Thanks — your plan starts in a moment."
+- [x] **Class page header and tabs (Work, Live, Goals, Students, Joining, People, Class settings, Access log)** · T, CoT, CM, Adm (fewer tabs) · `/class/:id` · `ClassPage.tsx`, `TabRow.tsx` · ended class banner, admin-only banner with "Back to the admin page", could-not-open
+- [x] **Read-only (license ended) and year-end warning banners** · T · class page · `keeping/readOnly.tsx`, `keeping/Warning.tsx` · Hide for today, Download
+- [x] **Students tab (grid of students, a menu on each)** · T · `/class/:id` · `Students.tsx` · none yet, Google-linked and school-email lines
+- [x] **A student's menu (cards and code, supports, case managers, record, rename, take out, delete)** · T · the ⋯ on their card · `Students.tsx`
+- [x] **Rename student dialog** · T · · `Students.tsx` (`Rename`)
+- [x] **Case managers for a student dialog** · T in a school or district · · `Students.tsx` (`CaseManagers`) · none yet, unknown email
+- [x] **Unlink Google account / remove school email confirm** · T · · `Students.tsx` · key hint "unlink"
+- [x] **Take out of class / Delete student confirms** · T · · `Students.tsx` · "only class" rule
+- [x] **Add students (type names or CSV file)** · T · Students → Add students, `/class/:id/add` · `AddStudents.tsx` · layout help, count, duplicates, too many, refused emails, "can't be added", how the names were read (`ReadAs`)
+- [x] **Possible matches with students you already teach** · T · after Add · `AddStudents.tsx` · radio groups
+- [x] **Supports dialog (time, hints, calculator, fewer questions)** · T, CM · student actions or caseload · `assignments/Supports.tsx` · read-only view, changed-by-someone-else
+- [x] **Ways to join dialog (card, code, personal code)** · T · student → join ways · `JoinWays.tsx` · shown-once codes, stop old
+- [x] **Joining tab: intro and personal codes** · T · `/class/:id/joining` · `JoiningTab.tsx` · closed class: only teachers
+- [x] **Joining tab: QR cards (for shared computers, for their own devices)** · T · · `JoiningTab.tsx` (`ClassCards`) · confirm make new cards
+- [x] **Cards to print sheet and QR picture** · T · after making cards · `CardSheet.tsx`, `QrPicture.tsx` · "can't be shown again", "Making the code…", print layout, no students
+- [x] **Class code (start, stop, show large dialog)** · T · Joining · `JoiningTab.tsx` (`ClassCode`) · none running, expiry
+- [x] **Waiting to join list (Let in, Not this class)** · T · Joining · `JoiningTab.tsx` (`Waiting`) · nobody, already your student
+- [x] **When each student last joined (Look again, Sign out everywhere)** · T · Joining · `JoiningTab.tsx` (`LastJoined`)
+- [x] **People tab (co-teachers, remove)** · T, CoT, Adm · `/class/:id/people` · `People.tsx` · own space: "co-teachers need a school license", See plans
+- [x] **Add a co-teacher dialog** · T · People · `People.tsx` (`AddPerson`) · unknown email
+- [x] **Case manager requests (Approve / Decline)** · T, Adm · class page · `Requests.tsx`
+- [x] **Class settings: name and dates** · T · `/class/:id/settings` · `ClassPage.tsx` (`Settings`) · conflict, saved
+- [x] **Class settings: move to a school** · T with own class · · `MoveClass.tsx` · confirm
+- [x] **Class settings: class list download, end, reopen, delete** · T · · `ClassPage.tsx` · three confirms
+- [x] **Download the class (zip progress)** · T · settings, warnings · `keeping/Download.tsx` · progress, what couldn't be put in, failed, cancel
+- [x] **Download one student's record** · T, CM · student actions, caseload · `keeping/Download.tsx` (`DownloadRecord`)
+- [x] **Access log tab** · T, CoT, Adm · `/class/:id/access-log` · `ClassPage.tsx`, `keeping/AccessLog.tsx`, `keeping/words.ts` · filter, loading, empty, Load more
 
 ## Batch 13: Assignments and questions (teacher authoring)
 
@@ -801,7 +801,7 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Join with a card link: "Use this card?" and "Is this your own device?" — 17
 - Join your class page (Scan card, personal code, class code; shared or own device) — 17
 - Joining tab: intro and personal codes — 12
-- Joining tab: QR cards (kind Shared computers / Own devices, make cards) — 12
+- Joining tab: QR cards (for shared computers, for their own devices) — 12
 - Key hint line (top center) — 2
 - Keyboard movement and focus ring on objects — 3
 - Keyboard shortcuts help — 10
@@ -943,12 +943,12 @@ Edges that are easy to miss: the demo class, what happens with no internet, what
 - Sticky note flyout — 2
 - Stripe checkout and billing portal (hosted by Stripe) — 18
 - Stroke groups ("N strokes written together") — 3
-- Student actions dialog (rename, supports, case managers, join ways, move/delete) — 12
+- A student's menu (cards and code, supports, case managers, record, rename, take out, delete) — 12
 - Student Display settings and saved boards of their own — 17
 - Student home ("Hello, NAME": classes, work, my own boards, join another, sign out) — 17
 - Student work board (questions on the board) — 17
 - Student's shared device cleanup — 21
-- Students tab (list, per-student actions menu) — 12
+- Students tab (grid of students, a menu on each) — 12
 - Subscribe buttons ($60 a year / $7 a month) and age box — 18
 - Supports dialog (time, hints, calculator, fewer questions) — 12
 - Switch — 1

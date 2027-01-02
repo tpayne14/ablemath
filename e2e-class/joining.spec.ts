@@ -65,9 +65,9 @@ test("make, show, print and cancel one student's cards and code", async ({ page,
   await joinByCode(student, code);
   await confirmNotice(student);
   await choose(page, actions, "Cards and code");
-  await press(page, button(page, "Cancel the card for their own device"));
+  await press(page, button(page, "Stop the old card for their own device"));
   await expect(dialog.getByRole("status")).toContainText("That card no longer works.");
-  await press(page, button(page, "Cancel the personal code"));
+  await press(page, button(page, "Stop the old personal code"));
   await expect(dialog.getByRole("status")).toContainText("That code no longer works.");
   await student.goto(`/join#o.${secrets[0]}`);
   await press(student, button(student, "Yes, it's my own"));
@@ -85,13 +85,13 @@ test("a card for everyone in the class, printed with nothing else on the page", 
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith("/cards")) made2++;
   });
-  await press(page, button(page, "Make cards for the class"));
+  await press(page, button(page, "Cards for shared computers"));
   const asking = page.getByRole("dialog", { name: "Make new cards?" });
   await expect(asking).toContainText("stop working");
   await checkScreen(page, testInfo, "replace-cards");
   await press(page, button(page, "Keep the old ones"));
   expect(made2).toBe(0);
-  await press(page, button(page, "Make cards for the class"));
+  await press(page, button(page, "Cards for shared computers"));
   await press(page, button(page, "Make the cards"));
   const sheet = page.getByRole("list", { name: "Cards" });
   await expect(sheet.getByRole("img")).toHaveCount(names.length);

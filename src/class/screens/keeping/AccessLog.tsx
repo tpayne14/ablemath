@@ -5,7 +5,7 @@ import { Button } from "../../../ui/base";
 import { Hint } from "../goals/fields";
 import { failureOf, type Failure } from "../../logic/api";
 import { useLoad } from "../hooks";
-import { LIST, Problem, ROW, Select, WRAP } from "../ui";
+import { Loading, Problem, Select, WRAP } from "../ui";
 import { ACTION_LABELS, logTime, logWords } from "./words";
 
 export function LogList({ load }: { load(before?: string): Promise<AccessLogBody> }) {
@@ -46,16 +46,27 @@ export function LogList({ load }: { load(before?: string): Promise<AccessLogBody
       />
       <Problem failure={first.failure} onRetry={() => void first.reload()} />
       <Problem failure={failure} onRetry={() => void more()} />
-      {lines === null && !first.failure ? <p>Loading…</p> : null}
-      {lines?.length === 0 ? <p>Nothing in the log yet.</p> : null}
-      {lines?.length && !shown?.length ? (
-        <p>Nothing of that kind in the lines shown so far. Load more looks further back.</p>
+      {lines === null && !first.failure ? (
+        <div className="w-full">
+          <p className="sr-only">Loading…</p>
+          <Loading />
+        </div>
       ) : null}
-      <ul className={`${LIST} w-full`} aria-label="Access log">
+      {lines?.length === 0 ? <p className="m-0 text-muted">Nothing in the log yet.</p> : null}
+      {lines?.length && !shown?.length ? (
+        <p className="m-0 text-muted">Nothing of that kind in the lines shown so far. Load more looks further back.</p>
+      ) : null}
+      <ul
+        className={`mc-rows m-0 w-full list-none rounded-(--mc-radius-lg) border border-solid border-line bg-raised px-5 py-1 shadow-(--mc-shadow-card) ${shown?.length ? "" : "hidden"}`}
+        aria-label="Access log"
+      >
         {shown?.map((line) => (
-          <li key={line.id} className={ROW}>
-            <span className={WRAP}>{logWords(line)}</span>
-            <span className="text-muted">{logTime(line.at)}</span>
+          <li
+            key={line.id}
+            className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-2.5 leading-snug"
+          >
+            <span className={`flex-[1_1_20rem] ${WRAP}`}>{logWords(line)}</span>
+            <span className="text-(length:--mc-text-sm) text-muted tabular-nums">{logTime(line.at)}</span>
           </li>
         ))}
       </ul>

@@ -16,7 +16,7 @@ import { YearEndWarning } from "./keeping/Warning";
 import { isOpen, may, onlyAdmin } from "../logic/permissions";
 import { isOwnSpace } from "../logic/tiers";
 import { MoveClass } from "./MoveClass";
-import { navigate, type Route } from "../logic/router";
+import { navigate } from "../logic/router";
 import { AddStudents } from "./AddStudents";
 import { Work } from "./assignments/Work";
 import { GoalsTab } from "./goals/GoalsTab";
@@ -27,7 +27,8 @@ import { useAction, useLoad, type Loaded } from "./hooks";
 import { setNotice } from "./notice";
 import { People } from "./People";
 import { Students } from "./Students";
-import { Confirm, Go, Problem, Screen, STACK } from "./ui";
+import { Banner, Card, Confirm, Go, Problem, Said, Screen } from "./ui";
+import { TabRow, type RowTab } from "./TabRow";
 import { day, FAILURES } from "./words";
 
 export type ClassPageName =
@@ -60,40 +61,45 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
     );
   }
   const school = me.organizations.find((o) => o.id === c.organizationId);
-  const tab = (name: ClassPageName, words: string): ReactNode => (
-    <li>
-      <Go to={{ name, classId } as Route} current={page === name}>
-        {words}
-      </Go>
-    </li>
-  );
+  const tabs = (
+    [
+      ["work", "Work", true],
+      ["live", "Live", may(c).live],
+      ["goals", "Goals", true],
+      ["students", "Students", true],
+      ["joining", "Joining", may(c).change],
+      ["people", "People", true],
+      ["class-settings", "Class settings", Boolean(c.role)],
+      ["access-log", "Access log", may(c).see],
+    ] as const
+  )
+    .filter(([, , shown]) => shown)
+    .map(([name, label]): RowTab => {
+      const current = page === name ? "page" : name === "students" && page === "add-students" ? "true" : false;
+      return { key: name, to: { name, classId }, label, current };
+    });
   return (
     <ReadOnly organizationId={c.organizationId}>
       <Screen heading={c.name} page={PAGE_TITLES[page]}>
         <ReadOnlyNotice c={c} />
         <YearEndWarning me={me} c={c} />
         {!isOpen(c) ? (
-          <p className="rounded-(--mc-radius) bg-warn-bg p-3">
+          <Banner tone="locked">
             This class has ended, so it can only be read. It is deleted on {day(c.deleteOn)}.
-          </p>
+          </Banner>
         ) : null}
         {onlyAdmin(c) ? (
-          <p className="m-0 flex flex-wrap items-center gap-(--mc-size-gap)">
-            You are looking as an admin: nothing can be changed here.{" "}
-            <Go to={{ name: "admin-organization", organizationId: c.organizationId }}>Back to the admin page</Go>
-          </p>
+          <Banner
+            tone="info"
+            actions={
+              <Go to={{ name: "admin-organization", organizationId: c.organizationId }}>Back to the admin page</Go>
+            }
+          >
+            You are looking as an admin: nothing can be changed here.
+          </Banner>
         ) : null}
-        <nav aria-label="Class">
-          <ul className="m-0 mb-4 flex list-none flex-wrap gap-(--mc-size-gap) border-0 border-b border-solid border-line p-0 pb-2">
-            {tab("work", "Work")}
-            {may(c).live ? tab("live", "Live") : null}
-            {tab("goals", "Goals")}
-            {tab("students", "Students")}
-            {may(c).change ? tab("joining", "Joining") : null}
-            {tab("people", "People")}
-            {c.role ? tab("class-settings", "Class settings") : null}
-            {may(c).see ? tab("access-log", "Access log") : null}
-          </ul>
+        <nav aria-label="Class" className="@container mb-2 border-0 border-b border-solid border-line">
+          <TabRow group={`class-${classId}`} look="line" tabs={tabs} className="md:-mx-3" />
         </nav>
         {page === "work" ? <Work me={me} c={c} /> : null}
         {page === "live" ? <LiveTab me={me} c={c} /> : null}
@@ -110,8 +116,18 @@ export function ClassPage({ me, page, classId }: { me: MeBody; page: ClassPageNa
 }
 
 function ClassLog({ c }: { c: ClassBody }) {
-  if (!may(c).see) return <p>Only teachers, co-teachers and admins see the access log.</p>;
+  if (!may(c).see) return <Banner tone="info">Only teachers, co-teachers and admins see the access log.</Banner>;
   return <LogList load={(before) => api.classAccessLog(c.id, before)} />;
+}
+
+/** One thing that can be done to the class: what it does, and its button at the end of the line. */
+function Act({ about, children }: { about: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <span className="min-w-0 flex-[1_1_18rem] leading-snug">{about}</span>
+      {children}
+    </div>
+  );
 }
 
 function Settings({ me, loaded, c }: { me: MeBody; loaded: Loaded<ClassBody>; c: ClassBody }) {
@@ -150,49 +166,63 @@ function Settings({ me, loaded, c }: { me: MeBody; loaded: Loaded<ClassBody>; c:
     });
   };
 
-  if (!allowed.manage) return <p>Only teachers and co-teachers can change the class.</p>;
+  if (!allowed.manage) return <Banner tone="info">Only teachers and co-teachers can change the class.</Banner>;
   return (
-    <div className={STACK}>
+    <div className="flex flex-col gap-4">
       {allowed.change ? (
-        <form noValidate className={STACK} onSubmit={(e) => void submit(e)}>
-          <h2 className="m-0 text-(length:--mc-text-lg)">Name and dates</h2>
-          <fieldset disabled={ro} aria-describedby={describedBy} className="m-0 w-full border-0 p-0">
-            <ClassFields form={form} onChange={setForm} problem={problem} />
-          </fieldset>
-          <p role="status" className="m-0 font-bold">
-            {said}
-          </p>
-          <Problem failure={change.failure} />
-          <Button type="submit" variant="primary" aria-disabled={change.busy} {...off}>
-            Save
-          </Button>
-        </form>
+        <Card heading="Name and dates">
+          <form noValidate className="flex flex-col items-start gap-4" onSubmit={(e) => void submit(e)}>
+            <fieldset disabled={ro} aria-describedby={describedBy} className="m-0 w-full min-w-0 border-0 p-0">
+              <ClassFields form={form} onChange={setForm} problem={problem} />
+            </fieldset>
+            <Said>{said}</Said>
+            <Problem failure={change.failure} />
+            <Button type="submit" variant="primary" aria-disabled={change.busy} {...off}>
+              Save
+            </Button>
+          </form>
+        </Card>
       ) : null}
       <MoveClass me={me} c={c} loaded={loaded} />
-      <h2 className="m-0 text-(length:--mc-text-lg)">Keep a copy, end or delete</h2>
-      <Button
-        aria-disabled={other.busy}
-        onClick={() =>
-          void other.run(async () => saveFile("class-list.csv", "text/csv;charset=utf-8", await api.classList(c.id)))
-        }
-      >
-        Download the class list
-      </Button>
-      <DownloadClass c={c} userId={me.user.id} />
-      {allowed.change ? (
-        <Button onClick={() => setAsking("end")} {...off}>
-          End the class
-        </Button>
-      ) : null}
-      {!isOpen(c) ? (
-        <Button onClick={() => setAsking("reopen")} {...off}>
-          Reopen the class
-        </Button>
-      ) : null}
-      <Button variant="danger" onClick={() => setAsking("delete")}>
-        Delete the class
-      </Button>
-      <Problem failure={other.failure} />
+      <Card heading="Keep a copy, end or delete">
+        <div className="mc-rows">
+          <Act about="Names and school emails, as a spreadsheet file (CSV).">
+            <Button
+              aria-disabled={other.busy}
+              onClick={() =>
+                void other.run(async () =>
+                  saveFile("class-list.csv", "text/csv;charset=utf-8", await api.classList(c.id)),
+                )
+              }
+            >
+              Download the class list
+            </Button>
+          </Act>
+          <Act about="Every student's work, marks, goals and reports, in one zip file.">
+            <DownloadClass c={c} userId={me.user.id} variant="default" />
+          </Act>
+          {allowed.change ? (
+            <Act about="When a course is over: it can still be read, but not changed, and students can't sign in to it.">
+              <Button onClick={() => setAsking("end")} {...off}>
+                End the class
+              </Button>
+            </Act>
+          ) : null}
+          {!isOpen(c) ? (
+            <Act about="It can be changed again, and students can sign in to it.">
+              <Button onClick={() => setAsking("reopen")} {...off}>
+                Reopen the class
+              </Button>
+            </Act>
+          ) : null}
+          <Act about="The class goes, with everything about its students. It can't be undone.">
+            <Button variant="danger" onClick={() => setAsking("delete")}>
+              Delete the class
+            </Button>
+          </Act>
+        </div>
+        <Problem failure={other.failure} />
+      </Card>
       {asking === "end" ? (
         <Confirm
           heading="End this class?"

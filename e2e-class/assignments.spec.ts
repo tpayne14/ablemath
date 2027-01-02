@@ -7,6 +7,7 @@ import {
   api,
   button,
   checkScreen,
+  choose,
   confirmNotice,
   expect,
   heading,
@@ -302,8 +303,7 @@ test("supports are set on a student, and a student with fewer questions starts w
   await signedIn(page, people, "staff");
   const made = await schoolClass(page, people, "Algebra 1", ["Bo K."]);
   await page.goto(`/class/${made.id}`);
-  await press(page, button(page, "Actions for Bo K."));
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Supports" }));
+  await choose(page, button(page, "Actions for Bo K."), "Supports");
   const dialog = page.getByRole("dialog", { name: "Supports" });
   await press(page, dialog.getByRole("switch", { name: "Fewer questions" }), "Space");
   await press(page, dialog.getByRole("button", { name: "Save" }));
@@ -369,8 +369,7 @@ test("every screen of an assignment fits at every width and text size, and passe
   await checkScreen(page, testInfo, "work-release");
   await page.keyboard.press("Escape");
   await page.goto(`/class/${made.id}`);
-  await press(page, button(page, `Actions for ${LONG_NAME}`));
-  await press(page, page.getByRole("dialog").getByRole("button", { name: "Supports" }));
+  await choose(page, button(page, `Actions for ${LONG_NAME}`), "Supports");
   await expect(page.getByRole("switch", { name: "Hints" })).toBeVisible();
   await checkScreen(page, testInfo, "supports");
 });

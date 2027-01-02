@@ -8,8 +8,14 @@ import { failureOf } from "../../logic/api";
 import { api } from "../../logic/endpoints";
 import { useAction, useLoad } from "../hooks";
 import { useReadOnly } from "../keeping/useReadOnly";
-import { Problem, Select, WRAP } from "../ui";
+import { Person } from "../Person";
+import { Banner, Problem, Select } from "../ui";
 
+const SUPPORTS = [
+  { key: "hints", label: "Hints", description: "On a test too. Other work has them anyway." },
+  { key: "calculator", label: "Calculator", description: "On a test too. Other work has it anyway." },
+  { key: "fewerQuestions", label: "Fewer questions", description: "You choose which ones when you give the work." },
+] as const;
 const TIMES = [1, 1.25, 1.5, 2, 3];
 const WRAPS = "[&>span:first-child]:min-w-0 [&>span:first-child]:[overflow-wrap:anywhere]";
 
@@ -46,38 +52,35 @@ function Fields({
     });
   const times = TIMES.includes(profile.extraTime) ? TIMES : [...TIMES, profile.extraTime].sort();
   return (
-    <div className="flex flex-col items-start gap-(--mc-size-gap)">
-      <p className={`m-0 font-bold ${WRAP}`}>{student.name}</p>
-      {readOnly ? <p className="m-0">You can look at these, not change them.</p> : null}
-      <fieldset disabled={readOnly} className="m-0 flex flex-col items-start gap-(--mc-size-gap) border-0 p-0">
-        <Select
-          label="Time on timed work"
-          value={String(profile.extraTime)}
-          onChange={(value) => setProfile({ ...profile, extraTime: Number(value) })}
-          options={times.map((t) => ({ value: String(t), label: t === 1 ? "The usual time" : `${t} times as long` }))}
-        />
-        <Switch
-          className={WRAPS}
-          label="Hints"
-          checked={profile.hints}
-          onCheckedChange={(hints) => setProfile({ ...profile, hints })}
-        />
-        <Switch
-          className={WRAPS}
-          label="Calculator"
-          checked={profile.calculator}
-          onCheckedChange={(calculator) => setProfile({ ...profile, calculator })}
-        />
-        <Switch
-          className={WRAPS}
-          label="Fewer questions"
-          checked={profile.fewerQuestions}
-          onCheckedChange={(fewerQuestions) => setProfile({ ...profile, fewerQuestions })}
-        />
+    <div className="flex flex-col gap-3">
+      <Person name={student.name} />
+      {readOnly ? <Banner tone="info">You can look at these, not change them.</Banner> : null}
+      <fieldset disabled={readOnly} className="mc-rows m-0 min-w-0 border-0 p-0">
+        <div className="py-3">
+          <Select
+            label="Time on timed work"
+            value={String(profile.extraTime)}
+            onChange={(value) => setProfile({ ...profile, extraTime: Number(value) })}
+            options={times.map((t) => ({ value: String(t), label: t === 1 ? "The usual time" : `${t} times as long` }))}
+          />
+        </div>
+        {SUPPORTS.map(({ key, label, description }) => (
+          <div key={key} className="py-1">
+            <Switch
+              className={`-mx-3 w-[calc(100%+1.5rem)]! ${WRAPS}`}
+              label={label}
+              description={description}
+              checked={profile[key]}
+              onCheckedChange={(on) => setProfile({ ...profile, [key]: on })}
+            />
+          </div>
+        ))}
       </fieldset>
       <Problem failure={action.failure} />
-      <div className="flex flex-wrap gap-(--mc-size-gap)">
-        <Button onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant={readOnly ? "default" : "quiet"} onClick={onClose}>
+          {readOnly ? "Close" : "Cancel"}
+        </Button>
         {readOnly ? null : (
           <Button variant="primary" aria-disabled={action.busy} onClick={save} {...off}>
             Save
@@ -105,9 +108,11 @@ export function Supports({
   return (
     <Dialog open title="Supports" onClose={onClose}>
       {stale ? (
-        <p role="alert" className="rounded-(--mc-radius) bg-warn-bg p-3">
-          Someone else changed these first. This is what they are now.
-        </p>
+        <div className="mb-3">
+          <Banner tone="problem" role="alert">
+            Someone else changed these first. This is what they are now.
+          </Banner>
+        </div>
       ) : null}
       {data ? (
         <Fields
