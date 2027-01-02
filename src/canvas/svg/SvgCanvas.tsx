@@ -1306,8 +1306,25 @@ export default function SvgCanvas(props: CanvasViewProps) {
       });
       return;
     }
-    group.replaceChildren();
+    // Otherwise only the ones that came or went change (a small object on screen has no side handles): a corner stays the
+    // element it was, so nothing flickers while the view zooms.
+    const kept = new Map(
+      existing.filter((g) => g.dataset.objectHandle === obj.id).map((g) => [g.dataset.boardHandle, g] as const),
+    );
+    const names = new Set(wanted.map(([name]) => name));
+    for (const g of existing) if (!kept.has(g.dataset.boardHandle) || !names.has(g.dataset.boardHandle!)) g.remove();
+    let place = 0;
     const add = (name: string, at: ScreenPoint, label: string) => {
+      const next = group.children[place++] ?? null;
+      const old = kept.get(name);
+      if (old) {
+        old.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`);
+        old.querySelector(".mc-handle-target")?.setAttribute("r", String(target / 2));
+        old.querySelector("title")!.textContent = label;
+        if (name !== "rotate") placeDot(old, name, at);
+        if (old !== next) group.insertBefore(old, next);
+        return;
+      }
       const g = document.createElementNS(SVG_NS, "g");
       g.setAttribute("class", "mc-handle");
       g.dataset.boardHandle = name;
@@ -1331,7 +1348,7 @@ export default function SvgCanvas(props: CanvasViewProps) {
         icon.setAttribute("transform", `rotate(${obj.rotation}) scale(0.54) translate(-12 -12)`);
         g.append(icon);
       } else placeDot(g, name, at);
-      group.append(g);
+      group.insertBefore(g, next);
     };
     layout.corners.forEach((at, i) =>
       add(

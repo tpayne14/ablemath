@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -558,6 +558,23 @@ describe("resizing and rotating (step 10)", () => {
         (h) => h.dataset.objectHandle === "selection",
       ),
     ).toBe(true);
+  });
+
+  it("keeps each corner the element it was while zooming adds or drops the side handles", async () => {
+    const { group, container, controller } = renderBoard();
+    const handles = () => [...container.querySelectorAll<SVGGElement>(".mc-handles [data-board-handle]")];
+    const names = () => handles().map((h) => h.dataset.boardHandle);
+    select(group("frame").querySelector("[data-part=hit]")!, 400, 400);
+    const before = handles();
+    expect(names()).toEqual(["0", "1", "2", "3", "n", "e", "s", "w"]);
+    // Not only alike: the very same elements, so a press on one is never lost.
+    const sameCorners = () => [0, 1, 2, 3].every((i) => handles()[i] === before[i]);
+    act(() => controller().setZoom(0.1));
+    await waitFor(() => expect(names()).toEqual(["0", "1", "2", "3"]));
+    expect(sameCorners()).toBe(true);
+    act(() => controller().setZoom(1));
+    await waitFor(() => expect(names()).toEqual(["0", "1", "2", "3", "n", "e", "s", "w"]));
+    expect(sameCorners()).toBe(true);
   });
 
   it("dragging a corner draws the new size live, then reports it once", () => {

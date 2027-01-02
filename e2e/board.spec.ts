@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 import {
   chooseTableBarItem,
@@ -52,6 +52,20 @@ const zoomPercent = (page: Page) => page.getByRole("button", { name: /^Reset zoo
 async function boardMiddle(page: Page) {
   const box = (await page.locator(".mc-board").boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Where something on the board is, once the view has stopped moving under it (two looks the same). */
+async function stillBox(at: Locator) {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await at.boundingBox());
+      const still = now !== "null" && now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  return JSON.parse(last) as { x: number; y: number; width: number; height: number };
 }
 
 const PNG =
@@ -1131,7 +1145,7 @@ test.describe("the SVG board", () => {
     const before = await size("oval");
     const cornerTarget = page.locator('.mc-handles [data-board-handle="2"] .mc-handle-target');
     await expect(cornerTarget).toBeVisible();
-    const corner = (await cornerTarget.boundingBox())!;
+    const corner = await stillBox(cornerTarget);
     const c = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
     const dragged = page.locator('.mc-handles [data-board-handle="2"] .mc-handle-dot');
     const dotAt = (await dragged.boundingBox())!;
@@ -1157,7 +1171,7 @@ test.describe("the SVG board", () => {
     await page.mouse.move(middleOfBoard.x, middleOfBoard.y);
     await page.mouse.wheel(0, -200);
     await page.locator('.mc-objects > [data-object-id="oval"]').focus();
-    const handle = (await page.locator('.mc-handles [data-board-handle="rotate"] .mc-handle-target').boundingBox())!;
+    const handle = await stillBox(page.locator('.mc-handles [data-board-handle="rotate"] .mc-handle-target'));
     const oval = (await page.locator('.mc-objects > [data-object-id="oval"] ellipse').boundingBox())!;
     const middle = { x: oval.x + oval.width / 2, y: oval.y + oval.height / 2 };
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
