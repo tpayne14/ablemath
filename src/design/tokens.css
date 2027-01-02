@@ -12,6 +12,7 @@
   /* Color: light theme. "Decoration" means no contrast is required, because something else shows the edge. */
   --mc-bg: #ffffff; /* the board and the page */
   --mc-raised: #ffffff; /* what floats over the page: bars, menus, panels and dialogs. In the dark it is lighter than the page, as light falls on it */
+  --mc-page: #f6f8fc; /* the class area's pages, under white cards. In the dark it is the darkest, and the cards are lighter */
   --mc-surface: #f6f8fc; /* bars, panels and fields */
   --mc-surface-2: #e9edf5; /* hover, and a panel inside a panel */
   --mc-surface-3: #dce3ef; /* a control while it is hovered or held: one step past surface-2 */
@@ -50,6 +51,7 @@
   --mc-toast-bg: #111827; /* short messages that come and go */
   --mc-toast-fg: #ffffff;
   /* Depth: three heights, each a tight shadow for the edge and a wide, faint one for the air under it. */
+  --mc-shadow-card: 0 1px 2px rgb(17 34 84 / 0.05); /* a card lying on a page: barely there */
   --mc-shadow-sm: 0 1px 2px rgb(17 34 84 / 0.06), 0 4px 14px rgb(17 34 84 / 0.07); /* bars resting over the board */
   --mc-shadow:
     0 2px 6px rgb(17 34 84 / 0.07), 0 14px 36px rgb(17 34 84 / 0.14); /* menus, panels and what opens over them */
@@ -145,6 +147,7 @@
 
 :root[data-theme="dark"] {
   --mc-bg: #0d1117;
+  --mc-page: #0d1117;
   --mc-raised: #151a24;
   --mc-surface: #1b212d;
   --mc-surface-2: #252d3c;
@@ -186,6 +189,7 @@
   --mc-note-green: #1f4a2b;
   --mc-note-orange: #5c3510;
   --mc-note-purple: #43306b;
+  --mc-shadow-card: 0 0 transparent;
   --mc-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 14px rgb(0 0 0 / 0.28);
   --mc-shadow: 0 2px 6px rgb(0 0 0 / 0.34), 0 16px 40px rgb(0 0 0 / 0.5);
   --mc-shadow-lg: 0 4px 12px rgb(0 0 0 / 0.4), 0 32px 80px rgb(0 0 0 / 0.64);
@@ -202,6 +206,7 @@
 /* High contrast: white and yellow on black, 7:1 for all text, and solid edges instead of shadows. */
 :root[data-theme="high-contrast"] {
   --mc-bg: #000000;
+  --mc-page: #000000;
   --mc-raised: #000000;
   --mc-surface: #000000;
   --mc-surface-2: #1a1a1a;
@@ -244,6 +249,7 @@
   --mc-note-orange: #4d2600;
   --mc-note-purple: #330066;
   /* Nothing, written as a shadow: "none" can't be one of several, and would take the ring drawn beside it away too. */
+  --mc-shadow-card: 0 0 transparent;
   --mc-shadow-sm: 0 0 transparent;
   --mc-shadow: 0 0 transparent;
   --mc-shadow-lg: 0 0 transparent;

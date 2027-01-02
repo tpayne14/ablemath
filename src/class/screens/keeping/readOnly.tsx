@@ -5,7 +5,6 @@
 import { useContext, useId, type ReactNode } from "react";
 import { readOnly } from "../../logic/keeping";
 import type { ClassBody } from "../../../../shared/classes";
-import { Lock } from "lucide-react";
 import { Hint } from "../goals/fields";
 import { useSession } from "../../logic/session";
 import { may } from "../../logic/permissions";
@@ -13,7 +12,7 @@ import { readOnlyWords } from "./words";
 import { ReadOnlyContext } from "./useReadOnly";
 import { DownloadClass } from "./Download";
 import { isOwnSpace } from "../../logic/tiers";
-import { Go, PRIMARY_LINK } from "../ui";
+import { Banner, Go, PRIMARY_LINK } from "../ui";
 
 export function ReadOnly({ organizationId, children }: { organizationId: string; children: ReactNode }) {
   const id = useId();
@@ -28,18 +27,22 @@ export function ReadOnlyNotice({ c }: { c: ClassBody }) {
   const until = me.organizations.find((o) => o.id === c.organizationId)?.license?.until ?? null;
   return (
     <>
-      <div className="flex flex-col items-start gap-(--mc-size-gap) rounded-(--mc-radius) border-(length:--mc-border-width) border-solid border-border bg-warn-bg p-3">
-        <p id={id} className="m-0 flex items-start gap-2 [overflow-wrap:anywhere]">
-          <Lock size={20} aria-hidden="true" className="mt-1 shrink-0" />
-          <span>{readOnlyWords(until, c.deleteOn)}</span>
-        </p>
-        {isOwnSpace(me, c.organizationId) && may(c).manage ? (
-          <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
-            Subscribe
-          </Go>
-        ) : null}
-        {may(c).manage ? <DownloadClass c={c} userId={me.user.id} /> : null}
-      </div>
+      <Banner
+        tone="locked"
+        id={id}
+        actions={
+          <>
+            {may(c).manage ? <DownloadClass c={c} userId={me.user.id} /> : null}
+            {isOwnSpace(me, c.organizationId) && may(c).manage ? (
+              <Go to={{ name: "plans" }} className={PRIMARY_LINK}>
+                Subscribe
+              </Go>
+            ) : null}
+          </>
+        }
+      >
+        {readOnlyWords(until, c.deleteOn)}
+      </Banner>
       <Hint context={{ kind: "mode", mode: "keeping" }} />
     </>
   );

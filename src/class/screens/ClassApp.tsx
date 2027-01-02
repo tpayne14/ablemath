@@ -2,16 +2,11 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LiveRegions } from "../../a11y/LiveRegions";
 import { useApplySettings, useResolvedSettings } from "../../settings/settings";
-import { Button, Dialog } from "../../ui/base";
-import { Logo } from "../../ui/brand/Logo";
 import { BigKeyboard } from "../../ui/math/BigKeyboard";
 import { DwellKeyboardPanel, ScanPanel } from "../../ui/shell/ScanPanel";
-import type { MeBody } from "../../../shared/auth";
 import { clearSearch, currentPath, inDemo, parsePath, refusalFrom, subscribe, type Route } from "../logic/router";
-import { loadSession, signOut, useSession, type Session } from "../logic/session";
+import { loadSession, useSession, type Session } from "../logic/session";
 import { useStudent } from "../logic/student";
-import { actingStudent } from "../logic/acting";
-import { classesImIn, studentOnly } from "../logic/account";
 import { viewingShown } from "../logic/live/rooms";
 import { Approval, ApprovalDocument } from "./Approval";
 import { AssignmentBoard } from "./assignments/AssignmentBoard";
@@ -23,7 +18,6 @@ import { SettingsForm } from "./assignments/SettingsForm";
 import { SharedCopy } from "./assignments/SharedCopy";
 import { Classes, NewClass } from "./Classes";
 import { ClassPage } from "./ClassPage";
-import { Display } from "./Display";
 import { GoalPage } from "./goals/GoalPage";
 import { ReportBuilder } from "./goals/ReportBuilder";
 import { GoalScreen } from "./goals/useGoal";
@@ -34,19 +28,15 @@ import { ShownBoard } from "./student/ShownBoard";
 import { useInRooms, useRooms } from "./student/useRooms";
 import { AboutForSchools } from "./AboutForSchools";
 import { Plans } from "./Plans";
-import { Payment } from "./Billing";
 import { PaidNotice } from "./TierNotice";
 import { Caseload, CaseloadStudent } from "./Caseload";
 import { Admin, AdminOrganization } from "./Admin";
-import { administered, inSchool } from "../logic/tiers";
 import { useAccess } from "./access";
-import { namesFor } from "../logic/boards/device";
 import { sendAll } from "../logic/boards/library";
-import { waitingBoards } from "../logic/boards/outbox";
 import { WorkBoard } from "./student/WorkBoard";
 import { BoardScreen } from "./boards/BoardScreen";
 import { MyBoards } from "./boards/MyBoards";
-import { useAction } from "./hooks";
+import { Header } from "./Header";
 import { LeaveGuard } from "./LeaveGuard";
 import { MarkingPage } from "./marking/Marking";
 import { ReviewBoard } from "./marking/ReviewBoard";
@@ -56,7 +46,7 @@ import { Invitations, School } from "./School";
 import { DeleteAccount } from "./keeping/DeleteAccount";
 import { KeepingNotices } from "./keeping/Notices";
 import { Licenses } from "./keeping/Licenses";
-import { Go, LINK, Problem, Screen, WRAP } from "./ui";
+import { Go, PRIMARY_LINK, Screen, WRAP } from "./ui";
 
 export function ClassApp() {
   const path = useSyncExternalStore(subscribe, currentPath);
@@ -167,11 +157,14 @@ function Pages() {
   return (
     <div
       data-class-area
-      className="flex min-h-dvh flex-col bg-bg font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg"
+      className="flex min-h-dvh flex-col bg-page font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg"
     >
       <Header session={joining || open ? null : session} route={route} />
       {testSite ? (
-        <p data-print="hide" className="m-0 px-2 pt-2 text-(length:--mc-text-sm) text-muted">
+        <p
+          data-print="hide"
+          className="m-0 border-0 border-b border-solid border-line bg-raised px-4 py-1 text-center text-(length:--mc-text-sm) text-muted"
+        >
           Test site: made-up students only
         </p>
       ) : null}
@@ -180,7 +173,12 @@ function Pages() {
           hint={route.name !== "live" && route.name !== "goals" && route.name !== "goal" && route.name !== "report"}
         />
       ) : null}
-      <main className={`mx-auto w-full max-w-3xl p-4 ${WRAP}`} key={path} data-scan-region="page" aria-label="Page">
+      <main
+        className={`mc-arrive mx-auto w-full max-w-5xl px-4 pt-6 pb-16 md:px-8 ${WRAP}`}
+        key={path}
+        data-scan-region="page"
+        aria-label="Page"
+      >
         {session.status === "signed-in" && !joining && !open && !demo ? <KeepingNotices me={session.me} /> : null}
         {paid && route.name === "classes" && session.status === "signed-in" ? <PaidNotice /> : null}
         {joining ? (
@@ -320,152 +318,15 @@ function Content({
     default:
       return (
         <Screen heading="There's nothing at this address">
-          <Go to={{ name: "classes" }}>Go to your classes</Go>
+          <p className="m-0 text-muted">
+            The link may be old, or cut short. What you're looking for may still be here:
+          </p>
+          <p className="m-0">
+            <Go to={{ name: "classes" }} className={PRIMARY_LINK}>
+              Go to your classes
+            </Go>
+          </p>
         </Screen>
       );
   }
-}
-
-function Header({ session, route }: { session: Session | null; route: Route }) {
-  const me = session?.status === "signed-in" ? session.me : null;
-  // In the demo, what belongs to a signed-in teacher isn't there; nor has an account that only studies any of it.
-  const own = me && !inDemo();
-  const teaching = own && !studentOnly(me);
-  return (
-    <header
-      data-print="hide"
-      data-scan-region="page"
-      aria-label="AbleMath"
-      className="flex flex-wrap items-center justify-between gap-(--mc-size-gap) border-0 border-b border-solid border-line bg-bg px-4 py-2"
-    >
-      <nav aria-label="AbleMath" className="flex flex-wrap items-center gap-(--mc-size-gap)">
-        <Logo size="1.75rem" className="me-3" />
-        <a href="/" className={LINK}>
-          Back to the board
-        </a>
-        {me ? (
-          <Go to={{ name: "classes" }} current={route.name === "classes"}>
-            Classes
-          </Go>
-        ) : null}
-        {actingStudent() ? (
-          <a href="/class" className={LINK}>
-            Back to my classes
-          </a>
-        ) : null}
-        {teaching ? (
-          <Go to={{ name: "assignments" }} current={route.name === "assignments"}>
-            Assignments
-          </Go>
-        ) : null}
-        {teaching ? (
-          <Go to={{ name: "boards" }} current={route.name === "boards"}>
-            My boards
-          </Go>
-        ) : null}
-        {me && inSchool(me) ? (
-          <Go to={{ name: "caseload" }} current={route.name === "caseload" || route.name === "caseload-student"}>
-            Caseload
-          </Go>
-        ) : null}
-        {me && !inDemo() && administered(me).length ? (
-          <Go to={{ name: "admin" }} current={route.name === "admin" || route.name === "admin-organization"}>
-            Admin
-          </Go>
-        ) : null}
-        {me?.organizations
-          .filter((o) => o.admin && o.kind !== "individual")
-          .map((o) => (
-            <Go key={o.id} to={{ name: "school", organizationId: o.id }} current={route.name === "school"}>
-              {o.name}
-            </Go>
-          ))}
-        {me?.user.owner ? (
-          <Go to={{ name: "invitations" }} current={route.name === "invitations"}>
-            Invitations
-          </Go>
-        ) : null}
-        {me?.user.owner ? (
-          <Go to={{ name: "licenses" }} current={route.name === "licenses"}>
-            Licenses
-          </Go>
-        ) : null}
-      </nav>
-      <div className="flex flex-wrap items-center gap-(--mc-size-gap)">
-        <Display />
-        {own ? <Account me={me} /> : null}
-      </div>
-    </header>
-  );
-}
-
-function Account({ me }: { me: MeBody }) {
-  const [open, setOpen] = useState(false);
-  const path = useSyncExternalStore(subscribe, currentPath);
-  const [seen, setSeen] = useState(path);
-  if (path !== seen) {
-    setSeen(path);
-    setOpen(false);
-  }
-  const [unsent, setUnsent] = useState(0);
-  const { busy, failure, run } = useAction();
-  useEffect(() => {
-    if (!open) return;
-    void waitingBoards(namesFor(me.user.id)).then((boards) => {
-      setUnsent([...boards.values()].reduce((sum, n) => sum + n, 0));
-    }, console.warn);
-  }, [open, me.user.id]);
-  return (
-    <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Your account
-      </Button>
-      <Dialog
-        open={open}
-        title="Your account"
-        onClose={() => setOpen(false)}
-        footer={
-          <>
-            <Button aria-disabled={busy} onClick={() => void run(() => signOut(true))}>
-              Sign out everywhere
-            </Button>
-            <Button variant="primary" aria-disabled={busy} onClick={() => void run(() => signOut(false))}>
-              Sign out
-            </Button>
-          </>
-        }
-      >
-        <p className={`m-0 ${WRAP}`}>
-          <b>{me.user.name}</b>
-          <br />
-          {me.user.email}
-        </p>
-        {me.studentIn?.length && studentOnly(me) ? (
-          <>
-            <p className="mb-0">Classes you're in:</p>
-            <ul className={`mt-0 ${WRAP}`}>
-              {classesImIn(me).map((c) => (
-                <li key={`${c.studentId}:${c.id}`}>
-                  {c.name} ({c.school})
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        {open ? <Payment me={me} /> : null}
-        <p>Sign out everywhere also ends this account's sign-in on every other computer.</p>
-        <p className="m-0">
-          <Go to={{ name: "delete-account" }}>Delete my account…</Go>
-        </p>
-        {unsent ? (
-          <p role="alert" className="rounded-(--mc-radius) bg-warn-bg p-3">
-            {unsent === 1 ? "1 change to your boards hasn't" : `${unsent} changes to your boards haven't`} been sent
-            yet. If you sign out now, {unsent === 1 ? "it stays" : "they stay"} on this device and{" "}
-            {unsent === 1 ? "is" : "are"} sent when you sign in here again.
-          </p>
-        ) : null}
-        <Problem failure={failure} />
-      </Dialog>
-    </>
-  );
 }

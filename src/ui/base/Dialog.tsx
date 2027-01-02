@@ -46,8 +46,10 @@ export type DialogProps = Omit<
   /**
    * `md` (default): up to 40rem wide. `lg`: 896 × 640 px, for a dialog with sections beside its content
    * (Settings); it fills the screen on a phone. `xl`: 920 × 680 px, three columns of shortcuts; same on a phone.
+   * `panel`: hangs from the button at the end of a page's top bar, with the page in sight beside it (the class area's
+   * Display settings and account); a press on the page closes it.
    */
-  size?: "md" | "lg" | "xl";
+  size?: "md" | "lg" | "xl" | "panel";
   /**
    * The dialog draws its own header and body (a section list beside the content): `children` is then a
    * function given the id for the element that names the dialog, and `close` (which respects `cannotClose`).
@@ -92,6 +94,7 @@ export function Dialog(props: DialogProps) {
 }
 
 function OpenDialog(props: DialogProps) {
+  const panel = props.size === "panel";
   const {
     open: _open,
     onClose,
@@ -102,7 +105,7 @@ function OpenDialog(props: DialogProps) {
     initialFocus,
     returnFocus,
     cannotClose,
-    closeOnBackdrop = false,
+    closeOnBackdrop = panel,
     bodyClassName = "",
     size = "md",
     bare = false,
@@ -201,7 +204,7 @@ function OpenDialog(props: DialogProps) {
         setRef(ref, el);
       }}
       id={id}
-      data-anim="dialog"
+      data-anim={panel ? "pop" : "dialog"}
       tabIndex={-1}
       aria-labelledby={titleId}
       aria-describedby={describedByIds || undefined}
@@ -223,15 +226,19 @@ function OpenDialog(props: DialogProps) {
         pressedOnBackdrop.current = false;
       }}
       className={[
-        "z-(--mc-z-dialog) m-auto flex-col p-0 open:flex",
+        "z-(--mc-z-dialog) flex-col p-0 open:flex",
+        panel
+          ? "ms-auto me-3 mt-[calc(var(--mc-size-target)+1.25rem)] mb-auto max-h-[calc(100dvh-var(--mc-size-target)-2rem)] w-[min(27rem,calc(100vw-1.5rem))] backdrop:bg-transparent"
+          : "m-auto backdrop:bg-(--mc-scrim)",
         size === "xl"
           ? "h-[min(42.5rem,90dvh)] max-h-[90dvh] w-[min(57.5rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
           : size === "lg"
             ? "h-[min(40rem,90dvh)] max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none"
-            : "max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))]",
+            : size === "md"
+              ? "max-h-[90dvh] w-[min(40rem,calc(100vw-2rem))]"
+              : "",
         "mc-popup overflow-hidden rounded-(--mc-radius-xl) border border-solid border-line bg-raised shadow-(--mc-shadow-lg)",
         "font-sans text-(length:--mc-text-base) leading-(--mc-leading) text-fg",
-        "backdrop:bg-(--mc-scrim)",
         FOCUS_RING,
         className,
       ].join(" ")}
@@ -246,7 +253,7 @@ function OpenDialog(props: DialogProps) {
         <>
           <div
             data-testid="dialog-header"
-            className={`flex flex-col gap-2 ${size === "md" ? "ps-(--mc-pad) pe-3 pt-3" : "border-0 border-b border-solid border-line ps-(--mc-pad) pe-3 py-3"}`}
+            className={`flex flex-col gap-2 ${size === "md" || panel ? "ps-(--mc-pad) pe-3 pt-3" : "border-0 border-b border-solid border-line ps-(--mc-pad) pe-3 py-3"}`}
           >
             {/* The title and the Close X are one row, the X pinned at the top right of the dialog (the owner, 17
                 December 2026: in the glossary it sat below the title and the search). Anything else the header
@@ -283,7 +290,7 @@ function OpenDialog(props: DialogProps) {
               squashed every dialog on an iPhone to its title (30 December 2026). */}
           <div
             ref={body}
-            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" ? "px-(--mc-pad) pt-3 pb-6 empty:pt-0 empty:pb-5" : "p-0"} ${bodyClassName}`}
+            className={`min-h-0 flex-auto overflow-y-auto ${size === "md" || panel ? "px-(--mc-pad) pt-3 pb-6 empty:pt-0 empty:pb-5" : "p-0"} ${bodyClassName}`}
           >
             {typeof children === "function" ? null : children}
           </div>

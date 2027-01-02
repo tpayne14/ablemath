@@ -362,27 +362,27 @@ Dialogs about the app itself and what leaves it. Do after 9, because Settings de
 
 ## Batch 11: Class area shell and shared class pieces
 
-- [ ] **Batch 11 done** (all items ticked and its checks pass)
+- [x] **Batch 11 done** (all items ticked and its checks pass)
 
 The frame every class screen shares, and the few building blocks (Screen, Confirm, Problem, lists). Fix it before any class page. Preview only, as are all batches below.
 **Shared:** `src/class/screens/ui.tsx`, `words.ts`, `notice.ts`, `Display.tsx`, `ClassApp.tsx`; the base components of Batch 1. **Depends on:** 1, 2.
-**Check:** e2e-class `classes`, `access`, `device`, `class-panel`, `class-chunk`, `no-license`, `tiers`; unit `src/class/logic/router.test.ts`, `logic/leave.test.ts`, `src/freeApp.test.ts`; `e2e/public-site`. Screenshot: header with a long school name, a Screen with a list, a Confirm.
+**Check:** e2e-class `header`, `classes`, `access`, `device`, `class-panel`, `class-chunk`, `no-license`, `tiers`; unit `src/class/logic/router.test.ts`, `logic/leave.test.ts`, `src/freeApp.test.ts`; `e2e/public-site`. Screenshot: header with a long school name, a Screen with a list, a Confirm.
 
-- [ ] **Class header (Back to the board, Classes, Assignments, My boards, Caseload, Admin, school name(s), Invitations, Licenses, Display, Your account)** · T, Adm, CM, O; less for S · every `/class` page · `src/class/screens/ClassApp.tsx` (`Header`) · signed-out, student-only, demo, "Back to my classes". **Known issue, 31 Dec 2026:** a long school name wraps the header links onto two rows. **Known issue, 1 Jan 2027:** on a phone it takes three rows
-- [ ] **Current-page marking in the header** · signed in · · `ui.tsx` (`Go`, `aria-current`) · not color alone
-- [ ] **"Test site: made-up students only" line** · preview · top of class pages · `ClassApp.tsx`
-- [ ] **Display settings dialog (theme, text size, button size, font)** · all class visitors and S · header → Display settings · `src/class/screens/Display.tsx` · same settings as the board
-- [ ] **Your account dialog** · signed in · header → Your account · `ClassApp.tsx` (`Account`), `Billing.tsx` (`Payment`) · name and email; student's class list; unsent-changes warning; Sign out / everywhere; Delete my account…
-- [ ] **Screen heading, loading "Loading…" and page title** · all class pages · · `ui.tsx` (`Screen`) · focus moves to the heading
-- [ ] **Problem message with Try again** · all · any failed request · `ui.tsx` (`Problem`), `words.ts` (`FAILURES`) · offline, signed out, forbidden, not found, rate limited, conflict, full, locked, license ended, internal
-- [ ] **Confirm dialog** · all · destructive actions · `ui.tsx` (`Confirm`) · busy, failure inside
-- [ ] **Select and Name field** · all · forms · `ui.tsx` (`Select`, `NameField`)
-- [ ] **Lists, rows and links styles** · all · · `ui.tsx` (`LIST`, `ROW`, `LINK`, `PRIMARY_LINK`) · rows wrap; long names
-- [ ] **One-time notice carried to the next screen (e.g. "Class deleted.")** · T · after delete · `src/class/screens/notice.ts`, `ui.tsx`
-- [ ] **Leave without saving? dialog** · T, S · leaving with unsaved marks or changes · `src/class/screens/LeaveGuard.tsx` · Stay / Leave without them
-- [ ] **"There's nothing at this address" page** · signed in · bad URL · `ClassApp.tsx`
-- [ ] **Class panel over the board (stuck, away, pause, open class page, all classes)** · T · board → Class button · `src/class/screens/panel/ClassPanel.tsx`, `words.ts` · loading, no running classes, no one on AbleMath, paused, several classes (picker), phone drawer
-- [ ] **Teacher's screen read-only controls** · T · a class whose license ended · `keeping/readOnly.tsx`, `useReadOnly.ts` · controls disabled with a reason
+- [x] **Class header (Back to the board, Classes, Assignments, My boards, Caseload, Admin, school name(s), Invitations, Licenses, Display, Your account)** · T, Adm, CM, O; less for S · every `/class` page · `src/class/screens/Header.tsx` · signed-out, student-only, demo, "Back to my classes"
+- [x] **Current-page marking in the header** · signed in · · `ui.tsx` (`Go`, `aria-current`) · not color alone
+- [x] **"Test site: made-up students only" line** · preview · top of class pages · `ClassApp.tsx`
+- [x] **Display settings dialog (theme, text size, button size, font)** · all class visitors and S · header → Display settings · `src/class/screens/Display.tsx` · same settings as the board
+- [x] **Your account dialog** · signed in · header → Your account · `Account.tsx`, `Billing.tsx` (`Payment`) · name and email; student's class list; unsent-changes warning; Sign out / everywhere; Delete my account…
+- [x] **Screen heading, loading page and page title** · all class pages · · `ui.tsx` (`Screen`, `Loading`) · focus moves to the heading
+- [x] **Problem message with Try again** · all · any failed request · `ui.tsx` (`Problem`, `Banner`), `words.ts` (`FAILURES`) · offline, signed out, forbidden, not found, rate limited, conflict, full, locked, license ended, internal
+- [x] **Confirm dialog** · all · destructive actions · `ui.tsx` (`Confirm`) · busy, failure inside
+- [x] **Select and Name field** · all · forms · `ui.tsx` (`Select`, `NameField`)
+- [x] **Lists, rows and links styles** · all · · `ui.tsx` (`LIST`, `ROW`, `LINK`, `PRIMARY_LINK`) · rows wrap; long names
+- [x] **One-time notice carried to the next screen (e.g. "Class deleted.")** · T · after delete · `src/class/screens/notice.ts`, `ui.tsx`
+- [x] **Leave without saving? dialog** · T, S · leaving with unsaved marks or changes · `src/class/screens/LeaveGuard.tsx` · Stay / Leave without them
+- [x] **"There's nothing at this address" page** · signed in · bad URL · `ClassApp.tsx`
+- [x] **Class panel over the board (stuck, away, pause, open class page, all classes)** · T · board → Class button · `src/class/screens/panel/ClassPanel.tsx`, `words.ts` · loading, no running classes, no one on AbleMath, paused, several classes (picker), phone drawer
+- [x] **Teacher's screen read-only controls** · T · a class whose license ended · `keeping/readOnly.tsx`, `useReadOnly.ts` · controls disabled with a reason
 
 ## Batch 12: Teacher class pages: classes, students, joining, people, settings
 

@@ -8,6 +8,7 @@
 @theme inline {
   --color-bg: var(--mc-bg);
   --color-raised: var(--mc-raised);
+  --color-page: var(--mc-page);
   --color-surface: var(--mc-surface);
   --color-surface-2: var(--mc-surface-2);
   --color-surface-3: var(--mc-surface-3);
@@ -137,6 +138,11 @@ body {
   text-decoration-color: var(--mc-focus);
   text-decoration-thickness: var(--mc-focus-width);
   text-underline-offset: 0.35em;
+}
+
+/* Nor is it marked on the first page someone opens, before they have pressed anything (class/screens/ui.tsx). */
+:is(h1, h2, h3)[data-quiet]:focus-visible {
+  text-decoration: none;
 }
 
 /* A field being typed in: its own edge turns into the ring, with a soft glow round it. */
@@ -408,7 +414,8 @@ input:is([type="checkbox"], [type="radio"]):disabled {
 .mc-arrive,
 .mc-arrive-start,
 .mc-arrive-end {
-  animation: mc-arrive var(--mc-duration) var(--mc-ease-out) both;
+  /* (Not kept after it ends: a part with an animation on it holds the fixed things in it.) */
+  animation: mc-arrive var(--mc-duration) var(--mc-ease-out) backwards;
 }
 .mc-arrive-start {
   --mc-from: -2.5rem 0;
@@ -1000,6 +1007,35 @@ math-field::part(menu-toggle) {
 
 /* The slider look (every <input type="range">): a track in `surface-2` with a `border` edge, an `accent` thumb
    with a `bg` ring, in a box at least --mc-size-target tall so the whole row is the target. Tokens only. */
+/* The shape of a page that is on its way (Loading, class/screens/ui.tsx): it shows after a moment, and light runs over it. */
+@keyframes mc-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mc-loading {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+.mc-loading {
+  animation: mc-loading-in var(--mc-duration) var(--mc-ease-out) 250ms backwards;
+}
+.mc-loading > * {
+  display: block;
+  border-radius: var(--mc-radius);
+  background: var(--mc-surface-2) linear-gradient(100deg, transparent 40%, var(--mc-surface) 50%, transparent 60%) 130%
+    0 / 250% 100% no-repeat;
+  animation: mc-loading 1.4s ease-in-out infinite;
+}
+:root[data-motion="reduce"] .mc-loading > * {
+  background-image: none;
+  animation: none;
+}
+
 /* Rows of settings: a hairline between them, none round them (src/ui/settings/parts.tsx). */
 .mc-rows > * + * {
   border-top: 1px solid var(--mc-line);

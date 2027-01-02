@@ -1,8 +1,9 @@
 /** The few pieces every class screen uses (docs/design-system.md). */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { CircleCheck, Info, Lock, TriangleAlert } from "lucide-react";
 import { announce } from "../../a11y/announcer";
 import { Button, Dialog } from "../../ui/base";
-import { FIELD, FOCUS_RING, TARGET, TRANSITION } from "../../ui/base/styles";
+import { FIELD, FOCUS_RING, ICON, TARGET, TRANSITION } from "../../ui/base/styles";
 import { inDemo, navigate, pathOf, type Route } from "../logic/router";
 import type { Failure } from "../logic/api";
 import { setNotice, useNotice } from "./notice";
@@ -12,7 +13,7 @@ export const LINK = `inline-flex items-center gap-2 rounded-(--mc-radius) px-2.5
 export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-(--mc-radius) bg-accent bg-(image:--mc-accent-fill) px-4 font-medium text-accent-fg no-underline shadow-(--mc-shadow-sm) hover:bg-none hover:bg-accent-strong active:scale-(--mc-press) ${TARGET} ${TRANSITION} ${FOCUS_RING}`;
 export const LIST = "m-0 flex list-none flex-col gap-(--mc-size-gap) p-0";
 export const ROW =
-  "flex flex-wrap items-center justify-between gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-bg px-4 py-3";
+  "flex flex-wrap items-center justify-between gap-(--mc-size-gap) rounded-(--mc-radius-lg) border border-solid border-line bg-raised px-4 py-3 shadow-(--mc-shadow-card)";
 export const STACK = "flex flex-col items-start gap-4";
 export const WRAP = "min-w-0 [overflow-wrap:anywhere]";
 export const CHECK = "flex items-center gap-3 " + TARGET;
@@ -29,7 +30,8 @@ export function Go({
   to: Route;
   className?: string;
   children: ReactNode;
-  current?: boolean;
+  /** It leads to the page one is on ("page"), or to the part of the site it is in ("true"). */
+  current?: boolean | "page" | "true";
   /** A name for the link when its words alone don't say enough ("Open Fractions"); it starts with them. */
   label?: string;
 }) {
@@ -38,7 +40,7 @@ export function Go({
       href={pathOf(to)}
       aria-label={label}
       className={className}
-      aria-current={current ? "page" : undefined}
+      aria-current={current === true ? "page" : current || undefined}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();
@@ -50,21 +52,30 @@ export function Go({
   );
 }
 
+/** Whether anything has been pressed since this page was loaded: until then no one is looking for where the focus is. */
+let touched = false;
+if (typeof window !== "undefined")
+  for (const event of ["pointerdown", "keydown"] as const)
+    window.addEventListener(event, () => (touched = true), { capture: true, once: true });
+
 /**
  * A screen with its heading. Once the heading is known (`title` isn't null) focus moves to it, so it is read out, and
- * the page takes its name. `notice`: what just happened, shown and read out.
+ * the page takes its name. `notice`: what just happened, shown and read out. `actions`: what is done most here, at the
+ * end of the heading's line.
  */
 export function Screen({
   heading: title,
   page,
   children,
   notice,
+  actions,
 }: {
   heading: string | null;
   /** Which part of the thing named this is ("Students"): read with the heading, and in the page's name. */
   page?: string;
   children?: ReactNode;
   notice?: string;
+  actions?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
@@ -75,34 +86,106 @@ export function Screen({
   useEffect(() => {
     if (title === null) return;
     document.title = `${page ? `${page}: ` : ""}${title} · ${inDemo() ? "Demo · " : ""}AbleMath`;
-    if (focused.current) return;
+    if (focused.current || !heading.current) return;
     focused.current = true;
-    heading.current?.focus();
+    // On the first page someone opens the heading has the focus without its mark (index.css).
+    heading.current.toggleAttribute("data-quiet", !touched);
+    heading.current.focus();
   }, [title, page]);
   useEffect(() => {
     if (said) announce(said);
   }, [said]);
   return (
     <>
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        aria-label={title !== null && page ? `${title}: ${page}` : undefined}
-        className={`m-0 mb-5 text-(length:--mc-text-xl) leading-tight font-bold ${WRAP} ${FOCUS_RING}`}
-      >
-        {title ?? "Loading…"}
-      </h1>
-      {said ? (
-        <p
-          className="mt-0 mb-4 rounded-(--mc-radius) bg-ok-bg px-4 py-3 font-medium text-fg"
-          role="note"
-          data-anim="collapse"
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          aria-label={title !== null && page ? `${title}: ${page}` : undefined}
+          className={`m-0 text-(length:--mc-text-xl) leading-tight font-bold tracking-title ${WRAP} ${title === null ? "sr-only" : ""}`}
         >
-          {said}
-        </p>
+          {title ?? "Loading…"}
+        </h1>
+        {title === null ? null : actions}
+      </div>
+      {title === null ? <Loading /> : null}
+      {said ? (
+        <div className="mb-4" data-anim="collapse">
+          <Banner tone="done" role="note">
+            {said}
+          </Banner>
+        </div>
       ) : null}
       <div className="flex flex-col gap-3">{children}</div>
     </>
+  );
+}
+
+/**
+ * The shape of a page that is on its way: its heading and a few rows. It waits a moment before it shows, so a page that
+ * comes at once doesn't flash. Drawn only; "Loading…" is there for screen readers.
+ */
+export function Loading({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="mc-loading flex flex-col gap-3">
+      <span className="h-8 w-56 max-w-full" />
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} className="h-16 w-full rounded-(--mc-radius-lg)!" />
+      ))}
+    </div>
+  );
+}
+
+const TONES = {
+  problem: {
+    look: "bg-warn-bg border-[color-mix(in_srgb,var(--mc-warn)_35%,transparent)]",
+    ink: "text-warn",
+    icon: TriangleAlert,
+  },
+  locked: {
+    look: "bg-warn-bg border-[color-mix(in_srgb,var(--mc-warn)_35%,transparent)]",
+    ink: "text-warn",
+    icon: Lock,
+  },
+  done: {
+    look: "bg-ok-bg border-[color-mix(in_srgb,var(--mc-ok)_35%,transparent)]",
+    ink: "text-ok",
+    icon: CircleCheck,
+  },
+  info: { look: "bg-raised border-line", ink: "text-accent", icon: Info },
+} as const;
+
+/** Something to know, in the flow of a page: its picture and color say what kind, and what to do about it is at its end. */
+export function Banner({
+  tone,
+  children,
+  actions,
+  role,
+  id,
+}: {
+  tone: keyof typeof TONES;
+  children: ReactNode;
+  actions?: ReactNode;
+  role?: "alert" | "note" | "status";
+  /** The words' id, for a control that is off because of them. */
+  id?: string;
+}) {
+  const { look, ink, icon: Icon } = TONES[tone];
+  return (
+    <div
+      role={role}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-(--mc-radius-lg) border border-solid px-4 py-2.5 text-fg ${look}`}
+    >
+      <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3 py-1">
+        <span aria-hidden="true" className={`${ICON} mt-[0.1em] ${ink}`}>
+          <Icon />
+        </span>
+        <div id={id} className={`flex-1 ${WRAP}`}>
+          {children}
+        </div>
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </div>
   );
 }
 
@@ -110,13 +193,10 @@ export function Screen({
 export function Problem({ failure, onRetry }: { failure: Failure | null | undefined; onRetry?(): void }) {
   if (!failure) return null;
   return (
-    <div
-      role="alert"
-      data-anim="collapse"
-      className="my-3 flex flex-wrap items-center gap-3 rounded-(--mc-radius) bg-warn-bg px-4 py-3"
-    >
-      <p className="m-0">{FAILURES[failure]}</p>
-      {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
+    <div data-anim="collapse">
+      <Banner tone="problem" role="alert" actions={onRetry ? <Button onClick={onRetry}>Try again</Button> : null}>
+        {FAILURES[failure]}
+      </Banner>
     </div>
   );
 }

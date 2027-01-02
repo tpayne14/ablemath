@@ -1,8 +1,8 @@
 /**
- * The settings that change how the pages look, from the board's own settings store, so what is chosen on the board
- * holds here too and the other way round.
+ * The settings that change how the pages look, behind the same gear as the board's and from the same settings store, so
+ * what is chosen on the board holds here too and the other way round.
  */
-import { Type } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useState } from "react";
 import { Button, Dialog } from "../../ui/base";
 import { ProfileSelect } from "../../ui/shell/ProfileSelect";
@@ -12,13 +12,19 @@ export function Display() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button icon={<Type size={20} />} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Display settings
-      </Button>
+      <Button
+        variant="quiet"
+        iconOnly
+        icon={<Settings size={20} />}
+        aria-label="Display settings"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      />
       <Dialog
+        size="panel"
         open={open}
         title="Display settings"
-        description="These are the board's settings too."
+        description="The same as on the board."
         onClose={() => setOpen(false)}
       >
         <div className="flex flex-col gap-4">
